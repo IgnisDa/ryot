@@ -25,6 +25,7 @@ const catalog: PluginClientCatalog = [
 		health: "ready",
 		isHidden: false,
 		dataAllowed: true,
+		gettingStarted: [],
 		hasRootRoute: false,
 		clientEntities: null,
 		contentHash: "source",

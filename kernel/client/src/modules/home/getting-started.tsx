@@ -1,0 +1,197 @@
+import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import { Button, buttonClassName, Card, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { Recipe } from "@ryot-io/ryotql";
+import { gettingStartedRecipe } from "@ryot-io/ryotql-recipes/getting-started";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import clsx from "clsx";
+import { Effect } from "effect";
+import { type ReactNode, useId, useState } from "react";
+
+import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
+
+import { dismissGettingStartedMutation, homeAccountQuery } from "./account-service";
+import type { HomeAction } from "./add-shortcut";
+import { DailyActions, type PinnedAction } from "./daily-actions";
+import { HomeLink } from "./home-link";
+
+type CatalogStep = PluginClientCatalog[number]["gettingStarted"][number] & {
+	readonly key: string;
+	readonly plugin: PluginClientCatalog[number];
+};
+
+type Row = {
+	readonly key: string;
+	readonly done: boolean;
+	readonly title: Message;
+	readonly action: Message;
+	/** Where the step's button leads, or `null` while there is nothing to open yet. */
+	readonly target: null | { readonly href: string } | { readonly trackersOf: string };
+};
+
+const catalogSteps = (catalog: PluginClientCatalog): readonly CatalogStep[] =>
+	catalog
+		.filter(({ health, isHidden }) => health === "ready" && !isHidden)
+		.flatMap((plugin) =>
+			plugin.gettingStarted.map((step) => ({
+				...step,
+				plugin,
+				key: `${plugin.pluginId}:${step.slug}`,
+			})),
+		)
+		.sort((left, right) => left.sortOrder - right.sortOrder);
+
+/** Whether an enabled plugin has first steps, which replace the plain welcome on an empty Home. */
+export const offersSteps = (catalog: PluginClientCatalog) => catalogSteps(catalog).length > 0;
+
+const progressQuery = defineKernelQuery(
+	({ input, client }: KernelOperationContext<readonly CatalogStep[]>) =>
+		input.length === 0
+			? Effect.succeed(null)
+			: client.data.query(
+					gettingStartedRecipe(
+						input.map(({ key, plugin, completedBy }) => ({
+							key,
+							completedBy: { ...completedBy, pluginId: plugin.pluginId },
+						})),
+					),
+					{},
+				),
+	{ cancelOnUnmount: true },
+);
+
+const targetOf = (step: CatalogStep, items: ReadonlyMap<string, null | string>): Row["target"] => {
+	const { opens, plugin } = step;
+	if (opens.kind === "trackers") {
+		return { trackersOf: plugin.packageId };
+	}
+	if (opens.kind === "route") {
+		return { href: pluginPath(plugin.packageId, opens.path) };
+	}
+	const item = items.get(`${plugin.pluginId}:${opens.step}`);
+	return typeof item === "string" ? { href: `/e/${item}` } : null;
+};
+
+const rowsFor = (
+	steps: readonly CatalogStep[],
+	{ items, imported }: Recipe.Success<ReturnType<typeof gettingStartedRecipe>>,
+): readonly Row[] => {
+	const rows: readonly Row[] = [
+		...steps.map((step) => ({
+			key: step.key,
+			title: step.title,
+			action: step.action,
+			target: targetOf(step, items),
+			done: typeof items.get(step.key) === "string",
+		})),
+		{
+			key: "import",
+			done: imported,
+			target: { href: "/settings/import-data" },
+			title: kernelMessage("client.home.start.import"),
+			action: kernelMessage("client.home.start.import.action"),
+		},
+	];
+	return rows.every(({ done }) => done) ? [] : rows;
+};
+
+/** The steps left on Home, or none once the person finished or dismissed them. */
+export function useGettingStarted(catalog: PluginClientCatalog) {
+	const account = useRyotQuery(homeAccountQuery);
+	const steps = account.data?.gettingStartedDismissed === false ? catalogSteps(catalog) : [];
+	const progress = useRyotQuery(progressQuery, steps);
+	return {
+		isPending: account.isPending || progress.isPending,
+		rows: steps.length > 0 && progress.data ? rowsFor(steps, progress.data) : [],
+	};
+}
+
+export function GettingStarted(props: {
+	readonly compact: boolean;
+	readonly rows: readonly Row[];
+	readonly numeric: readonly HomeAction[];
+	readonly actions: readonly PinnedAction[];
+}) {
+	const t = useT();
+	const headingId = useId();
+	const dismiss = useRyotMutation(dismissGettingStartedMutation);
+	const [trackersOf, setTrackersOf] = useState<null | string>(null);
+	const next = props.rows.find(({ done, target }) => !done && target !== null);
+	const control = ({ key, done, action, target }: Row): ReactNode => {
+		if (done || target === null) {
+			return null;
+		}
+		const variant = key === next?.key ? "primary" : "secondary";
+		return "href" in target ? (
+			<HomeLink href={target.href} className={buttonClassName(variant, "sm")}>
+				{t(action)}
+			</HomeLink>
+		) : (
+			<Button size="sm" variant={variant} onClick={() => setTrackersOf(target.trackersOf)}>
+				{t(action)}
+			</Button>
+		);
+	};
+	return (
+		<Card role="region" className="grid gap-2" aria-labelledby={headingId}>
+			<div className="flex items-center justify-between gap-3">
+				<h2 id={headingId} className="text-heading font-semibold text-text">
+					{t(kernelMessage("client.home.start.title"))}
+				</h2>
+				<Button
+					size="sm"
+					variant="ghost"
+					loading={dismiss.isPending}
+					onClick={() => dismiss.mutate(undefined)}
+				>
+					{t(kernelMessage("client.home.start.dismiss"))}
+				</Button>
+			</div>
+			{dismiss.error === null ? null : (
+				<StatusMessage tone="error">
+					{t(kernelMessage("client.home.start.dismiss-failed"))}
+				</StatusMessage>
+			)}
+			<ol>
+				{props.rows.map((row) => (
+					<li key={row.key} className="flex min-h-12 items-center gap-3 py-1">
+						<AppIcon
+							name={row.done ? "circle-check" : "circle"}
+							className={clsx("shrink-0", row.done ? "text-brand-text" : "text-text-muted")}
+						/>
+						<span
+							className={clsx(
+								"min-w-0 flex-1 text-body",
+								row.done ? "text-text-muted" : "font-medium text-text",
+							)}
+						>
+							{t(row.title)}
+							{row.done ? (
+								<span className="sr-only"> {t(kernelMessage("client.home.start.done"))}</span>
+							) : null}
+						</span>
+						{control(row)}
+					</li>
+				))}
+			</ol>
+			{trackersOf === null ? null : (
+				<Dialog
+					onClose={() => setTrackersOf(null)}
+					placement={props.compact ? "sheet" : "center"}
+					title={t(kernelMessage("client.home.journal.log"))}
+					closeLabel={t(kernelMessage("common.action.close"))}
+				>
+					<DailyActions
+						compact
+						numeric={props.numeric}
+						actions={props.actions.filter(({ packageId }) => packageId === trackersOf)}
+					/>
+				</Dialog>
+			)}
+		</Card>
+	);
+}

@@ -110,6 +110,7 @@ export const catalog: PluginClientCatalog = [
 		health: "ready",
 		isHidden: false,
 		dataAllowed: true,
+		gettingStarted: [],
 		hasRootRoute: false,
 		clientEntities: null,
 		assistantStarters: null,
@@ -194,8 +195,10 @@ export const unauthenticated = { status: "missing" } as const;
 export const userSettings: UserSettingsResult = {
 	image: null,
 	name: "Test User",
+	timeZoneAssumed: false,
 	id: UserId.make("user-1"),
 	email: "user@ryot.example",
+	gettingStartedDismissed: true,
 	preferences: {
 		weekStart: null,
 		interfaceLocale: "en",

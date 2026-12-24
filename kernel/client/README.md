@@ -302,6 +302,12 @@ trackers, shortcuts, the last 7 days and recent moments stay outside it because 
 in a page document shares one JavaScript realm. The Personal app reads its journal for those
 moments. The root URL redirects to Home.
 
+Home lists the first steps plugins declare in `client.gettingStarted`, then importing history, until
+all are done or the account dismisses them (`user.gettingStartedDismissed`). Whether a step is done
+is read from the account's records, never stored. An account that took the server's time zone during
+an upgrade (`user.timeZoneAssumed`) is asked once whether to use the device's; saving a time zone
+settles it. An upgraded account starts with the steps dismissed.
+
 ## Overlays And Back
 
 Overlay dismissal follows ownership:

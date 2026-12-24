@@ -49,6 +49,7 @@ const catalogEntry = (target: BackgroundSubmissionTarget) =>
 		isHidden: false,
 		health: "ready",
 		dataAllowed: true,
+		gettingStarted: [],
 		hasRootRoute: false,
 		clientEntities: null,
 		assistantStarters: null,

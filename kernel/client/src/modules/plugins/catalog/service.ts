@@ -30,6 +30,7 @@ class PluginCatalogError extends Schema.TaggedError<
 const unavailableRevisionClient: PluginRevisionClient = {
 	hasRootRoute: false,
 	clientEntities: null,
+	gettingStarted: null,
 	assistantStarters: null,
 };
 

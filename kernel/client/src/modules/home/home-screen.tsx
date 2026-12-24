@@ -5,6 +5,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Dialog, Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { type ReactNode, useState } from "react";
 
 import { readAppId } from "#/api/application-id";
@@ -13,6 +14,7 @@ import { arrangementQuery } from "#/modules/applications/service";
 import { UpgradeNotice } from "#/modules/upgrade-report/notice";
 
 import { DailyActions, dailyActions, pinnedActions } from "./daily-actions";
+import { GettingStarted, offersSteps, useGettingStarted } from "./getting-started";
 import { hasActivity, RecentMoments, Week } from "./journal";
 import { journalQuery } from "./journal-service";
 import { Composer } from "./note";
@@ -20,12 +22,14 @@ import { PinnedActions } from "./pinned-actions";
 import { homeQuery } from "./service";
 import { ShortcutList } from "./shortcut-list";
 import { PhotoStart, SessionStart } from "./start";
+import { TimeZoneNotice } from "./time-zone-notice";
 import { GetStarted } from "./welcome";
 
 type HomeProps = {
 	readonly compact: boolean;
 	readonly readOnly: boolean;
 	readonly sections: ReactNode;
+	readonly catalog: PluginClientCatalog;
 };
 
 const profileOf = (apps: readonly AppProfile[], id: null | string) =>
@@ -56,7 +60,7 @@ export function HomeScreen(props: HomeProps) {
 		return <PhotoStart readOnly={readOnly} arrangement={arrangement.data} />;
 	}
 	const Screen = profile === null || profile.isDefault ? PersonalHome : Home;
-	return <Screen readOnly={readOnly} compact={props.compact} sections={props.sections} />;
+	return <Screen {...props} readOnly={readOnly} />;
 }
 
 function PersonalHome(props: HomeProps) {
@@ -86,9 +90,10 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const t = useT();
 	const arrangement = useRyotQuery(arrangementQuery);
 	const home = useRyotQuery(homeQuery);
+	const steps = useGettingStarted(props.catalog);
 	const [logging, setLogging] = useState(false);
 	const data = arrangement.data;
-	if (arrangement.isPending || home.isPending) {
+	if (arrangement.isPending || home.isPending || steps.isPending) {
 		return <HomeLoading />;
 	}
 	const journal = props.journal?.data;
@@ -96,6 +101,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const pins = data === undefined ? [] : pinnedActions(data);
 	const numeric = props.readOnly ? [] : (home.data?.actions ?? []);
 	const empty = journal !== undefined && !hasActivity(journal);
+	const starting = journal !== undefined && !props.readOnly && steps.rows.length > 0;
 	const canLog = !props.readOnly && actions.length > 0;
 	let quick: ReactNode = null;
 	if (data === undefined) {
@@ -149,7 +155,18 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 					<DailyActions compact numeric={numeric} actions={actions} />
 				</Dialog>
 			) : null}
-			{empty ? <GetStarted actions={actions} numeric={numeric} readOnly={props.readOnly} /> : null}
+			{journal === undefined || props.readOnly ? null : <TimeZoneNotice />}
+			{starting ? (
+				<GettingStarted
+					rows={steps.rows}
+					actions={actions}
+					numeric={numeric}
+					compact={props.compact}
+				/>
+			) : null}
+			{empty && !offersSteps(props.catalog) ? (
+				<GetStarted actions={actions} numeric={numeric} readOnly={props.readOnly} />
+			) : null}
 			{/* In one column, pages someone pinned come first and the sections come before everything else. */}
 			<div className="grid min-w-0 grid-cols-1 items-start gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_auto_1fr] @4xl:gap-x-8">
 				{pins.length > 0 ? tools : null}

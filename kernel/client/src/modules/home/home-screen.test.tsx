@@ -7,7 +7,14 @@ import type {
 	ApplicationDestination,
 	ApplicationHome,
 } from "@ryot-io/contract/modules/applications/schemas";
-import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { deviceTimeZone, TimeZone } from "@ryot-io/contract/schema/time-zone";
+import {
+	defaultUserPreferences,
+	type UserPreferencesPatch,
+} from "@ryot-io/contract/schema/user-preferences";
+import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import type { UserSettingsResult } from "@ryot-io/ryotql-recipes/user-settings";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
@@ -80,9 +87,13 @@ const mountHome = (
 		readonly personal?: boolean;
 		readonly readOnly?: boolean;
 		readonly sections?: ReactNode;
+		readonly plugins?: PluginClientCatalog;
 		readonly application?: Partial<Application>;
+		readonly query?: () => Effect.Effect<unknown>;
+		readonly dismissSteps?: () => Effect.Effect<void>;
 		readonly journal?: () => Effect.Effect<Journal, AuthenticatedApiError>;
 		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
+		readonly savePreferences?: (patch: UserPreferencesPatch) => Effect.Effect<void>;
 		readonly unpinned?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
 	} = {},
 ) => {
@@ -100,14 +111,15 @@ const mountHome = (
 		<EdgeContext.Provider value={edge}>
 			<HomeScreen
 				compact={false}
+				catalog={options.plugins ?? []}
 				sections={options.sections ?? null}
 				readOnly={options.readOnly === true}
 			/>
 		</EdgeContext.Provider>,
 		{
-			query: () => Effect.succeed({ data: {} }),
-			catalogs: [testMessageCatalog("Record a reading")],
 			routes: { "/trackers/movies/new": <p>New movie entry</p> },
+			query: options.query ?? (() => Effect.succeed({ data: {} })),
+			catalogs: [testMessageCatalog("Record a reading", "Add a plant", "Add", "Rate it", "Rate")],
 			layer: Layer.mergeAll(
 				fakeClientStorageLayer(),
 				makeAuthenticatedApiStub({
@@ -118,6 +130,11 @@ const mountHome = (
 								nextOffset: null,
 								totals: { omitted: 0, pending: 0, attention: 0, transferred: 0 },
 							}),
+					},
+					account: {
+						dismissGettingStarted: () => options.dismissSteps?.() ?? Effect.void,
+						updatePreferences: (_scope, { payload }) =>
+							options.savePreferences?.(payload) ?? Effect.void,
 					},
 					applications: {
 						...(options.personal === true
@@ -296,5 +313,155 @@ it.live("puts sections above shortcuts and the note on a phone", () =>
 			save.compareDocumentPosition(screen.getByText("Loading sections")) &
 				Node.DOCUMENT_POSITION_PRECEDING,
 		).toBeTruthy();
+	}),
+);
+
+const gardenPlugin: PluginClientCatalog[number] = {
+	packageId,
+	sortOrder: 0,
+	icon: "folder",
+	health: "ready",
+	scope: "system",
+	isHidden: false,
+	dataAllowed: true,
+	hasRootRoute: true,
+	clientEntities: null,
+	assistantStarters: null,
+	contentHash: "garden-1",
+	name: testMessage("Movies"),
+	pluginId: PluginId.make("garden"),
+	installationId: "installation-garden",
+	gettingStarted: [
+		{
+			slug: "rate",
+			sortOrder: 20,
+			action: testMessage("Rate"),
+			title: testMessage("Rate it"),
+			opens: { step: "add", kind: "item" },
+			completedBy: { kind: "event", schemaSlug: "review" },
+		},
+		{
+			slug: "add",
+			sortOrder: 10,
+			action: testMessage("Add"),
+			opens: { kind: "trackers" },
+			title: testMessage("Add a plant"),
+			completedBy: { kind: "entity", schemaSlug: "plant" },
+		},
+	],
+};
+
+const rowsOf = (items: readonly unknown[]) => ({
+	items,
+	type: "rows",
+	pageInfo: { limit: 1, hasMore: false, nextCursor: null },
+});
+
+const accountRows = (account: Partial<UserSettingsResult>) =>
+	rowsOf([
+		{
+			image: null,
+			id: "user-1",
+			name: "Person",
+			timeZoneAssumed: false,
+			email: "person@example.test",
+			gettingStartedDismissed: true,
+			preferences: defaultUserPreferences,
+			...account,
+		},
+	]);
+
+it.live("lists the first steps in order until each is done or the list is dismissed", () =>
+	Effect.gen(function* () {
+		let plant: null | string = null;
+		let dismissed = false;
+		const home = mountHome({
+			personal: true,
+			plugins: [gardenPlugin],
+			dismissSteps: () =>
+				Effect.sync(() => {
+					dismissed = true;
+				}),
+			arrangement: () =>
+				Effect.succeed({
+					...arranged,
+					active: ["movies", "books"],
+					catalog: [movies, { ...books, packageId: PluginPackageId.make("test/other") }],
+				}),
+			query: () =>
+				Effect.sync(() => ({
+					data: {
+						imports: rowsOf([]),
+						"garden:rate": rowsOf([]),
+						user: accountRows({ gettingStartedDismissed: dismissed }),
+						"garden:add": rowsOf(plant === null ? [] : [{ itemId: plant }]),
+					},
+				})),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const list = within(
+			yield* Effect.promise(() => screen.findByRole("region", { name: "Get started" })),
+		);
+		expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+			"Add a plantAdd",
+			"Rate it",
+			"Bring your history from another appImport",
+		]);
+		expect(screen.queryByText("What would you like to track?")).toBeNull();
+
+		fireEvent.click(list.getByRole("button", { name: "Add" }));
+		const log = within(yield* Effect.promise(() => screen.findByRole("dialog", { name: "Log" })));
+		expect(log.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+			"/trackers/movies/new",
+		]);
+		fireEvent.click(log.getByRole("button", { name: "Close" }));
+
+		plant = "plant-1";
+		yield* Effect.promise(() => home.view.router.navigate({ href: "/trackers/movies/new" }));
+		yield* Effect.promise(() => screen.findByText("New movie entry"));
+		yield* Effect.promise(() => home.view.router.navigate({ href: "/" }));
+		const rate = yield* Effect.promise(() => screen.findByRole("link", { name: "Rate" }));
+		expect(rate.getAttribute("href")).toBe("/e/plant-1");
+		expect(screen.getByText("Add a plant").textContent).toBe("Add a plant Done");
+
+		fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+		yield* Effect.promise(() =>
+			waitFor(() => expect(screen.queryByRole("region", { name: "Get started" })).toBeNull()),
+		);
+		expect(dismissed).toBe(true);
+	}),
+);
+
+it.live.each(["Use", "Keep"])("%s settles the zone an upgraded account was given", (choice) =>
+	Effect.gen(function* () {
+		const given = TimeZone.make("Pacific/Kiritimati");
+		const saved: UserPreferencesPatch[] = [];
+		const home = mountHome({
+			personal: true,
+			savePreferences: (patch) =>
+				Effect.sync(() => {
+					saved.push(patch);
+				}),
+			query: () =>
+				Effect.sync(() => ({
+					data: {
+						user: accountRows({
+							timeZoneAssumed: saved.length === 0,
+							preferences: { ...defaultUserPreferences, reportingTimeZone: given },
+						}),
+					},
+				})),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const zone = choice === "Use" ? deviceTimeZone() : given;
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("button", { name: `${choice} ${zone}` })),
+		);
+		yield* Effect.promise(() =>
+			waitFor(() =>
+				expect(screen.queryByText(`Use ${deviceTimeZone()} for your dates?`)).toBeNull(),
+			),
+		);
+		expect(saved).toEqual([{ reportingTimeZone: zone }]);
 	}),
 );

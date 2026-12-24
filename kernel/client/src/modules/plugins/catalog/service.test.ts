@@ -47,6 +47,7 @@ const row = {
 } as const;
 const revisionClient = {
 	hasRootRoute: true,
+	gettingStarted: null,
 	assistantStarters: [{ key: "assistant.start" }],
 	clientEntities: { item: { createRoute: "/items/new" } },
 };
