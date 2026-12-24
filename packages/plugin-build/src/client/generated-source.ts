@@ -54,7 +54,8 @@ export const runtimeStylesheet = `${layerOrder}
 	   only: containing the x axis would disable the browser's own back-swipe. */
 	html:not([data-inline]), html:not([data-inline]) body { overscroll-behavior-y: none; }
 	html:not([data-inline]) [data-scroll-root] { overscroll-behavior-y: contain; }
-	body { background: var(--bg); font-family: var(--font-family-ui); }
+	html:not([data-inline]) body { background: var(--bg); }
+	body { font-family: var(--font-family-ui); }
 	#app { height: 100%; overflow: hidden; position: relative; }
 }`;
 
