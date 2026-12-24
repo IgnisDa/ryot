@@ -58,7 +58,7 @@ export const createMediaAnalyticsFixture = Effect.fn("createMediaAnalyticsFixtur
 			occurredAt: "2026-09-02T12:00:00.000Z",
 			eventSchemaSlug: requireEventSchemaBySlug(book.eventSchemas, "progress").id,
 			properties: {
-				progressPages: 40,
+				position: { unit: "pages", position: 40 },
 				sourceRun: bookRun,
 				calendarDate: "2026-09-02",
 				consumptionBasis: bookBasis,
