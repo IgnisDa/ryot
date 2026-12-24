@@ -47,7 +47,8 @@ Recipe extensions use `extraOverviewQueries`, `activityEventFields`, and
 `mediaUnlinkedCreatorsOverviewQueries`. Extra relationship rails use `overviewRails`; their items
 participate in visible IDs, managed assets, and emptiness checks. Summary-sourced sections use
 `overviewLeading`, above the credits, or `overviewTrailing`, below them. Only Movie and Show select `mediaWatchProviderSelection` and render
-`mediaWatchProvidersTrailing`. `mediaSummaryHeaderDetail` adds rating before descriptor facts and
+`mediaWatchProvidersTrailing`. Movie, Show, Anime, and Video Game select `mediaTrailerSelection` and
+render `mediaTrailersLeading`. `mediaSummaryHeaderDetail` adds rating before descriptor facts and
 production status afterward; creator headers have neither.
 
 The canonical sync selection includes `relatedPopulationStatus` as `{ availability, state }`.
@@ -307,8 +308,12 @@ overrides it on every device. Unknown regions and empty results hide the section
 offers in `stream`, `free`, `ads`, `rent`, `buy` order. The UI credits JustWatch and sorts services by
 name within each offer kind.
 
+TMDB, TVDB, IGDB, and AniList details fill `trailers` with up to six YouTube videos, official trailers
+first where the provider says which are official. Providers drop videos hosted elsewhere. The client
+loads thumbnails from YouTube and opens the video there.
+
 TMDB movie and show `details` honour the population `level`. `/movie/{id}` and `/tv/{id}` carry
-`append_to_response` for watch providers (and, for shows, episode groups) at `base`, adding credits
+`append_to_response` for videos and watch providers (and, for shows, episode groups) at `base`, adding credits
 and recommendations at `full`; `base` returns no credit or recommendation groups. Both levels emit the primary artwork with the details result. The `assets` operation fetches all
 TMDB artwork available through the movie, show, collection, person, company, season, and episode image
 endpoints, with source language tags and sized rendition URLs. TMDB source IDs are file paths.
