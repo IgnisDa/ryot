@@ -1,10 +1,11 @@
 import { DbError } from "@ryot-io/contract/errors";
+import { OAUTH_CLIENT_IDS } from "@ryot-io/contract/oauth";
 import type { ApiKeyId, ConnectedAppId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	UserPreferences,
 	type UserPreferencesPatch,
 } from "@ryot-io/contract/schema/user-preferences";
-import { and, asc, eq, inArray, isNull, like, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, like, ne, or, type SQL, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -377,15 +378,12 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				},
 			);
 
-			const revokeUserAccess = Effect.fn("AuthRepository.revokeUserAccess")(function* (
-				userId: UserId,
-			) {
-				yield* revokeUserOAuthTokens(userId);
-				yield* revokeUserPasswordResetLinks(userId);
+			// Returns the ids of the impersonation sessions it ended.
+			const deleteSessions = Effect.fnUntraced(function* (matches: SQL | undefined) {
 				const sessions = yield* database.run((db) =>
 					db
 						.delete(schema.session)
-						.where(eq(schema.session.userId, userId))
+						.where(matches)
 						.returning({
 							id: schema.session.id,
 							impersonationExpiresAt: schema.session.impersonationExpiresAt,
@@ -394,6 +392,59 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				return sessions
 					.filter(({ impersonationExpiresAt }) => impersonationExpiresAt !== null)
 					.map(({ id }) => id);
+			});
+
+			const revokeUserAccess = Effect.fn("AuthRepository.revokeUserAccess")(function* (
+				userId: UserId,
+			) {
+				yield* revokeUserOAuthTokens(userId);
+				yield* revokeUserPasswordResetLinks(userId);
+				return yield* deleteSessions(eq(schema.session.userId, userId));
+			});
+
+			const findCredential = Effect.fn("AuthRepository.findCredential")(function* (userId: UserId) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ id: schema.account.id, password: schema.account.password })
+						.from(schema.account)
+						.where(
+							and(eq(schema.account.userId, userId), eq(schema.account.providerId, "credential")),
+						)
+						.limit(1),
+				);
+				return row?.password ? { id: row.id, password: row.password } : null;
+			});
+
+			// Approved apps, passkeys and API keys keep working: each has its own list to revoke it from.
+			const replacePassword = Effect.fn("AuthRepository.replacePassword")(function* (input: {
+				readonly userId: UserId;
+				readonly password: string;
+				readonly accountId: string;
+				readonly keepSessionId: string;
+			}) {
+				const { userId, password, accountId, keepSessionId } = input;
+				yield* database.run((db) =>
+					db.update(schema.account).set({ password }).where(eq(schema.account.id, accountId)),
+				);
+				// Deleted rather than revoked: Better Auth answers a revoked refresh token by ending every
+				// grant of its client, which would also sign out the device that is kept.
+				for (const token of [schema.oauthAccessToken, schema.oauthRefreshToken]) {
+					yield* database.run((db) =>
+						db
+							.delete(token)
+							.where(
+								and(
+									eq(token.userId, userId),
+									inArray(token.clientId, OAUTH_CLIENT_IDS),
+									or(isNull(token.sessionId), ne(token.sessionId, keepSessionId)),
+								),
+							),
+					);
+				}
+				yield* revokeUserPasswordResetLinks(userId);
+				return yield* deleteSessions(
+					and(eq(schema.session.userId, userId), ne(schema.session.id, keepSessionId)),
+				);
 			});
 
 			const revokeUserOAuthConsent = Effect.fn("AuthRepository.revokeUserOAuthConsent")(function* (
@@ -560,7 +611,9 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 			return {
 				findSession,
 				findUserById,
+				findCredential,
 				listUserApiKeys,
+				replacePassword,
 				deleteUserApiKey,
 				revokeUserAccess,
 				deleteUserApiKeys,

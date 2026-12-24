@@ -4,6 +4,7 @@ import { dieOnDbError } from "@ryot-io/contract/errors";
 import { Effect, Layer } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { AuthService } from "#modules/accounts/auth/service";
 import { FoldMarks } from "#modules/derived-values/marks";
 
 import { UserLifecycleService } from "../lifecycle/service";
@@ -52,6 +53,15 @@ export const UserSettingsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "account
 				Effect.gen(function* () {
 					const user = yield* CurrentUser;
 					return yield* settings.rename(user, payload.name).pipe(dieOnDbError);
+				}),
+			)
+			.handle("changePassword", ({ payload }) =>
+				Effect.gen(function* () {
+					const auth = yield* AuthService;
+					const state = yield* auth
+						.changePassword((yield* CurrentUser).id, yield* AuthorizationContext, payload)
+						.pipe(dieOnDbError);
+					return { state };
 				}),
 			)
 			.handle("updatePreferences", ({ payload }) =>

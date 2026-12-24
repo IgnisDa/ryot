@@ -12,7 +12,11 @@ import {
 } from "@ryot-io/contract/auth-middleware";
 import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
 import { mutationPolicy } from "@ryot-io/contract/http-annotations";
-import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
+import type {
+	ChangePasswordBody,
+	ChangePasswordState,
+	CreateApiKeyBody,
+} from "@ryot-io/contract/modules/account/schemas";
 import { APPLICATION_HEADER } from "@ryot-io/contract/modules/applications/profiles";
 import { BrowserAccess } from "@ryot-io/contract/modules/browser-sources/contract";
 import {
@@ -28,6 +32,7 @@ import {
 	getOAuthIssuer,
 	getOAuthResource,
 	INTERFACE_LOCALE_HEADER,
+	isFirstPartyCredential,
 	OAUTH_BROWSER_EXTENSION_CLIENT_ID,
 	OAUTH_DEMO_WEB_CLIENT_ID,
 	OAUTH_LOGIN_PATH,
@@ -96,6 +101,8 @@ import { userInitializationPlugin } from "./user-initialization-plugin";
 
 const RESET_LINK_TIMEOUT_MS = 10_000;
 const RESET_PASSWORD_TOKEN_TTL_SECONDS = 30 * 60;
+const PASSWORD_CHANGE_ATTEMPTS = 5;
+const PASSWORD_CHANGE_WINDOW = "15 minutes";
 
 const lifecycleProtectedAuthPaths = new Set([
 	"/delete-user",
@@ -961,14 +968,56 @@ export class AuthService extends Context.Service<AuthService>()(
 					yield* repository.deleteUserPasskeys(userId);
 				},
 			);
+			const publishEnded = (sessionIds: readonly string[]) =>
+				Effect.forEach(sessionIds, publishImpersonationEnded, { discard: true }).pipe(
+					Effect.provideService(DatabaseSession, session),
+				);
 			const revokeUserAccess = Effect.fn("AuthService.revokeUserAccess")(function* (
 				userId: UserId,
 			) {
-				for (const sessionId of yield* repository.revokeUserAccess(userId)) {
-					yield* publishImpersonationEnded(sessionId).pipe(
-						Effect.provideService(DatabaseSession, session),
-					);
+				yield* publishEnded(yield* repository.revokeUserAccess(userId));
+			});
+			const changePassword = Effect.fn("AuthService.changePassword")(function* (
+				userId: UserId,
+				authorization: AuthorizationContextValue,
+				input: ChangePasswordBody,
+			): Effect.fn.Return<ChangePasswordState, DbError> {
+				const { credential, accessClass, impersonation } = authorization;
+				const stored = config.users.disableLocalAuth
+					? null
+					: yield* repository.findCredential(userId);
+				if (
+					stored === null ||
+					impersonation !== undefined ||
+					accessClass !== "standard" ||
+					credential.kind !== "oauth" ||
+					credential.sessionId === undefined ||
+					!isFirstPartyCredential(credential)
+				) {
+					return "denied";
 				}
+				const attempts = `auth:password-change:${userId}`;
+				if ((yield* values.count(attempts, PASSWORD_CHANGE_WINDOW)) > PASSWORD_CHANGE_ATTEMPTS) {
+					return "too-many-attempts";
+				}
+				const { password } = yield* Effect.promise(() => auth.$context);
+				const correct = yield* Effect.promise(() =>
+					password.verify({ hash: stored.password, password: input.currentPassword }),
+				);
+				if (!correct) {
+					return "wrong-password";
+				}
+				const ended = yield* session.transaction(
+					repository.replacePassword({
+						userId,
+						accountId: stored.id,
+						keepSessionId: credential.sessionId,
+						password: yield* Effect.promise(() => password.hash(input.newPassword)),
+					}),
+				);
+				yield* values.remove(attempts);
+				yield* publishEnded(ended);
+				return "changed";
 			});
 			const requestPasswordResetLink = Effect.fn("AuthService.requestPasswordResetLink")(function* (
 				email: string,
@@ -1018,6 +1067,7 @@ export class AuthService extends Context.Service<AuthService>()(
 
 			return {
 				browserUser,
+				changePassword,
 				revokeUserApiKey,
 				createUserApiKey,
 				revokeUserAccess,
