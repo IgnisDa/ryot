@@ -5,6 +5,10 @@
 	--color-hover: var(--hover);
 	--color-focus: var(--focus);
 	--color-overlay: var(--overlay);
+	--color-glass: var(--glass);
+	--color-glass-ink: var(--glass-ink);
+	--color-glass-track: var(--glass-track);
+	--color-glass-progress: var(--glass-progress);
 	--color-accent-deep: var(--accent-deep);
 	--color-accent: var(--accent);
 	--color-brand: var(--brand);
