@@ -11,7 +11,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useRef, useState } from "react";
 
 import type { MeasurementEntry } from "../../shared/measurement-reading-operations";
 import { useAccountTimeZone } from "../account-time-zone";
@@ -70,7 +70,7 @@ export function MeasurementDialog(props: {
 		errorMessage,
 		pendingLabel,
 	} = props;
-	const timeZone = useAccountTimeZone();
+	const [timeZone] = useState(useAccountTimeZone());
 	const occurredAtRef = useRef<HTMLInputElement>(null);
 	const form = useAppForm({
 		defaultValues: {

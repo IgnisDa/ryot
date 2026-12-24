@@ -29,7 +29,6 @@ import type {
 	WorkoutTimeCorrectionInputSchema,
 	WorkoutTimeCorrectionOutputSchema,
 } from "../../shared/workout-time-operations";
-import { useAccountTimeZone } from "../account-time-zone";
 import {
 	dateTimeDraft,
 	DateTimeDraftField,
@@ -65,7 +64,8 @@ const timeSourceQuery = () =>
 			const properties = yield* Schema.decodeUnknownEffect(WorkoutPropertiesSchema)(
 				entity.properties,
 			).pipe(Effect.mapError(() => new RyotClientError({ reason: "malformed-result" })));
-			return { entity, properties };
+			const { preferences } = yield* client.account;
+			return { entity, properties, timeZone: preferences.timeZone };
 		}),
 	);
 
@@ -81,6 +81,7 @@ export function AdjustWorkoutTime(props: {
 			<TimeForm
 				onClose={props.onClose}
 				entity={source.data.entity}
+				timeZone={source.data.timeZone}
 				properties={source.data.properties}
 			/>
 		);
@@ -112,14 +113,14 @@ export function AdjustWorkoutTime(props: {
 }
 
 function TimeForm(props: {
+	readonly timeZone: string;
 	readonly onClose: () => void;
 	readonly properties: WorkoutProperties;
 	readonly entity: WorkoutEditorBaseline["entity"];
 }) {
 	const t = useT();
 	const text = useFitnessMessages();
-	const { entity, onClose, properties } = props;
-	const timeZone = useAccountTimeZone();
+	const { entity, onClose, timeZone, properties } = props;
 	const save = useRyotSubmission(correctTime);
 	useEffect(() => {
 		if (save.data !== undefined) {
