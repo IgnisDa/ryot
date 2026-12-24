@@ -29,7 +29,11 @@ const seasonOf = (id: string) =>
  * The titles the tests log, one per schema as `<schema>-1`, and for a show or podcast its episodes,
  * each linked to it unless foreign.
  */
-const mediaTables = (schemaSlug: string | undefined, foreignEpisodeIds: readonly string[]) => {
+const mediaTables = (
+	schemaSlug: string | undefined,
+	foreignEpisodeIds: readonly string[],
+	completedEpisodeIds: readonly string[],
+) => {
 	const owned = { entitySchemaPluginId: mediaOwner };
 	const parentId = `${schemaSlug}-1`;
 	const episodic = schemaSlug === "show" || schemaSlug === "podcast";
@@ -53,6 +57,16 @@ const mediaTables = (schemaSlug: string | undefined, foreignEpisodeIds: readonly
 		),
 	);
 	return {
+		event: completedEpisodeIds.map((entityId) => ({
+			entityId,
+			properties: {},
+			sessionEntityId: null,
+			id: `complete-${entityId}`,
+			eventSchemaSlug: "complete",
+			eventSchemaPluginId: mediaOwner,
+			createdAt: "2026-01-01T00:00:00.000Z",
+			occurredAt: "2026-01-01T00:00:00.000Z",
+		})),
 		relationship:
 			schemaSlug === "show"
 				? [
@@ -88,12 +102,17 @@ const recordingHost = (input: {
 	readonly schemaSlug?: string | undefined;
 	readonly settings?: undefined | Record<string, JsonValue>;
 	readonly foreignEpisodeIds?: undefined | readonly string[];
+	readonly completedEpisodeIds?: undefined | readonly string[];
 }) => {
 	const logs: unknown[] = [];
 	const memberQueries: number[] = [];
 	const ryotql = inMemoryRyotql({
 		pluginId: mediaOwner,
-		tables: mediaTables(input.schemaSlug, input.foreignEpisodeIds ?? []),
+		tables: mediaTables(
+			input.schemaSlug,
+			input.foreignEpisodeIds ?? [],
+			input.completedEpisodeIds ?? [],
+		),
 	});
 	const host = defineSandboxTestHost(manifest, {
 		log: (entries) =>
@@ -762,6 +781,43 @@ describe("media activity log", () => {
 					rate: true,
 					context: { rateEntityId: "show-1" },
 				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"logs only the unwatched episodes of a season and offers to rate it",
+		() =>
+			Effect.gen(function* () {
+				const unnumbered = ["episode-1", "foreign"];
+				const { host } = recordingHost({
+					schemaSlug: "show",
+					completedEpisodeIds: [...episodeIds(299).slice(1), ...unnumbered],
+				});
+				const season = {
+					kind: "season",
+					when: { kind: "now" },
+					parentEntityId: "show-1",
+					seasonEntityId: "season-1",
+				} as const;
+				const result = yield* run({ entry: season }, host);
+				expect(result.changes?.events?.changes).toMatchObject([
+					{ entity: { entityId: episodeId(0) } },
+					{ entity: { entityId: episodeId(299) } },
+				]);
+				expect(result.output.followUps).toMatchObject({
+					undo: true,
+					rate: true,
+					context: { rateEntityId: "season-1" },
+				});
+				yield* rejects(
+					"OperationRejectedError",
+					season,
+					recordingHost({
+						schemaSlug: "show",
+						completedEpisodeIds: [...episodeIds(300), ...unnumbered],
+					}).host,
+				);
 			}),
 		testTimeout,
 	);

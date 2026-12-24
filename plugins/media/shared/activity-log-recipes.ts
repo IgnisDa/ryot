@@ -539,6 +539,69 @@ export const episodicEarlierUnwatchedRecipe = (structural: {
 	});
 };
 
+/** One page of a season's aired episodes that are not yet complete, earliest first. */
+export const seasonUnwatchedRecipe = (structural: {
+	readonly reference: PluginIdentityReference;
+}) => {
+	const args = parameters({
+		fields: {
+			parentEntityId: {
+				type: "string",
+				description: "Show to read",
+				validation: { required: true },
+				label: catalogMessage("query-parameter.show"),
+			},
+			seasonEntityId: {
+				type: "string",
+				description: "Season to read",
+				validation: { required: true },
+				label: catalogMessage("query-parameter.season"),
+			},
+		},
+	});
+	const show = table("entity", "seasonUnwatchedShow");
+	const episode = table("entity", "seasonUnwatchedEpisode");
+	const scope = episodicEpisodeQuery(
+		showEpisodicKindConfig,
+		show,
+		episode,
+		"seasonUnwatched",
+		"aired",
+		"all",
+	);
+	if (scope.season === null) {
+		throw new Error("Shows have seasons");
+	}
+	return defineRecipe({
+		parameters: args.schema,
+		map: ({ episodes }) => Result.succeed(episodes),
+		queries: {
+			episodes: selectedRows(episode, {
+				limit: 100,
+				selection: { id: selectedField(column(episode, "id"), EntityId) },
+				joins: [...scope.joins, join("inner", show, entityId(show, args.value("parentEntityId")))],
+				orderBy: [
+					ascending(propertyNumber(episode, "episodeNumber")),
+					ascending(column(episode, "id")),
+				],
+				where: and(
+					scope.where,
+					entityId(scope.season, args.value("seasonEntityId")),
+					entitySchemaPredicate(
+						show,
+						showEpisodicKindConfig.parentSchemaSlug,
+						structural.reference,
+					),
+					neq(
+						episodeDisplayStateExpression(episode, show, "seasonUnwatchedState"),
+						literal("complete"),
+					),
+				),
+			}),
+		},
+	});
+};
+
 /**
  * What the last of the given episodes in play order ends: the title, and for a show the season it
  * belongs to.

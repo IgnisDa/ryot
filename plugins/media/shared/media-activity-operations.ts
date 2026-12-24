@@ -74,6 +74,12 @@ export const MediaActivityEntry = Schema.Union([
 	}),
 	Schema.Struct({
 		when: MediaActivityWhen,
+		seasonEntityId: NonBlankString,
+		parentEntityId: NonBlankString,
+		kind: Schema.Literal("season"),
+	}),
+	Schema.Struct({
+		when: MediaActivityWhen,
 		parentEntityId: NonBlankString,
 		kind: Schema.Literal("episodes"),
 		partial: Schema.optionalKey(Schema.Literal(true)),

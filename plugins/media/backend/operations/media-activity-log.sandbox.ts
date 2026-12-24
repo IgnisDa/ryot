@@ -16,6 +16,7 @@ import {
 	inArray,
 	or,
 	parameters,
+	readAllPages,
 	selectedField,
 	selectedOptionalRow,
 	selectedRows,
@@ -31,6 +32,7 @@ import {
 import {
 	episodicEarlierUnwatchedRecipe,
 	episodicLastEpisodeRecipe,
+	seasonUnwatchedRecipe,
 } from "../../shared/activity-log-recipes";
 import { mediaPositionError } from "../../shared/consumption";
 import { entityId } from "../../shared/entity-selections";
@@ -43,6 +45,7 @@ import {
 import { mediaProgressRuleError } from "../../shared/media-activity-fields";
 import {
 	completionProperties,
+	MAX_ACTIVITY_EPISODES,
 	MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
 	type MediaActivityFollowUpContext,
 	type MediaActivityLogInput,
@@ -198,8 +201,42 @@ const findTarget = (host: ActivityHost, id: string) =>
 		return target;
 	});
 
+type LoggedEntry = Exclude<MediaActivityLogInput["entry"], { readonly kind: "season" }>;
+
+/** The entry to log, with a season spelled out as its episodes that are still unwatched. */
+const resolveEntry = (entry: MediaActivityLogInput["entry"], host: ActivityHost) =>
+	Effect.gen(function* () {
+		if (entry.kind !== "season") {
+			return entry;
+		}
+		const { when, parentEntityId, seasonEntityId } = entry;
+		const unwatched = yield* readAllPages((after) =>
+			executeRyotqlRecipe(
+				host.executeRyotql,
+				seasonUnwatchedRecipe({ reference: { kind: "self" } }),
+				{ parentEntityId, seasonEntityId },
+				{ pages: { episodes: { after } } },
+			),
+		);
+		if (unwatched.items.length === 0) {
+			return yield* reject(catalogMessage("rejection.activity.nothing-to-change"));
+		}
+		if (unwatched.items.length > MAX_ACTIVITY_EPISODES) {
+			return yield* reject(
+				catalogMessage("rejection.activity.season-too-long", { count: MAX_ACTIVITY_EPISODES }),
+			);
+		}
+		return {
+			when,
+			parentEntityId,
+			kind: "episodes" as const,
+			episodeEntityIds: unwatched.items.map(({ id }) => id),
+		};
+	});
+
 const buildEvents = (
-	{ entry, submittedAt }: MediaActivityLogInput,
+	entry: LoggedEntry,
+	submittedAt: string,
 	host: ActivityHost,
 ): Effect.Effect<BuiltEvents, unknown> =>
 	Effect.gen(function* () {
@@ -360,7 +397,8 @@ const rememberedLists = (host: SettingsHost, schemaSlug: string, details: MediaA
 const finishedByEpisodes = (
 	host: ActivityHost,
 	config: EpisodicKindConfig,
-	entry: Extract<MediaActivityLogInput["entry"], { readonly kind: "episodes" }>,
+	entry: Extract<LoggedEntry, { readonly kind: "episodes" }>,
+	wholeSeason: boolean,
 ) =>
 	Effect.gen(function* () {
 		const last = yield* executeRyotqlRecipe(
@@ -371,11 +409,16 @@ const finishedByEpisodes = (
 		if (last.endsTitle) {
 			return entry.parentEntityId;
 		}
-		return entry.episodeEntityIds.length > 1 ? last.seasonId : null;
+		return wholeSeason || entry.episodeEntityIds.length > 1 ? last.seasonId : null;
 	});
 
 /** What the client offers beside the saved message; nothing for one part of a larger choice. */
-const followUps = (host: ActivityHost, entry: MediaActivityLogInput["entry"], schemaSlug: string) =>
+const followUps = (
+	host: ActivityHost,
+	entry: LoggedEntry,
+	schemaSlug: string,
+	wholeSeason: boolean,
+) =>
 	Effect.gen(function* () {
 		if (entry.kind === "episodes" && entry.partial === true) {
 			return undefined;
@@ -402,13 +445,13 @@ const followUps = (host: ActivityHost, entry: MediaActivityLogInput["entry"], sc
 		if (entry.kind !== "episodes" || config === undefined) {
 			return offered;
 		}
-		const finished = yield* finishedByEpisodes(host, config, entry);
+		const finished = yield* finishedByEpisodes(host, config, entry, wholeSeason);
 		const rating =
 			finished === null
 				? {}
 				: { rate: true as const, context: { ...context, rateEntityId: EntityId.make(finished) } };
 		const [only, ...others] = entry.episodeEntityIds;
-		if (only === undefined || others.length > 0) {
+		if (only === undefined || others.length > 0 || wholeSeason) {
 			return { ...offered, ...rating };
 		}
 		const earlier = yield* executeRyotqlRecipe(
@@ -453,9 +496,10 @@ export default defineOperation({
 	},
 	run: (input, host) =>
 		Effect.gen(function* () {
-			const { events, details, schemaSlug } = yield* buildEvents(input, host);
+			const entry = yield* resolveEntry(input.entry, host);
+			const { events, details, schemaSlug } = yield* buildEvents(entry, input.submittedAt, host);
 			const settings = yield* rememberedLists(host, schemaSlug, details);
-			const offered = yield* followUps(host, input.entry, schemaSlug);
+			const offered = yield* followUps(host, entry, schemaSlug, input.entry.kind === "season");
 			return {
 				changes: { ...(settings === undefined ? {} : { settings }), events: { changes: events } },
 				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
