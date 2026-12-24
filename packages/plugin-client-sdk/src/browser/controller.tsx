@@ -8,6 +8,7 @@ import {
 	Button,
 	type ItemSelection,
 	type MenuItem,
+	ResultsSkeleton,
 	ScreenBarButton,
 	SearchField,
 	SegmentedControl,
@@ -57,7 +58,6 @@ import {
 	BrowserInlineError,
 	BrowserNoMatches,
 	BrowserPagination,
-	BrowserSearching,
 } from "./states";
 
 export type BrowserCountSource = (
@@ -440,7 +440,14 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	if (initial && result.isError) {
 		content = <BrowserInlineError title={errorTitle} onRetry={result.refetch} />;
 	} else if (initial && result.isPending) {
-		content = searchText === "" ? null : <BrowserSearching />;
+		content = (
+			<ResultsSkeleton
+				layout={layout}
+				label={t(
+					kernelMessage(searchText === "" ? "common.status.loading" : "sdk.browser.searching"),
+				)}
+			/>
+		);
 	} else if (!hasItems && (searchText !== "" || filter !== undefined)) {
 		content = (
 			<BrowserNoMatches
@@ -556,14 +563,16 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						role="status"
 						className="flex h-10 items-center gap-2 text-label text-text-muted @2xl:text-body"
 					>
-						<span>
-							{viewResultLabel(t, formatters, {
-								noun,
-								hasMore,
-								total: knownMatching,
-								loaded: current.items.length,
-							})}
-						</span>
+						{initial ? null : (
+							<span>
+								{viewResultLabel(t, formatters, {
+									noun,
+									hasMore,
+									total: knownMatching,
+									loaded: current.items.length,
+								})}
+							</span>
+						)}
 						{hasMore && !unfiltered && !showCount && count && (
 							<Button variant="link" onClick={() => setShowCount(true)}>
 								{t(kernelMessage("sdk.browser.count-all"))}
