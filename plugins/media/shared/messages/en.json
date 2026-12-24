@@ -77,22 +77,22 @@
 	},
 	"activity.partial": "Only your most recent activity is shown here.",
 	"activity.position": {
-		"message": "{unit, select, episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}}",
-		"description": "Short position in media. E is episode, Ch is chapter and Vol is volume. {unit} is the unit and {position} is its number."
+		"message": "{unit, select, pages {Page {position, number}} minutes {{position, number} min} episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}}",
+		"description": "Short position in media. E is episode, Ch is chapter, Vol is volume and min is minutes. {unit} is the unit and {position} is its number."
+	},
+	"activity.position-of-total": {
+		"message": "{unit, select, pages {Page {position, number} of {total, number}} minutes {{position, number} of {total, number} min} episodes {E{position, number} of {total, number}} chapters {Ch {position, number} of {total, number}} volumes {Vol {position, number} of {total, number}} other {{position, number} of {total, number}}}",
+		"description": "How far a title is, with its known length. {unit} is what is counted, {position} is the amount reached and {total} is the full amount. E is episode, Ch is chapter, Vol is volume and min is minutes."
 	},
 	"activity.position-with-volume": {
-		"message": "Vol {volume, number}, {unit, select, episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}}",
-		"description": "Short position in media with its volume. E is episode, Ch is chapter and Vol is volume."
+		"message": "Vol {volume, number}, Ch {position, number}",
+		"description": "Short position of a chapter with the volume it is in. Ch is chapter and Vol is volume."
 	},
 	"activity.progress-percent": {
 		"message": "{percent, number, ::percent .##} through",
 		"description": "{percent} is the share completed, formatted as a percentage."
 	},
 	"activity.progress-unknown": "Part-way through",
-	"activity.progress-verb": {
-		"message": "{percent, number, ::percent .##} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
-		"description": "{percent} is the share completed, formatted as a percentage. {verb} is what the user does with the media: read, play, watch or listen."
-	},
 	"activity.record-label": {
 		"message": "{segment, select, read {Reading record} play {Play record} watch {Watch record} listen {Listen record} activity {Activity record} other {Activity record}}",
 		"description": "Accessible label of the list of activity records. {segment} is the kind of activity."
@@ -286,7 +286,6 @@
 	"analytics.records.fact-item-position": "Part",
 	"analytics.records.fact-manual-time": "Time entered",
 	"analytics.records.fact-progress": "Progress",
-	"analytics.records.fact-progress-pages": "Pages",
 	"analytics.records.fact-progress-percent": "Percent",
 	"analytics.records.filter-active": "With activity only",
 	"analytics.records.filter-hour": {
@@ -1207,14 +1206,13 @@
 		"message": "You've already {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}} this one. It will be logged again.",
 		"description": "{verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"log.error.amount-range": {
-		"message": "Enter {field, select, pages {pages} runtime {minutes} other {pages}} above 0 and up to {total, number}.",
-		"description": "{total} is the largest allowed amount and {field} says what is counted."
+	"log.error.amount": {
+		"message": "Enter a number of {field, select, pages {pages} runtime {minutes} other {pages}}.",
+		"description": "Shown when the amount entered is not a number. {field} says what is counted."
 	},
 	"log.error.duration": "Enter whole hours and minutes.",
 	"log.error.future": "That day is in the future.",
 	"log.error.item-number": "Enter a valid number.",
-	"log.error.pages": "Enter 0 or more pages.",
 	"log.error.percent-range": "Enter a percent above 0 and up to 100.",
 	"log.error.pick-day": "Pick a day.",
 	"log.error.pick-finish-day": "Pick the day you finished.",
@@ -1329,7 +1327,7 @@
 	},
 	"log.status.note-episodes": "Episodes you have already marked stay as they are.",
 	"log.status.note-position": {
-		"message": "Keeps your place at {unit, select, episodes {episode} chapters {chapter} volumes {volume} other {episode}} {position, number}.",
+		"message": "{unit, select, pages {Keeps your place at page {position, number}.} minutes {Keeps your place at {position, plural, one {# minute} other {# minutes}}.} episodes {Keeps your place at episode {position, number}.} chapters {Keeps your place at chapter {position, number}.} volumes {Keeps your place at volume {position, number}.} other {Keeps your place at {position, number}.}}",
 		"description": "{unit} is the unit of position and {position} is the current position."
 	},
 	"log.status.note-progress": {
@@ -1376,9 +1374,9 @@
 		"message": "{name} marked as {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}} (date unknown).",
 		"description": "{name} is the media title. {verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"log.success.pages": {
-		"message": "Progress saved at {amount} pages.",
-		"description": "{amount} is the number of pages the user entered."
+	"log.success.amount": {
+		"message": "{unit, select, pages {Progress saved at page {position, number}.} minutes {Progress saved at {position, plural, one {# minute} other {# minutes}}.} other {Progress saved at {position, number}.}}",
+		"description": "Confirmation after saving progress. {unit} is what is counted and {position} is the amount reached."
 	},
 	"log.success.percent": {
 		"message": "Progress saved at {percent, number, ::percent .##}.",
@@ -1840,7 +1838,6 @@
 	"property.owned-on": "Owned on",
 	"property.ownership-sources": "Owned copy sources",
 	"property.pages": "Pages",
-	"property.pages-reached": "Pages reached",
 	"property.parent-podcast-external-id": "Parent podcast external ID",
 	"property.parent-show-external-id": "Parent show external ID",
 	"property.parts": "Parts",
@@ -2273,8 +2270,6 @@
 	},
 	"rejection.activity.no-progress": "This media type has no progress.",
 	"rejection.activity.nothing-to-change": "Nothing to change on this record.",
-	"rejection.activity.pages-and-percent": "Enter pages or a percent, not both.",
-	"rejection.activity.pages-conflict": "Pages require a book or comic book and can't be combined with another progress amount.",
 	"rejection.consumption.basis-invalid": "The length used to estimate progress doesn't fit this type.",
 	"rejection.consumption.basis-missing": "Missing the title length needed to estimate progress.",
 	"rejection.consumption.basis-required-for-completion": "Missing the title length needed to estimate progress.",
@@ -2283,7 +2278,6 @@
 	"rejection.consumption.date-unknown-conflict": "A record can't have a calendar date and an unknown date at the same time.",
 	"rejection.consumption.item-progress": "A single item record can't include progress.",
 	"rejection.consumption.multiple-progress": "Enter only one amount.",
-	"rejection.consumption.pages-unsupported": "Pages can only be recorded for books and comic books.",
 	"rejection.consumption.source-progress-immutable": "The progress this record was imported with can't be changed.",
 	"rejection.consumption.source-run-immutable": "The import this record came from can't be changed.",
 	"rejection.episode.parent-not-found": "The show or podcast this episode belongs to couldn't be found.",
