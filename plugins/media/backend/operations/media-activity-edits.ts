@@ -23,7 +23,7 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
-import { EventId } from "@ryot-io/plugin-kit/schema";
+import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
 
 import {
 	mediaActivityDeclaredProperties,
@@ -102,8 +102,11 @@ const editTargetsRecipe = (input: { readonly combinations: readonly EditableComb
 				),
 				selection: {
 					id: selectedField(column(event, "id"), Schema.String),
+					entityId: selectedField(column(event, "entityId"), EntityId),
+					occurredAt: selectedField(column(event, "occurredAt"), Schema.String),
 					eventSchemaSlug: selectedField(column(event, "eventSchemaSlug"), Schema.String),
 					entitySchemaSlug: selectedField(column(entity, "entitySchemaSlug"), Schema.String),
+					sessionEntityId: selectedField(column(event, "sessionEntityId"), Schema.NullOr(EntityId)),
 					properties: selectedField(
 						column(event, "properties"),
 						Schema.Record(Schema.String, Schema.Json),
@@ -115,8 +118,11 @@ const editTargetsRecipe = (input: { readonly combinations: readonly EditableComb
 };
 export type EditTarget = {
 	readonly id: string;
+	readonly entityId: EntityId;
+	readonly occurredAt: string;
 	readonly eventSchemaSlug: string;
 	readonly entitySchemaSlug: string;
+	readonly sessionEntityId: null | EntityId;
 	readonly properties: { readonly [key: string]: Schema.Json };
 };
 

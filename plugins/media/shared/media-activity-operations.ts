@@ -2,8 +2,10 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	CalendarDate,
 	EntityId,
+	FollowUpInput,
 	IsoTimestamp,
 	NonBlankString,
+	OperationFollowUps,
 	SubmissionEnvelope,
 } from "@ryot-io/plugin-kit/schema";
 
@@ -13,6 +15,8 @@ import { MediaPosition } from "./consumption";
 export const mediaActivityStatuses = ["backlog", "on_hold", "dropped"] as const;
 
 export const MAX_ACTIVITY_EPISODES = 500;
+
+export const MEDIA_ACTIVITY_FOLLOW_UP_SLUG = "media-activity-follow-up";
 
 const MAX_ACTIVITY_DELETE_EVENTS = 500;
 
@@ -72,6 +76,7 @@ export const MediaActivityEntry = Schema.Union([
 		when: MediaActivityWhen,
 		parentEntityId: NonBlankString,
 		kind: Schema.Literal("episodes"),
+		partial: Schema.optionalKey(Schema.Literal(true)),
 		details: Schema.optionalKey(MediaEpisodeBatchDetails),
 		episodeEntityIds: Schema.Array(NonBlankString).pipe(
 			Schema.check(Schema.isMinLength(1)),
@@ -82,6 +87,23 @@ export const MediaActivityEntry = Schema.Union([
 ]);
 
 export type MediaActivityEntry = typeof MediaActivityEntry.Type;
+
+/** When a completion happened, as the instant and properties its event stores. */
+export const completionProperties = (
+	when: MediaActivityWhen,
+	submittedAt: string,
+	details: MediaActivityDetails,
+) => ({
+	occurredAt: when.kind === "date" ? when.finishedOn : submittedAt,
+	properties: {
+		...details,
+		...(when.kind === "date" && when.startedOn !== undefined ? { startedOn: when.startedOn } : {}),
+		...(when.kind === "unknown" ? { dateUnknown: true } : {}),
+		...(when.kind === "date" && when.calendarDate !== undefined
+			? { calendarDate: when.calendarDate }
+			: {}),
+	},
+});
 
 const whenIsOrdered = (when: MediaActivityWhen | MediaActivityEditWhen, submittedAt: number) => {
 	if (when.kind !== "date") {
@@ -110,11 +132,14 @@ export const MediaActivityLogInput = Schema.Struct({
 
 export type MediaActivityLogInput = typeof MediaActivityLogInput.Type;
 
-export const MediaActivityLogOutput = Schema.Struct({ count: Schema.Int });
+export const MediaActivityLogOutput = Schema.Struct({
+	count: Schema.Int,
+	followUps: Schema.optionalKey(OperationFollowUps),
+});
 
 export type MediaActivityLogOutput = typeof MediaActivityLogOutput.Type;
 
-export const MediaActivityEditOutput = Schema.Struct({ count: Schema.Int });
+export const MediaActivityEditOutput = MediaActivityLogOutput;
 
 const MediaActivityEditWhen = Schema.Union([
 	Schema.Struct({ kind: Schema.Literal("unknown") }),
@@ -201,3 +226,40 @@ export const MediaActivityDeleteInput = Schema.Struct({
 );
 
 export type MediaActivityDeleteInput = typeof MediaActivityDeleteInput.Type;
+
+/** Enough to restore, extend, date or rate what one submission saved. */
+const MediaActivityFollowUpContext = Schema.Union([
+	Schema.Struct({
+		kind: Schema.Literal("logged"),
+		rateEntityId: Schema.optionalKey(EntityId),
+		earlier: Schema.optionalKey(
+			Schema.Struct({
+				when: MediaActivityWhen,
+				parentEntityId: EntityId,
+				episodeEntityId: EntityId,
+				kind: Schema.Literals(["show", "podcast"]),
+				details: Schema.optionalKey(MediaEpisodeBatchDetails),
+			}),
+		),
+	}),
+	Schema.Struct({
+		kind: Schema.Literal("deleted"),
+		events: Schema.Array(
+			Schema.Struct({
+				entityId: EntityId,
+				occurredAt: IsoTimestamp,
+				eventSchemaSlug: NonBlankString,
+				properties: Schema.Record(Schema.String, Schema.Json),
+			}),
+		),
+	}),
+]);
+
+export type MediaActivityFollowUpContext = typeof MediaActivityFollowUpContext.Type;
+
+export const MediaActivityFollowUpInput = Schema.Struct({
+	...FollowUpInput.fields,
+	context: MediaActivityFollowUpContext,
+});
+
+export type MediaActivityFollowUpInput = typeof MediaActivityFollowUpInput.Type;

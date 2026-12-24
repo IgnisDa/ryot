@@ -545,6 +545,8 @@
 	"log.submit.start": "Commencer {verb, select, read {la lecture} play {la partie} watch {le visionnage} listen {l’écoute} other {la lecture}}",
 	"library.add-to-backlog": "Ajouter à la liste à découvrir",
 	"log.submit.status": "{status, select, on_hold {Mettre en pause} dropped {Marquer comme abandonné} backlog {Ajouter à la liste à découvrir} other {Ajouter à la liste à découvrir}}",
+	"log.follow-up.earlier-marked": "{count, plural, one {# épisode précédent marqué} other {# épisodes précédents marqués}}",
+	"log.follow-up.mark-earlier": "{count, plural, one {Marquer # précédent} other {Marquer # précédents}}",
 	"log.success.episode": "{code} marqué comme {verb, select, read {lu} play {joué} watch {vu} listen {écouté} other {lu}}.",
 	"log.success.episodes": "{count, plural, one {# épisode marqué comme {verb, select, read {lu} play {joué} watch {vu} listen {écouté} other {lu}}.} other {# épisodes marqués comme {verb, select, read {lus} play {joués} watch {vus} listen {écoutés} other {lus}}.}}",
 	"log.success.finished": "{name} marqué comme {verb, select, read {lu} play {joué} watch {vu} listen {écouté} other {lu}}.",

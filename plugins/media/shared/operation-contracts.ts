@@ -1,8 +1,10 @@
 import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
 
 import {
+	MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
 	MediaActivityDeleteInput,
 	MediaActivityEditOutput,
+	MediaActivityFollowUpInput,
 	MediaActivityLogInput,
 	MediaActivityLogOutput,
 	MediaActivityUpdateInput,
@@ -84,6 +86,13 @@ export const mediaActivityDeleteContract = defineOperationContract({
 	output: MediaActivityEditOutput,
 	input: MediaActivityDeleteInput,
 	operationSlug: "media-activity-delete",
+});
+
+export const mediaActivityFollowUpContract = defineOperationContract({
+	packageId: PLUGIN_PACKAGE_ID,
+	output: MediaActivityEditOutput,
+	input: MediaActivityFollowUpInput,
+	operationSlug: MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
 });
 
 export const mediaUserDataContract = defineOperationContract({

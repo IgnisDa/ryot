@@ -1358,6 +1358,14 @@
 		"message": "{status, select, on_hold {Put on hold} dropped {Mark as dropped} backlog {Add to backlog} other {Add to backlog}}",
 		"description": "Button that sets a status. {status} is the status."
 	},
+	"log.follow-up.earlier-marked": {
+		"message": "{count, plural, one {# earlier episode marked} other {# earlier episodes marked}}",
+		"description": "Confirmation after marking {count} earlier episodes as watched or listened to."
+	},
+	"log.follow-up.mark-earlier": {
+		"message": "Mark {count, number} earlier",
+		"description": "Short button shown after marking one episode. It also marks the {count} earlier episodes that are not marked yet."
+	},
 	"log.success.episode": {
 		"message": "{code} marked {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
 		"description": "{code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."

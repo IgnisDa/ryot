@@ -604,6 +604,8 @@
 	"log.submit.start": "开始{verb, select, read {阅读} play {游玩} watch {观看} listen {收听} other {阅读}}",
 	"library.add-to-backlog": "加入待办",
 	"log.submit.status": "{status, select, on_hold {暂时搁置} dropped {标记为已弃} backlog {加入待办} other {加入待办}}",
+	"log.follow-up.earlier-marked": "{count, plural, other {已标记前 # 集}}",
+	"log.follow-up.mark-earlier": "标记前 {count, number} 集",
 	"log.success.episode": "{code} 已标记为{verb, select, read {已读} play {已玩} watch {已看} listen {已听} other {已读}}。",
 	"log.success.episodes": "{count, plural, other {# 集已标记为{verb, select, read {已读} play {已玩} watch {已看} listen {已听} other {已读}}。}}",
 	"log.success.finished": "{name} 已标记为{verb, select, read {已读} play {已玩} watch {已看} listen {已听} other {已读}}。",
