@@ -70,7 +70,10 @@ export const action = async ({ request }: Route.ActionArgs) => {
 	return await match(intent)
 		.with("createOrUpdate", async () => {
 			const submission = processSubmission(formData, createOrUpdateSchema);
-			if (formData.get("extraSettings.consumedOn") === "") {
+			const consumedOn = formData.get("extraSettings.consumedOn");
+			if (consumedOn === formData.get("originalConsumedOn")) {
+				submission.extraSettings.consumedOn = undefined;
+			} else if (consumedOn === "") {
 				submission.extraSettings.consumedOn = "";
 			}
 			// DEV: Reason for this: https://stackoverflow.com/a/11424089/11667450

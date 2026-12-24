@@ -118,7 +118,7 @@ it("overrides the Kodi provider for new history entries until cleared", async ()
 });
 
 it("preserves omitted labels and clears them on explicit requests", async () => {
-	const { url, save, apiKey, integration, readIntegration, saveWithoutLabel } =
+	const { save, integration, readIntegration, saveWithoutLabel } =
 		await setupKodi();
 	await saveWithoutLabel();
 	expect((await readIntegration()).extraSettings).toEqual({
@@ -128,21 +128,35 @@ it("preserves omitted labels and clears them on explicit requests", async () => 
 
 	const cleared = await save(null, integration.id);
 	expect(cleared.extraSettings.consumedOn).toBeNull();
-	await save("Living room", integration.id);
+});
+
+it("only saves a label when it changed in the settings form", async () => {
+	const { url, save, apiKey, integration, readIntegration } = await setupKodi();
 	const action = `${url}/settings/integrations?intent=createOrUpdate`;
-	const response = await fetch(action, {
-		method: "POST",
-		headers: { Origin: url, Cookie: `Auth=${apiKey}` },
-		body: new URLSearchParams({
-			name: "Android TV",
-			minimumProgress: "2",
-			maximumProgress: "95",
-			integrationId: integration.id,
-			"extraSettings.consumedOn": "",
-		}),
-	});
-	expect(response.ok).toBe(true);
-	expect((await readIntegration()).extraSettings.consumedOn).toBeNull();
+	const submit = async (originalConsumedOn: string, consumedOn: string) => {
+		const response = await fetch(action, {
+			method: "POST",
+			headers: { Origin: url, Cookie: `Auth=${apiKey}` },
+			body: new URLSearchParams({
+				originalConsumedOn,
+				name: "Living room",
+				minimumProgress: "2",
+				maximumProgress: "95",
+				integrationId: integration.id,
+				"extraSettings.consumedOn": consumedOn,
+			}),
+		});
+		expect(response.ok).toBe(true);
+		const saved = await readIntegration();
+		expect(saved.name).toBe("Living room");
+		return saved.extraSettings.consumedOn;
+	};
+
+	await save(null, integration.id);
+	expect(await submit("Cinema Player", "Cinema Player")).toBeNull();
+	expect(await submit("", "Streamezy")).toBe("Streamezy");
+	expect(await submit("", "")).toBe("Streamezy");
+	expect(await submit("Streamezy", "")).toBeNull();
 });
 
 it.each([

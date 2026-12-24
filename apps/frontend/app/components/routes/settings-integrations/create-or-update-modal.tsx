@@ -161,6 +161,8 @@ export const CreateOrUpdateModal = (props: {
 		useDisclosure(false);
 
 	const isUpdating = Boolean(props.integrationData?.id);
+	const originalConsumedOn =
+		props.integrationData?.extraSettings.consumedOn ?? "";
 	const disableCreationButtonBecauseProRequired =
 		!coreDetails.isServerKeyValidated && provider && isProProvider(provider);
 
@@ -258,14 +260,19 @@ export const CreateOrUpdateModal = (props: {
 								defaultValue={props.integrationData?.name || undefined}
 							/>
 							{provider && supportsConsumedOn(provider) ? (
-								<TextInput
-									label="Consumed on"
-									name="extraSettings.consumedOn"
-									description="Replaces the provider in new history entries. Leave blank to use the default."
-									defaultValue={
-										props.integrationData?.extraSettings.consumedOn ?? ""
-									}
-								/>
+								<>
+									<input
+										type="hidden"
+										name="originalConsumedOn"
+										value={originalConsumedOn}
+									/>
+									<TextInput
+										label="Consumed on"
+										name="extraSettings.consumedOn"
+										defaultValue={originalConsumedOn}
+										description="Use this name for new history entries from the next sync. Leave blank for the default provider."
+									/>
+								</>
 							) : null}
 							{provider && supportsProgressAdjustment(provider) ? (
 								<Group wrap="nowrap">
