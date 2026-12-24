@@ -2555,6 +2555,30 @@
 		"message": "Loading {title}…",
 		"description": "{title} is the name of the section."
 	},
+	"service-failure.refused-cookie": {
+		"message": "{service} didn't accept the cookie. Copy a new one.",
+		"description": "{service} is YouTube or YouTube Music."
+	},
+	"service-failure.refused-key": {
+		"message": "{service} didn't accept the key or token. Enter a new one.",
+		"description": "{service} is the name of a service such as Plex or Jellyfin."
+	},
+	"service-failure.signed-out": {
+		"message": "Ryot couldn't sign in to {service}. If this keeps happening, connect your account again.",
+		"description": "{service} is a service people connect by signing in, such as Spotify."
+	},
+	"service-failure.trouble": {
+		"message": "{service} isn't responding properly. Try again later.",
+		"description": "{service} is the name of a service such as Plex or Trakt."
+	},
+	"service-failure.unreachable": {
+		"message": "Couldn't reach {service}. Check the address and that {service} is running.",
+		"description": "{service} is the name of a service such as Plex or Jellyfin. People run it themselves and entered its address."
+	},
+	"service-failure.wrong-address": {
+		"message": "{service} didn't answer at this address. Check the address.",
+		"description": "{service} is the name of a service such as Plex or Jellyfin. Something else answered at the address someone entered."
+	},
 	"show.add-season": "Add season",
 	"show.aired-watched": {
 		"message": "{watched, number} of {aired, plural, one {# aired episode} other {# aired episodes}} watched",
@@ -2841,6 +2865,9 @@
 		"message": "Couldn't read the {field} value.",
 		"description": "{field} is the name of a column or field in the imported data."
 	},
+	"import-failure.trakt-list-url": "This isn't the address of a Trakt list. It looks like trakt.tv/users/name/lists/list-name.",
+	"import-failure.trakt-missing": "Trakt has no user or list with this name. Copy it from the address of the page on Trakt.",
+	"import-failure.trakt-private": "This Trakt profile or list is private. Make it public on Trakt, then try again.",
 	"import-failure.unsupported-type": {
 		"message": "{type} is not a supported type.",
 		"description": "{type} is the item type exactly as the imported data names it."
