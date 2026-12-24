@@ -9,6 +9,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { sourceFetchFailure } from "../../imports/source-helpers";
 import { isValidIsbn, normalizeIsbn } from "../../lib/isbn";
+import { ownServiceFailure } from "../../lib/service-failure";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
@@ -309,5 +310,10 @@ export default defineOperation({
 				{ failures, entityGroups },
 				next ? yield* Schema.encodeEffect(cursorJson)(next) : null,
 			);
-		}).pipe(Effect.map((output) => ({ output }))),
+		}).pipe(
+			Effect.mapBoth({
+				onSuccess: (output) => ({ output }),
+				onFailure: (error) => ownServiceFailure("Audiobookshelf", error),
+			}),
+		),
 });

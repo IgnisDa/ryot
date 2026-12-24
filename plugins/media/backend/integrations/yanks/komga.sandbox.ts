@@ -10,6 +10,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { importEntityRefIdentifier } from "../../imports/groups";
 import type { ImportEntityRef, MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
+import { ownServiceFailure } from "../../lib/service-failure";
 import { hardcoverQueries, hardcoverRequest } from "../../lib/vendors/hardcover";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
@@ -355,5 +356,10 @@ export default defineOperation({
 				{ failures, entityGroups },
 				next ? yield* Schema.encodeEffect(cursorJson)(next) : null,
 			);
-		}).pipe(Effect.map((output) => ({ output }))),
+		}).pipe(
+			Effect.mapBoth({
+				onSuccess: (output) => ({ output }),
+				onFailure: (error) => ownServiceFailure("Komga", error),
+			}),
+		),
 });
