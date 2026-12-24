@@ -41,6 +41,9 @@ it.live("holds plugin code until consent and requires consent again after revoca
 		yield* access.waitFor();
 		expect(yield* access.getAttribute("aria-checked")).toBe("true");
 		yield* access.click();
+		yield* page
+			.getByRole("switch", { exact: true, checked: false, disabled: false, name: "Data access" })
+			.waitFor();
 		yield* page.goto(getFrontendUrl() + path);
 		yield* allow.waitFor();
 		expect(yield* page.locator("iframe").count).toBe(0);
