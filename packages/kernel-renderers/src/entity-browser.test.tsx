@@ -333,6 +333,20 @@ describe("entity browser", () => {
 	);
 
 	it.live(
+		"never counts results before they arrive",
+		() =>
+			Effect.gen(function* () {
+				const page = openBrowser();
+				yield* browserRequest(page, 0);
+				screen.getByText("Loading…");
+				expect(screen.queryByText(/^0 results/)).toBeNull();
+				yield* Effect.promise(() => answerBrowser(page, new Set(), []));
+				yield* Effect.promise(() => screen.findByText(/^0 results/));
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"debounces draft search for 300ms instead of querying per keystroke",
 		() =>
 			Effect.gen(function* () {

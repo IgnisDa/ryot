@@ -20,7 +20,7 @@ import {
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import type { DescribeResponse, PluginExecutionSource } from "@ryot-io/plugin-kit/ryotql";
-import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { ResultsSkeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { queryFilterFields } from "@ryot-io/ryotql-recipes/filters";
 import {
 	decodeEntityBrowserResult,
@@ -225,11 +225,17 @@ const BrowseDefinitions = ({
 	if (controls.data === undefined) {
 		return (
 			<PluginScreenFrame
+				meta={<div className="h-10" />}
 				title={input.view ? input.view.name : kernelMessage("renderer.entity-browser.title")}
 			>
 				{controls.isError ? (
 					<BrowserInlineError title={errorTitle} onRetry={controls.refetch} />
-				) : null}
+				) : (
+					<ResultsSkeleton
+						layout={input.settings.defaultLayout}
+						label={t(kernelMessage("common.status.loading"))}
+					/>
+				)}
 			</PluginScreenFrame>
 		);
 	}
