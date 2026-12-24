@@ -421,7 +421,8 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 	function sendViewport(next: PluginBridgeViewportInsets) {
 		if (
 			viewport.safeAreaTop === next.safeAreaTop &&
-			viewport.safeAreaBottom === next.safeAreaBottom
+			viewport.safeAreaBottom === next.safeAreaBottom &&
+			JSON.stringify(viewport.inlineBox) === JSON.stringify(next.inlineBox)
 		) {
 			return;
 		}

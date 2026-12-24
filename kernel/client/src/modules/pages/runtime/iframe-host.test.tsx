@@ -722,6 +722,49 @@ describe("PageIframeHost", () => {
 	);
 
 	it.live(
+		"lends an inline frame the window while an overlay is open, holding its space in the page",
+		() =>
+			Effect.gen(function* () {
+				mount({ embedded: "inline" });
+				const frame = yield* Effect.promise(() =>
+					screen.findByTitle<HTMLIFrameElement>("Fixture plugin"),
+				);
+				const bridge = yield* connectFrame(frame);
+				bridge.port.postMessage(bridge.ready);
+				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
+				bridge.port.postMessage({ height: 480, type: "content-height" });
+				yield* Effect.promise(() => waitFor(() => expect(frame.style.height).toBe("480px")));
+
+				bridge.port.postMessage({ count: 1, type: "overlay-state" });
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(bridge.messages.at(-1)).toMatchObject({
+							type: "viewport",
+							inlineBox: { height: 480 },
+						}),
+					),
+				);
+				expect(frame.getAttribute("popover")).toBe("manual");
+				expect(frame.style.height).toBe("");
+				expect(frame.parentElement?.style.height).toBe("480px");
+
+				bridge.port.postMessage({ count: 0, type: "overlay-state" });
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(bridge.messages.at(-1)).toEqual({
+							safeAreaTop: 7,
+							type: "viewport",
+							safeAreaBottom: 11,
+						}),
+					),
+				);
+				expect(frame.hasAttribute("popover")).toBe(false);
+				expect(frame.style.height).toBe("480px");
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"suppresses retained frame effects and refreshes once after a missed mutation",
 		() =>
 			Effect.gen(function* () {

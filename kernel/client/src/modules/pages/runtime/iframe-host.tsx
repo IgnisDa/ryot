@@ -9,6 +9,7 @@ import {
 } from "@ryot-io/plugin-client-contract";
 import type {
 	PageShortcutKey,
+	PluginBridgeInlineBox,
 	PluginOperationOutcome,
 	PluginOperationRequest,
 } from "@ryot-io/plugin-client-contract";
@@ -52,10 +53,13 @@ import { type PreviewCapture, previewCaptureFailed } from "#/modules/pages/captu
 import { renderClientDocument } from "#/modules/pages/documents/srcdoc";
 import { ClientPageLoading } from "#/modules/pages/loading";
 import type { PageHeaderPublication, PageScreenReadiness } from "#/modules/shell/page-presentation";
+import { useSafeAreaInsets } from "#/modules/shell/safe-area";
 import type { ThemeStore } from "#/modules/theme/store";
 
 const PLUGIN_BACK_SETTLE_MS = 500;
 const BOOTSTRAP_TIMEOUT_MS = 15_000;
+/** Long enough for a closing overlay to finish its transition before its frame shrinks. */
+const OVERLAY_EXIT_MS = 200;
 const decodeBootstrapProof = Schema.decodeUnknownResult(PluginBridgeBootstrapProof);
 
 const afterFlush = (
@@ -69,6 +73,22 @@ const afterFlush = (
 		),
 		{ signal },
 	);
+
+/** Where the inline frame's space sits in the window, and which part its scroll area shows. */
+const inlineBoxOf = (space: HTMLElement): Omit<PluginBridgeInlineBox, "height"> => {
+	const { top, left, width } = space.getBoundingClientRect();
+	let visibleTop = 0;
+	let visibleBottom = window.innerHeight;
+	for (let parent = space.parentElement; parent !== null; parent = parent.parentElement) {
+		if (/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) {
+			const bounds = parent.getBoundingClientRect();
+			const header = parent.querySelector('[data-scroll-obstruction="top"]');
+			visibleTop = Math.max(visibleTop, bounds.top, header?.getBoundingClientRect().bottom ?? 0);
+			visibleBottom = Math.min(visibleBottom, bounds.bottom);
+		}
+	}
+	return { top, left, width, visibleTop, visibleBottom };
+};
 
 export function PluginChromeFrame(props: {
 	readonly title: Text;
@@ -372,9 +392,43 @@ export function PageIframeHost(
 		});
 	}, [overlayCount, props.active, props.backInterceptors]);
 
+	const inline = props.embedded === "inline";
+	const windowInsets = useSafeAreaInsets();
+	const inlineSpace = useRef<HTMLDivElement>(null);
+	const hasOverlay = inline && frameStatus === "ready" && overlayCount > 0;
+	const [expanded, setExpanded] = useState(false);
+	if (hasOverlay && !expanded) {
+		setExpanded(true);
+	}
 	useEffect(() => {
-		bridge.current?.sendViewport(props.viewport);
-	}, [props.viewport]);
+		if (hasOverlay || !expanded) {
+			return undefined;
+		}
+		const timeout = window.setTimeout(() => setExpanded(false), OVERLAY_EXIT_MS);
+		return () => window.clearTimeout(timeout);
+	}, [expanded, hasOverlay]);
+	useLayoutEffect(() => {
+		const space = inlineSpace.current;
+		if (!expanded || space === null) {
+			bridge.current?.sendViewport(props.viewport);
+			return undefined;
+		}
+		const send = () =>
+			bridge.current?.sendViewport({
+				...windowInsets,
+				inlineBox: { ...inlineBoxOf(space), height: contentHeight },
+			});
+		send();
+		// Old WebViews have no popovers; there the fixed frame still covers what it can.
+		if (
+			typeof frame.current?.showPopover === "function" &&
+			!frame.current.matches(":popover-open")
+		) {
+			frame.current.showPopover();
+		}
+		window.addEventListener("resize", send);
+		return () => window.removeEventListener("resize", send);
+	}, [expanded, contentHeight, windowInsets, props.viewport]);
 
 	const { onCaptureReady } = props;
 	useEffect(() => {
@@ -414,11 +468,11 @@ export function PageIframeHost(
 		const canAct = () => latest.current.active && !latest.current.inert && !updatePending.current;
 		const nextBridge = openPluginBridge({
 			port,
+			inline,
 			handlers: latest,
 			page: latest.current.page,
 			locale: latestLocale.current,
 			viewport: latest.current.viewport,
-			inline: props.embedded === "inline",
 			navigation: latest.current.navigation,
 			compositionHash: props.compositionHash,
 			onReady: () => setFrameStatus("ready"),
@@ -599,7 +653,6 @@ export function PageIframeHost(
 	}, []);
 
 	const chrome = { compact, leading: props.chromeLeading, safeAreaTop: props.viewport.safeAreaTop };
-	const inline = props.embedded === "inline";
 	if (frameStatus === "handshake-failure" && inline) {
 		return (
 			<StatusMessage
@@ -623,7 +676,11 @@ export function PageIframeHost(
 	}
 
 	return (
-		<div className={clsx("relative w-full", !inline && "h-full")}>
+		<div
+			ref={inlineSpace}
+			className={clsx("relative w-full", !inline && "h-full")}
+			style={expanded ? { height: contentHeight } : undefined}
+		>
 			{persistenceFailed && (
 				<div className="absolute top-0 right-0 left-0 z-10 flex items-center justify-between gap-2 bg-surface px-4 py-2 text-body">
 					<StatusMessage tone="error">
@@ -650,9 +707,14 @@ export function PageIframeHost(
 				<iframe
 					srcDoc={srcDoc}
 					sandbox="allow-scripts"
+					popover={expanded ? "manual" : undefined}
 					inert={props.inert === true || updateAvailable}
 					title={t(kernelMessage("client.pages.host.frame-title", { title: props.title }))}
-					style={inline ? { height: frameStatus === "ready" ? contentHeight : 0 } : undefined}
+					style={
+						inline && !expanded
+							? { height: frameStatus === "ready" ? contentHeight : 0 }
+							: undefined
+					}
 					ref={(node) => {
 						frame.current = node;
 						if (props.active) {
@@ -660,8 +722,10 @@ export function PageIframeHost(
 						}
 					}}
 					className={clsx(
-						"w-full border-0",
-						inline ? "block" : "h-full",
+						"border-0",
+						expanded
+							? "fixed inset-0 m-0 block h-dvh w-screen max-w-none bg-transparent p-0"
+							: ["w-full", inline ? "block" : "h-full"],
 						frameStatus !== "ready" && "invisible",
 					)}
 				/>
