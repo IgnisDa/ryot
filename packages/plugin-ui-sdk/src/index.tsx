@@ -19,6 +19,7 @@ export { ProgressBar } from "./progress-bar";
 export type { SelectChoice } from "./select";
 export { SearchField } from "./search-field";
 export { QueryStatus } from "./query-status";
+export { CheckButton } from "./check-button";
 export { DetailHeader } from "./detail-header";
 export { ShortcutHint } from "./shortcut-hint";
 export { ActivityTray } from "./activity-tray";
