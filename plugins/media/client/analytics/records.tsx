@@ -324,14 +324,6 @@ function SourceFacts(props: {
 		...(props.modeled.sourceProgress === null
 			? []
 			: [{ value: props.modeled.sourceProgress, label: text("analytics.records.fact-progress") }]),
-		...(facts.progressPages === undefined
-			? []
-			: [
-					{
-						label: text("analytics.records.fact-progress-pages"),
-						value: format.formatMetric(facts.progressPages, units.measureUnits.pages),
-					},
-				]),
 		...(facts.progressPercent === undefined
 			? []
 			: [
