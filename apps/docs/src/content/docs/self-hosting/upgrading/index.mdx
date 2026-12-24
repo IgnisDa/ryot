@@ -294,6 +294,11 @@ Your integrations and notification settings are carried over, including their pa
 keys and which notifications each channel sends. Webhook URLs for integrations that send data to Ryot (Plex, Jellyfin, Emby and Kodi) keep
 working, so you do not need to change anything in those apps.
 
+`v11` doesn't connect to addresses on your own network until you allow them. If Ryot syncs from Plex,
+Jellyfin, Emby, Komga, Audiobookshelf, Radarr or Sonarr on your network, or sends notifications to a
+server there, set `SERVER_EGRESS_ALLOWED_NETWORKS`. See
+[Private network access](/self-hosting/configuration#private-network-access).
+
 Browser extension integrations are not carried over. Install the new extension and set up
 [Streaming websites](/integrations/streaming-websites) instead.
 
