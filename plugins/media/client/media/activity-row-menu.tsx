@@ -1,5 +1,6 @@
 import { useBackgroundSubmission } from "@ryot-io/plugin-client-sdk/react";
-import { DestructiveConfirmation, MenuButton } from "@ryot-io/plugin-ui-sdk";
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { DestructiveConfirmation, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { createContext, type RefObject, useContext, useRef, useState } from "react";
 
 import { mediaActivityPatchableKeys } from "../../shared/media-activity-fields";
@@ -12,6 +13,7 @@ import {
 	eventPrecondition,
 	type MediaActivityLogger,
 } from "./activity-log/state";
+import { useStoredWatches } from "./activity-log/stored-watches";
 import type {
 	MediaActivityEventRef,
 	MediaActivityReviewRow,
@@ -42,74 +44,123 @@ const isReviewRow = (row: MediaActivityRowBase): row is MediaActivityReviewRow<u
 const failureMessage = (text: MediaText, error: null | Error) =>
 	error === null ? undefined : text("record.delete-failed");
 
+type WatchRowSubject = {
+	readonly dateKey: string;
+	readonly events: readonly MediaActivityEventRef[];
+};
+
+/** The records a menu acts on: those the row holds, or watches read once an action needs them. */
+type MenuRecords =
+	| { readonly kind: "held"; readonly events: readonly MediaActivityEventRef[] }
+	| { readonly day: string; readonly kind: "stored"; readonly episodeIds: readonly string[] };
+
+const recordsOfEpisodes = (row: WatchRowSubject, episodeIds: readonly string[]): MenuRecords =>
+	row.events.length === 0
+		? { episodeIds, kind: "stored", day: row.dateKey }
+		: { kind: "held", events: row.events.filter(({ entityId }) => episodeIds.includes(entityId)) };
+
+/** Edit and delete for one episode of a watch row that names several. */
+export function MediaActivityEpisodeMenu(props: {
+	readonly episodeId: string;
+	readonly row: WatchRowSubject;
+}) {
+	return <RecordsMenu intent="episode" records={recordsOfEpisodes(props.row, [props.episodeId])} />;
+}
+
+const isWatchRow = (
+	row: MediaActivityRowBase,
+): row is WatchRowSubject &
+	MediaActivityRowBase & { readonly episodes: readonly { readonly id: string }[] } =>
+	row.type === "watch" && "episodes" in row;
+
 /** Edit and delete for a row that maps to stored records; rows without records get nothing. */
 export function MediaActivityRowMenu(props: { readonly row: MediaActivityRowBase }) {
 	const { row } = props;
-	const text = useMediaMessages();
-	const actions = useContext(MediaActivityActionsContext);
-	const triggerRef = useRef<null | HTMLButtonElement>(null);
-	const [open, setOpen] = useState<"edit" | "delete" | undefined>(undefined);
 	const events = row.events ?? [];
-	const [only] = events;
-	if (actions === undefined || only === undefined) {
-		return null;
+	if (isReviewRow(row)) {
+		return <ReviewMenu row={row} />;
 	}
-	const review = isReviewRow(row) ? row : undefined;
-	const intent = events.length - (row.absorbed ?? 0) === 1 ? EDIT_INTENTS[row.type] : undefined;
-	const { logger } = actions;
-	const editable = review !== undefined || (intent !== undefined && logger !== undefined);
-	const close = () => setOpen(undefined);
-	return (
-		<>
-			<MenuButton
-				triggerRef={triggerRef}
-				label={text("record.actions")}
-				items={[
-					...(editable
-						? [{ key: "edit", label: text("record.edit"), onSelect: () => setOpen("edit") }]
-						: []),
-					{
-						key: "delete",
-						destructive: true,
-						onSelect: () => setOpen("delete"),
-						label: text("common.action.delete"),
-					},
-				]}
+	if (isWatchRow(row) && events.length === 0) {
+		return (
+			<RecordsMenu
+				intent={row.episodes.length === 1 ? "episode" : undefined}
+				records={recordsOfEpisodes(
+					row,
+					row.episodes.map(({ id }) => id),
+				)}
 			/>
-			{open === "delete" && review !== undefined ? (
-				<DeleteReview onClose={close} triggerRef={triggerRef} eventId={review.event.id} />
-			) : null}
-			{open === "delete" && review === undefined ? (
-				<DeleteRecords events={events} onClose={close} triggerRef={triggerRef} />
-			) : null}
-			{open === "edit" && review !== undefined ? (
-				<MediaReviewEditForm
-					onClose={close}
-					logger={logger}
-					record={review.event}
-					triggerRef={triggerRef}
-					position={review.position}
-					entityId={actions.entityId}
-					subjectLabel={review.subjectLabel}
-					initial={{
-						rating: review.rating ?? null,
-						text: review.body?.text ?? null,
-						isSpoiler: review.body?.isSpoiler ?? false,
-					}}
-				/>
-			) : null}
-			{open === "edit" && review === undefined && intent !== undefined && logger !== undefined ? (
-				<MediaActivityEditSheet
-					record={only}
-					intent={intent}
-					logger={logger}
-					onClose={close}
-					triggerRef={triggerRef}
-					compact={actions.compact}
-					entityId={actions.entityId}
-				/>
-			) : null}
-		</>
+		);
+	}
+	return (
+		<RecordsMenu
+			records={{ events, kind: "held" }}
+			intent={events.length - (row.absorbed ?? 0) === 1 ? EDIT_INTENTS[row.type] : undefined}
+		/>
+	);
+}
+
+export function DeleteRecords(props: {
+	readonly onClose: () => void;
+	/** Names the finished delete; the number of records by default. */
+	readonly label?: LocalMessage;
+	readonly events: readonly MediaActivityEventRef[];
+	readonly triggerRef: RefObject<null | HTMLButtonElement>;
+}) {
+	const text = useMediaMessages();
+	const remove = useBackgroundSubmission(deleteActivitySubmission);
+	const [only] = props.events;
+	const count = props.events.length;
+	return (
+		<DestructiveConfirmation
+			onClose={props.onClose}
+			pending={remove.isSending}
+			triggerRef={props.triggerRef}
+			pendingLabel={text("common.status.deleting")}
+			errorMessage={failureMessage(text, remove.error)}
+			actionLabel={text("record.delete-records", { count })}
+			title={text("record.delete-records-title", { count })}
+			detail={text("record.delete-records-detail", { count })}
+			onConfirm={() =>
+				remove.submit(
+					{
+						eventIds: props.events.map(({ id }) => id),
+						label: props.label ?? catalogMessage("record.delete-records", { count }),
+						...(count === 1 && only !== undefined
+							? { expected: eventPrecondition(only, mediaActivityPatchableKeys) }
+							: {}),
+					},
+					{ onAccepted: props.onClose },
+				)
+			}
+		/>
+	);
+}
+
+function ActionsMenu(props: {
+	readonly editable: boolean;
+	readonly disabled?: boolean;
+	readonly onEdit: () => void;
+	readonly onDelete: () => void;
+	readonly triggerRef: RefObject<null | HTMLButtonElement>;
+}) {
+	const text = useMediaMessages();
+	return (
+		<MenuButton
+			disabled={props.disabled}
+			triggerRef={props.triggerRef}
+			label={text("record.actions")}
+			items={[
+				...(props.editable
+					? [{ key: "edit", onSelect: props.onEdit, label: text("record.edit") }]
+					: []),
+				{
+					key: "delete",
+					destructive: true,
+					onSelect: props.onDelete,
+					label: text("common.action.delete"),
+				},
+			]}
+		/>
 	);
 }
 
@@ -140,37 +191,108 @@ function DeleteReview(props: {
 	);
 }
 
-function DeleteRecords(props: {
-	readonly onClose: () => void;
-	readonly events: readonly MediaActivityEventRef[];
-	readonly triggerRef: RefObject<null | HTMLButtonElement>;
-}) {
-	const text = useMediaMessages();
-	const remove = useBackgroundSubmission(deleteActivitySubmission);
-	const [only] = props.events;
-	const count = props.events.length;
+function ReviewMenu(props: { readonly row: MediaActivityReviewRow<unknown> }) {
+	const { row } = props;
+	const actions = useContext(MediaActivityActionsContext);
+	const triggerRef = useRef<null | HTMLButtonElement>(null);
+	const [open, setOpen] = useState<"edit" | "delete" | undefined>(undefined);
+	const close = () => setOpen(undefined);
+	if (actions === undefined) {
+		return null;
+	}
 	return (
-		<DestructiveConfirmation
-			onClose={props.onClose}
-			pending={remove.isSending}
-			triggerRef={props.triggerRef}
-			pendingLabel={text("common.status.deleting")}
-			errorMessage={failureMessage(text, remove.error)}
-			actionLabel={text("record.delete-records", { count })}
-			title={text("record.delete-records-title", { count })}
-			detail={text("record.delete-records-detail", { count })}
-			onConfirm={() =>
-				remove.submit(
-					{
-						eventIds: props.events.map(({ id }) => id),
-						label: catalogMessage("record.delete-records", { count }),
-						...(count === 1 && only !== undefined
-							? { expected: eventPrecondition(only, mediaActivityPatchableKeys) }
-							: {}),
-					},
-					{ onAccepted: props.onClose },
-				)
-			}
-		/>
+		<>
+			<ActionsMenu
+				editable
+				triggerRef={triggerRef}
+				onEdit={() => setOpen("edit")}
+				onDelete={() => setOpen("delete")}
+			/>
+			{open === "delete" ? (
+				<DeleteReview onClose={close} eventId={row.event.id} triggerRef={triggerRef} />
+			) : null}
+			{open === "edit" ? (
+				<MediaReviewEditForm
+					onClose={close}
+					record={row.event}
+					triggerRef={triggerRef}
+					logger={actions.logger}
+					position={row.position}
+					entityId={actions.entityId}
+					subjectLabel={row.subjectLabel}
+					initial={{
+						rating: row.rating ?? null,
+						text: row.body?.text ?? null,
+						isSpoiler: row.body?.isSpoiler ?? false,
+					}}
+				/>
+			) : null}
+		</>
+	);
+}
+
+function RecordsMenu(props: {
+	readonly records: MenuRecords;
+	readonly intent: undefined | ActivityEditIntent;
+}) {
+	const { intent, records } = props;
+	const text = useMediaMessages();
+	const stored = useStoredWatches();
+	const actions = useContext(MediaActivityActionsContext);
+	const triggerRef = useRef<null | HTMLButtonElement>(null);
+	const [open, setOpen] = useState<
+		| undefined
+		| {
+				readonly action: "edit" | "delete";
+				readonly events: readonly [MediaActivityEventRef, ...MediaActivityEventRef[]];
+		  }
+	>(undefined);
+	if (actions === undefined || (records.kind === "held" && records.events.length === 0)) {
+		return null;
+	}
+	const { logger } = actions;
+	const close = () => setOpen(undefined);
+	const act = (action: "edit" | "delete") => {
+		const show = ([first, ...rest]: readonly MediaActivityEventRef[]) =>
+			setOpen(first === undefined ? undefined : { action, events: [first, ...rest] });
+		if (records.kind === "held") {
+			show(records.events);
+			return;
+		}
+		stored.read(records.episodeIds, (watches) =>
+			show(
+				watches.filter(
+					({ day, eventSchemaSlug }) => eventSchemaSlug === "complete" && day === records.day,
+				),
+			),
+		);
+	};
+	return (
+		<>
+			<ActionsMenu
+				triggerRef={triggerRef}
+				onEdit={() => act("edit")}
+				onDelete={() => act("delete")}
+				disabled={stored.status === "reading"}
+				editable={intent !== undefined && logger !== undefined}
+			/>
+			{stored.status === "failed" ? (
+				<StatusMessage tone="error">{text("section.load-failed")}</StatusMessage>
+			) : null}
+			{open?.action === "delete" ? (
+				<DeleteRecords onClose={close} events={open.events} triggerRef={triggerRef} />
+			) : null}
+			{open?.action === "edit" && intent !== undefined && logger !== undefined ? (
+				<MediaActivityEditSheet
+					intent={intent}
+					logger={logger}
+					onClose={close}
+					record={open.events[0]}
+					triggerRef={triggerRef}
+					compact={actions.compact}
+					entityId={actions.entityId}
+				/>
+			) : null}
+		</>
 	);
 }

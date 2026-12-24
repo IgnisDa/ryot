@@ -13,6 +13,7 @@ import {
 } from "./activity-copy";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
 import type { MediaActivityLogger } from "./activity-log/state";
+import { MediaActivityEpisodeMenu } from "./activity-row-menu";
 import {
 	MediaActivityReviewDetail,
 	type MediaActivityRowRender,
@@ -46,7 +47,6 @@ import {
 	type MediaEpisodicRow,
 	mediaEpisodicRowLabel,
 	type MediaEpisodicView,
-	type MediaEpisodicWatchedEpisode,
 	mergeEpisodicRuns,
 } from "./episodic-activity-state";
 import { MediaEpisodicCoverageStrip } from "./episodic-coverage";
@@ -219,7 +219,7 @@ export const defineEpisodicMediaSchema = <
 		rowExpand: (row) =>
 			row.type === "watch" && mediaEpisodicEpisodesAreCollapsed(row.episodes)
 				? {
-						content: <EpisodicEpisodeList episodes={row.episodes} />,
+						content: <EpisodicEpisodeList row={row} />,
 						label: (expanded) =>
 							mediaActivityExpandLabel(copy.text, { expanded, count: row.episodes.length }),
 					}
@@ -407,17 +407,20 @@ function EpisodicWatchBody(props: { readonly row: Extract<MediaEpisodicRow, { ty
 			<p className="text-label text-text-muted">{mediaEpisodicRangeSummary(copy, episodes)}</p>
 		);
 	}
-	return <EpisodicEpisodeList episodes={episodes} />;
+	return <EpisodicEpisodeList row={props.row} />;
 }
 
-function EpisodicEpisodeList(props: { readonly episodes: readonly MediaEpisodicWatchedEpisode[] }) {
+function EpisodicEpisodeList(props: {
+	readonly row: Extract<MediaEpisodicRow, { type: "watch" }>;
+}) {
 	const { local } = useMediaCopy();
 	return (
 		<div className="flex flex-col gap-0.5">
-			{props.episodes.map((episode) => (
-				<div key={episode.id} className="flex gap-2">
+			{props.row.episodes.map((episode) => (
+				<div key={episode.id} className="flex items-center gap-2">
 					<p className="w-14 text-micro text-text-muted">{local(episode.origin)}</p>
 					<p className="line-clamp-1 min-w-0 flex-1 text-label text-text-muted">{episode.name}</p>
+					<MediaActivityEpisodeMenu row={props.row} episodeId={episode.id} />
 				</div>
 			))}
 		</div>
