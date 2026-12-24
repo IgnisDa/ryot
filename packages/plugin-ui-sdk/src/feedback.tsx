@@ -52,11 +52,13 @@ export function Notice(props: {
 					{props.icon}
 				</span>
 			)}
-			<div className="min-w-0 flex-1">
-				{props.title !== undefined && <p className="font-semibold">{props.title}</p>}
-				{props.children}
+			<div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-2.5 gap-y-2">
+				<div className="min-w-0 flex-1 basis-56">
+					{props.title !== undefined && <p className="font-semibold">{props.title}</p>}
+					{props.children}
+				</div>
+				{props.action}
 			</div>
-			{props.action}
 		</div>
 	);
 }
