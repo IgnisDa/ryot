@@ -34,6 +34,8 @@ export const user = snakeCase.table(
 		bootstrapCompletedAt: timestamptz(),
 		createdAt: timestamptz().defaultNow().notNull(),
 		emailVerified: boolean().default(false).notNull(),
+		timeZoneAssumed: boolean().default(false).notNull(),
+		gettingStartedDismissed: boolean().default(false).notNull(),
 		preferences: jsonb().$type<UserPreferences>().default(defaultUserPreferences).notNull(),
 	},
 	(table) => [

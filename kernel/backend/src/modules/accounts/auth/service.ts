@@ -1028,6 +1028,7 @@ export class AuthService extends Context.Service<AuthService>()(
 				startUserImpersonation: handoffs.create,
 				releaseNotesState: repository.releaseNotesState,
 				updateAuthUserDisabled: repository.updateUserDisabled,
+				dismissGettingStarted: repository.dismissGettingStarted,
 				initializeInterfaceLocale: repository.initializeInterfaceLocale,
 				setReleaseNotesSeenVersion: repository.setReleaseNotesSeenVersion,
 				apiKeyUser: (key: string) => authenticate({ key, kind: "api-key" }),

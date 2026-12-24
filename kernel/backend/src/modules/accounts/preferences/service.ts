@@ -61,6 +61,7 @@ export const makeUserSettingsService = Effect.gen(function* () {
 		const image = generateUserAvatar(yield* random.uuidV4());
 		yield* auth.updateUserImage(user.id, image);
 	});
+	const dismissGettingStarted = (user: CurrentUserValue) => auth.dismissGettingStarted(user.id);
 	const createApiKey = Effect.fn("UserSettingsService.createApiKey")(function* (
 		user: CurrentUserValue,
 		input: CreateApiKeyBody,
@@ -86,6 +87,7 @@ export const makeUserSettingsService = Effect.gen(function* () {
 		refreshAvatar,
 		updatePreferences,
 		revokeConnectedApp,
+		dismissGettingStarted,
 		initializeInterfaceLocale,
 	};
 });

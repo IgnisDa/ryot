@@ -72,6 +72,7 @@ const fakeAuthRepositoryLayer = Layer.effectContext(
 				lockBootstrapState: () => Effect.die("unused"),
 				findPluginPublisher: () => Effect.die("unused"),
 				patchUserPreferences: () => Effect.die("unused"),
+				dismissGettingStarted: () => Effect.die("unused"),
 				createProvisionedUser: () => Effect.die("unused"),
 				markBootstrapComplete: () => Effect.die("unused"),
 				revokeUserOAuthTokens: () => Effect.die("unused"),

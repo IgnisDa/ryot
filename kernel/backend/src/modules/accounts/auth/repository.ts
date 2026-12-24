@@ -241,6 +241,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 						.update(schema.user)
 						.set({
 							updatedAt: sql`CURRENT_TIMESTAMP`,
+							...(patch.reportingTimeZone === undefined ? {} : { timeZoneAssumed: false }),
 							preferences: sql`${schema.user.preferences} || ${JSON.stringify(patch)}::jsonb`,
 						})
 						.where(and(eq(schema.user.id, userId), condition))
@@ -270,6 +271,15 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 						db
 							.update(schema.user)
 							.set({ releaseNotesSeenVersion: version })
+							.where(eq(schema.user.id, userId)),
+					)
+					.pipe(Effect.asVoid);
+			const dismissGettingStarted = (userId: UserId) =>
+				database
+					.run((db) =>
+						db
+							.update(schema.user)
+							.set({ gettingStartedDismissed: true })
 							.where(eq(schema.user.id, userId)),
 					)
 					.pipe(Effect.asVoid);
@@ -564,6 +574,7 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				lockBootstrapState,
 				findPluginPublisher,
 				patchUserPreferences,
+				dismissGettingStarted,
 				createProvisionedUser,
 				markBootstrapComplete,
 				revokeUserOAuthTokens,

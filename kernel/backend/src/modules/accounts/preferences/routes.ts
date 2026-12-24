@@ -88,6 +88,12 @@ export const UserSettingsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "account
 					return yield* settings.revokeConnectedApp(user, params.connectedAppId).pipe(dieOnDbError);
 				}),
 			)
+			.handle("dismissGettingStarted", () =>
+				Effect.gen(function* () {
+					const user = yield* CurrentUser;
+					return yield* settings.dismissGettingStarted(user).pipe(dieOnDbError);
+				}),
+			)
 			.handle("refreshAvatar", () =>
 				Effect.gen(function* () {
 					const user = yield* CurrentUser;
