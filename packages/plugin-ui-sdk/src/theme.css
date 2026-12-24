@@ -81,6 +81,8 @@
 	--shadow-small: var(--elevation-small);
 	--shadow-raised: var(--elevation-raised);
 	--shadow-overlay: var(--elevation-overlay);
+	--animate-appear: appear 200ms ease-out;
+	--animate-appear-late: appear 200ms ease-out 400ms backwards;
 	--animate-sync-pulse: sync-pulse 1.4s ease-in-out infinite;
 	--animate-settle-ring: settle-ring 900ms ease-out forwards;
 	--animate-sync-sweep: sync-sweep 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -90,6 +92,12 @@
 	font-family: var(--font-family-display);
 	font-weight: 800;
 	letter-spacing: -0.01em;
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
 }
 
 @keyframes sync-pulse {

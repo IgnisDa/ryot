@@ -54,6 +54,7 @@ export { DateTimeField, useDateTimeInput } from "./datetime-field";
 export { RatingInput, RatingValue, useRatingDraft } from "./rating";
 export { Timeline, TimelineEntry, TimelineGroup } from "./timeline";
 export { DestructiveConfirmation } from "./destructive-confirmation";
+export { ResultSkeleton, ResultsSkeleton } from "./results-skeleton";
 export type { MetricUnit, MetricDelta, MetricFormat } from "./metric-format";
 export { Disclosure, DisclosurePanel, DisclosureTrigger } from "./disclosure";
 export { SelectionBar, SelectableItem, type ItemSelection } from "./selection";
