@@ -10,6 +10,7 @@ import {
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { ProgressBar } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
+import clsx from "clsx";
 
 import type { MediaImageAsset } from "../../shared/media-image";
 import { mediaActivityLoggerOf } from "../media/activity-log/loggers";
@@ -120,8 +121,16 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 	const { form, openLog } = useTitleLogForm({ logger, compact, entityId: tile.item.id });
 	const title = markable && { ...markable, name };
 	const progress = title === undefined ? 0 : titleProgress(title);
+	const actions =
+		title === undefined || logger === undefined ? null : (
+			<div className={clsx("flex flex-wrap items-center gap-2", compact || "pt-1")}>
+				<TitleLeadActions title={title} logger={logger} onLog={openLog}>
+					<TitleCardMenu title={title} logger={logger} compact={compact} />
+				</TitleLeadActions>
+			</div>
+		);
 	return (
-		<div className="relative isolate flex items-center gap-4 overflow-hidden rounded-xl bg-surface p-4">
+		<div className="relative isolate grid gap-4 overflow-hidden rounded-xl bg-surface p-4">
 			{art === undefined ? null : (
 				<div aria-hidden="true" className="absolute inset-0 -z-10">
 					<AssetArtWell
@@ -132,51 +141,48 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 					<div className="absolute inset-0 bg-linear-to-r from-surface/40 to-surface/90" />
 				</div>
 			)}
-			<PluginLink
-				className="shrink-0"
-				to={{ kind: "entity", entityId: tile.item.id }}
-				aria-label={text("common.open-named", { name })}
-			>
-				<AssetArtWell
-					asset={art}
-					monogram={tile.item.name}
-					state={fieldSyncState(art, tile.item)}
-					icon={tile.item.restriction ? "lock" : undefined}
-					className={mediaArtworkClass({ compact, layout: "rail", aspect: tile.aspect })}
-				/>
-			</PluginLink>
-			<div className="grid min-w-0 flex-1 gap-2">
-				<PluginLink className="hover:underline" to={{ kind: "entity", entityId: tile.item.id }}>
-					<MediaLibraryTitle
-						name={name}
-						className="line-clamp-2 font-display text-title"
-						isInMediaLibrary={tile.isInMediaLibrary ?? false}
+			<div className="flex items-center gap-4">
+				<PluginLink
+					className="shrink-0"
+					to={{ kind: "entity", entityId: tile.item.id }}
+					aria-label={text("common.open-named", { name })}
+				>
+					<AssetArtWell
+						asset={art}
+						monogram={tile.item.name}
+						state={fieldSyncState(art, tile.item)}
+						icon={tile.item.restriction ? "lock" : undefined}
+						className={mediaArtworkClass({ compact, layout: "rail", aspect: tile.aspect })}
 					/>
 				</PluginLink>
-				{(tile.lines ?? []).map((line) =>
-					line === undefined ? null : (
-						<p key={line} className="line-clamp-2 text-body text-text-muted">
-							{line}
-						</p>
-					),
-				)}
-				{progress === 0 ? null : (
-					<ProgressBar
-						max={1}
-						tone="success"
-						value={progress}
-						className="w-full max-w-64"
-						label={text("primitives.progress")}
-					/>
-				)}
-				{title === undefined || logger === undefined ? null : (
-					<div className="flex flex-wrap items-center gap-2 pt-1">
-						<TitleLeadActions title={title} logger={logger} onLog={openLog}>
-							<TitleCardMenu title={title} logger={logger} compact={compact} />
-						</TitleLeadActions>
-					</div>
-				)}
+				<div className="grid min-w-0 flex-1 gap-2">
+					<PluginLink className="hover:underline" to={{ kind: "entity", entityId: tile.item.id }}>
+						<MediaLibraryTitle
+							name={name}
+							className="line-clamp-2 font-display text-title"
+							isInMediaLibrary={tile.isInMediaLibrary ?? false}
+						/>
+					</PluginLink>
+					{(tile.lines ?? []).map((line) =>
+						line === undefined ? null : (
+							<p key={line} className="line-clamp-2 text-body text-text-muted">
+								{line}
+							</p>
+						),
+					)}
+					{progress === 0 ? null : (
+						<ProgressBar
+							max={1}
+							tone="success"
+							value={progress}
+							className="w-full max-w-64"
+							label={text("primitives.progress")}
+						/>
+					)}
+					{compact ? null : actions}
+				</div>
 			</div>
+			{compact ? actions : null}
 			{form}
 		</div>
 	);
