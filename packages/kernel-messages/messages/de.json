@@ -768,7 +768,7 @@
 	"client.imports.failure.stopped-early.detail": "Dieser Import wurde vor dem Abschluss beendet. Es wurde nichts weiter hinzugefügt.",
 	"client.imports.failure.stopped-early.label": "Vorzeitig beendet",
 	"client.imports.input.guide": "Exportanleitung öffnen",
-	"client.imports.input.help": "Wo finde ich diese Datei?",
+	"client.imports.input.help": "Wie finde ich das?",
 	"client.imports.input.step-number": "{position, number}.",
 	"client.imports.integrations-link-label": "Synchronisierung nach Zeitplan? Integrationen",
 	"client.imports.integrations-prompt": "Synchronisierung nach Zeitplan?",

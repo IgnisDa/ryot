@@ -1337,7 +1337,7 @@
 	"client.imports.failure.source-fetch-failed.label": "Fonte indisponível",
 	"client.imports.failure.stopped-early.detail": "Esta importação parou antes de terminar. Nada mais foi adicionado.",
 	"client.imports.input.guide": "Abrir o guia de exportação",
-	"client.imports.input.help": "Onde encontro este arquivo?",
+	"client.imports.input.help": "Como encontro isto?",
 	"client.imports.input.step-number": "{position, number}.",
 	"client.imports.integrations-link-label": "Sincronização periódica? Integrações",
 	"client.imports.integrations-prompt": "Sincronização periódica?",

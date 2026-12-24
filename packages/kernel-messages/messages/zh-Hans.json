@@ -768,7 +768,7 @@
 	"client.imports.failure.stopped-early.detail": "此次导入尚未完成便已停止。未再添加任何内容。",
 	"client.imports.failure.stopped-early.label": "提前停止",
 	"client.imports.input.guide": "打开导出指南",
-	"client.imports.input.help": "在哪里找到此文件？",
+	"client.imports.input.help": "如何找到这些信息？",
 	"client.imports.input.step-number": "{position, number}.",
 	"client.imports.integrations-link-label": "需要定时同步？查看集成",
 	"client.imports.integrations-prompt": "需要定时同步？",

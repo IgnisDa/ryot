@@ -1224,7 +1224,7 @@
 	"client.imports.failure.stopped-early.detail": "This import stopped before it finished. Nothing further was added.",
 	"client.imports.failure.stopped-early.label": "Stopped early",
 	"client.imports.input.guide": "Open the export guide",
-	"client.imports.input.help": "Where do I find this file?",
+	"client.imports.input.help": "How do I find this?",
 	"client.imports.input.step-number": {
 		"message": "{position, number}.",
 		"description": "{position} is the step's place in the export instructions, starting at 1."

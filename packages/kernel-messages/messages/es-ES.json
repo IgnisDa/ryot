@@ -768,7 +768,7 @@
 	"client.imports.failure.stopped-early.detail": "Esta importación se ha detenido antes de terminar. No se ha añadido nada más.",
 	"client.imports.failure.stopped-early.label": "Detenida antes de terminar",
 	"client.imports.input.guide": "Abrir guía de exportación",
-	"client.imports.input.help": "¿Dónde encuentro este archivo?",
+	"client.imports.input.help": "¿Cómo encuentro esto?",
 	"client.imports.input.step-number": "{position, number}.",
 	"client.imports.integrations-link-label": "¿Sincronización programada? Integraciones",
 	"client.imports.integrations-prompt": "¿Sincronización programada?",
