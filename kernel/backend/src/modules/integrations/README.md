@@ -20,6 +20,12 @@ settlement to release retained inputs and pins.
 Admission itself still reads the enabled yank integrations as one collection. The worklist does not
 make that read bounded. Deliveries created after the cutoff wait for a later sync.
 
+## Repeated Failures
+
+An integration that opts in is disabled after five source failures in a row. Saving it restarts the
+count: only runs created after `failuresCountedFrom` count, and only such a run can disable it, so a
+run that began before the save cannot undo it.
+
 ## Delivery Admission
 
 The contract accepts one text payload per declared content type. Plugin sink ingress captures

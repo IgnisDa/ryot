@@ -12,7 +12,7 @@ import {
 	IntegrationWebhookToken,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
 
@@ -32,7 +32,7 @@ export type IntegrationRecord = IntegrationSnapshot & {
 
 type IntegrationRow = Omit<
 	typeof schema.integration.$inferSelect,
-	"retiring" | "excludedSites" | "clientProviderSpecifics"
+	"retiring" | "excludedSites" | "failuresCountedFrom" | "clientProviderSpecifics"
 >;
 
 const integrationSelection = {
@@ -610,7 +610,7 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				const [row] = yield* database.run((db) =>
 					db
 						.update(schema.integration)
-						.set(updates)
+						.set({ ...updates, failuresCountedFrom: sql`now()` })
 						.where(ownedIntegrationWhere(input))
 						.returning({ id: schema.integration.id }),
 				);
@@ -619,12 +619,22 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 			});
 
 			const disableForUserIfEnabled = Effect.fn("IntegrationsRepository.disableForUserIfEnabled")(
-				function* (input: { userId: UserId; integrationId: IntegrationId }) {
+				function* (input: {
+					userId: UserId;
+					importRunId: ImportRunId;
+					integrationId: IntegrationId;
+				}) {
 					const [row] = yield* database.run((db) =>
 						db
 							.update(schema.integration)
 							.set({ isDisabled: true })
-							.where(and(ownedIntegrationWhere(input), eq(schema.integration.isDisabled, false)))
+							.where(
+								and(
+									ownedIntegrationWhere(input),
+									eq(schema.integration.isDisabled, false),
+									sql`${schema.integration.failuresCountedFrom} <= (select ${schema.importRun.createdAt} from ${schema.importRun} where ${schema.importRun.id} = ${input.importRunId})`,
+								),
+							)
 							.returning({ id: schema.integration.id }),
 					);
 					return row !== undefined;
@@ -653,6 +663,13 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 						db
 							.select({ status: schema.importRun.status })
 							.from(schema.importRun)
+							.innerJoin(
+								schema.integration,
+								and(
+									eq(schema.integration.id, schema.importRun.integrationId),
+									lte(schema.integration.failuresCountedFrom, schema.importRun.createdAt),
+								),
+							)
 							.where(
 								and(
 									eq(schema.importRun.userId, input.userId),

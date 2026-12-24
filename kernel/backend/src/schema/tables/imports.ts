@@ -57,6 +57,7 @@ export const integration = snakeCase.table(
 		minimumProgress: numeric().notNull().default("2"),
 		maximumProgress: numeric().notNull().default("95"),
 		provider: text().$type<IntegrationProvider>().notNull(),
+		failuresCountedFrom: timestamptz().defaultNow().notNull(),
 		extraSettings: jsonb().$type<IntegrationExtraSettings>().notNull(),
 		sourceKey: text()
 			.notNull()
