@@ -199,7 +199,7 @@ describe("show.tmdb sandbox script", () => {
 		},
 	);
 
-	it("appends only watch providers and episode groups to the show request at base level", () => {
+	it("appends only trailers, watch providers and episode groups to the show request at base level", () => {
 		const requests: URL[] = [];
 		const host = makeTvHost(
 			"1",
@@ -226,7 +226,7 @@ describe("show.tmdb sandbox script", () => {
 							searchParams.get("append_to_response"),
 							searchParams.get("language"),
 						]),
-					).toEqual([["/3/tv/1", "watch/providers,episode_groups,external_ids", "en"]]);
+					).toEqual([["/3/tv/1", "videos,watch/providers,episode_groups,external_ids", "en"]]);
 					expect(
 						result.relatedEntityGroups?.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug),
 					).toEqual([]);

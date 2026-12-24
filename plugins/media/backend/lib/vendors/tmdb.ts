@@ -17,6 +17,7 @@ import { searchesAdultTitles } from "../host";
 import { parsePublishYear } from "../parse-publish-year";
 import { recordsValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
+import { youtubeTrailers } from "../trailers";
 import { trendingChanges } from "../trending";
 import { fetchVendorJson } from "./http";
 import { getImageUrl, tmdbArtwork, type TmdbImagePurpose } from "./tmdb-artwork";
@@ -199,6 +200,22 @@ export const collectWatchProviders = (payload: unknown) => {
 		}
 	}
 	return countries;
+};
+
+export const collectTrailers = (payload: unknown) => {
+	const videos = recordsValue(asRecord(payload)?.["results"]).filter(
+		(video) => video["site"] === "YouTube",
+	);
+	const ofType = (type: string) => videos.filter((video) => video["type"] === type);
+	const trailers = ofType("Trailer");
+	const listed = trailers.length > 0 ? trailers : ofType("Teaser");
+	const official = listed.filter((video) => video["official"] === true);
+	return youtubeTrailers(
+		[...official, ...listed].map((video) => ({
+			name: stringValue(video["name"]),
+			youtubeId: stringValue(video["key"]),
+		})),
+	);
 };
 
 export const collectSuggestions = (

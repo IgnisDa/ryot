@@ -41,6 +41,15 @@ const makeMovieHost = (fixtures: MovieFixtures, requests: URL[] = []) =>
 		return httpTextOrJson(fixtures.images ?? { posters: [], backdrops: [] });
 	});
 
+const tmdbVideo = (key: string, name: string, fields: Record<string, unknown> = {}) => ({
+	key,
+	name,
+	official: true,
+	type: "Trailer",
+	site: "YouTube",
+	...fields,
+});
+
 describe("movie.tmdb sandbox script", () => {
 	it("asks the configured address instead of TMDB's own", () => {
 		const requests: string[] = [];
@@ -200,7 +209,7 @@ describe("movie.tmdb sandbox script", () => {
 		},
 	);
 
-	it("appends only watch providers to the movie request at base level and omits credit and recommendation groups", () => {
+	it("appends only trailers and watch providers to the movie request at base level and omits credit and recommendation groups", () => {
 		const requests: URL[] = [];
 		const host = makeMovieHost(
 			{
@@ -226,7 +235,7 @@ describe("movie.tmdb sandbox script", () => {
 							searchParams.get("append_to_response"),
 							searchParams.get("language"),
 						]),
-					).toEqual([["/3/movie/1", "watch/providers", "en"]]);
+					).toEqual([["/3/movie/1", "videos,watch/providers", "en"]]);
 					expect(
 						result.relatedEntityGroups?.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug),
 					).toEqual(["movie-group-to-movie"]);
@@ -274,6 +283,35 @@ describe("movie.tmdb sandbox script", () => {
 				expect(result.assets[1]).toMatchObject({ language: "de", purpose: "cover" });
 				expect(result.assets.at(-1)).toMatchObject({ language: "ja", purpose: "logo" });
 			}),
+		);
+	});
+
+	it("lists a movie's YouTube trailers, official ones first", () => {
+		const host = makeMovieHost({
+			movie: { id: 1, title: "Source" },
+			appended: {
+				videos: {
+					results: [
+						tmdbVideo("fanTrailer1", "Fan trailer", { official: false }),
+						tmdbVideo("vimeoVideo1", "Vimeo trailer", { site: "Vimeo" }),
+						tmdbVideo("teaserVide1", "Teaser", { type: "Teaser" }),
+						tmdbVideo("official-01", "Official Trailer"),
+						tmdbVideo("not an id", "Broken"),
+					],
+				},
+			},
+		});
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.map((result) => {
+					expect(result.properties).toMatchObject({
+						trailers: [
+							{ youtubeId: "official-01", name: "Official Trailer" },
+							{ name: "Fan trailer", youtubeId: "fanTrailer1" },
+						],
+					});
+				}),
+			),
 		);
 	});
 
