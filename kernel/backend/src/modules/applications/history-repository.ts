@@ -42,11 +42,17 @@ to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "so
 case when p.id is null or (p.status='active' and i.is_hidden=false and i.health_reason is null and i.uninstalled_at is null) then '/e/'||x.id end as href,
 x.id as "itemId",coalesce(p.package_id,'')||':'||x.entity_schema_slug as "itemScope",
 (select jsonb_agg(detail) from (
-select jsonb_strip_nulls(jsonb_build_object('label',d.properties_schema->'fields'->k->'label','value',e.properties->>k,
-'unit',case when jsonb_typeof(e.properties->k)='number' then x.properties->>(d.history->>'unitProperty') end,
-'format',case when jsonb_typeof(e.properties->k)='boolean' then 'boolean' when jsonb_typeof(e.properties->k)='number' then case when k=d.history->>'percentage' then 'percent' else 'number' end end)) as detail
-from jsonb_array_elements_text(d.history->'details') t(k)
-where e.properties->>k is not null and d.properties_schema->'fields'->k->'label' is not null
+select jsonb_strip_nulls(jsonb_build_object('label',label,'value',value#>>'{}',
+'unit',case when jsonb_typeof(value)='number' then x.properties->>(d.history->>'unitProperty') end,
+'format',case when jsonb_typeof(value)='boolean' then 'boolean' when jsonb_typeof(value)='number' then case when k=d.history->>'percentage' then 'percent' else 'number' end end)) as detail
+from jsonb_array_elements(d.history->'details') t(declared)
+cross join lateral (select coalesce(declared->>'field',declared#>>'{}') as k) detail_key
+cross join lateral (select e.properties->k as recorded,d.properties_schema->'fields'->k as field) detail_source
+cross join lateral (select case when jsonb_typeof(declared)='string' then recorded else recorded->(declared->>'value') end as value,
+case when jsonb_typeof(declared)='string' then field->'label' else (
+select choice->'label' from jsonb_array_elements(field->'properties'->(declared->>'labelledBy')->'choices'->'values') choice
+where choice->>'value'=recorded->>(declared->>'labelledBy')) end as label) detail_field
+where value#>>'{}' is not null and label is not null
 union all
 select jsonb_build_object('label',de.properties_schema->'fields'->k->'label','value',x.properties->>k,'format','seconds')
 from (select d.history->>'durationProperty' as k) duration
