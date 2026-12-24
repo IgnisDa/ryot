@@ -77,7 +77,7 @@ export const buildSeenConsumptionFactsSql = (mediaPluginId: string) => `
 		${consumptionBasisSql(recordedSlug, (rule) => rule.unit)} AS basis_unit,
 		${consumptionBasisSql(recordedSlug, (rule) => rule.property)} AS basis_property,
 		${consumptionBasisSql(recordedSlug, (rule) => rule.divisor ?? 1)} AS basis_divisor,
-		CASE e.entity_schema_slug
+		NULLIF(CASE e.entity_schema_slug
 			WHEN 'audiobook' THEN m.audio_book_specifics ->> 'runtime'
 			WHEN 'movie' THEN m.movie_specifics ->> 'runtime'
 			WHEN 'music' THEN m.music_specifics ->> 'duration'
@@ -88,7 +88,7 @@ export const buildSeenConsumptionFactsSql = (mediaPluginId: string) => `
 			WHEN 'manga' THEN NULLIF(m.manga_specifics ->> 'chapters', '')
 			WHEN 'show' THEN episode.properties ->> 'runtime'
 			WHEN 'podcast' THEN episode.properties ->> 'runtime'
-		END AS basis_total
+		END, '0') AS basis_total
 	FROM "seen" s
 	INNER JOIN "metadata" m ON m.id = s.metadata_id
 	INNER JOIN "entity" e ON e.id = s.metadata_id
