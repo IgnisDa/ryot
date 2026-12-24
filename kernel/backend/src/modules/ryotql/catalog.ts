@@ -848,6 +848,7 @@ const pluginInstallation: TableBinding<"pluginInstallation"> = {
 		updatedAt: column("updated_at"),
 		sortOrder: column("sort_order"),
 		config: column("client_config"),
+		dataAllowed: column("data_allowed"),
 		healthReason: column("health_reason"),
 		userSettings: column("user_settings"),
 		isInitialized: column("is_initialized"),

@@ -11,6 +11,7 @@ const row = {
 	scope: "system",
 	health: "ready",
 	isHidden: false,
+	dataAllowed: true,
 	pluginId: "plugin-1",
 	packageId: "ryot/other",
 	contentHash: "source-hash",
