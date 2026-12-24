@@ -11,25 +11,25 @@ import { useState, useSyncExternalStore } from "react";
 import { capabilityDetails } from "#/modules/device/capability-copy";
 import { DeviceService } from "#/modules/device/service";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
+import { usePluginDataAccess } from "#/modules/plugins/catalog/data-access";
 import { devicePermissionKey } from "#/persistence/plugin-permissions";
 import { ClientStorage } from "#/persistence/storage";
 
 export function PluginPermissions(props: {
-	readonly plugin: Pick<PluginClientCatalogEntry, "capabilities" | "installationId">;
+	readonly plugin: Pick<PluginClientCatalogEntry, "dataAllowed" | "capabilities" | "installationId">;
 }) {
 	const t = useT();
 	const { scope, runtime } = useRouteContext({ from: "/_authenticated" });
 	const { permissions } = runtime.runSync(ClientStorage);
 	const [failed, setFailed] = useState(false);
 	useSyncExternalStore(permissions.subscribe, () => permissions.snapshot(scope));
-	const { capabilities, installationId } = props.plugin;
+	const { dataAllowed, capabilities, installationId } = props.plugin;
+	const dataAccess = usePluginDataAccess();
+	const [chosen, setChosen] = useState(dataAllowed);
 
 	function setData(allow: boolean) {
-		setFailed(
-			!(allow
-				? permissions.allowData(scope, [installationId])
-				: permissions.revokeData(scope, installationId)),
-		);
+		setChosen(allow);
+		dataAccess.set({ allowed: allow, installationIds: [installationId] });
 	}
 
 	function setCapability(capability: PluginClientCapability, allow: boolean) {
@@ -50,14 +50,15 @@ export function PluginPermissions(props: {
 			<h2 className="text-label font-semibold text-text-muted">
 				{t(kernelMessage("client.permissions.title"))}
 			</h2>
-			{failed ? (
+			{failed || dataAccess.isError ? (
 				<StatusMessage tone="error">{t(kernelMessage("client.permissions.error"))}</StatusMessage>
 			) : null}
 			<RowGroup>
 				<SwitchRow
 					onChange={setData}
+					disabled={dataAccess.isPending}
+					checked={dataAccess.isError ? dataAllowed : chosen}
 					title={t(kernelMessage("client.permissions.access"))}
-					checked={permissions.allowsData(scope, [installationId])}
 					description={t(kernelMessage("client.permissions.access-detail"))}
 				/>
 				{(capabilities ?? []).map((capability) => {

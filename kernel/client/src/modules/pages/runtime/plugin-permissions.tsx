@@ -15,8 +15,9 @@ import type { ApiScope } from "#/api/scope";
 import { pluginCapabilityAvailable } from "#/modules/device/availability";
 import { capabilityDetails, capabilityQuestions } from "#/modules/device/capability-copy";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
+import { usePluginDataAccess } from "#/modules/plugins/catalog/data-access";
 import { useHostScreenSession } from "#/modules/ui/host-screen-session";
-import { devicePermissionKey } from "#/persistence/plugin-permissions";
+import { DATA_ACCESS_ASKED, devicePermissionKey } from "#/persistence/plugin-permissions";
 import type { ClientStorage } from "#/persistence/storage";
 
 import { HomeDataConsent, PluginDataConsent } from "./plugin-data-consent";
@@ -84,12 +85,20 @@ export function usePluginPermissions(input: {
 	const plugins = identity.contributors.filter((row) => row.kind === "plugin");
 	const preview = identity.kind === "plugin-draft";
 	const [acceptedPreview, setAcceptedPreview] = useState<string>();
-	const owners = plugins.map((row) => row.installationId ?? row.contentHash);
+	const dataAccess = usePluginDataAccess();
+	const allowed = new Set(
+		catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])),
+	);
+	const missing = plugins.flatMap(({ installationId }) =>
+		installationId === null || allowed.has(installationId) ? [] : [installationId],
+	);
 	const consented = () =>
 		plugins.length === 0 ||
 		(preview
 			? acceptedPreview === identity.compositionHash
-			: permissions.allowsData(scope, owners));
+			: plugins.every(
+					({ installationId }) => installationId !== null && allowed.has(installationId),
+				));
 	const owner = input.embedded ? undefined : deviceOwner(identity, catalog);
 	const { open, session } = useHostScreenSession<
 		PluginClientCapability,
@@ -159,17 +168,21 @@ export function usePluginPermissions(input: {
 				return authorized() ? { authorized, status: "allowed" as const } : denied;
 			}),
 		);
-	const error = failed ? (
+	const allowData = () => {
+		const [first, ...rest] = missing;
+		if (first !== undefined) {
+			dataAccess.set({ allowed: true, installationIds: [first, ...rest] });
+		}
+	};
+	const error = failed || dataAccess.isError ? (
 		<StatusMessage tone="error">{t(kernelMessage("client.permissions.error"))}</StatusMessage>
 	) : null;
 	const consent = {
 		error,
 		compact: input.compact,
 		disabled: !input.active,
-		onAllow: () =>
-			preview
-				? setAcceptedPreview(identity.compositionHash)
-				: setFailed(!permissions.allowData(scope, owners)),
+		pending: dataAccess.isPending,
+		onAllow: () => (preview ? setAcceptedPreview(identity.compositionHash) : allowData()),
 		plugins: plugins.map(({ pluginId }) => {
 			const row = catalog.find((item) => item.pluginId === pluginId);
 			return {
@@ -183,7 +196,11 @@ export function usePluginPermissions(input: {
 	if (!consented()) {
 		review =
 			input.embedded === "inline" ? (
-				<HomeDataConsent {...consent} />
+				<HomeDataConsent
+					{...consent}
+					onDecline={() => permissions.decide(scope, DATA_ACCESS_ASKED, true)}
+					open={allowed.size === 0 && permissions.decision(scope, DATA_ACCESS_ASKED) === undefined}
+				/>
 			) : (
 				<PluginDataConsent
 					{...consent}

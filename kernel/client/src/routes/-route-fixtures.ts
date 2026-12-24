@@ -109,6 +109,7 @@ export const catalog: PluginClientCatalog = [
 		scope: "system",
 		health: "ready",
 		isHidden: false,
+		dataAllowed: true,
 		hasRootRoute: false,
 		clientEntities: null,
 		assistantStarters: null,
@@ -541,20 +542,8 @@ export const ClientPageSessionsRouteStubs = Layer.succeed(ClientPageFreshness, {
 	check: () => Effect.succeed(true),
 });
 
-export const makeStorageStub = (entries: PluginClientCatalog = catalog): ClientStorage["Service"] =>
-	makeClientStorageStub({
-		getServerSelection: Effect.succeed(server),
-		permissions: {
-			...makeClientStorageStub().permissions,
-			allowsData: (_scope, owners) =>
-				owners.every((id) =>
-					entries.some(
-						({ pluginId, installationId }) =>
-							id === installationId || id === `installation-${pluginId}`,
-					),
-				),
-		},
-	});
+export const makeStorageStub = (): ClientStorage["Service"] =>
+	makeClientStorageStub({ getServerSelection: Effect.succeed(server) });
 
 export const StorageStubLayer = Layer.sync(ClientStorage, makeStorageStub);
 

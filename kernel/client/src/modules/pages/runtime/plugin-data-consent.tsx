@@ -10,6 +10,7 @@ type ConsentPlugin = { readonly id: string; readonly name: Text; readonly icon: 
 type ConsentProps = {
 	readonly error: ReactNode;
 	readonly compact: boolean;
+	readonly pending: boolean;
 	readonly disabled: boolean;
 	readonly onAllow: () => void;
 	readonly plugins: readonly ConsentPlugin[];
@@ -47,6 +48,7 @@ export function PluginDataConsent(
 				<Button
 					width="full"
 					onClick={props.onAllow}
+					loading={props.pending}
 					disabled={props.disabled}
 					data-testid="allow-plugin-data"
 				>
@@ -63,12 +65,21 @@ export function PluginDataConsent(
 	);
 }
 
-export function HomeDataConsent(props: ConsentProps) {
+export function HomeDataConsent(
+	props: ConsentProps & {
+		/** Whether the question opens by itself, as it does once for a new account. */
+		readonly open: boolean;
+		readonly onDecline: () => void;
+	},
+) {
 	const t = useT();
 	const formatters = useFormatters();
 	const { plugins } = props;
-	const [reviewing, setReviewing] = useState(false);
-	const close = () => setReviewing(false);
+	const [reviewing, setReviewing] = useState(props.open);
+	const close = () => {
+		setReviewing(false);
+		props.onDecline();
+	};
 	return (
 		<>
 			<RowGroup>
@@ -106,6 +117,7 @@ export function HomeDataConsent(props: ConsentProps) {
 							</Button>
 							<Button
 								onClick={props.onAllow}
+								loading={props.pending}
 								disabled={props.disabled}
 								data-testid="allow-plugin-data"
 							>
@@ -155,10 +167,10 @@ function Abilities(props: { readonly count: number; readonly draft?: boolean }) 
 		{ icon: "folder", label: kernelMessage("client.permissions.consent.records") },
 		...(props.draft
 			? []
-			: [{ icon: "pencil", label: kernelMessage("client.permissions.consent.changes") }]),
-		...(props.count > 1
-			? [{ icon: "eye", label: kernelMessage("client.permissions.consent.others") }]
-			: []),
+			: [
+					{ icon: "pencil", label: kernelMessage("client.permissions.consent.changes") },
+					{ icon: "eye", label: kernelMessage("client.permissions.consent.others") },
+				]),
 	];
 	return (
 		<div className="grid gap-3 border-t border-border pt-5">

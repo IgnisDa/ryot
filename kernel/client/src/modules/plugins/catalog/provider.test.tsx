@@ -34,6 +34,7 @@ const catalog: PluginClientCatalog = [
 		health: "ready",
 		isHidden: false,
 		scope: "system",
+		dataAllowed: true,
 		hasRootRoute: false,
 		clientEntities: null,
 		assistantStarters: null,

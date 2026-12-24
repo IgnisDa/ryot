@@ -322,12 +322,16 @@ not-found, and plugin-ready branches. The root owns the skip link and route anno
 
 ## Plugin permissions
 
-Before loading a document, the shell asks for consent to the set of plugin installations
+Before loading a document, the shell checks that the account allows every plugin installation
 sharing its JavaScript environment. Each contributor can see the page context, account preferences,
-query results, files and other contributors’ data in that environment. An approval covers any subset
-of its installations, so allowing the plugins on Home also covers their own pages, while a set with
-a new installation asks again. Home shows one row that opens the review; other pages show it in
-place. **Not now** stores nothing. Draft consent is bound to the preview code.
+query results, files and other contributors’ data in that environment. The answer is stored on the
+installation (`dataAllowed` in the plugin catalog), so it covers every page the plugin appears on
+and every device the person signs in on; uninstalling the plugin clears it. A page with a plugin
+that has no answer asks for that plugin.
+
+Home opens the question by itself once, while the account allows no plugin yet. After **Not now** it
+keeps one row that opens the review; other pages show the question in place. Draft consent is bound
+to the preview code and never stored.
 
 Each plugin's page under **Settings → Plugin preferences** changes its data access and its answered
 device requests. Turning off data access unloads affected frames and keeps the other plugins'

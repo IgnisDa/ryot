@@ -24,6 +24,7 @@ const catalog: PluginClientCatalog = [
 		scope: "system",
 		health: "ready",
 		isHidden: false,
+		dataAllowed: true,
 		hasRootRoute: false,
 		clientEntities: null,
 		contentHash: "source",
@@ -103,6 +104,7 @@ describe("plugin logical locations", () => {
 				catalog.map((entry) => ({
 					...entry,
 					isHidden: true,
+					dataAllowed: true,
 					installationId: "another/installation",
 				})),
 			),

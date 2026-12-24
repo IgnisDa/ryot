@@ -20,22 +20,27 @@ const consentProps = (count: number) => {
 	return {
 		actions,
 		props: {
+			open: false,
 			error: null,
+			pending: false,
 			compact: false,
 			disabled: false,
 			plugins: plugins.slice(0, count),
 			onAllow: () => {
 				actions.push("allow");
 			},
+			onDecline: () => {
+				actions.push("decline");
+			},
 		},
 	};
 };
 
-const mountHome = (count: number) => {
+const mountHome = (count: number, open = false) => {
 	const { props, actions } = consentProps(count);
 	render(
 		<TestKernelI18nProvider>
-			<HomeDataConsent {...props} />
+			<HomeDataConsent {...props} open={open} />
 		</TestKernelI18nProvider>,
 	);
 	return actions;
@@ -51,18 +56,15 @@ test("Home asks for a review before plugins can be allowed", () => {
 	);
 	expect(dialog.getByText("Garden")).not.toBeNull();
 	expect(dialog.getByText("Climate")).not.toBeNull();
-	expect(dialog.getByText("See the others' data on this page")).not.toBeNull();
 	fireEvent.click(dialog.getByRole("button", { name: "Allow" }));
 	expect(actions).toEqual(["allow"]);
 });
 
-test("choosing Not now on Home closes the review without allowing anything", () => {
-	const actions = mountHome(1);
+test("a question that opened by itself stays closed after Not now", () => {
+	const actions = mountHome(1, true);
 	expect(screen.getByText("Garden needs access to your data")).not.toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Review" }));
 	expect(screen.getByRole("dialog", { name: "Allow Garden to use your data?" })).not.toBeNull();
-	expect(screen.queryByText("See the others' data on this page")).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 	expect(screen.queryByRole("dialog")).toBeNull();
-	expect(actions).toEqual([]);
+	expect(actions).toEqual(["decline"]);
 });

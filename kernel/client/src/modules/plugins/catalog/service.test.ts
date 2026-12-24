@@ -38,6 +38,7 @@ const row = {
 	health: "ready",
 	isHidden: false,
 	scope: "system",
+	dataAllowed: true,
 	pluginId: "plugin-1",
 	packageId: "test/fixture",
 	contentHash: "source-hash",

@@ -72,7 +72,7 @@ const preparedFor = (
 			contentHash: `source-${pluginId}`,
 			pluginId: PluginId.make(pluginId),
 			revisionId: `revision-${pluginId}`,
-			installationId: `installation-${pluginId}`,
+			installationId: pluginId.replace("plugin", "installation"),
 		},
 	];
 	const entityTarget =
@@ -107,15 +107,15 @@ const preparedFor = (
 			exportName: "page",
 			kind: "plugin-page",
 			contentHash: `source-${pluginId}`,
-			installationId: `installation-${pluginId}`,
 			compositionHash: `composition-${pluginId}`,
 			compositionKey: `composition-key-${pluginId}`,
+			installationId: pluginId.replace("plugin", "installation"),
 			operationTargets: [
 				{
 					packageId,
 					contentHash: `source-${pluginId}`,
 					pluginId: PluginId.make(pluginId),
-					installationId: `installation-${pluginId}`,
+					installationId: pluginId.replace("plugin", "installation"),
 				},
 				{
 					contentHash: "operations-only-source",
@@ -276,8 +276,8 @@ function mount(options: {
 		},
 	});
 	const view = mountRoute(options.entry, {
+		storage: makeStorageStub(),
 		pendingMs: options.pendingMs,
-		storage: makeStorageStub(entries),
 		overrides: Layer.mergeAll(
 			makeProviderAddStub({
 				...options.providerAdd,
@@ -367,6 +367,23 @@ const numberedPluginCatalogs = (count: number) =>
 	);
 
 describe("client page routes", () => {
+	it.live(
+		"asks before a plugin page loads for an account that has not allowed the plugin",
+		() =>
+			Effect.gen(function* () {
+				const [plugin] = catalog;
+				const view = mount({
+					entry: "/p/test/plugin-1",
+					entries: [{ ...plugin, dataAllowed: false }],
+				});
+				yield* Effect.promise(() => screen.findByTestId("allow-plugin-data"));
+				expect(document.querySelector("iframe")).toBeNull();
+				expect(view.getDocumentLoads()).toBe(0);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
 	it.live.each([
 		{
 			title: "Opening Fixture",
@@ -1044,7 +1061,7 @@ describe("client page routes", () => {
 					>();
 				const entries = catalog.map((entry) => ({
 					...entry,
-					installationId: "installation-plugin-1",
+					installationId: "installation-1",
 				}));
 				const view = mount({
 					entries,

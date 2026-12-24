@@ -91,6 +91,7 @@ const mountView = (
 	userSettingsLayer: AuthenticatedApiOverrides["account"] = {},
 	oauthLayer = OAuthRouteStubs,
 	settingsQueries: AuthenticatedApiOverrides["ryotql"] = makeUserSettingsQueries(),
+	pluginRequests: AuthenticatedApiOverrides["plugins"] = {},
 ) => {
 	const interestEvents: string[] = [];
 	const view = mountRoute(initialEntry, {
@@ -114,7 +115,7 @@ const mountView = (
 			makeRouteApiStubs({
 				ryotql: settingsQueries,
 				account: userSettingsLayer,
-				plugins: pluginMessages(testMessageCatalog("Journal")),
+				plugins: { ...pluginMessages(testMessageCatalog("Journal")), ...pluginRequests },
 			}),
 		),
 	});
@@ -1005,8 +1006,8 @@ describe("plugin preferences", () => {
 				yield* Effect.addFinalizer(() => Effect.sync(() => localStorage.clear()));
 				const permissions = createPluginPermissions(localStorage);
 				const awake = devicePermissionKey("installation-1", "keep-awake");
-				permissions.allowData(scope, ["installation-1", "installation-2"]);
 				permissions.decide(scope, awake, false);
+				const saved: unknown[] = [];
 				mountView(
 					"/settings/plugin-preferences",
 					[{ ...catalog[0], capabilities: ["keep-awake", "scheduled-alerts"] }],
@@ -1016,6 +1017,12 @@ describe("plugin preferences", () => {
 					undefined,
 					undefined,
 					pluginSettingsQueries,
+					{
+						setDataAccess: (_scope, { payload }) =>
+							Effect.sync(() => {
+								saved.push(payload);
+							}),
+					},
 				);
 
 				const main = within(yield* Effect.promise(() => screen.findByRole("main")));
@@ -1028,10 +1035,11 @@ describe("plugin preferences", () => {
 
 				fireEvent.click(access);
 				expect(access.getAttribute("aria-checked")).toBe("false");
-				expect(permissions.allowsData(scope, ["installation-1"])).toBe(false);
-				expect(permissions.allowsData(scope, ["installation-2"])).toBe(true);
-				fireEvent.click(access);
-				expect(permissions.allowsData(scope, ["installation-1"])).toBe(true);
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(saved).toEqual([{ allowed: false, installationIds: ["installation-1"] }]),
+					),
+				);
 
 				fireEvent.click(screen.getByRole("switch", { name: "Keep the screen awake" }));
 				expect(permissions.decision(scope, awake)).toBe(true);
