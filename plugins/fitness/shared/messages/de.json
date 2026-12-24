@@ -51,6 +51,8 @@
 	"client.actions.not-added": "Diese Übung ist nicht in deiner Bibliothek und wurde daher nicht hinzugefügt.",
 	"client.actions.pro": "Diese Änderung erfordert Ryot Pro. Dein Entwurf bleibt erhalten.",
 	"client.actions.reload-blocked": "Die gespeicherte Version enthält eine nicht verfügbare Übung oder ungültige Daten. Dein Entwurf bleibt erhalten.",
+	"getting-started.workout.action": "Starten",
+	"getting-started.workout.title": "Starte ein Training",
 	"home-section.start-workout.name": "Training starten",
 	"rejection.workout-save.duplicate-id": "Speichern nicht möglich: doppelter Eintrag.",
 	"rejection.workout-save.invalid-exercise-kind": "Speichern nicht möglich: Eine Übung wird nicht so erfasst, wie ihre Sätze aufgezeichnet wurden.",

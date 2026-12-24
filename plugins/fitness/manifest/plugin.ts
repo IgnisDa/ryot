@@ -83,6 +83,15 @@ export const fitnessPlugin = definePlugin({
 			catalogMessage("assistant-starter.strongest-lift-progress"),
 			catalogMessage("assistant-starter.log-bodyweight"),
 		],
+		gettingStarted: {
+			workout: {
+				sortOrder: 30,
+				opens: { kind: "route", path: "/workouts/new" },
+				title: catalogMessage("getting-started.workout.title"),
+				completedBy: { kind: "entity", schemaSlug: "workout" },
+				action: catalogMessage("getting-started.workout.action"),
+			},
+		},
 		trackers: {
 			"all-workout-templates": { search: ["workout-template"] },
 			"all-exercises": {

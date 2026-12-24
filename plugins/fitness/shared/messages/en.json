@@ -96,6 +96,11 @@
 	"client.actions.not-added": "This exercise isn't in your library, so it wasn't added.",
 	"client.actions.pro": "This change requires Ryot Pro. Your draft is kept.",
 	"client.actions.reload-blocked": "The saved version has an unavailable exercise or invalid data. Your draft is kept.",
+	"getting-started.workout.action": "Start",
+	"getting-started.workout.title": {
+		"message": "Start a workout",
+		"description": "A first step on Home for a new person."
+	},
 	"home-section.start-workout.name": {
 		"message": "Start workout",
 		"description": "Heading of the Home section that lists ways to start a workout."

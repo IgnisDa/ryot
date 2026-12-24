@@ -51,6 +51,8 @@
 	"client.actions.not-added": "Este ejercicio no está en tu biblioteca, así que no se ha añadido.",
 	"client.actions.pro": "Este cambio requiere Ryot Pro. Tu borrador se conserva.",
 	"client.actions.reload-blocked": "La versión guardada contiene un ejercicio no disponible o datos no válidos. Tu borrador se conserva.",
+	"getting-started.workout.action": "Empezar",
+	"getting-started.workout.title": "Empieza un entrenamiento",
 	"home-section.start-workout.name": "Empezar entrenamiento",
 	"rejection.workout-save.duplicate-id": "No se ha podido guardar: entrada duplicada.",
 	"rejection.workout-save.invalid-exercise-kind": "No se ha podido guardar: un ejercicio no se registra como se registraron sus series.",

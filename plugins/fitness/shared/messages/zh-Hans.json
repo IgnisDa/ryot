@@ -15,6 +15,8 @@
 	"client.supersets.edit-label": "编辑 {name}",
 	"client.workouts.column-date": "日期",
 	"event-schema.exercise.review.name": "评价",
+	"getting-started.workout.action": "开始",
+	"getting-started.workout.title": "开始一次训练",
 	"home-section.start-workout.name": "开始训练",
 	"property.description": "描述",
 	"query-parameter.collections": "合集",

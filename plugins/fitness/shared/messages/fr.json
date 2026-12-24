@@ -51,6 +51,8 @@
 	"client.actions.not-added": "Cet exercice n’est pas dans votre bibliothèque, il n’a donc pas été ajouté.",
 	"client.actions.pro": "Cette modification nécessite Ryot Pro. Votre brouillon est conservé.",
 	"client.actions.reload-blocked": "La version enregistrée contient un exercice indisponible ou des données invalides. Votre brouillon est conservé.",
+	"getting-started.workout.action": "Commencer",
+	"getting-started.workout.title": "Commencez une séance",
 	"home-section.start-workout.name": "Commencer une séance",
 	"rejection.workout-save.duplicate-id": "Impossible d’enregistrer : entrée en double.",
 	"rejection.workout-save.invalid-exercise-kind": "Impossible d’enregistrer : un exercice n’est pas suivi comme ses séries ont été enregistrées.",

@@ -7,6 +7,8 @@
 	"client.measurements.add.name": "Nome",
 	"client.measurements.sort-recent": "Recentes",
 	"event-schema.exercise.review.name": "Avaliação",
+	"getting-started.workout.action": "Começar",
+	"getting-started.workout.title": "Comece um treino",
 	"home-section.start-workout.name": "Iniciar treino",
 	"query-parameter.name": "Nome",
 	"table-column.name": "Nome",
