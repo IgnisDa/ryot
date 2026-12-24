@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "35d02c1e-8649-4b05-bb14-f0981236d6ed",
+	"id": "ddb47346-3462-45e3-8924-59599e5b0a23",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -20786,6 +20786,19 @@
 		},
 		{
 			"schema": "public",
+			"table": "plugin_installation",
+			"name": "data_allowed",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "false",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
 			"table": "plugin_pending_activation",
 			"name": "base_revision_id",
 			"type": "text",
@@ -24290,6 +24303,32 @@
 			"notNull": true,
 			"dimensions": 0,
 			"default": "'{\"weekStart\":null,\"interfaceLocale\":null,\"contentLanguage\":null,\"ratingScale\":\"hundred\",\"reportingTimeZone\":\"UTC\",\"disableIntegrations\":false}'",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "time_zone_assumed",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "false",
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "user",
+			"name": "getting_started_dismissed",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "false",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"

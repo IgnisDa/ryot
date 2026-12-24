@@ -946,8 +946,8 @@ CREATE TABLE "notification_channel" (
 	"description" text NOT NULL,
 	"is_disabled" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-	"disabled_types" jsonb DEFAULT '[]' NOT NULL,
 	"user_id" text NOT NULL,
+	"disabled_types" jsonb DEFAULT '[]' NOT NULL,
 	"id" text PRIMARY KEY,
 	"platform_specifics" jsonb NOT NULL,
 	"platform" text GENERATED ALWAYS AS (platform_specifics->>'kind') STORED NOT NULL
@@ -1275,6 +1275,7 @@ CREATE TABLE "plugin_installation" (
 	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"sort_order" integer DEFAULT 0 NOT NULL,
 	"is_hidden" boolean DEFAULT false NOT NULL,
+	"data_allowed" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"is_initialized" boolean DEFAULT false NOT NULL,
 	"ingestion_retiring" boolean DEFAULT false NOT NULL,
@@ -1676,6 +1677,8 @@ CREATE TABLE "user" (
 	"bootstrap_completed_at" timestamp(3) with time zone,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"email_verified" boolean DEFAULT false NOT NULL,
+	"time_zone_assumed" boolean DEFAULT false NOT NULL,
+	"getting_started_dismissed" boolean DEFAULT false NOT NULL,
 	"preferences" jsonb DEFAULT '{"weekStart":null,"interfaceLocale":null,"contentLanguage":null,"ratingScale":"hundred","reportingTimeZone":"UTC","disableIntegrations":false}' NOT NULL,
 	CONSTRAINT "user_plugin_publisher_format_check" CHECK ("plugin_publisher" ~ '^(?=[a-z0-9-]{1,64}(/|$))[a-z0-9]+(-[a-z0-9]+)*$'),
 	CONSTRAINT "user_preferences_check" CHECK (
