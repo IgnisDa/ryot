@@ -14,6 +14,7 @@ import {
 	type IntegrationDetail,
 	integrationRecipe,
 	integrationsRecipe,
+	selfPausedIntegrationsRecipe,
 } from "@ryot-io/ryotql-recipes/integrations";
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Context, Effect, Layer, Option, Schema } from "effect";
@@ -179,6 +180,24 @@ export const integrationDetailQuery = defineKernelQuery(
 							: new IntegrationsLoadError({ cause, stage: "list" }),
 				}),
 			),
+);
+
+export const selfPausedIntegrationsQuery = defineKernelQuery(
+	({ client }) => client.data.query(selfPausedIntegrationsRecipe, {}),
+	{ cancelOnUnmount: true },
+);
+
+/** Saving restarts the failure count, so these stop counting as paused by Ryot. */
+export const keepIntegrationsPausedMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<readonly IntegrationId[]>) =>
+		runHostGroup(hostServices, "integrations", (group) =>
+			Effect.forEach(
+				input,
+				(integrationId) =>
+					group.update({ params: { integrationId }, payload: { isDisabled: true } }),
+				{ discard: true },
+			),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
 );
 
 export const syncIntegrationsMutation = defineKernelMutation(({ client, hostServices }) =>

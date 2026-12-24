@@ -91,6 +91,7 @@ const mountHome = (
 		readonly application?: Partial<Application>;
 		readonly query?: () => Effect.Effect<unknown>;
 		readonly dismissSteps?: () => Effect.Effect<void>;
+		readonly updateIntegration?: (id: string) => Effect.Effect<void>;
 		readonly journal?: () => Effect.Effect<Journal, AuthenticatedApiError>;
 		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
 		readonly savePreferences?: (patch: UserPreferencesPatch) => Effect.Effect<void>;
@@ -135,6 +136,13 @@ const mountHome = (
 						dismissGettingStarted: () => options.dismissSteps?.() ?? Effect.void,
 						updatePreferences: (_scope, { payload }) =>
 							options.savePreferences?.(payload) ?? Effect.void,
+					},
+					integrations: {
+						update: (_scope, { params, payload }) =>
+							(payload.isDisabled === true
+								? (options.updateIntegration?.(params.integrationId) ?? Effect.void)
+								: Effect.void
+							).pipe(Effect.as({ id: params.integrationId })),
 					},
 					applications: {
 						...(options.personal === true
@@ -465,5 +473,44 @@ it.live.each(["Use", "Keep"])("%s settles the zone an upgraded account was given
 			),
 		);
 		expect(saved).toEqual([{ reportingTimeZone: zone }]);
+	}),
+);
+
+it.live("says an integration was paused until someone leaves it paused", () =>
+	Effect.gen(function* () {
+		const kept: string[] = [];
+		const integrations = () => ({
+			type: "rows" as const,
+			pageInfo: { limit: 20, hasMore: false, nextCursor: null },
+			items:
+				kept.length > 0
+					? []
+					: [
+							{
+								name: null,
+								id: "integration-1",
+								pluginId: "test/climate",
+								provider: "weather-station",
+								providerName: testMessage("Record a reading"),
+							},
+						],
+		});
+		const home = mountHome({
+			personal: true,
+			query: () => Effect.sync(() => ({ data: { integrations: integrations() } })),
+			updateIntegration: (id) =>
+				Effect.sync(() => {
+					kept.push(id);
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const title = "Record a reading is paused because it kept failing";
+		yield* Effect.promise(() => screen.findByText(title));
+		expect(screen.getByRole("link", { name: "Fix" }).getAttribute("href")).toBe(
+			"/settings/integrations/integration-1",
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Keep paused" }));
+		yield* Effect.promise(() => waitFor(() => expect(screen.queryByText(title)).toBeNull()));
+		expect(kept).toEqual(["integration-1"]);
 	}),
 );

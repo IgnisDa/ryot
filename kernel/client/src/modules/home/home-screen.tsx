@@ -11,6 +11,7 @@ import { type ReactNode, useState } from "react";
 import { readAppId } from "#/api/application-id";
 import { directoryQuery } from "#/modules/applications/profiles";
 import { arrangementQuery } from "#/modules/applications/service";
+import { PausedIntegrationsNotice } from "#/modules/integrations/paused-notice";
 import { UpgradeNotice } from "#/modules/upgrade-report/notice";
 
 import { DailyActions, dailyActions, pinnedActions } from "./daily-actions";
@@ -156,6 +157,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 				</Dialog>
 			) : null}
 			{journal === undefined || props.readOnly ? null : <TimeZoneNotice />}
+			{journal === undefined || props.readOnly ? null : <PausedIntegrationsNotice />}
 			{starting && data !== undefined ? (
 				<GettingStarted
 					rows={steps.rows}
