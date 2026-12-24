@@ -114,7 +114,9 @@ export function DailyActions(props: {
 						>
 							<AppIcon name={action.icon} className="shrink-0 text-text-muted" />
 							<span className="min-w-0 flex-1">{formatDisplayText(t, action.name)}</span>
-							<AppIcon size="sm" name="plus" className="shrink-0 text-accent-text" />
+							{props.compact ? null : (
+								<AppIcon size="sm" name="plus" className="shrink-0 text-accent-text" />
+							)}
 						</ActionTarget>
 					</li>
 				))}
