@@ -1059,10 +1059,7 @@ describe("client page routes", () => {
 					yield* Deferred.make<
 						Effect.Success<ReturnType<PluginOperationsService["Service"]["invoke"]>>
 					>();
-				const entries = catalog.map((entry) => ({
-					...entry,
-					installationId: "installation-1",
-				}));
+				const entries = catalog.map((entry) => ({ ...entry, installationId: "installation-1" }));
 				const view = mount({
 					entries,
 					invoke: () => Deferred.await(reply),

@@ -16,7 +16,10 @@ import { devicePermissionKey } from "#/persistence/plugin-permissions";
 import { ClientStorage } from "#/persistence/storage";
 
 export function PluginPermissions(props: {
-	readonly plugin: Pick<PluginClientCatalogEntry, "dataAllowed" | "capabilities" | "installationId">;
+	readonly plugin: Pick<
+		PluginClientCatalogEntry,
+		"dataAllowed" | "capabilities" | "installationId"
+	>;
 }) {
 	const t = useT();
 	const { scope, runtime } = useRouteContext({ from: "/_authenticated" });

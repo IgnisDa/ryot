@@ -8,7 +8,7 @@ import type {
 } from "@ryot-io/plugin-client-contract";
 import { Button, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import { Effect, Semaphore } from "effect";
+import { Array as Arr, Effect, Semaphore } from "effect";
 import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 import type { ApiScope } from "#/api/scope";
@@ -86,9 +86,7 @@ export function usePluginPermissions(input: {
 	const preview = identity.kind === "plugin-draft";
 	const [acceptedPreview, setAcceptedPreview] = useState<string>();
 	const dataAccess = usePluginDataAccess();
-	const allowed = new Set(
-		catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])),
-	);
+	const allowed = new Set(catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])));
 	const missing = plugins.flatMap(({ installationId }) =>
 		installationId === null || allowed.has(installationId) ? [] : [installationId],
 	);
@@ -169,14 +167,14 @@ export function usePluginPermissions(input: {
 			}),
 		);
 	const allowData = () => {
-		const [first, ...rest] = missing;
-		if (first !== undefined) {
-			dataAccess.set({ allowed: true, installationIds: [first, ...rest] });
+		if (Arr.isArrayNonEmpty(missing)) {
+			dataAccess.set({ allowed: true, installationIds: missing });
 		}
 	};
-	const error = failed || dataAccess.isError ? (
-		<StatusMessage tone="error">{t(kernelMessage("client.permissions.error"))}</StatusMessage>
-	) : null;
+	const error =
+		failed || dataAccess.isError ? (
+			<StatusMessage tone="error">{t(kernelMessage("client.permissions.error"))}</StatusMessage>
+		) : null;
 	const consent = {
 		error,
 		compact: input.compact,

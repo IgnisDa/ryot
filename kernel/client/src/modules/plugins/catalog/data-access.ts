@@ -20,7 +20,10 @@ export function usePluginDataAccess() {
 		isError: save.error !== null,
 		set: (input: SetPluginDataAccessBody) => {
 			Effect.runFork(
-				save.mutateEffect(input).pipe(Effect.tap(() => Effect.sync(refetch)), Effect.ignore),
+				save.mutateEffect(input).pipe(
+					Effect.tap(() => Effect.sync(refetch)),
+					Effect.ignore,
+				),
 			);
 		},
 	};
