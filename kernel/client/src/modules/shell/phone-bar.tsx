@@ -8,6 +8,9 @@ import clsx from "clsx";
 import { activateLink } from "#/modules/navigation/link-activation";
 import { HOME_HREF, type NavigationItem } from "#/modules/shell/destinations";
 
+/** What the bar takes above the safe area, for content that floats over the page. */
+export const PHONE_BAR_HEIGHT = 56;
+
 const cell = "flex min-w-0 flex-1 basis-0";
 
 const control = "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5";

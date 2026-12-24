@@ -78,7 +78,7 @@ import {
 	navigationEditorSection,
 } from "#/modules/shell/navigation-editor/editor-panel";
 import { useNavigationEditor } from "#/modules/shell/navigation-editor/use-navigation-editor";
-import { PhoneBar } from "#/modules/shell/phone-bar";
+import { PHONE_BAR_HEIGHT, PhoneBar } from "#/modules/shell/phone-bar";
 import { useSafeAreaInsets } from "#/modules/shell/safe-area";
 import type { SidebarDestinations } from "#/modules/shell/sidebar-nav";
 import { AddTrackerDialog } from "#/modules/trackers/add-tracker";
@@ -384,7 +384,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 				catalog={catalog}
 				compact={!isDesktop}
 				onReload={() => window.location.reload()}
-				safeAreaBottom={safeAreaInsets.safeAreaBottom}
+				safeAreaBottom={safeAreaInsets.safeAreaBottom + (phoneBar ? PHONE_BAR_HEIGHT : 0)}
 				entries={[
 					...setupChanges,
 					...assistantAttentionEntries({
