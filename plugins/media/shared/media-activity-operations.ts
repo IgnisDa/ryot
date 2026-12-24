@@ -52,7 +52,6 @@ export const MediaActivityEntry = Schema.Union([
 		position: Schema.optional(MediaPosition),
 		details: Schema.optionalKey(MediaActivityDetails),
 		progressPercent: Schema.optional(ProgressPercent),
-		progressPages: Schema.optional(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
 	}).pipe(
 		Schema.check(
 			Schema.makeFilter(
@@ -143,14 +142,11 @@ export const MediaEventSnapshot = Schema.Struct({
 export type MediaEventSnapshot = typeof MediaEventSnapshot.Type;
 
 export const MediaActivityPatch = Schema.Struct({
-	position: Schema.optional(MediaPosition),
 	when: Schema.optional(MediaActivityEditWhen),
 	episodeEntityId: Schema.optional(NonBlankString),
 	details: Schema.optional(MediaActivityDetailsPatch),
+	position: Schema.optional(Schema.NullOr(MediaPosition)),
 	progressPercent: Schema.optional(Schema.NullOr(ProgressPercent)),
-	progressPages: Schema.optional(
-		Schema.NullOr(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
-	),
 }).pipe(
 	Schema.check(
 		Schema.makeFilter((patch) => Object.keys(patch).length > 0 || "Expected at least one change"),

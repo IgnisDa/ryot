@@ -1,18 +1,15 @@
 import type { MediaActivityDetailKey } from "./activity-details";
-import type { ConsumptionBasisProperty, ConsumptionUnit, MediaPositionUnit } from "./consumption";
+import type { ConsumptionBasisProperty, ConsumptionUnit, MediaItemUnit } from "./consumption";
 import type { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 
 /**
  * How a media type is logged: titles followed episode by episode, positional titles followed by a
- * cumulative episode, chapter or volume, or flat titles followed by percent, pages or runtime.
+ * cumulative episode, chapter or volume, or flat titles followed by percent, or by pages or minutes.
  */
 export type MediaActivityProfile = { readonly details: MediaActivityDetailUses } & (
 	| { readonly family: "show" | "podcast" }
-	| { readonly family: "flat"; readonly progressUnit?: { readonly field: "pages" | "runtime" } }
-	| {
-			readonly family: "positional";
-			readonly units: readonly [MediaPositionUnit, ...MediaPositionUnit[]];
-	  }
+	| { readonly family: "flat"; readonly progressUnit?: MediaProgressUnit }
+	| { readonly family: "positional"; readonly units: readonly [MediaItemUnit, ...MediaItemUnit[]] }
 );
 
 type MediaActivityDetailUse = { readonly prominent?: true };
@@ -21,6 +18,11 @@ type MediaActivityDetailUse = { readonly prominent?: true };
 type MediaActivityDetailUses = {
 	readonly [Key in MediaActivityDetailKey]?: MediaActivityDetailUse;
 };
+
+/** The unit a flat title's progress counts in, and the metadata field that holds its total. */
+type MediaProgressUnit =
+	| { readonly unit: "pages"; readonly field: "pages" }
+	| { readonly unit: "minutes"; readonly field: "runtime" };
 
 const commonDetails = {
 	timeSpent: {},
@@ -40,25 +42,23 @@ type Measurements = {
 };
 
 const defaultConsumptionBasisRule: ConsumptionBasisRule = { unit: "minutes", property: "runtime" };
-const runtime = { basis: defaultConsumptionBasisRule };
+const timed = {
+	basis: defaultConsumptionBasisRule,
+	progressUnit: { unit: "minutes", field: "runtime" },
+} as const;
 const pages = {
-	progressUnit: { field: "pages" },
 	basis: { unit: "pages", property: "pages" },
+	progressUnit: { unit: "pages", field: "pages" },
 } as const;
 const episodeParent = { totalsUnit: "minutes", basis: { unit: "episodes" } } as const;
 
 export const mediaActivityProfiles = {
 	book: { ...pages, family: "flat", details: commonDetails },
+	movie: { ...timed, family: "flat", details: commonDetails },
+	audiobook: { ...timed, family: "flat", details: commonDetails },
 	show: { ...episodeParent, family: "show", details: commonDetails },
 	"comic-book": { ...pages, family: "flat", details: commonDetails },
 	podcast: { ...episodeParent, family: "podcast", details: commonDetails },
-	movie: { ...runtime, family: "flat", details: commonDetails, progressUnit: { field: "runtime" } },
-	audiobook: {
-		...runtime,
-		family: "flat",
-		details: commonDetails,
-		progressUnit: { field: "runtime" },
-	},
 	music: {
 		family: "flat",
 		details: commonDetails,
@@ -115,25 +115,31 @@ export const mediaActivityDetailUses = (
 	(entitySchemaSlug === undefined ? undefined : mediaActivityProfile(entitySchemaSlug))?.details ??
 	commonDetails;
 
-export const mediaPositionUnits = (entitySchemaSlug: string) => {
+/** The units of a title's individually numbered items, or `undefined` when it has none. */
+export const mediaItemUnits = (entitySchemaSlug: string) => {
 	const profile = mediaActivityProfile(entitySchemaSlug);
 	return profile?.family === "positional" ? profile.units : undefined;
 };
 
 export const isPositional = (entitySchemaSlug: string) =>
-	mediaPositionUnits(entitySchemaSlug) !== undefined;
+	mediaItemUnits(entitySchemaSlug) !== undefined;
 
 export const isEpisodicParent = (entitySchemaSlug: string) => {
 	const family = mediaActivityProfile(entitySchemaSlug)?.family;
 	return family === "show" || family === "podcast";
 };
 
-export const mediaSupportsPageProgress = (entitySchemaSlug: string) => {
+/** The units a cumulative position counts in, or `undefined` when progress is only a percent. */
+export const mediaProgressUnits = (
+	entitySchemaSlug: string,
+): undefined | readonly ConsumptionUnit[] => {
 	const profile = mediaActivityProfile(entitySchemaSlug);
-	return profile?.family === "flat" && profile.progressUnit?.field === "pages";
+	return profile?.family === "flat" && profile.progressUnit !== undefined
+		? [profile.progressUnit.unit]
+		: mediaItemUnits(entitySchemaSlug);
 };
 
-export const consumptionBasisRule = (slug: string, positionUnit?: MediaPositionUnit) => {
+export const consumptionBasisRule = (slug: string, positionUnit?: ConsumptionUnit) => {
 	const profile = mediaActivityProfile(slug);
 	return (
 		(positionUnit === "volumes" ? profile?.volumes : undefined) ??

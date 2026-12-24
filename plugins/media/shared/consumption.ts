@@ -1,10 +1,6 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
-import {
-	consumptionBasisRule,
-	mediaActivityProfiles,
-	mediaPositionUnits,
-} from "./media-activity-profiles";
+import { consumptionBasisRule, mediaActivityProfiles } from "./media-activity-profiles";
 import { catalogMessage } from "./messages.generated";
 
 export const ConsumptionUnit = Schema.Literals([
@@ -38,17 +34,25 @@ export type ConsumptionBasis = typeof ConsumptionBasis.Type;
 /** Days a source `calendarDate` may differ from the UTC date of the event's `occurredAt`. */
 export const CALENDAR_DATE_TOLERANCE_DAYS = 1;
 
-export const MediaPositionUnit = Schema.Literals(["episodes", "chapters", "volumes"]);
-export type MediaPositionUnit = typeof MediaPositionUnit.Type;
+/** The units of an individually numbered item. Pages and minutes only measure how far a run is. */
+export const MediaItemUnit = Schema.Literals(["episodes", "chapters", "volumes"]);
+export type MediaItemUnit = typeof MediaItemUnit.Type;
 
 const Nonnegative = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0));
 
 export const MediaPosition = Schema.Struct({
 	position: Nonnegative,
-	unit: MediaPositionUnit,
+	unit: ConsumptionUnit,
 	volume: Schema.optionalKey(Nonnegative),
 });
 export type MediaPosition = typeof MediaPosition.Type;
+
+/** How far the current run is: the logged position and its known total, or only a percent. */
+export type MediaProgress = {
+	readonly positionTotal: null | number;
+	readonly position: null | MediaPosition;
+	readonly progressPercent: null | number;
+};
 
 export const progressReachesTotal = (
 	properties: Readonly<Record<string, unknown>>,
@@ -56,27 +60,29 @@ export const progressReachesTotal = (
 	total = basis?.total ?? 0,
 ) => {
 	const position = properties["position"];
-	const pages = properties["progressPages"];
 	return (
 		properties["progressPercent"] === 100 ||
 		(total > 0 &&
-			((typeof pages === "number" && Number.isFinite(pages) && pages >= total) ||
-				(Schema.is(MediaPosition)(position) &&
-					basis?.unit === position.unit &&
-					position.position >= total)))
+			Schema.is(MediaPosition)(position) &&
+			basis?.unit === position.unit &&
+			position.position >= total)
 	);
 };
 
 export const SourceProgress = Schema.Struct({
 	...MediaPosition.fields,
+	unit: MediaItemUnit,
 	percent: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(100)),
 });
 
 export const hasStrayVolume = (position: Pick<MediaPosition, "unit" | "volume">) =>
 	position.volume !== undefined && position.unit !== "chapters";
 
-export const mediaPositionError = (entitySchemaSlug: string, position: MediaPosition) => {
-	if (!mediaPositionUnits(entitySchemaSlug)?.includes(position.unit)) {
+export const mediaPositionError = (
+	units: undefined | readonly ConsumptionUnit[],
+	position: MediaPosition,
+) => {
+	if (!units?.includes(position.unit)) {
 		return catalogMessage("rejection.position.unsupported");
 	}
 	if (position.unit === "episodes" && !Number.isInteger(position.position)) {
@@ -102,7 +108,7 @@ export const consumptionBasisRules: ReadonlyMap<string, typeof defaultConsumptio
 export const consumptionBasisFor = (
 	slug: string,
 	properties: Readonly<Record<string, unknown>>,
-	positionUnit?: MediaPositionUnit,
+	positionUnit?: ConsumptionUnit,
 ): ConsumptionBasis => {
 	const { unit, property, divisor = 1 } = consumptionBasisRule(slug, positionUnit);
 	const value = property === undefined ? undefined : properties[property];
