@@ -287,14 +287,14 @@ it.live("retries a Personal journal that couldn't load", () =>
 	}),
 );
 
-it.live("keeps the note above sections that resize while they load", () =>
+it.live("puts sections above shortcuts and the note on a phone", () =>
 	Effect.gen(function* () {
 		const home = mountHome({ personal: true, sections: <p>Loading sections</p> });
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		const save = yield* Effect.promise(() => screen.findByRole("button", { name: "Save note" }));
 		expect(
 			save.compareDocumentPosition(screen.getByText("Loading sections")) &
-				Node.DOCUMENT_POSITION_FOLLOWING,
+				Node.DOCUMENT_POSITION_PRECEDING,
 		).toBeTruthy();
 	}),
 );
