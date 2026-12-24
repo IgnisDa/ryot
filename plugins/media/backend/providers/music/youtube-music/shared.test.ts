@@ -195,9 +195,7 @@ describe("music.youtube-music sandbox script", () => {
 		return Effect.runPromise(
 			Effect.flip(buildHistory(client, UTC, "2026-08-05T12:00:00.000Z")).pipe(
 				Effect.map((error) => {
-					expect(error.message).toBe(
-						"YouTube Music history requires sign-in; authentication was not accepted",
-					);
+					expect(error).toMatchObject({ reason: { key: "service-failure.refused-cookie" } });
 					return undefined;
 				}),
 			),
