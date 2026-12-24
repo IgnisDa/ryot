@@ -146,7 +146,7 @@ function ActionsMenu(props: {
 	const text = useMediaMessages();
 	return (
 		<MenuButton
-			disabled={props.disabled}
+			disabled={props.disabled === true}
 			triggerRef={props.triggerRef}
 			label={text("record.actions")}
 			items={[
