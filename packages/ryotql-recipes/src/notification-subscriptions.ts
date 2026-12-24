@@ -3,18 +3,14 @@ import {
 	PluginId,
 	SignalSchemaSlug,
 } from "@ryot-io/contract/schema/brands";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	ascending,
 	column,
 	defineRecipe,
-	eq,
 	selectedField,
-	selectedOptionalRow,
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
-import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";
@@ -49,27 +45,3 @@ export const notificationSubscriptionsRecipe = defineRecipe({
 		}),
 	},
 });
-
-export const notificationSubscriptionRecipe = (() => {
-	const recipeParameters = parameters({
-		fields: {
-			id: {
-				type: "string",
-				description: "Query argument",
-				validation: { required: true },
-				label: kernelMessage("recipe.parameter.id"),
-			},
-		},
-	});
-	return defineRecipe({
-		parameters: recipeParameters.schema,
-		map: ({ notificationSubscription: subscription }) => Result.succeed(subscription),
-		queries: {
-			notificationSubscription: selectedOptionalRow(notificationSubscription, {
-				selection,
-				orderBy: [ascending(column(notificationSubscription, "id"))],
-				where: eq(column(notificationSubscription, "id"), recipeParameters.value("id")),
-			}),
-		},
-	});
-})();

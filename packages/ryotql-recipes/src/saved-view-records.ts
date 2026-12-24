@@ -113,12 +113,6 @@ const savedViewReferenceFields = {
 	},
 } as const;
 
-export const savedViewReferenceArguments = (reference: SavedViewReference) => ({
-	slug: reference.slug,
-	referenceKind: reference.kind,
-	pluginId: reference.kind === "plugin" ? reference.pluginId : "",
-});
-
 const savedViewReferencePredicate = (
 	reference: ScalarExpression,
 	input: {

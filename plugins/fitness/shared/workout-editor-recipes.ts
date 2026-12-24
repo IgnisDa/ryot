@@ -259,44 +259,6 @@ export const workoutEditorMembershipRecipe = (input: {
 		},
 	});
 };
-export const workoutEditorLinksRecipe = (input: {
-	readonly reference: PluginIdentityReference;
-}) => {
-	const inputParameters = parameters({
-		fields: {
-			workoutId: {
-				type: "string",
-				validation: { required: true },
-				description: "Workout Id for this selection",
-				label: catalogMessage("query-parameter.workout"),
-			},
-		},
-	});
-	const link = table("relationship", "editorSourceLink");
-	return defineRecipe({
-		parameters: inputParameters.schema,
-		map: ({ links }) => Result.succeed(links),
-		queries: {
-			links: selectedRows(link, {
-				limit: WORKOUT_EDITOR_PAGE_SIZE,
-				orderBy: [ascending(column(link, "id"))],
-				selection: {
-					id: selectedField(column(link, "id"), Schema.String),
-					targetEntityId: selectedField(column(link, "targetEntityId"), EntityId),
-					slug: selectedField(column(link, "relationshipSchemaSlug"), Schema.String),
-				},
-				where: and(
-					schemaOwnerPredicate(link, "relationshipSchemaPluginId", input.reference),
-					eq(column(link, "sourceEntityId"), inputParameters.value("workoutId")),
-					inArray(column(link, "relationshipSchemaSlug"), [
-						literal("workout-repeated-from"),
-						literal("workout-to-workout-template"),
-					]),
-				),
-			}),
-		},
-	});
-};
 const editableSetFields: ReadonlySet<string> = new Set(workoutSetEditableFields);
 export const workoutEditableSetProperties = (properties: WorkoutEditorEvent["properties"]) =>
 	Object.fromEntries(Object.entries(properties).filter(([key]) => editableSetFields.has(key)));

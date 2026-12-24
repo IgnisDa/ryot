@@ -248,7 +248,6 @@ describe("update", () => {
 					resolveOwnedIntegration: () => Effect.succeed({ script: null, source: muProvider }),
 				},
 				repository: {
-					getClientForUser: () => Effect.die("write must not read client detail"),
 					getForUser: () => Ref.get(stored).pipe(Effect.map((state) => state ?? null)),
 					updateForUser: (input) =>
 						Ref.update(stored, (state) =>
@@ -400,7 +399,6 @@ describe("create", () => {
 					resolveIntegration: () => Effect.succeed({ script: null, source: pushProvider }),
 				},
 				repository: {
-					getClientForUser: () => Effect.die("write must not read client detail"),
 					createForUser: (input) =>
 						record("createForUser", input.providerSpecifics).pipe(
 							Effect.as({ id: makeIntegration().id }),

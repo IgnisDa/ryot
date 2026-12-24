@@ -202,25 +202,6 @@ describe("provider import admission", () => {
 
 	layer(admissionLayer)((test) => {
 		test.effect(
-			"removes only the owner's import on cancel",
-			() =>
-				Effect.gen(function* () {
-					const admission = yield* ProviderImportAdmission;
-					yield* submit("a1", alice);
-					yield* submit("a2", alice);
-
-					yield* admission.cancel({ id: "a1", userId: bob });
-					expect((yield* importJobs).map(({ id }) => id)).toEqual(["a1", "a2"]);
-
-					yield* admission.cancel({ id: "a1", userId: alice });
-					expect((yield* importJobs).map(({ id }) => id)).toEqual(["a2"]);
-				}),
-			testTimeout,
-		);
-	});
-
-	layer(admissionLayer)((test) => {
-		test.effect(
 			"takes the user's write lock after the ingestion fence and before the catalog locks",
 			() =>
 				Effect.gen(function* () {

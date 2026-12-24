@@ -138,7 +138,6 @@ const serviceLayerOver = <E>(
 					submit: (input) =>
 						Ref.update(submitted, (all) => [...all, input]).pipe(Effect.as(submit(input))),
 				}),
-				cancel: () => Effect.void,
 			});
 			return admission.pipe(
 				Layer.provideMerge(WorkflowExecutionNotifications.layer),
@@ -341,17 +340,10 @@ const importedEntity = {
 
 layer(importResultLayer)((test) => {
 	test.effect(
-		"reports a queued import cancelled once cancelImport wakes its wait",
+		"reports an import that lost its job without an outcome as cancelled",
 		() =>
 			Effect.gen(function* () {
-				const { jobId, result } = importResultFor("cancelled-import");
-				yield* seedImportJob("cancelled-import", "queued");
-				const fiber = yield* Effect.forkChild(result);
-				yield* letWaitStart;
-				yield* removeImportJob("cancelled-import");
-				const service = yield* makeEntityImportService;
-				yield* service.cancelImport(user, jobId);
-				expect(yield* Fiber.join(fiber)).toEqual({ status: "cancelled" });
+				expect(yield* importResultFor("lost-import").result).toEqual({ status: "cancelled" });
 			}),
 		testTimeout,
 	);

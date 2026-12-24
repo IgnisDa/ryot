@@ -18,12 +18,6 @@ const StartUserImpersonationResponse = Schema.Struct({
 });
 type StartUserImpersonationResponse = typeof StartUserImpersonationResponse.Type;
 
-const SetEntitySchemaRefreshIntervalBody = Schema.Struct({
-	slug: Schema.NonEmptyString,
-	pluginId: Schema.NonEmptyString,
-	refreshIntervalDays: Schema.NullOr(Schema.Int.check(Schema.isGreaterThan(0))),
-});
-
 export const InstanceAdminGroup = AccountAdminGroup.add(
 	HttpApiEndpoint.post("startUserImpersonation", "/instance-admin/users/:userId/impersonate", {
 		params: { userId: UserId },
@@ -33,25 +27,12 @@ export const InstanceAdminGroup = AccountAdminGroup.add(
 	})
 		.middleware(AdminMiddleware)
 		.annotate(OpenApi.Description, "Starts a user impersonation session"),
-)
-	.add(
-		HttpApiEndpoint.post("resetUser", "/instance-admin/users/:userId/reset", {
-			params: { userId: UserId },
-			success: UserLifecycleRequestResponse.pipe(HttpApiSchema.status(202)),
-			error: [InstanceAdminRequestFailure, InstanceAdminNotFound, InstanceAdminInternalFailure],
-		})
-			.middleware(AdminMiddleware)
-			.annotate(OpenApi.Description, "Resets a user account"),
-	)
-	.add(
-		HttpApiEndpoint.put(
-			"setEntitySchemaRefreshInterval",
-			"/instance-admin/entity-schemas/refresh-interval",
-			{ error: [InstanceAdminInternalFailure], payload: SetEntitySchemaRefreshIntervalBody },
-		)
-			.middleware(AdminMiddleware)
-			.annotate(
-				OpenApi.Description,
-				"Overrides how often an entity schema's entities refresh from their provider, or restores what the plugin declares",
-			),
-	);
+).add(
+	HttpApiEndpoint.post("resetUser", "/instance-admin/users/:userId/reset", {
+		params: { userId: UserId },
+		success: UserLifecycleRequestResponse.pipe(HttpApiSchema.status(202)),
+		error: [InstanceAdminRequestFailure, InstanceAdminNotFound, InstanceAdminInternalFailure],
+	})
+		.middleware(AdminMiddleware)
+		.annotate(OpenApi.Description, "Resets a user account"),
+);

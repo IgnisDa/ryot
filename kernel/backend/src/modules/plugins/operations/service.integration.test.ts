@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 
 import { DemoOperationProtected, WriteAccessDenied } from "@ryot-io/contract/auth-middleware";
 import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
-import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
 import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
 import {
 	READ_ONLY_FRAME_HEADER,
@@ -44,6 +43,7 @@ import { fakeCommit } from "#modules/changes/change-sets.test-support";
 import { emptyCommitResult } from "#modules/changes/receipts";
 import { ScriptChangesLayer } from "#modules/changes/script-changes";
 import { type ChangeSetFailure, ChangeSets } from "#modules/changes/service";
+import { EntityUserDataBadRequest } from "#modules/entities/user-data/errors";
 import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
 import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { SandboxRepository } from "#modules/scripts/registry/repository";

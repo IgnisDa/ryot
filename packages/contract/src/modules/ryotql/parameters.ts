@@ -118,11 +118,7 @@ export const ParameterSchema = parameterSchema(PropertySchema);
 /** Parameters authored in plugin or kernel code: labels are manifest text or kernel messages. */
 export const PluginParameterSchema = parameterSchema(AuthoredPropertySchema);
 
-const bindParameterArguments = (
-	schema: undefined | PropertySchema<unknown>,
-	input: unknown,
-	partial: boolean,
-) => {
+export const bindArguments = (schema: undefined | PropertySchema<unknown>, input: unknown = {}) => {
 	const definition = schema ?? { fields: {} };
 	const issues = validateParameterSchema(definition);
 	if (issues.length > 0) {
@@ -132,39 +128,18 @@ const bindParameterArguments = (
 		parsePropertyValuesSafe({
 			properties,
 			propertiesSchema: { ...definition, unknownKeys: "strict" },
-			allowedMissingRequiredPaths: partial
-				? Object.keys(definition.fields)
-						.filter((key) => !isObjectRecord(input) || !Object.hasOwn(input, key))
-						.map((key) => [key])
-				: [],
 		});
 	const initial = parse(input);
-	const implied = initial.success && !partial ? impliedArguments(definition, initial.data) : {};
+	const implied = initial.success ? impliedArguments(definition, initial.data) : {};
 	const parsed =
 		Object.keys(implied).length === 0 || !isObjectRecord(input)
 			? initial
 			: parse({ ...input, ...implied });
-	return parsed.success
-		? Result.succeed(
-				Object.fromEntries(
-					Object.entries(parsed.data).filter(
-						([key]) => !partial || (isObjectRecord(input) && Object.hasOwn(input, key)),
-					),
-				),
-			)
-		: Result.fail(parsed.issues);
+	return parsed.success ? Result.succeed(parsed.data) : Result.fail(parsed.issues);
 };
 
 export const argumentIssuesMessage = (issues: readonly PropertyValidationIssue[]) =>
 	`Invalid arguments: ${formatPropertyIssues(issues)}`;
-
-export const bindArguments = (schema: undefined | PropertySchema<unknown>, input: unknown = {}) =>
-	bindParameterArguments(schema, input, false);
-
-export const bindPartialArguments = (
-	schema: undefined | PropertySchema<unknown>,
-	input: unknown = {},
-) => bindParameterArguments(schema, input, true);
 
 export const argumentEntitlements = (
 	schema: undefined | PropertySchema<unknown>,

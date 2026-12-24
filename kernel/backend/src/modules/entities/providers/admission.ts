@@ -12,11 +12,10 @@ import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
 import { JobQueue } from "#platform/jobs/queue";
-import { TransientValues } from "#platform/transient-values";
 import { job } from "#schema/tables/jobs";
 
 import { preRegisterProviderDetails } from "./details-principal";
-import { EntityImportJob, storeEntityImportOutcome } from "./entity-import-job";
+import { EntityImportJob } from "./entity-import-job";
 import type { ProviderEntityImportWorkflowPayload } from "./schemas";
 
 /** Queued plus running imports one user may hold; later submissions are rejected as retryable. */
@@ -39,7 +38,6 @@ export class ProviderImportAdmission extends Context.Service<ProviderImportAdmis
 			const runtime = yield* PluginRuntimeResolver;
 			const checks = yield* DomainWriteChecks;
 			const admission = yield* makeAccountAdmission;
-			const transient = yield* TransientValues;
 
 			const submit = Effect.fn("ProviderImportAdmission.submit")(function* (input: {
 				userId: UserId;
@@ -137,26 +135,7 @@ export class ProviderImportAdmission extends Context.Service<ProviderImportAdmis
 				return outcome;
 			});
 
-			/** Removes the job. A running attempt carries on until its next write, which finds the job gone. */
-			const cancel = Effect.fn("ProviderImportAdmission.cancel")(function* (input: {
-				id: string;
-				userId: UserId;
-			}) {
-				yield* storeEntityImportOutcome(input.id, { _tag: "cancelled" }).pipe(
-					Effect.provideService(TransientValues, transient),
-				);
-				const removed = yield* session.run((db) =>
-					db
-						.delete(job)
-						.where(and(eq(job.id, input.id), importsOf(input.userId)))
-						.returning({ id: job.id }),
-				);
-				if (removed.length > 0) {
-					yield* sandbox.releaseWorkflowRegistration(input.id);
-				}
-			});
-
-			return { cancel, submit };
+			return { submit };
 		}),
 	},
 ) {

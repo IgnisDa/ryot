@@ -39,7 +39,6 @@ import {
 } from "#modules/content-reports/routes";
 import { EntityProvidersRoutesLive } from "#modules/entities/providers/routes";
 import { EntitiesRoutesLive } from "#modules/entities/routes";
-import { EntityUserDataRoutesLive } from "#modules/entities/user-data/routes";
 import { EventsRoutesLive } from "#modules/events/routes";
 import { ImportDownloadsRoutesLive, ImportsRoutesLive } from "#modules/imports/routes";
 import { UpgradeReportRoutesLive } from "#modules/imports/upgrade-report";
@@ -145,12 +144,7 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(EntitiesRoutesLive),
 	Layer.provide(EntityProvidersRoutesLive),
 	Layer.provide(
-		Layer.mergeAll(
-			EntityUserDataRoutesLive,
-			AccountDeletionRoutesLive,
-			UserSettingsRoutesLive,
-			ReleaseNotesRoutesLive,
-		),
+		Layer.mergeAll(AccountDeletionRoutesLive, UserSettingsRoutesLive, ReleaseNotesRoutesLive),
 	),
 	Layer.provide(EventsRoutesLive),
 	Layer.provide(UploadsRoutesLive),

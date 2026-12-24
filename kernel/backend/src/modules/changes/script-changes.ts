@@ -1,13 +1,13 @@
 import { DbError } from "@ryot-io/contract/errors";
 import { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
 import { PolicyRejected, PolicyUnavailable } from "@ryot-io/contract/modules/changes/policies";
-import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
 import { sandboxSubjectUserId } from "@ryot-io/contract/modules/scripts/schemas";
 import { AutomationExecutionId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Effect, Function, Layer, Schema } from "effect";
 
+import { EntityUserDataBadRequest } from "#modules/entities/user-data/errors";
 import {
 	type CommitReceipt,
 	idempotencyIdentity,

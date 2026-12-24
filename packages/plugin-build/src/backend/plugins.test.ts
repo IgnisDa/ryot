@@ -5,11 +5,11 @@ import { objectContaining, stringContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Schema } from "effect";
+import { Effect, FileSystem, Schema } from "effect";
 
 import { compilerPlatformLayer } from "../vite/platform";
 import { derivePluginSandboxScripts } from "./plugin-manifest";
-import { compilePluginSandboxEntries, compilePluginSandboxSourceEntries } from "./plugins";
+import { compilePluginSandboxSourceEntries } from "./plugins";
 import { declaredScriptMetadata } from "./script-metadata";
 
 const digest = sha256Hex;
@@ -112,13 +112,22 @@ it.layer(compilerPlatformLayer)("plugin sandbox compilation", (test) => {
 		"compiles plugin scripts in deterministic order with package-local shared modules",
 		() =>
 			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
 				const packageRoot = new URL("./test-fixtures/multi-file-plugin", import.meta.url).pathname;
 				const scripts = [
 					{ kind: "operation", entry: "scripts/zeta.sandbox.ts" },
 					{ kind: "operation", entry: "scripts/alpha.sandbox.ts" },
 				] as const;
-				const first = yield* compilePluginSandboxEntries(packageRoot, scripts);
-				const second = yield* compilePluginSandboxEntries(packageRoot, scripts.toReversed());
+				const files = Object.fromEntries(
+					yield* Effect.forEach(["shared/value.ts", ...scripts.map(({ entry }) => entry)], (path) =>
+						Effect.map(
+							fs.readFileString(`${packageRoot}/${path}`),
+							(source) => [path, source] as const,
+						),
+					),
+				);
+				const first = yield* compilePluginSandboxSourceEntries(files, scripts);
+				const second = yield* compilePluginSandboxSourceEntries(files, scripts.toReversed());
 
 				expect(first.map(({ entry }) => entry)).toEqual([
 					"scripts/alpha.sandbox.ts",

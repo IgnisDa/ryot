@@ -129,8 +129,8 @@ export type Changes = {
 		| {
 				/** Kernel writers only. */
 				readonly creates?: ReadonlyArray<EntityCreate>;
-				readonly clears?: undefined | ReadonlyArray<UserDataEntity<EntityItem<"clears">>>;
-				readonly merges?: undefined | ReadonlyArray<UserDataEntity<EntityItem<"merges">>>;
+				readonly clears?: undefined | ReadonlyArray<EntityItem<"clears">>;
+				readonly merges?: undefined | ReadonlyArray<EntityItem<"merges">>;
 				readonly ensures?: undefined | ReadonlyArray<UnknownProperties<EntityItem<"ensures">>>;
 				readonly deletes?:
 					undefined | ReadonlyArray<EntityItem<"deletes"> & { readonly preserveHistory?: true }>;
@@ -165,11 +165,6 @@ type RelationshipItem<K extends keyof Part<"relationships">> = NonNullable<
 type EntityWrite<T extends { readonly target: unknown }> = Omit<UnknownProperties<T>, "target"> & {
 	readonly target: UnknownExpected<T["target"]>;
 };
-/** A clear or merge of user data; a kernel writer's `null` schema accepts the entity's own. */
-type UserDataEntity<T extends { readonly entitySchemaSlug: string }> = Omit<
-	T,
-	"entitySchemaSlug"
-> & { readonly entitySchemaSlug: null | string };
 type UnknownExpected<T> = T extends {
 	readonly expected: infer E extends { readonly properties: unknown };
 }
@@ -277,22 +272,13 @@ const existing = (references: ReadonlyArray<undefined | EntityReference>) =>
 		reference?.kind === "existing" ? [[reference.entityId] as const] : [],
 	);
 
-const entitySlugs = (
-	items: undefined | ReadonlyArray<{ readonly entitySchemaSlug: null | string }>,
-) =>
-	(items ?? []).flatMap(({ entitySchemaSlug }) =>
-		entitySchemaSlug === null ? [] : [entitySchemaSlug],
-	);
+const entitySlugs = (items: undefined | ReadonlyArray<{ readonly entitySchemaSlug: string }>) =>
+	(items ?? []).map(({ entitySchemaSlug }) => entitySchemaSlug);
 
 const entitiesOfSchema = (
 	items:
-		| undefined
-		| ReadonlyArray<{ readonly entityId: EntityId; readonly entitySchemaSlug: null | string }>,
-) =>
-	(items ?? []).map(
-		({ entityId, entitySchemaSlug }): readonly [entityId: EntityId, entitySchemaSlug?: string] =>
-			entitySchemaSlug === null ? [entityId] : [entityId, entitySchemaSlug],
-	);
+		undefined | ReadonlyArray<{ readonly entityId: EntityId; readonly entitySchemaSlug: string }>,
+) => (items ?? []).map(({ entityId, entitySchemaSlug }) => [entityId, entitySchemaSlug] as const);
 
 /** The relationship writes that name their schema and endpoints. */
 const relationshipWrites = ({ relationships }: Changes) => [

@@ -39,7 +39,6 @@ const hostLayer = Layer.mergeAll(
 		materialize: () => Effect.die("unused"),
 		loadEnvelope: () => Effect.die("unused"),
 		storeEnvelope: () => Effect.die("unused"),
-		materializeEnvelope: () => Effect.die("unused"),
 	}),
 );
 

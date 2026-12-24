@@ -144,17 +144,6 @@ describe("revision-backed import sources", () => {
 					});
 					const catalog = yield* SourceCatalog.make;
 					expect(
-						(yield* catalog.listUploads(owner)).map(({ source }) => [source.slug, source.pluginId]),
-					).toEqual<unknown>(
-						arrayContaining([
-							["shared-alpha", privatePlugin.pluginId],
-							["shared-zeta", privatePlugin.pluginId],
-							["shared-alpha", system.pluginId],
-							["shared-zeta", system.pluginId],
-						]),
-					);
-					expect(yield* catalog.listUploads(owner)).toHaveLength(4);
-					expect(
 						(yield* catalog.resolveUpload(owner, {
 							slug: "shared-alpha",
 							owner: { kind: "plugin", pluginId: PluginId.make(system.pluginId) },

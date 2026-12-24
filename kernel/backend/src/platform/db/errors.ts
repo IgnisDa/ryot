@@ -46,8 +46,6 @@ export const isSerializationFailure = hasDatabaseErrorCode("40001", "40P01");
 
 export const isUniqueViolation = hasDatabaseErrorCode("23505");
 
-export const isForeignKeyViolation = hasDatabaseErrorCode("23001", "23503");
-
 export const retryOnDeadlock = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 	effect.pipe(Effect.retry({ times: 2, while: isDeadlock }));
 

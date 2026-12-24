@@ -129,4 +129,3 @@ export const reminderReadinessRecipe = (() => {
 		},
 	});
 })();
-export type ReminderReadinessResult = Recipe.Success<typeof reminderReadinessRecipe>;

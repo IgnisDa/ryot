@@ -210,7 +210,7 @@
 					"kernel/backend/src/modules/entities/enrichment/{applicable-request,requests}.ts",
 					"kernel/backend/src/modules/entities/localization/message.ts",
 					"kernel/backend/src/modules/entities/providers/{entity-import-job,operations-workflow,population-request-job}.ts",
-					"kernel/backend/src/modules/entities/user-data/{attachments,graph-repository}.ts",
+					"kernel/backend/src/modules/entities/user-data/{attachments,errors,graph-repository}.ts",
 					"kernel/backend/src/modules/entities/**/*test-support.ts"
 				]
 			},

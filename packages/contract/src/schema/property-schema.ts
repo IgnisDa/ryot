@@ -1031,28 +1031,6 @@ export const isPropertySchemaPathEffectivelyRequired = (
 };
 
 /**
- * Returns the top-level property keys a schema declares as translatable. These are
- * the only properties a translation overlay is allowed to localize; everything else
- * (tags, durations, dates, ...) always renders in the canonical language.
- */
-export const collectTranslatableProperties = (
-	schema: PropertySchema<unknown>,
-): ReadonlyArray<string> =>
-	Object.entries(schema.fields).flatMap(([key, definition]) =>
-		definition.translatable === true ? [key] : [],
-	);
-
-/**
- * Returns the top-level property keys a schema declares as secret. These carry
- * credentials, so the client renders them as password inputs and the kernel redacts
- * them when handing a stored value back.
- */
-export const collectSecretProperties = (schema: PropertySchema<unknown>): ReadonlyArray<string> =>
-	Object.entries(schema.fields).flatMap(([key, definition]) =>
-		definition.secret === true ? [key] : [],
-	);
-
-/**
  * Returns the top-level property keys a schema declares as immutable. A user update
  * cannot change or remove a stored value for these.
  */

@@ -156,7 +156,7 @@ export class PluginInvalidationSubscriber extends Context.Service<PluginInvalida
 			yield* broadcast.onReconnect(() => {
 				runFork(hub.broadcastAll());
 			});
-			return { dispatch, subscribed: true as const };
+			return { dispatch };
 		}),
 	},
 ) {

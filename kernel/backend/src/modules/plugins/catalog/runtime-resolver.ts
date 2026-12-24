@@ -29,7 +29,6 @@ import { Cache, Context, Duration, Effect, Exit, Layer, Schema } from "effect";
 
 import { DefinitionCatalog, type UserPlugin } from "#modules/definitions/catalog";
 import { isOwnDraftRevision } from "#modules/definitions/read-context";
-import { referenceWhere } from "#platform/db/definition-owner";
 import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 import { userSandboxProvider } from "#schema/user-catalog";
@@ -424,14 +423,6 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				return plugin?.installationId === pluginInstallationId
 					? yield* findWorkflowScriptInAvailablePlugin(plugin, workflowSlug)
 					: null;
-			});
-			const findScriptAvailableToUser = Effect.fn(function* (
-				userId: UserId,
-				pluginId: string,
-				scriptSlug: string,
-			) {
-				const plugin = yield* findPluginAvailableToUser(userId, pluginId);
-				return plugin ? yield* findScriptInAvailablePlugin(plugin, scriptSlug) : null;
 			});
 			const findOperationAvailableToUser = Effect.fn(function* (input: {
 				userId: UserId;
@@ -846,7 +837,7 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				);
 				return row?.provider ?? null;
 			});
-			const findActiveProvider = Effect.fn(function* (predicate: SQL | undefined) {
+			const findActiveProviderById = Effect.fn(function* (id: SandboxProviderId) {
 				const [row] = yield* database.run((db) =>
 					db
 						.select({
@@ -875,21 +866,10 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 								eq(schema.definitionEntitySchema.slug, schema.sandboxProvider.rootEntitySchemaSlug),
 							),
 						)
-						.where(and(activeSystemPlugin, predicate))
-						.orderBy(asc(schema.sandboxProvider.id))
+						.where(and(activeSystemPlugin, eq(schema.sandboxProvider.id, id)))
 						.limit(1),
 				);
 				return row ? { ...row, id: SandboxProviderId.make(row.id) } : null;
-			});
-			const findActiveProviderById = (id: SandboxProviderId) =>
-				findActiveProvider(eq(schema.sandboxProvider.id, id));
-			const findSchemaProviderByReference = Effect.fn(function* (reference: DeclarationReference) {
-				const provider = yield* findActiveProvider(
-					referenceWhere(schema.sandboxProvider, reference),
-				);
-				return provider
-					? { provider, entitySchemaSlug: EntitySchemaSlug.make(provider.rootEntitySchemaSlug) }
-					: null;
 			});
 			const findAuthorizedSchemaProviderById = Effect.fn(function* (input: {
 				providerId: SandboxProviderId;
@@ -1031,8 +1011,6 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				const labels = row && stampPropertySchema(row.pluginId, row.configSchema).fields;
 				return keys.map((key) => labels?.[key]?.label ?? key);
 			});
-			const systemOperation = (operation: PluginProviderOperation) => (id: SandboxProviderId) =>
-				resolveProviderOperation(operation, null, id);
 			const userOperation =
 				(operation: PluginProviderOperation) => (userId: UserId, id: SandboxProviderId) =>
 					resolveProviderOperation(operation, userId, id);
@@ -1053,14 +1031,12 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				listSystemUserBootstraps,
 				resolvePrivatePluginCron,
 				findPluginAvailableToUser,
-				findScriptAvailableToUser,
 				listPluginsAvailableToUser,
 				findScriptInAvailablePlugin,
 				findProviderAvailableToUser,
 				findOperationAvailableToUser,
 				resolveInstallationBootstrap,
 				listOperationsAvailableToUser,
-				findSchemaProviderByReference,
 				resolveActivePluginUserBootstrap,
 				findAuthorizedSchemaProviderById,
 				findWorkflowScriptAvailableToUser,
@@ -1069,30 +1045,13 @@ export class PluginRuntimeResolver extends Context.Service<PluginRuntimeResolver
 				findProviderAvailableToUserByReference,
 				resolvePluginConfigContext: configs.read,
 				findKernelScript: repository.findKernelScript,
-				resolveAssetScript: systemOperation("assets"),
-				resolveSearchScript: systemOperation("search"),
 				resolveUserAssetScript: userOperation("assets"),
-				resolveDetailsScript: systemOperation("details"),
-				resolveResolveScript: systemOperation("resolve"),
 				resolveUserSearchScript: userOperation("search"),
 				revisionCatalogs: repository.listRevisionCatalogs,
 				resolveUserDetailsScript: userOperation("details"),
 				resolveUserResolveScript: userOperation("resolve"),
-				resolveTranslateScript: systemOperation("translate"),
 				resolveUserTranslateScript: userOperation("translate"),
-				resolveSearchOptionsScript: systemOperation("search-options"),
 				resolveUserSearchOptionsScript: userOperation("search-options"),
-				findDetailsScript: (id: SandboxProviderId) =>
-					systemOperation("details")(id).pipe(
-						Effect.catchTag("UnsupportedProviderOperationError", () => Effect.succeed(null)),
-					),
-				isSystemProviderAvailableToUser: Effect.fn(function* (
-					userId: UserId,
-					id: SandboxProviderId,
-				) {
-					const row = yield* findProviderAvailableToUser(userId, id);
-					return row?.pluginScope === "system";
-				}),
 			};
 		}),
 	},

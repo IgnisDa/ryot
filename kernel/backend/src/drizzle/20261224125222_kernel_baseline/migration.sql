@@ -671,13 +671,6 @@ CREATE TABLE "entity_provider_asset" (
 	CONSTRAINT "entity_provider_asset_pkey" PRIMARY KEY("entity_id","source_id","published")
 );
 --> statement-breakpoint
-CREATE TABLE "entity_schema_refresh_override" (
-	"slug" text,
-	"plugin_id" text,
-	"refresh_interval_days" integer NOT NULL,
-	CONSTRAINT "entity_schema_refresh_override_pkey" PRIMARY KEY("plugin_id","slug")
-);
---> statement-breakpoint
 CREATE TABLE "entity_translation" (
 	"name" text,
 	"language" text,
@@ -822,8 +815,8 @@ CREATE TABLE "integration" (
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"minimum_progress" numeric DEFAULT '2' NOT NULL,
 	"maximum_progress" numeric DEFAULT '95' NOT NULL,
-	"failures_counted_from" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"provider" text NOT NULL,
+	"failures_counted_from" timestamp(3) with time zone DEFAULT now() NOT NULL,
 	"extra_settings" jsonb NOT NULL,
 	"source_key" text DEFAULT gen_random_uuid() NOT NULL,
 	"provider_specifics" jsonb NOT NULL,

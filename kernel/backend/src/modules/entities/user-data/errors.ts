@@ -1,6 +1,5 @@
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import { Schema } from "effect";
-
-import { EntityId } from "../../schema/brands";
 
 const EntityUserDataBadRequestReason = Schema.Union([
 	Schema.Struct({ code: Schema.Literal("same-entity-merge") }),
@@ -38,24 +37,3 @@ export class EntityUserDataBadRequest extends Schema.TaggedError<
 	EntityUserDataBadRequest,
 	{ readonly brand: unique symbol }
 >()("EntityUserDataBadRequest", { reason: EntityUserDataBadRequestReason }) {}
-
-export const ClearEntityUserDataResponse = Schema.Struct({
-	entityId: EntityId,
-	deletedEventsCount: Schema.Finite,
-	deletedRelationshipsCount: Schema.Finite,
-});
-
-export type ClearEntityUserDataResponse = typeof ClearEntityUserDataResponse.Type;
-
-export const MergeEntityUserDataBody = Schema.Struct({ mergeFrom: EntityId, mergeInto: EntityId });
-
-export type MergeEntityUserDataBody = typeof MergeEntityUserDataBody.Type;
-
-export const MergeEntityUserDataResponse = Schema.Struct({
-	mergeFrom: EntityId,
-	mergeInto: EntityId,
-	movedEventsCount: Schema.Finite,
-	movedRelationshipsCount: Schema.Finite,
-});
-
-export type MergeEntityUserDataResponse = typeof MergeEntityUserDataResponse.Type;

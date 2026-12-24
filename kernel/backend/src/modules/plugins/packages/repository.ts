@@ -524,28 +524,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				);
 			});
 
-			const findPrivateByIdForUser = Effect.fn("PluginRepository.findPrivateByIdForUser")(
-				function* (pluginId: string, userId: string) {
-					const [row] = yield* database.run((db) =>
-						db
-							.select(pluginPointerFields)
-							.from(schema.plugin)
-							.where(
-								and(
-									eq(schema.plugin.id, pluginId),
-									eq(schema.plugin.status, "active"),
-									isNotNull(schema.plugin.ownerId),
-									eq(schema.plugin.ownerId, userId),
-								),
-							)
-							.limit(1),
-					);
-					if (!row?.activeRevisionId) {
-						return null;
-					}
-					return toStoredPlugin(row, yield* lookupRevision(row.activeRevisionId));
-				},
-			);
 			/**
 			 * A private plugin to update or uninstall, or an uninstalled one to reinstall over its last
 			 * revision, which works even when this release can't read it.
@@ -598,56 +576,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					);
 					const manifest: unknown = row?.manifest;
 					return manifest;
-				},
-			);
-
-			const listPortablePluginMetadata = Effect.fn("PluginRepository.listPortablePluginMetadata")(
-				function* () {
-					const rows = yield* database.run((db) =>
-						db
-							.select({
-								id: schema.plugin.id,
-								packageId: schema.plugin.packageId,
-								activeRevisionId: schema.plugin.activeRevisionId,
-							})
-							.from(schema.plugin)
-							.where(activeSystem)
-							.orderBy(asc(schema.plugin.packageId)),
-					);
-					const revisions = yield* loadRevisions(
-						rows.flatMap(({ activeRevisionId }) => (activeRevisionId ? [activeRevisionId] : [])),
-					);
-					const revisionsById = new Map(
-						(yield* Effect.forEach(revisions, readableRevision)).map((revision) => [
-							revision.id,
-							revision,
-						]),
-					);
-					return rows.flatMap(({ id, activeRevisionId }) => {
-						const revision = activeRevisionId ? revisionsById.get(activeRevisionId) : undefined;
-						if (!revision) {
-							return [];
-						}
-						const manifest = revision.manifest;
-						return [
-							{
-								id,
-								client: manifest.client,
-								version: revision.version,
-								metadata: manifest.metadata,
-								contentHash: revision.contentHash,
-								configSchema: manifest.configSchema,
-								packageId: manifest.metadata.packageId,
-								integrationProviders: manifest.integrationProviders,
-								signalSchemaSlugs: manifest.signalSchemas.map(
-									({ slug: signalSchemaSlug }) => signalSchemaSlug,
-								),
-								relationshipSchemaSlugs: manifest.relationshipSchemas.map(
-									({ slug: relationshipSchemaSlug }) => relationshipSchemaSlug,
-								),
-							},
-						];
-					});
 				},
 			);
 
@@ -1437,42 +1365,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 					...(archivedClient ? { compiledClient: archivedClient } : {}),
 				};
 			});
-			const findRevisionClientArtifact = Effect.fn("PluginRepository.findRevisionClientArtifact")(
-				function* (revisionId: string) {
-					const [revision] = yield* database.run((db) =>
-						db
-							.select({
-								packageId: schema.plugin.packageId,
-								manifest: schema.pluginRevision.manifest,
-								clientArtifactHash: schema.pluginRevision.clientArtifactHash,
-							})
-							.from(schema.pluginRevision)
-							.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))
-							.where(eq(schema.pluginRevision.id, revisionId))
-							.limit(1),
-					);
-					if (!revision?.clientArtifactHash) {
-						return null;
-					}
-					const manifest = yield* decodeManifest(revisionId, revision.manifest, revision.packageId);
-					if (!manifest.client) {
-						return yield* new DbError({
-							message: `Plugin ${revision.packageId} has a client artifact without a client manifest`,
-						});
-					}
-					const artifact = yield* artifacts.loadClientArtifact(revision.clientArtifactHash);
-					if (
-						!("packageId" in artifact) ||
-						!Schema.is(PluginClientArtifact)(artifact) ||
-						!verifyPluginClientArtifact(manifest, artifact)
-					) {
-						return yield* new DbError({
-							message: `Plugin ${revision.packageId} retained client artifact hash does not match its contents`,
-						});
-					}
-					return artifact;
-				},
-			);
 			const findActiveClientImports = Effect.fn("PluginRepository.findActiveClientImports")(
 				function* (pluginId: string) {
 					const [row] = yield* database.run((db) =>
@@ -1562,23 +1454,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				);
 				return revision ?? null;
 			});
-			const findClientArtifactForSource = Effect.fn("PluginRepository.findClientArtifactForSource")(
-				function* (input: { readonly pluginId: string; readonly contentHash: string }) {
-					const [revision] = yield* database.run((db) =>
-						db
-							.select({ id: schema.pluginRevision.id })
-							.from(schema.pluginRevision)
-							.where(
-								and(
-									eq(schema.pluginRevision.pluginId, input.pluginId),
-									eq(schema.pluginRevision.contentHash, input.contentHash),
-								),
-							)
-							.limit(1),
-					);
-					return revision ? yield* findRevisionClientArtifact(revision.id) : null;
-				},
-			);
 
 			const persistKernelScript = Effect.fn("PluginRepository.persistKernelScript")(function* (
 				script: PersistedScript,
@@ -2325,7 +2200,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				lockIngestionForUser,
 				listPrivatePluginIds,
 				resolveProviderBySlugs,
-				findPrivateByIdForUser,
 				findActiveClientImports,
 				rotatePrivateActivation,
 				listActiveSystemPlugins,
@@ -2340,10 +2214,7 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 				deleteUnretainedRevisions,
 				hasLiveWorkflowReferences,
 				findActiveSystemPluginById,
-				listPortablePluginMetadata,
 				findActiveRetainedManifest,
-				findRevisionClientArtifact,
-				findClientArtifactForSource,
 				listStaleBuiltPrivatePlugins,
 				listUnreadablePrivateForUser,
 				listCompiledPackageArtifacts,

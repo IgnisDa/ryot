@@ -74,7 +74,6 @@ const makeLayer = (input?: { readonly definitions?: DefinitionSnapshot }) => {
 				partialFake<PluginRepository["Service"]>({
 					lockIngestionForUser: () => Effect.void,
 					listActiveSystemPlugins: () => Effect.succeed([]),
-					listPortablePluginMetadata: () => Effect.succeed([]),
 					persist: () => Ref.update(persists, (count) => count + 1).pipe(Effect.as("plugin-id")),
 				}),
 			).pipe(Context.add(FakeBackupRepository, { persists: Ref.get(persists) }));

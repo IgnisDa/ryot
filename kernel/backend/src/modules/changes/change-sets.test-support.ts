@@ -310,7 +310,7 @@ export const clearUserData = (
 ) =>
 	Effect.flatMap(ChangeSets, (sets) =>
 		sets.commit(
-			{ entities: { clears: [{ entityId, entitySchemaSlug: null }] } },
+			{ entities: { clears: [{ entityId, entitySchemaSlug: "collection" }] } },
 			{ ...command, writeContext: null },
 			{ writer: kernelWriter(userId) },
 		),
@@ -323,7 +323,7 @@ export const mergeUserData = (
 ) =>
 	Effect.flatMap(ChangeSets, (sets) =>
 		sets.commit(
-			{ entities: { merges: [{ ...merge, entitySchemaSlug: null }] } },
+			{ entities: { merges: [{ ...merge, entitySchemaSlug: "collection" }] } },
 			{ ...command, writeContext: null },
 			{ writer: kernelWriter(userId) },
 		),

@@ -97,8 +97,6 @@ const definitions = {
 	},
 } satisfies EntityRelationshipDefinitions;
 const definitionMethods = {
-	getGlobalEntityRelationshipDefinitions: Effect.succeed(definitions),
-	getUserEntityRelationshipDefinitions: () => Effect.succeed(definitions),
 	findGlobalRelationshipSchema: (reference) =>
 		Effect.succeed(
 			definitions.relationshipSchemas[

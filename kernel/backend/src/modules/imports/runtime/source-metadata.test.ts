@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
-import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
-import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
+import { PluginId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -13,7 +12,6 @@ import {
 	buildImportSourcePayload,
 	parseRegistryImportSourceInput,
 	registryImportSourceFileInputs,
-	registryImportSourceMissingConfigKeys,
 } from "./source-metadata";
 
 const configSchema = {
@@ -213,33 +211,3 @@ it.effect(
 		}),
 	testTimeout,
 );
-
-it("names the environment keys of required keys missing from the environment config revision", () => {
-	const source = registeredSource({
-		configuredPluginConfigKeys: ["alphaAccessToken"],
-		requiredPluginConfigKeys: ["alphaAccessToken", "deltaApiKey"],
-	});
-	expect(registryImportSourceMissingConfigKeys(source)).toEqual([
-		pluginConfigEnvironmentKey(source.packageId, "deltaApiKey"),
-	]);
-});
-
-it("reports missing keys even when a private plugin config revision exists", () => {
-	const source = registeredSource({
-		pluginScope: "user",
-		pluginId: "private-plugin-id",
-		installationId: "private-installation",
-		requiredPluginConfigKeys: ["alphaAccessToken", "deltaApiKey"],
-		configContext: {
-			configSchema,
-			kind: "revision",
-			ownerUserId: UserId.make("owner"),
-			pluginRevisionId: "private-revision",
-			pluginConfigRevisionId: "private-config-revision",
-		},
-	});
-	expect(registryImportSourceMissingConfigKeys(source)).toEqual([
-		"alphaAccessToken",
-		"deltaApiKey",
-	]);
-});

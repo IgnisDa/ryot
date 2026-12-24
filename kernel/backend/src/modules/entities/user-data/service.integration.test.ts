@@ -1,8 +1,10 @@
 import { expect } from "bun:test";
 
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
-import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
-import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
+import {
+	definitionOwner,
+	type EntitySchemaReference,
+} from "@ryot-io/contract/modules/plugins/references";
 import { RelationshipBadRequest } from "@ryot-io/contract/modules/relationships/schemas";
 import {
 	AutomationExecutionId,
@@ -29,7 +31,6 @@ import { rootLifecycleCommand } from "#modules/automations/lifecycle/command";
 import { LifecyclePlanner } from "#modules/automations/lifecycle/planning";
 import { DefinitionRepository } from "#modules/definitions/repository";
 import { EntitiesRepository } from "#modules/entities/repository";
-import type { DomainLifecycleCommand } from "#modules/entities/write-context";
 import { EventsRepository } from "#modules/events/repository";
 import type { PreparedUserRelationship } from "#modules/relationships/prepared-mutations";
 import { RelationshipsRepository } from "#modules/relationships/repository";
@@ -40,6 +41,7 @@ import type { MockOverrides } from "#testing/effect";
 import { databaseLayer } from "#testing/effect";
 
 import { emptyEntityUserDataAttachments } from "./attachments.test-support";
+import { EntityUserDataBadRequest } from "./errors";
 import { EntityUserDataGraphRepository } from "./graph-repository";
 import { EntityUserDataService } from "./service";
 
@@ -117,7 +119,6 @@ const makeRelationshipsService = (overrides: MockOverrides<typeof mockRelationsh
 const makeDefinitionsLayer = (
 	mergeIdentityProperties: ReadonlyArray<string> = [],
 	deniedOperationsBySchema: Readonly<Record<string, ReadonlyArray<"clear" | "merge">>> = {},
-	pluginIds: ReadonlyArray<null | string> = [null],
 	sourceOverrides: Partial<DefinitionSource> = {},
 ) =>
 	Layer.mock(DefinitionRepository)({
@@ -129,8 +130,8 @@ const makeDefinitionsLayer = (
 					calendarSources: [],
 					relationshipSchemas: [],
 					entitySchemas: [
-						...pluginIds.map((pluginId): DefinitionSource["entitySchemas"][number] => ({
-							pluginId,
+						{
+							pluginId: null,
 							icon: "record",
 							slug: "record",
 							eventSchemas: [],
@@ -142,7 +143,7 @@ const makeDefinitionsLayer = (
 							userState: deniedOperationsBySchema["record"]
 								? { deniedOperations: deniedOperationsBySchema["record"] }
 								: undefined,
-						})),
+						},
 						...Object.entries(deniedOperationsBySchema)
 							.filter(([slug]) => slug !== "record")
 							.map(([slug, deniedOperations]) => ({
@@ -222,13 +223,18 @@ const recordingServiceLayer = <A>(
 	};
 };
 
-const clear = (entityId: EntityId, lifecycle: DomainLifecycleCommand = command) =>
+const kernelSchema = (slug: string): EntitySchemaReference => ({
+	owner: definitionOwner(null),
+	slug: EntitySchemaSlug.make(slug),
+});
+
+const clear = (entityId: EntityId, entitySchema = kernelSchema("record")) =>
 	Effect.gen(function* () {
 		const prepared = yield* (yield* EntityUserDataService).prepareClear(
 			new WritePreparation(),
 			user.id,
-			{ entityId, entitySchema: null },
-			lifecycle,
+			{ entityId, entitySchema },
+			command,
 			new Set(),
 		);
 		const written = yield* (yield* DatabaseSession).transaction(
@@ -245,15 +251,14 @@ const clear = (entityId: EntityId, lifecycle: DomainLifecycleCommand = command) 
 
 const merge = (
 	payload: { readonly mergeFrom: EntityId; readonly mergeInto: EntityId },
-	lifecycle: DomainLifecycleCommand = command,
-	entitySchema: null | EntitySchemaReference = null,
+	entitySchema = kernelSchema("record"),
 ) =>
 	Effect.gen(function* () {
 		const prepared = yield* (yield* EntityUserDataService).prepareMerge(
 			new WritePreparation(),
 			user.id,
 			{ ...payload, entitySchema },
-			lifecycle,
+			command,
 			new Set(),
 		);
 		const written = yield* (yield* DatabaseSession).transaction(
@@ -314,7 +319,9 @@ layer(
 		"rejects clearing user state when the entity schema denies it",
 		() =>
 			Effect.gen(function* () {
-				const exit = yield* Effect.exit(clear(EntityId.make("library-entity")));
+				const exit = yield* Effect.exit(
+					clear(EntityId.make("library-entity"), kernelSchema("item-library")),
+				);
 
 				assertExitFails(
 					exit,
@@ -410,68 +417,74 @@ const retainedChildClear = makeServiceLayer({
 				]),
 			),
 	}),
-	definitions: makeDefinitionsLayer([], {}, [null], {
-		relationshipSchemas: [
-			{
-				slug: "parts",
-				pluginId: null,
-				name: { key: "test.parts" },
-				targetEntitySchemaSlug: "part",
-				sourceEntitySchemaSlug: "record",
-				propertiesSchema: { fields: {} },
-			},
-		],
-		entitySchemas: [
-			{
-				icon: "box",
-				pluginId: null,
-				slug: "record",
-				name: { key: "test.record" },
-				propertiesSchema: { fields: {} },
-				eventSchemas: [
-					{
-						pluginId: null,
-						slug: "evidence",
-						name: { key: "test.evidence" },
-						propertiesSchema: {
-							fields: {
-								subjectId: {
-									type: "string",
-									label: "Subject",
-									description: "Subject",
-									reference: { kind: "entity-id" },
+	definitions: makeDefinitionsLayer(
+		[],
+		{},
+		{
+			relationshipSchemas: [
+				{
+					slug: "parts",
+					pluginId: null,
+					name: { key: "test.parts" },
+					targetEntitySchemaSlug: "part",
+					sourceEntitySchemaSlug: "record",
+					propertiesSchema: { fields: {} },
+				},
+			],
+			entitySchemas: [
+				{
+					icon: "box",
+					pluginId: null,
+					slug: "record",
+					name: { key: "test.record" },
+					propertiesSchema: { fields: {} },
+					eventSchemas: [
+						{
+							pluginId: null,
+							slug: "evidence",
+							name: { key: "test.evidence" },
+							propertiesSchema: {
+								fields: {
+									subjectId: {
+										type: "string",
+										label: "Subject",
+										description: "Subject",
+										reference: { kind: "entity-id" },
+									},
 								},
 							},
 						},
-					},
-				],
-				userState: {
-					deniedOperations: [],
-					children: [{ path: ["parts"], entitySchemaSlug: "part", identityProperties: ["number"] }],
-					evidence: [
-						{
-							subjectProperty: "subjectId",
-							eventSchema: {
-								owner: { kind: "self" },
-								slug: EventSchemaSlug.make("evidence"),
-								entitySchemaSlug: EntitySchemaSlug.make("record"),
-							},
-						},
 					],
+					userState: {
+						deniedOperations: [],
+						children: [
+							{ path: ["parts"], entitySchemaSlug: "part", identityProperties: ["number"] },
+						],
+						evidence: [
+							{
+								subjectProperty: "subjectId",
+								eventSchema: {
+									owner: { kind: "self" },
+									slug: EventSchemaSlug.make("evidence"),
+									entitySchemaSlug: EntitySchemaSlug.make("record"),
+								},
+							},
+						],
+					},
 				},
-			},
-			{
-				icon: "box",
-				slug: "part",
-				pluginId: null,
-				eventSchemas: [],
-				name: { key: "test.part" },
-				propertiesSchema: {
-					fields: { number: { type: "integer", label: "Number", description: "Number" } },
+				{
+					icon: "box",
+					slug: "part",
+					pluginId: null,
+					eventSchemas: [],
+					name: { key: "test.part" },
+					propertiesSchema: {
+						fields: { number: { type: "integer", label: "Number", description: "Number" } },
+					},
 				},
-			},
-		],
-	}),
+			],
+		},
+	),
 });
 
 layer(retainedChildClear)((test) => {
@@ -565,80 +578,32 @@ layer(makeServiceLayer())((test) => {
 	);
 });
 
-const differentOwnerMerge = recordingServiceLayer<string>(({ record }) => ({
-	definitions: makeDefinitionsLayer([], {}, [null, "other-plugin"]),
-	eventsRepository: makeEventsRepository({
-		listUserDataEventReferences: () => record("list-events").pipe(Effect.as([])),
-	}),
-	relationshipsRepository: makeRelationshipsRepository({
-		listUserRelationshipsForEntitiesWithProvenance: () => Effect.succeed([]),
-	}),
-	entitiesRepository: makeEntitiesRepository({
-		getEntityMergeScopeForUser: ({ entityId }) =>
-			Effect.succeed(
-				makeMergeScope({
-					entityId,
-					entitySchemaPluginId: entityId === "from" ? null : "other-plugin",
-				}),
-			),
-	}),
-}));
-
-layer(differentOwnerMerge.layer)((test) => {
-	test.effect(
-		"rejects merging equal schema slugs owned by different plugins before dispatch",
-		() =>
-			Effect.gen(function* () {
-				const exit = yield* Effect.exit(
-					merge({ mergeFrom: EntityId.make("from"), mergeInto: EntityId.make("into") }),
-				);
-
-				assertExitFails(
-					exit,
-					new EntityUserDataBadRequest({ reason: { code: "entity-schema-mismatch" } }),
-				);
-				expect(yield* differentOwnerMerge.recorded).toEqual([]);
-			}),
-		testTimeout,
-	);
-});
-
 layer(
 	makeServiceLayer({
 		definitions: makeDefinitionsLayer([], { blocked: ["merge"] }),
 		entitiesRepository: makeEntitiesRepository({
 			getEntityMergeScopeForUser: ({ entityId }) =>
-				Effect.succeed(
-					makeMergeScope({
-						entityId,
-						entitySchemaSlug: entityId.includes("blocked") ? "blocked" : "record",
-					}),
-				),
+				Effect.succeed(makeMergeScope({ entityId, entitySchemaSlug: "blocked" })),
 		}),
 	}),
 )((test) => {
 	test.effect(
-		"rejects merging when either source or destination schema denies it",
+		"rejects merging when the schema denies it",
 		() =>
 			Effect.gen(function* () {
-				const sourceDenied = yield* Effect.exit(
-					merge({
-						mergeFrom: EntityId.make("blocked-source"),
-						mergeInto: EntityId.make("allowed-destination"),
-					}),
-				);
-				const destinationDenied = yield* Effect.exit(
-					merge({
-						mergeFrom: EntityId.make("allowed-source"),
-						mergeInto: EntityId.make("blocked-destination"),
-					}),
+				const exit = yield* Effect.exit(
+					merge(
+						{ mergeFrom: EntityId.make("from"), mergeInto: EntityId.make("into") },
+						kernelSchema("blocked"),
+					),
 				);
 
-				const expected = new EntityUserDataBadRequest({
-					reason: { operation: "merge", code: "operation-denied" },
-				});
-				assertExitFails(sourceDenied, expected);
-				assertExitFails(destinationDenied, expected);
+				assertExitFails(
+					exit,
+					new EntityUserDataBadRequest({
+						reason: { operation: "merge", code: "operation-denied" },
+					}),
+				);
 			}),
 		testTimeout,
 	);
@@ -651,7 +616,7 @@ layer(
 				Effect.succeed(
 					makeMergeScope({
 						entityId,
-						entitySchemaSlug: entityId === "from" ? "schema-a" : "schema-b",
+						entitySchemaSlug: entityId === "from" ? "record" : "schema-b",
 					}),
 				),
 		}),

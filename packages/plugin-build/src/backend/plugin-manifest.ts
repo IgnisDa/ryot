@@ -1,8 +1,7 @@
-import { type PluginManifest, PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
 import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
-import { stableStringify } from "@ryot-io/ts-utils/json";
 import { posixPath } from "@ryot-io/ts-utils/posix-path";
 import { Effect, Schema } from "effect";
 
@@ -29,14 +28,6 @@ import {
 } from "./protocol";
 import { inspectSandboxModuleImports } from "./source";
 import { validateSandboxProjectDiagnostics } from "./validation";
-
-export class PluginScriptCompileMismatch extends Schema.TaggedError<
-	PluginScriptCompileMismatch,
-	{ readonly brand: unique symbol }
->()("PluginScriptCompileMismatch", {
-	entry: Schema.String,
-	reason: Schema.Literals(["missing-output", "metadata-mismatch"]),
-}) {}
 
 const PLUGIN_SANDBOX_ENTRY_SUFFIX = ".sandbox.ts";
 const PLUGIN_PROVIDER_ROOT = "backend/providers/";
@@ -167,29 +158,6 @@ export const compiledPluginModules = (
 			...(operation ? { operation } : {}),
 		})),
 	);
-
-export const compilePluginManifestScripts = Effect.fn("compilePluginManifestScripts")(function* (
-	manifest: PluginManifest,
-	files: SandboxTypeScriptSources["files"],
-	catalog: CompiledCatalog,
-) {
-	const derived = yield* derivePluginSandboxScripts(files, catalog);
-	const derivedByEntry = new Map(derived.map((output) => [output.script.entry, output]));
-	return yield* Effect.forEach(manifest.scripts, (script) => {
-		const output = derivedByEntry.get(script.entry);
-		if (!output) {
-			return Effect.fail(
-				new PluginScriptCompileMismatch({ entry: script.entry, reason: "missing-output" }),
-			);
-		}
-		if (stableStringify(script) !== stableStringify(output.script)) {
-			return Effect.fail(
-				new PluginScriptCompileMismatch({ entry: script.entry, reason: "metadata-mismatch" }),
-			);
-		}
-		return Effect.succeed({ script, source: output.source, modules: output.modules });
-	});
-});
 
 const regionFiles = (files: SandboxTypeScriptSources["files"], roots: ReadonlyArray<string>) =>
 	Object.fromEntries(

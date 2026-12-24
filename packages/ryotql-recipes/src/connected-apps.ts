@@ -40,5 +40,4 @@ export const connectedAppsRecipe = defineRecipe({
 	},
 });
 
-export type ConnectedAppItem = ConnectedAppsPage["items"][number];
 export type ConnectedAppsPage = Recipe.Success<typeof connectedAppsRecipe>;

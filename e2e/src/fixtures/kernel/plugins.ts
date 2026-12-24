@@ -1,4 +1,4 @@
-import type { ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
+import type { ContractPayload, ContractRequest } from "@ryot-io/contract/client";
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginId } from "@ryot-io/contract/schema/brands";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
@@ -49,6 +49,6 @@ export const findBuiltinPluginByPackage = (
 
 export const updatePluginState = (
 	client: Client,
-	installationId: ContractPathParams<"plugins", "updatePluginState">["installationId"],
+	installationId: ContractRequest<"plugins", "updatePluginState">["params"]["installationId"],
 	payload: ContractPayload<"plugins", "updatePluginState">,
 ) => client.call((c) => c.plugins.updatePluginState({ payload, params: { installationId } }));

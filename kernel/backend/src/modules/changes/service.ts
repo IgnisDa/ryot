@@ -10,7 +10,6 @@ import {
 	EntityNotFound,
 	EntityStale,
 } from "@ryot-io/contract/modules/entities/schemas";
-import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
 import {
 	CreateEventsResponse,
 	EventBadRequest,
@@ -75,6 +74,7 @@ import {
 	entitySaveDraft,
 	matchEntityPolicies,
 } from "#modules/entities/service";
+import { EntityUserDataBadRequest } from "#modules/entities/user-data/errors";
 import { EntityUserDataService } from "#modules/entities/user-data/service";
 import {
 	type DomainLifecycleCommand,
@@ -1036,8 +1036,6 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				command: DomainLifecycleCommand,
 				written: ReadonlySet<string>,
 			) {
-				const schemaOf = ({ entitySchemaSlug }: { readonly entitySchemaSlug: null | string }) =>
-					entitySchemaSlug === null ? null : entitySchemaOf(writer, { entitySchemaSlug });
 				const clears = yield* Effect.forEach(
 					(input.entities?.clears ?? []).entries(),
 					([index, item]) =>
@@ -1045,7 +1043,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 							userData.prepareClear(
 								preparation,
 								owner,
-								{ entityId: item.entityId, entitySchema: schemaOf(item) },
+								{ entityId: item.entityId, entitySchema: entitySchemaOf(writer, item) },
 								kernelCollectionLifecycleCommand(itemCommand(command, `entity-clear:${index}`)),
 								written,
 							),
@@ -1061,7 +1059,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 								{
 									mergeFrom: item.mergeFrom,
 									mergeInto: item.mergeInto,
-									entitySchema: schemaOf(item),
+									entitySchema: entitySchemaOf(writer, item),
 								},
 								kernelCollectionLifecycleCommand(itemCommand(command, `entity-merge:${index}`)),
 								written,

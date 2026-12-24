@@ -225,28 +225,6 @@ export class BackupStaging extends Context.Service<BackupStaging>()(
 				);
 			});
 
-			const getRecords = Effect.fn("BackupStaging.getRecords")(function* (
-				runId: BackupRunId,
-				namespace: string,
-				ids: ReadonlyArray<string>,
-			) {
-				if (ids.length === 0) {
-					return [];
-				}
-				return yield* session.run((db) =>
-					db
-						.select()
-						.from(schema.backupStagingRecord)
-						.where(
-							and(
-								eq(schema.backupStagingRecord.runId, runId),
-								eq(schema.backupStagingRecord.namespace, namespace),
-								inArray(schema.backupStagingRecord.id, [...ids]),
-							),
-						),
-				);
-			});
-
 			const setMappings = Effect.fn("BackupStaging.setMappings")(function* (
 				runId: BackupRunId,
 				namespace: string,
@@ -399,7 +377,6 @@ export class BackupStaging extends Context.Service<BackupStaging>()(
 				begin,
 				cleanup,
 				putRecords,
-				getRecords,
 				listRecords,
 				setMappings,
 				addReferences,

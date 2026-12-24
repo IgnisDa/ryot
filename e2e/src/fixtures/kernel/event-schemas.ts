@@ -4,7 +4,7 @@ import type {
 	EventSchemaReference,
 } from "@ryot-io/contract/modules/plugins/references";
 import { EventSchemaSlug } from "@ryot-io/contract/schema/brands";
-import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/testing/definitions";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
 

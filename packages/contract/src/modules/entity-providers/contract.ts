@@ -64,13 +64,4 @@ export const EntityProvidersGroup = HttpApiGroup.make("entityProviders")
 			params: { jobId: Schema.String },
 		}).annotate(OpenApi.Description, "Retrieve the result of an entity import job."),
 	)
-	.add(
-		HttpApiEndpoint.delete("cancelImport", "/entity-providers/imports/:jobId", {
-			error: providerEntityErrors,
-			params: { jobId: Schema.String },
-			success: Schema.Struct({ jobId: Schema.String }),
-		})
-			.annotate(MutationPolicy, "demo-write")
-			.annotate(OpenApi.Description, "Cancel a queued or running entity import job."),
-	)
 	.middleware(AuthMiddleware);

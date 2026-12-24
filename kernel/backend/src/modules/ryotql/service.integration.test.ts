@@ -56,7 +56,6 @@ import {
 	sum,
 	table,
 } from "@ryot-io/ryotql";
-import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
 import {
 	instanceAdminUsersRecipe,
 	migrationReportRecipe,
@@ -69,6 +68,7 @@ import {
 	pluginPublisherRecipe,
 } from "@ryot-io/ryotql-recipes/plugin-drafts";
 import { pluginPendingActivationsRecipe } from "@ryot-io/ryotql-recipes/plugin-pending-activations";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/testing/definitions";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import type { RyotQLAudience } from "@ryot-io/ryotql/catalog";
 import { MAX_PAGE_ROWS, queryPaging } from "@ryot-io/ryotql/paging";

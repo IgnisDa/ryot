@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { Result, Schema } from "effect";
 
 import type { PropertySchema } from "../../schema/property-schema";
-import { bindArguments, bindPartialArguments, ParameterSchema } from "./parameters";
+import { bindArguments, ParameterSchema } from "./parameters";
 
 const text = { label: "Text", type: "string", description: "Search text" } as const;
 
@@ -67,9 +67,6 @@ describe("query parameter declarations and arguments", () => {
 		expect(Result.getOrThrow(bindArguments(schema, {}))).toEqual({ days: 7, window: "week" });
 		expect(Result.getOrThrow(bindArguments(schema, { days: 365, window: "month" }))).toEqual({
 			days: 30,
-			window: "month",
-		});
-		expect(Result.getOrThrow(bindPartialArguments(schema, { window: "month" }))).toEqual({
 			window: "month",
 		});
 		for (const implies of [{ missing: 1 }, { window: "month" }, { days: "seven" }]) {

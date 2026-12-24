@@ -30,9 +30,6 @@ lower priority: a bulk import is not waiting on a screen.
 - An optional `entryEventSchemaSlug` must name an event schema of the provider's root entity schema,
   otherwise the request fails with `invalid-import-input`. It travels in the job payload, so a
   repeated request joins the existing job with that job's entry event.
-- `DELETE /entity-providers/imports/:jobId` stores a cancelled outcome and removes the job. An attempt
-  already running carries on until its next write, which finds the job gone and is refused. The
-  first stored outcome stands, so that attempt cannot replace the cancellation.
 - A finished import stores its entity or failure for seven days. The result endpoint reads the job
   row while it exists, then the stored outcome. Queued and running results wait for a notification or
   up to 20 seconds, then read again.

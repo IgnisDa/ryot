@@ -28,7 +28,6 @@ import {
 import {
 	savedViewRecordRecipe,
 	savedViewRecordsRecipe,
-	savedViewReferenceArguments,
 } from "@ryot-io/ryotql-recipes/saved-view-records";
 import { filter, parameters } from "@ryot-io/ryotql/authoring";
 import { Effect, Schema } from "effect";
@@ -152,11 +151,11 @@ export const findBuiltinSavedView = (client: Client, reference: SavedViewReferen
 
 const getSavedView = (client: Client, reference: SavedViewReference) =>
 	Effect.gen(function* () {
-		const decoded = yield* executeRyotQLRecipe(
-			client,
-			savedViewRecordRecipe,
-			savedViewReferenceArguments(reference),
-		);
+		const decoded = yield* executeRyotQLRecipe(client, savedViewRecordRecipe, {
+			slug: reference.slug,
+			referenceKind: reference.kind,
+			pluginId: reference.kind === "plugin" ? reference.pluginId : "",
+		});
 		if (!decoded) {
 			return yield* new SavedViewFixtureError({ message: "Saved view not found" });
 		}

@@ -1123,11 +1123,7 @@ layer(EnrichmentRequests.layer.pipe(Layer.provideMerge(relationshipChangeSetsLay
 					firstUser,
 				);
 				const runtime = yield* PluginRuntimeResolver;
-				const script = yield* runtime.findScriptAvailableToUser(
-					firstUser,
-					installed.pluginId,
-					"whiskey.task",
-				);
+				const script = yield* runtime.findRevisionScript(installed.revisionId, "whiskey.task");
 				assert(script);
 				const session = yield* DatabaseSession;
 				const [row] = yield* session.run((db) =>

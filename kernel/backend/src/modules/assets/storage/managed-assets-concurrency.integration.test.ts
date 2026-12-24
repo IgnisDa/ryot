@@ -67,7 +67,6 @@ layer(testLayer)((test) => {
 							contentType: "image/png",
 						}),
 				);
-				expect(yield* repository.listByOwner(ownerUserId)).toEqual([]);
 				expect(yield* repository.listByOwnerAndLocators(ownerUserId, [locator])).toEqual([]);
 			}),
 		testTimeout,

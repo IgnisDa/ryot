@@ -1,4 +1,3 @@
-import { EntityUserDataBadRequest } from "@ryot-io/contract/modules/entity-user-data/schemas";
 import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
@@ -12,6 +11,7 @@ import { Effect } from "effect";
 
 import type { DefinitionRepository } from "#modules/definitions/repository";
 
+import { EntityUserDataBadRequest } from "./errors";
 import type { EntityUserDataGraphRepository } from "./graph-repository";
 
 export const userStateEvidence = Effect.fn("userStateEvidence")(function* (

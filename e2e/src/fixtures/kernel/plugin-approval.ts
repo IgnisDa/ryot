@@ -1,4 +1,4 @@
-import type { ContractClient, ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
+import type { ContractClient, ContractPayload, ContractRequest } from "@ryot-io/contract/client";
 import { assert } from "@ryot-io/testing/assert";
 import { Effect } from "effect";
 
@@ -32,7 +32,7 @@ export const approvedInstall = (
 export const approvedPackageUpdate = (
 	c: ContractClient,
 	request: {
-		readonly params: ContractPathParams<"plugins", "update">;
+		readonly params: ContractRequest<"plugins", "update">["params"];
 		readonly payload: Omit<ContractPayload<"plugins", "update">, "approved">;
 	},
 ) =>

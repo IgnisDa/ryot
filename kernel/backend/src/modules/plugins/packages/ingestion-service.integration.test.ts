@@ -19,10 +19,7 @@ import { layer } from "@voila.dev/effect-bun-test";
 import { Cause, Context, Deferred, Effect, Exit, Fiber, Layer, Option, Ref } from "effect";
 
 import { DefinitionRepository } from "#modules/definitions/repository";
-import {
-	SandboxWorkflowReferenceRegistrationError,
-	SandboxWorkflowReferenceRepository,
-} from "#modules/scripts/registry/workflow-references";
+import { SandboxWorkflowReferenceRegistrationError } from "#modules/scripts/registry/workflow-references";
 import { DatabaseSession } from "#platform/db/session";
 import { databaseLayer, type MockOverrides } from "#testing/effect";
 
@@ -211,7 +208,6 @@ const makeLayer = (input?: {
 	readonly publishFailure?: string;
 	readonly contendedLock?: boolean;
 	readonly hasEntityReferences?: boolean;
-	readonly hasWorkflowReferences?: boolean;
 	readonly cachedManifest?: PluginManifest;
 	readonly hasDefinitionReferences?: boolean;
 	readonly hasIntegrationReferences?: boolean;
@@ -361,12 +357,6 @@ const makeLayer = (input?: {
 					packageIds: new Set(
 						input?.systemPluginNames?.size ? [fixtureManifest().metadata.packageId] : [],
 					),
-				}),
-				Layer.mock(SandboxWorkflowReferenceRepository)({
-					hasReferences: () =>
-						recordEvent("workflow-reference").pipe(
-							Effect.as(input?.hasWorkflowReferences ?? false),
-						),
 				}),
 				Layer.succeed(PluginRevisionActivation, {
 					activated: (pluginId) => append(state.activated, pluginId),

@@ -31,8 +31,7 @@ those checks and change `kernelWriter` instead of reshaping the writer.
   - `references` (kernel writers only) name an existing entity by key without writing it.
   - `deletes` skip entities that no longer exist; `preserveHistory` refuses an entity with events
     instead of cascading.
-  - `clears` and `merges` of user data go through `EntityUserDataService`; a kernel writer's `null`
-    schema accepts the entity's own.
+  - `clears` and `merges` of user data go through `EntityUserDataService`.
   - `updates` of existing entities, checked like a root update, at most once per entity, and bootstrap
     `ensures`.
 - `relationships`: user `upserts` (`merge` or `replace` properties) between the root, existing or

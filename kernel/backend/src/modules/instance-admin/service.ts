@@ -14,7 +14,6 @@ import { SecureRandom } from "effect/crypto";
 import { AuthService } from "#modules/accounts/auth/service";
 import { classifyAuthState } from "#modules/accounts/lifecycle/auth-state";
 import { UserLifecycleService } from "#modules/accounts/lifecycle/service";
-import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { AppConfig } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -33,7 +32,6 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 	"@ryot-io/kernel-backend/modules/instance-admin/service/InstanceAdminService",
 	{
 		make: Effect.gen(function* () {
-			const definitions = yield* DefinitionRepository;
 			const session = yield* DatabaseSession;
 			const folds = yield* FoldMarks;
 			const random = yield* SecureRandom.SecureRandom;
@@ -236,7 +234,6 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				deleteUser: lifecycle.deleteUser,
 				deletionStatus: lifecycle.deletionStatus,
 				resolveDeletionTicket: lifecycle.resolveDeletionTicket,
-				setEntitySchemaRefreshInterval: definitions.setEntitySchemaRefreshOverride,
 			};
 		}),
 	},

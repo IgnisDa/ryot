@@ -21,7 +21,7 @@ import {
 } from "#modules/plugins/packages/revision.test-support";
 import { scriptCallResult, scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
 import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
-import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
+import { listWorkflowReferences } from "#modules/scripts/registry/workflow-references.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import { pluginInstallation } from "#schema/tables/core";
@@ -286,7 +286,6 @@ layer(services)((test) => {
 			Effect.gen(function* () {
 				const requests = yield* EnrichmentRequests;
 				const { pluginId } = yield* ArtworkFixture;
-				const references = yield* SandboxWorkflowReferenceRepository;
 				const h = yield* harness("shared-set");
 				yield* (yield* DatabaseSession).run((db) =>
 					db.insert(pluginInstallation).values({ pluginId, health: "ready", userId: recipient }),
@@ -294,7 +293,7 @@ layer(services)((test) => {
 				expect(yield* h.request()).toBe(true);
 				expect(yield* h.request(recipient)).toBe(false);
 				expect(yield* h.queued).toHaveLength(1);
-				expect(yield* references.listReferences(pluginId)).toHaveLength(1);
+				expect(yield* listWorkflowReferences(pluginId)).toHaveLength(1);
 				yield* h.run(complete(artwork("one")));
 				for (const requester of [owner, recipient]) {
 					expect(
@@ -305,7 +304,7 @@ layer(services)((test) => {
 						}),
 					).toMatchObject({ state: "succeeded" });
 				}
-				expect(yield* references.listReferences(pluginId)).toEqual([]);
+				expect(yield* listWorkflowReferences(pluginId)).toEqual([]);
 			}),
 		testTimeout,
 	);

@@ -194,15 +194,5 @@ export const makeEntityImportService = Effect.gen(function* () {
 		}).pipe(Effect.provideService(WorkflowExecutionNotifications, notifications));
 	});
 
-	const cancelImport = Effect.fn("EntityImportService.cancelImport")(function* (
-		user: CurrentUserValue,
-		jobId: string,
-	) {
-		const { executionId } = yield* resolveJob(user, jobId);
-		yield* admission.cancel({ id: executionId, userId: user.id });
-		yield* notifications.publish(entityImportIdentity(executionId));
-		return { jobId };
-	});
-
-	return { cancelImport, getImportResult, import: importEntity };
+	return { getImportResult, import: importEntity };
 });

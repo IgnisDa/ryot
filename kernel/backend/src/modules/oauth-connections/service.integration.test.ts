@@ -43,6 +43,7 @@ import { ImportsService } from "#modules/imports/service";
 import { integrationCrudIngestionLayer } from "#modules/integrations/crud.test-support";
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { IntegrationsService } from "#modules/integrations/service";
+import { clientProviderSpecifics } from "#modules/integrations/test-support";
 import { AdmittedWorkflowCatalogue } from "#modules/mutations/workflow-catalogue";
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { SourceCatalog } from "#modules/plugins/catalog/sources";
@@ -557,11 +558,7 @@ describe("OAuth connections", () => {
 				}),
 			).toEqual({ accessToken: "access-1", expiresAt: "1970-01-01T01:00:00.000Z" });
 
-			const client = yield* (yield* IntegrationsRepository).getClientForUser({
-				userId: owner,
-				integrationId,
-			});
-			expect(client?.providerSpecifics).toEqual({ account: connectionId });
+			expect(yield* clientProviderSpecifics(integrationId)).toEqual({ account: connectionId });
 		}),
 	);
 

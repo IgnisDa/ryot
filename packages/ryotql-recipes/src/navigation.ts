@@ -71,4 +71,3 @@ export const navigationData = (
 });
 
 export type NavigationData = ReturnType<typeof navigationData>;
-export type NavigationView = NavigationData["savedViews"][number];

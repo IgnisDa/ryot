@@ -34,7 +34,6 @@ export * from "./user-lifecycle";
 export * from "./contract-client";
 export * from "./operational-gate";
 export * from "./sandbox-provider";
-export * from "./entity-user-data";
 export * from "./temporary-archive";
 export * from "./plugin-namespaces";
 export * from "./auth-impersonation";

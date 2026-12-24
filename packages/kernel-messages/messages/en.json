@@ -3826,7 +3826,6 @@
 	"recipe.parameter.ids": "IDs",
 	"recipe.parameter.include-hidden": "Include hidden",
 	"recipe.parameter.integration": "Integration",
-	"recipe.parameter.notification": "Notification",
 	"recipe.parameter.period": "Period",
 	"recipe.parameter.period-kind": "Period kind",
 	"recipe.parameter.plugin": "Plugin",

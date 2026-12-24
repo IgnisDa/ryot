@@ -5,21 +5,16 @@ import {
 	BackupRunStatus,
 } from "@ryot-io/contract/modules/backups/schemas";
 import { BackupRunId } from "@ryot-io/contract/schema/brands";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
-	ascending,
 	column,
 	defineRecipe,
 	descending,
-	eq,
 	type Recipe,
 	selectedField,
-	selectedOptionalRow,
 	selectedRows,
 	table,
 } from "@ryot-io/ryotql";
-import { parameters } from "@ryot-io/ryotql/authoring";
-import { Option, Result, Schema } from "effect";
+import { Result, Schema } from "effect";
 
 import { IsoDateString } from "./codecs";
 
@@ -51,30 +46,6 @@ export const backupRunsRecipe = defineRecipe({
 		}),
 	},
 });
-
-export const backupRunRecipe = (() => {
-	const recipeParameters = parameters({
-		fields: {
-			id: {
-				type: "string",
-				description: "Query argument",
-				validation: { required: true },
-				label: kernelMessage("recipe.parameter.id"),
-			},
-		},
-	});
-	return defineRecipe({
-		parameters: recipeParameters.schema,
-		map: ({ run: item }) => Result.succeed(item === undefined ? Option.none() : Option.some(item)),
-		queries: {
-			run: selectedOptionalRow(run, {
-				selection,
-				orderBy: [ascending(column(run, "id"))],
-				where: eq(column(run, "id"), recipeParameters.value("id")),
-			}),
-		},
-	});
-})();
 
 export type BackupRunItem = BackupRunsPage["items"][number];
 export type BackupRunsPage = Recipe.Success<typeof backupRunsRecipe>;

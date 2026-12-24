@@ -1,4 +1,4 @@
-import type { ContractPathParams, ContractPayload } from "@ryot-io/contract/client";
+import type { ContractPayload, ContractRequest } from "@ryot-io/contract/client";
 import { PluginPackageId, pluginPackageSegments } from "@ryot-io/contract/schema/brands";
 import { Effect } from "effect";
 
@@ -106,7 +106,7 @@ export const privatePluginPackage = (
 
 export const settledPrivateInstallation = (
 	client: Client,
-	installationId: ContractPathParams<"plugins", "update">["installationId"],
+	installationId: ContractRequest<"plugins", "update">["params"]["installationId"],
 ) =>
 	pollUntil(
 		`plugin installation '${installationId}'`,
@@ -175,7 +175,7 @@ export const invokePrivatePluginOperation = (input: {
 export const updatePrivatePlugin = (input: {
 	readonly client: Client;
 	readonly expectedContentHash: string;
-	readonly installationId: ContractPathParams<"plugins", "update">["installationId"];
+	readonly installationId: ContractRequest<"plugins", "update">["params"]["installationId"];
 	readonly payload: (PluginPackageInput | PluginSourcePackage) &
 		Omit<UpdatePluginPayload, "uploadToken" | "contentHash">;
 }) =>
@@ -196,13 +196,13 @@ export const updatePrivatePlugin = (input: {
 
 export const uninstallPrivatePlugin = (
 	client: Client,
-	installationId: ContractPathParams<"plugins", "uninstall">["installationId"],
+	installationId: ContractRequest<"plugins", "uninstall">["params"]["installationId"],
 	activationId: string,
 ) => client.call((c) => c.plugins.uninstall({ params: { activationId, installationId } }));
 
 export const releasePrivatePlugin = (
 	client: Client,
-	installationId: ContractPathParams<"plugins", "uninstall">["installationId"],
+	installationId: ContractRequest<"plugins", "uninstall">["params"]["installationId"],
 ) =>
 	Effect.gen(function* () {
 		const installation = (yield* listInstalledPlugins(client, { includeHidden: true })).find(

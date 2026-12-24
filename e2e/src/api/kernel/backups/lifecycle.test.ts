@@ -2,11 +2,11 @@ import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { BackupRunId, EntitySchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
 import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
-import { backupRunRecipe, backupRunsRecipe } from "@ryot-io/ryotql-recipes/backups";
+import { backupRunsRecipe } from "@ryot-io/ryotql-recipes/backups";
 import { anyOf } from "@ryot-io/testing/matchers";
 import { randomUuid } from "@ryot-io/testing/random";
 import { webRequest } from "@ryot-io/testing/web-request";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import {
 	collectRyotQLRecipeItems,
@@ -15,7 +15,6 @@ import {
 	createPluginScope,
 	deleteUserAndWait,
 	downloadBackupArchive,
-	executeRyotQLRecipe,
 	exportAndDownloadBackup,
 	findEntityIdByName,
 	getEntity,
@@ -59,10 +58,8 @@ describe("backup lifecycle", () => {
 				);
 			}
 
-			const fetched = yield* executeRyotQLRecipe(owner.client, backupRunRecipe, { id: runId });
 			const listed = yield* collectRyotQLRecipeItems(owner.client, backupRunsRecipe, {}, "runs");
 
-			expect(Option.getOrUndefined(fetched)).toEqual(completed);
 			expect(listed.find(({ id }) => id === runId)).toEqual(completed);
 			expect(completed).toMatchObject({ id: runId, failure: null, progress: 100, kind: "export" });
 			expect(["local", "s3"]).toContain<unknown>(completed.artifactProvider);
@@ -83,9 +80,9 @@ describe("backup lifecycle", () => {
 				/^attachment; filename="ryot-backup-.+\.zip"; filename\*=UTF-8''ryot-backup-.+\.zip$/,
 			);
 
-			expect(
-				Option.isNone(yield* executeRyotQLRecipe(other.client, backupRunRecipe, { id: runId })),
-			).toBe(true);
+			expect(yield* collectRyotQLRecipeItems(other.client, backupRunsRecipe, {}, "runs")).toEqual(
+				[],
+			);
 			const deleteError = yield* Effect.flip(
 				other.client.call((c) => c.backups.deleteRun({ params: { id: BackupRunId.make(runId) } })),
 			);
@@ -108,9 +105,6 @@ describe("backup lifecycle", () => {
 					c.backups.deleteRun({ params: { id: BackupRunId.make(runId) } }),
 				),
 			).toEqual({ id: runId });
-			expect(
-				Option.isNone(yield* executeRyotQLRecipe(owner.client, backupRunRecipe, { id: runId })),
-			).toBe(true);
 			expect(
 				(yield* collectRyotQLRecipeItems(owner.client, backupRunsRecipe, {}, "runs")).some(
 					({ id }) => id === runId,

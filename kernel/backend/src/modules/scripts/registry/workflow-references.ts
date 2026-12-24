@@ -1,5 +1,5 @@
-import { SandboxScriptId } from "@ryot-io/contract/schema/brands";
-import { and, eq, getTableColumns, sql } from "drizzle-orm";
+import type { SandboxScriptId } from "@ryot-io/contract/schema/brands";
+import { and, eq, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
@@ -12,14 +12,6 @@ import * as schema from "#schema/tables/combined";
 
 import { installationExecutionGate } from "../authorization/installation-gate";
 
-type WorkflowReferenceRow = typeof schema.sandboxWorkflowReference.$inferSelect;
-
-type SandboxWorkflowReference = Omit<WorkflowReferenceRow, "scriptId"> & {
-	readonly pluginId: string;
-	readonly contentHash: string;
-	readonly scriptId: SandboxScriptId;
-};
-
 export class SandboxWorkflowReferenceRegistrationError extends Schema.TaggedError<
 	SandboxWorkflowReferenceRegistrationError,
 	{ readonly brand: unique symbol }
@@ -27,10 +19,6 @@ export class SandboxWorkflowReferenceRegistrationError extends Schema.TaggedErro
 	message: Schema.String,
 	reason: Schema.Literals(["plugin-inactive", "execution-conflict", "script-mismatch"]),
 }) {}
-
-const toReference = (
-	row: WorkflowReferenceRow & { pluginId: string; contentHash: string },
-): SandboxWorkflowReference => ({ ...row, scriptId: SandboxScriptId.make(row.scriptId) });
 
 export class SandboxWorkflowReferenceRepository extends Context.Service<SandboxWorkflowReferenceRepository>()(
 	"@ryot-io/kernel-backend/modules/scripts/registry/workflow-references/SandboxWorkflowReferenceRepository",
@@ -222,72 +210,7 @@ export class SandboxWorkflowReferenceRepository extends Context.Service<SandboxW
 				);
 			});
 
-			const hasReferences = Effect.fn("SandboxWorkflowReferenceRepository.hasReferences")(
-				function* (pluginId: string) {
-					const [row] = yield* database.run((db) =>
-						db
-							.select({ executionId: schema.sandboxWorkflowReference.executionId })
-							.from(schema.sandboxWorkflowReference)
-							.innerJoin(
-								schema.sandboxScript,
-								eq(schema.sandboxScript.id, schema.sandboxWorkflowReference.scriptId),
-							)
-							.innerJoin(
-								schema.pluginRevision,
-								eq(schema.pluginRevision.id, schema.sandboxScript.pluginRevisionId),
-							)
-							.where(eq(schema.pluginRevision.pluginId, pluginId))
-							.limit(1),
-					);
-					return row !== undefined;
-				},
-			);
-
-			const hasInstallationReferences = Effect.fn(
-				"SandboxWorkflowReferenceRepository.hasInstallationReferences",
-			)(function* (pluginInstallationId: string) {
-				const [row] = yield* database.run((db) =>
-					db
-						.select({ executionId: schema.sandboxWorkflowReference.executionId })
-						.from(schema.sandboxWorkflowReference)
-						.where(eq(schema.sandboxWorkflowReference.pluginInstallationId, pluginInstallationId))
-						.limit(1),
-				);
-				return row !== undefined;
-			});
-
-			const listReferences = Effect.fn("SandboxWorkflowReferenceRepository.listReferences")(
-				function* (pluginId?: string) {
-					const rows = yield* database.run((db) => {
-						const query = db
-							.select({
-								...getTableColumns(schema.sandboxWorkflowReference),
-								pluginId: schema.pluginRevision.pluginId,
-								contentHash: schema.sandboxScript.contentHash,
-							})
-							.from(schema.sandboxWorkflowReference)
-							.innerJoin(
-								schema.sandboxScript,
-								eq(schema.sandboxScript.id, schema.sandboxWorkflowReference.scriptId),
-							)
-							.innerJoin(
-								schema.pluginRevision,
-								eq(schema.pluginRevision.id, schema.sandboxScript.pluginRevisionId),
-							);
-						return pluginId ? query.where(eq(schema.pluginRevision.pluginId, pluginId)) : query;
-					});
-					return rows.map(toReference);
-				},
-			);
-
-			return {
-				release,
-				hasReferences,
-				listReferences,
-				lockIngestionShared,
-				registerInTransaction,
-				hasInstallationReferences,
-			};
+			return { release, lockIngestionShared, registerInTransaction };
 		}),
 	},
 ) {

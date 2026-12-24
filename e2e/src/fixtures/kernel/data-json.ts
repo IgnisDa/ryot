@@ -1,8 +1,5 @@
 import type { ContractSuccess } from "@ryot-io/contract/client";
-import {
-	DataJsonDocument,
-	dataJsonSourceReference,
-} from "@ryot-io/contract/modules/imports/data-json";
+import { DataJsonDocument, dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Effect, Option, Schema } from "effect";
 
@@ -16,6 +13,8 @@ import { pollImportRunUntilTerminal, uploadImportFile } from "./imports";
 import { getIntegration } from "./integrations";
 import { createPluginScope } from "./plugins";
 import { createRelationshipSchema } from "./relationship-schemas";
+
+export const dataJsonSourceReference = { slug: dataJsonSource, owner: { kind: "kernel" as const } };
 
 type Integration = ContractSuccess<"integrations", "create">;
 type AuthenticatedClient = Effect.Success<ReturnType<typeof createAuthenticatedClient>>;

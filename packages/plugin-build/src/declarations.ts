@@ -358,5 +358,3 @@ export const assembleDeclaredManifest = Effect.fn("assembleDeclaredManifest")(fu
 		),
 	};
 });
-
-export type DeclaredPluginManifest = Effect.Success<ReturnType<typeof assembleDeclaredManifest>>;

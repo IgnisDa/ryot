@@ -1,9 +1,9 @@
 import { fileURLToPath } from "node:url";
 
 import { OAUTH_WEB_CLIENT_ID } from "@ryot-io/contract/oauth";
-import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/definitions";
 import { instanceAdminUsersRecipe } from "@ryot-io/ryotql-recipes/instance-admin";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/signal-schemas";
 import { reserveTestPort } from "@ryot-io/testing/ports";
 import { stopTestProcess } from "@ryot-io/testing/process";
 import { randomUuid } from "@ryot-io/testing/random";

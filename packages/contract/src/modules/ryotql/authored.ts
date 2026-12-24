@@ -382,11 +382,11 @@ export const mapScalarExpression = (
 		Schema.decodeUnknownResult(ScalarExpression)(mapAuthoredNode(expression, transform)),
 	);
 
-const referencedTables = (
-	value: RyotQLDocument | ScalarExpression | PluginRyotQLDocument,
+export const documentTables = (
+	document: RyotQLDocument | PluginRyotQLDocument,
 ): ReadonlySet<string> => {
 	const tables = new Set<string>();
-	mapAuthoredNode(value, {
+	mapAuthoredNode(document, {
 		sourceEntity: () => {
 			tables.add("sourceEntity");
 		},
@@ -397,12 +397,6 @@ const referencedTables = (
 	});
 	return tables;
 };
-
-export const scalarExpressionTables = (expression: ScalarExpression): ReadonlySet<string> =>
-	referencedTables(expression);
-export const documentTables = (
-	document: RyotQLDocument | PluginRyotQLDocument,
-): ReadonlySet<string> => referencedTables(document);
 
 /** Visits every node of an authored value except literals and plugin identity references. */
 export const visitAuthoredNodes = (

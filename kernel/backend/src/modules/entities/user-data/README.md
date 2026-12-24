@@ -1,10 +1,8 @@
 # Entity user data
 
 `EntityUserDataService` plans clear and same-schema merge of the caller's events and relationships
-for `ChangeSets` (`entities.clears` and `merges`). The HTTP routes commit one as a kernel writer with
-no schema restriction, map event conflicts to `state-conflict`, and pass a policy's `PolicyRejected`
-(400) and `PolicyUnavailable` (503) through unchanged. They never delete entities or
-modify another user's data. Schema owners may deny either operation and declare merge identity properties.
+for `ChangeSets` (`entities.clears` and `merges`). Neither deletes entities or modifies another user's
+data. Schema owners may deny either operation and declare merge identity properties.
 Plugin callers require pinned ownership of both schemas; a global source is allowed because only the
 caller's state moves.
 
@@ -47,4 +45,4 @@ relationship is written once.
 Requests carry no idempotency key. A second clear finds nothing to delete, and a second merge finds
 the source already merged and reports success.
 There is no persistent exclusion or integration suppression: already-running and future integrations
-remain ordinary writers. Both public commands are protected for demo credentials.
+remain ordinary writers.

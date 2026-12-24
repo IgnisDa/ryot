@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 
-import { type ScalarExpression, scalarExpressionTables, stampRyotQLDocument } from "./authored";
+import { documentTables, type ScalarExpression, stampRyotQLDocument } from "./authored";
 
 it("stamps plugin-authored parameter text and keeps kernel messages", () => {
 	const kernelLabel = { namespace: "kernel", key: "recipe.parameter.search" };
@@ -22,6 +22,23 @@ it("stamps plugin-authored parameter text and keeps kernel messages", () => {
 		},
 	});
 });
+
+const expressionTables = (expression: ScalarExpression) =>
+	[
+		...documentTables({
+			queries: {
+				selection: {
+					from: { alias: "view", table: "savedView" },
+					output: {
+						orderBy: [],
+						type: "rows",
+						pagination: { limit: 1 },
+						fields: [{ key: "value", expr: expression }],
+					},
+				},
+			},
+		}),
+	].sort();
 
 it("discovers tables hidden in unselected authored choices and guarded correlated branches", () => {
 	const expression: ScalarExpression = {
@@ -57,24 +74,17 @@ it("discovers tables hidden in unselected authored choices and guarded correlate
 			},
 		},
 	};
-	expect([...scalarExpressionTables(expression)].sort()).toEqual([
-		"entity",
-		"event",
-		"relationship",
-	]);
+	expect(expressionTables(expression)).toEqual(["entity", "event", "relationship", "savedView"]);
 });
 
 it("keeps unresolved source entities distinct from ordinary entity tables and ignores literal JSON", () => {
-	expect([
-		...scalarExpressionTables({
+	expect(
+		expressionTables({
 			type: "exists",
 			query: { from: { alias: "selection", parameter: "source", type: "sourceEntity" } },
 		}),
-	]).toEqual(["sourceEntity"]);
-	expect([
-		...scalarExpressionTables({
-			type: "literal",
-			value: { from: { table: "event", alias: "event" } },
-		}),
-	]).toEqual([]);
+	).toEqual(["savedView", "sourceEntity"]);
+	expect(
+		expressionTables({ type: "literal", value: { from: { table: "event", alias: "event" } } }),
+	).toEqual(["savedView"]);
 });

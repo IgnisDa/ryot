@@ -14,7 +14,6 @@ import {
 	jsonPath,
 	literal,
 	parameters,
-	property,
 	propertyDate,
 	propertyJson,
 	propertyNumber,
@@ -26,12 +25,10 @@ import {
 	selectedRows,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
-import { JsonValue } from "@ryot-io/plugin-kit/schema";
 import type { PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
 
 import { workoutDatesSelection } from "./entity-selections";
 import { catalogMessage } from "./messages.generated";
-import { exerciseEquipmentInclude } from "./taxonomy-recipes";
 
 type Table = Parameters<typeof column>[0];
 export const workoutSelection = (entity: Table) => ({
@@ -73,80 +70,6 @@ export const workoutTemplateInclude = (parent: Table, limit: number) => {
 	});
 };
 
-const workoutInclude = (parent: Table, limit: number) => {
-	const workout = table("entity", "workout");
-	const relationship = table("relationship", "workoutRelationship");
-	return selectedInclude(relationship, {
-		limit,
-		selection: workoutSelection(workout),
-		orderBy: [ascending(column(workout, "name"))],
-		joins: [
-			join("inner", workout, eq(column(relationship, "sourceEntityId"), column(workout, "id"))),
-		],
-		where: and(
-			eq(column(workout, "entitySchemaPluginId"), column(parent, "entitySchemaPluginId")),
-			eq(
-				column(relationship, "relationshipSchemaPluginId"),
-				column(parent, "entitySchemaPluginId"),
-			),
-			eq(column(relationship, "targetEntityId"), column(parent, "id")),
-			eq(column(relationship, "relationshipSchemaSlug"), literal("workout-to-workout-template")),
-			eq(column(workout, "entitySchemaSlug"), literal("workout")),
-		),
-	});
-};
-export const exerciseListRecipe = (input: { readonly reference: PluginIdentityReference }) => {
-	const inputParameters = parameters({
-		fields: {
-			name: {
-				type: "string",
-				description: "name for this selection",
-				label: catalogMessage("query-parameter.name"),
-			},
-			entityId: {
-				type: "string",
-				description: "entityId for this selection",
-				label: catalogMessage("query-parameter.entity"),
-			},
-		},
-	});
-	const entity = table("entity", "entity");
-	return defineRecipe({
-		parameters: inputParameters.schema,
-		map: ({ exercises }) =>
-			Result.succeed({
-				...exercises,
-				items: exercises.items.map(({ equipment, ...exercise }) => ({
-					...exercise,
-					equipment: equipment.items,
-				})),
-			}),
-		queries: {
-			exercises: selectedRows(entity, {
-				limit: 100,
-				orderBy: [ascending(column(entity, "name"))],
-				include: { equipment: exerciseEquipmentInclude(entity) },
-				selection: {
-					...entityIdentitySelection(entity),
-					image: selectedField(property(entity, "images", 0), Schema.NullOr(JsonValue)),
-					kind: selectedField(propertyText(entity, "kind"), Schema.NullOr(Schema.String)),
-					level: selectedField(propertyText(entity, "level"), Schema.NullOr(Schema.String)),
-				},
-				where: and(
-					entitySchemaPredicate(entity, "exercise", input.reference),
-					inputParameters.whenSet(
-						"entityId",
-						eq(column(entity, "id"), inputParameters.value("entityId")),
-					),
-					inputParameters.whenSet(
-						"name",
-						eq(column(entity, "name"), inputParameters.value("name")),
-					),
-				),
-			}),
-		},
-	});
-};
 export const measurementEntryListRecipe = (input: {
 	readonly reference: PluginIdentityReference;
 }) => {
@@ -170,6 +93,7 @@ export const measurementEntryListRecipe = (input: {
 		},
 	});
 };
+
 export const templateExercisesRecipe = (input: { readonly reference: PluginIdentityReference }) => {
 	const inputParameters = parameters({
 		fields: {
@@ -211,38 +135,6 @@ export const templateExercisesRecipe = (input: { readonly reference: PluginIdent
 		},
 	});
 };
-export const workoutTemplateListRecipe = (input: {
-	readonly reference: PluginIdentityReference;
-}) => {
-	const inputParameters = parameters({
-		fields: {
-			entityId: {
-				type: "string",
-				description: "entityId for this selection",
-				label: catalogMessage("query-parameter.entity"),
-			},
-		},
-	});
-	const entity = table("entity", "entity");
-	return defineRecipe({
-		parameters: inputParameters.schema,
-		map: ({ workoutTemplates }) => Result.succeed(workoutTemplates),
-		queries: {
-			workoutTemplates: selectedRows(entity, {
-				limit: 100,
-				selection: workoutTemplateSelection(entity),
-				orderBy: [descending(column(entity, "createdAt"))],
-				where: and(
-					entitySchemaPredicate(entity, "workout-template", input.reference),
-					inputParameters.whenSet(
-						"entityId",
-						eq(column(entity, "id"), inputParameters.value("entityId")),
-					),
-				),
-			}),
-		},
-	});
-};
 export const workoutDetailRecipe = (input: { readonly reference: PluginIdentityReference }) => {
 	const inputParameters = parameters({
 		fields: {
@@ -265,36 +157,6 @@ export const workoutDetailRecipe = (input: { readonly reference: PluginIdentityR
 				include: { template: workoutTemplateInclude(entity, 100) },
 				where: and(
 					entitySchemaPredicate(entity, "workout", input.reference),
-					eq(column(entity, "id"), inputParameters.value("entityId")),
-				),
-			}),
-		},
-	});
-};
-export const workoutTemplateDetailRecipe = (input: {
-	readonly reference: PluginIdentityReference;
-}) => {
-	const inputParameters = parameters({
-		fields: {
-			entityId: {
-				type: "string",
-				validation: { required: true },
-				description: "entityId for this selection",
-				label: catalogMessage("query-parameter.entity"),
-			},
-		},
-	});
-	const entity = table("entity", "entity");
-	return defineRecipe({
-		parameters: inputParameters.schema,
-		map: ({ workoutTemplate }) => Result.succeed(workoutTemplate ?? null),
-		queries: {
-			workoutTemplate: selectedOptionalRow(entity, {
-				orderBy: [ascending(column(entity, "id"))],
-				selection: workoutTemplateSelection(entity),
-				include: { workouts: workoutInclude(entity, 100) },
-				where: and(
-					entitySchemaPredicate(entity, "workout-template", input.reference),
 					eq(column(entity, "id"), inputParameters.value("entityId")),
 				),
 			}),

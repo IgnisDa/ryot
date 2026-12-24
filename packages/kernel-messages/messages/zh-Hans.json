@@ -2490,7 +2490,6 @@
 	"recipe.parameter.id": "ID",
 	"recipe.parameter.ids": "ID 列表",
 	"recipe.parameter.include-hidden": "包含隐藏项",
-	"recipe.parameter.notification": "通知",
 	"recipe.parameter.period": "周期",
 	"recipe.parameter.period-kind": "周期类型",
 	"recipe.parameter.provider": "提供商",

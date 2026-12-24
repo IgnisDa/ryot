@@ -4,7 +4,7 @@ import {
 	definitionOwner,
 } from "@ryot-io/contract/modules/plugins/references";
 import { EntitySchemaSlug, RelationshipSchemaSlug } from "@ryot-io/contract/schema/brands";
-import { relationshipDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { relationshipDefinitionsRecipe } from "@ryot-io/ryotql-recipes/testing/definitions";
 import { Effect } from "effect";
 
 import { requirePresent } from "~/support/assertions";

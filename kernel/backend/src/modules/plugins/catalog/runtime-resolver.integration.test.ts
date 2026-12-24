@@ -210,12 +210,11 @@ describe("revision-backed runtime resolution", () => {
 					assert(ownProvider);
 					expect(ownProvider.pluginId).toBe(privatePlugin.pluginId);
 					expect(
-						(yield* runtime.findSchemaProviderByReference({
+						(yield* runtime.findProviderAvailableToUserByReference(owner, {
 							slug: "whiskey-provider",
 							owner: definitionOwner(system.pluginId),
-						}))?.provider.pluginId,
+						}))?.pluginId,
 					).toBe(system.pluginId);
-					expect(yield* runtime.findSchemaProviderByReference(ownReference)).toBeNull();
 					expect(
 						yield* runtime.findProviderAvailableToUserByReference(other, ownReference),
 					).toBeNull();
@@ -257,14 +256,14 @@ describe("revision-backed runtime resolution", () => {
 				Effect.gen(function* () {
 					const runtime = yield* PluginRuntimeResolver;
 					const installed = yield* installRevisionPackage(revisionPackage());
-					const fixtureProvider = yield* runtime.findSchemaProviderByReference({
+					const fixtureProvider = yield* runtime.findProviderAvailableToUserByReference(owner, {
 						slug: "fixture-provider",
 						owner: definitionOwner(installed.pluginId),
 					});
 					assert(fixtureProvider);
 					expect(
 						yield* runtime.findAuthorizedSchemaProviderById({
-							providerId: fixtureProvider.provider.id,
+							providerId: fixtureProvider.id,
 							entitySchema: {
 								owner: definitionOwner(installed.pluginId),
 								slug: EntitySchemaSlug.make("fixture-entity"),
@@ -273,7 +272,7 @@ describe("revision-backed runtime resolution", () => {
 					).not.toBeNull();
 					expect(
 						yield* runtime.findAuthorizedSchemaProviderById({
-							providerId: fixtureProvider.provider.id,
+							providerId: fixtureProvider.id,
 							entitySchema: {
 								owner: definitionOwner("foreign"),
 								slug: EntitySchemaSlug.make("fixture-entity"),
@@ -282,7 +281,7 @@ describe("revision-backed runtime resolution", () => {
 					).toBeNull();
 					expect(
 						yield* runtime.findAuthorizedSchemaProviderById({
-							providerId: fixtureProvider.provider.id,
+							providerId: fixtureProvider.id,
 							entitySchema: {
 								owner: definitionOwner(installed.pluginId),
 								slug: EntitySchemaSlug.make("wrong-entity"),
@@ -301,13 +300,13 @@ describe("revision-backed runtime resolution", () => {
 				Effect.gen(function* () {
 					const runtime = yield* PluginRuntimeResolver;
 					const installed = yield* installRevisionPackage(revisionPackage());
-					const provider = yield* runtime.findSchemaProviderByReference({
+					const provider = yield* runtime.findProviderAvailableToUserByReference(owner, {
 						slug: "fixture-provider",
 						owner: definitionOwner(installed.pluginId),
 					});
 					assert(provider);
 					const unsupported = yield* Effect.result(
-						runtime.resolveTranslateScript(provider.provider.id),
+						runtime.resolveUserTranslateScript(owner, provider.id),
 					);
 					assert(Result.isFailure(unsupported));
 					expect(unsupported.failure).toMatchObject({
@@ -336,13 +335,6 @@ describe("revision-backed runtime resolution", () => {
 						id: installed.installation.id,
 					});
 					expect(yield* runtime.listPluginsAvailableToUser(owner)).toEqual([]);
-					expect(
-						yield* runtime.findScriptAvailableToUser(
-							owner,
-							installed.pluginId,
-							"fixture-provider.details",
-						),
-					).toBeNull();
 					expect((yield* runtime.listPluginsAvailableToUser(owner, true)).length).toBe(1);
 					yield* installations.updateState({
 						config: {},
@@ -376,25 +368,28 @@ describe("revision-backed runtime resolution", () => {
 					const runtime = yield* PluginRuntimeResolver;
 					const first = yield* installRevisionPackage(revisionPackage("notes"), owner);
 					const second = yield* installRevisionPackage(revisionPackage("notes"), other);
-					const ownScript = yield* runtime.findScriptAvailableToUser(
+					const ownScript = yield* runtime.findWorkflowScriptAvailableToUser(
 						owner,
 						first.pluginId,
-						"notes-provider.details",
+						"notes-flow",
+						first.installation.id,
 					);
-					const otherScript = yield* runtime.findScriptAvailableToUser(
+					const otherScript = yield* runtime.findWorkflowScriptAvailableToUser(
 						other,
 						second.pluginId,
-						"notes-provider.details",
+						"notes-flow",
+						second.installation.id,
 					);
 					assert(ownScript && otherScript);
 					expect(ownScript.id).not.toBe(otherScript.id);
 					expect(ownScript.pluginRevisionId).toBe(first.revisionId);
 					expect(otherScript.pluginRevisionId).toBe(second.revisionId);
 					expect(
-						yield* runtime.findScriptAvailableToUser(
+						yield* runtime.findWorkflowScriptAvailableToUser(
 							other,
 							first.pluginId,
-							"notes-provider.details",
+							"notes-flow",
+							first.installation.id,
 						),
 					).toBeNull();
 					expect((yield* runtime.listPluginsAvailableToUser(owner)).map(({ id }) => id)).toEqual([
@@ -421,14 +416,12 @@ describe("revision-backed runtime resolution", () => {
 					const runtime = yield* PluginRuntimeResolver;
 					const privatePlugin = yield* installRevisionPackage(revisionPackage("retained"), owner);
 					const systemPlugin = yield* installRevisionPackage(revisionPackage("retained"));
-					const privateScript = yield* runtime.findScriptAvailableToUser(
-						owner,
-						privatePlugin.pluginId,
+					const privateScript = yield* runtime.findRevisionScript(
+						privatePlugin.revisionId,
 						"retained.task",
 					);
-					const systemScript = yield* runtime.findScriptAvailableToUser(
-						owner,
-						systemPlugin.pluginId,
+					const systemScript = yield* runtime.findRevisionScript(
+						systemPlugin.revisionId,
 						"retained.task",
 					);
 					assert(privateScript && systemScript);
@@ -965,12 +958,12 @@ describe("catalog reads across revision boundaries", () => {
 					const runtime = yield* PluginRuntimeResolver;
 					const original = revisionPackage("fixture", "v1");
 					const first = yield* installRevisionPackage(original);
-					const provider = yield* runtime.findSchemaProviderByReference({
+					const provider = yield* runtime.findProviderAvailableToUserByReference(owner, {
 						slug: "fixture-provider",
 						owner: definitionOwner(first.pluginId),
 					});
 					assert(provider);
-					const firstScript = yield* runtime.resolveDetailsScript(provider.provider.id);
+					const firstScript = yield* runtime.resolveUserDetailsScript(owner, provider.id);
 
 					const second = yield* installRevisionPackage(
 						revisionPackage(
@@ -981,7 +974,7 @@ describe("catalog reads across revision boundaries", () => {
 						),
 					);
 					expect(second.revisionId).not.toBe(first.revisionId);
-					const secondScript = yield* runtime.resolveDetailsScript(provider.provider.id);
+					const secondScript = yield* runtime.resolveUserDetailsScript(owner, provider.id);
 					expect(secondScript.id).not.toBe(firstScript.id);
 					expect(secondScript.contentHash).toBe("fixture-provider.details-v2");
 				}),
@@ -998,7 +991,7 @@ describe("catalog reads across revision boundaries", () => {
 					const plugins = yield* PluginRepository;
 					const runtime = yield* PluginRuntimeResolver;
 					const installed = yield* installRevisionPackage(revisionPackage());
-					const provider = yield* runtime.findSchemaProviderByReference({
+					const provider = yield* runtime.findProviderAvailableToUserByReference(owner, {
 						slug: "fixture-provider",
 						owner: definitionOwner(installed.pluginId),
 					});
@@ -1014,12 +1007,12 @@ describe("catalog reads across revision boundaries", () => {
 					);
 					expect(revision?.providers).toHaveLength(1);
 					expect(
-						yield* runtime.findSchemaProviderByReference({
+						yield* runtime.findProviderAvailableToUserByReference(owner, {
 							slug: "fixture-provider",
 							owner: definitionOwner(installed.pluginId),
 						}),
 					).toBeNull();
-					expect(yield* runtime.findActiveProviderById(provider.provider.id)).toBeNull();
+					expect(yield* runtime.findActiveProviderById(provider.id)).toBeNull();
 					expect(yield* runtime.listPluginsAvailableToUser(owner)).toEqual([]);
 				}),
 			testTimeout,
@@ -1030,7 +1023,7 @@ describe("catalog reads across revision boundaries", () => {
 describe("provider eligibility", () => {
 	const eligibility = Effect.fn(function* (providerId: SandboxProviderId) {
 		const runtime = yield* PluginRuntimeResolver;
-		const outcome = (resolved: ReturnType<typeof runtime.resolveDetailsScript>) =>
+		const outcome = (resolved: ReturnType<typeof runtime.resolveUserSearchScript>) =>
 			resolved.pipe(
 				Effect.map(({ slug }) => slug),
 				Effect.catchTag("UnsupportedProviderOperationError", ({ reason }) =>
@@ -1051,7 +1044,6 @@ describe("provider eligibility", () => {
 		);
 		return {
 			listed: listed.length === 1,
-			details: yield* outcome(runtime.resolveDetailsScript(providerId)),
 			active: (yield* runtime.findActiveProviderById(providerId)) !== null,
 			operations: providerOperations.map(({ operation }) => operation).sort(),
 			userSearch: yield* outcome(runtime.resolveUserSearchScript(owner, providerId)),
@@ -1061,12 +1053,12 @@ describe("provider eligibility", () => {
 	const installProvider = Effect.fn(function* (packageValue: NormalizedPlugin = revisionPackage()) {
 		const runtime = yield* PluginRuntimeResolver;
 		const installed = yield* installRevisionPackage(packageValue);
-		const provider = yield* runtime.findSchemaProviderByReference({
+		const provider = yield* runtime.findProviderAvailableToUserByReference(owner, {
 			slug: "fixture-provider",
 			owner: definitionOwner(installed.pluginId),
 		});
 		assert(provider);
-		return { ...installed, providerId: provider.provider.id };
+		return { ...installed, providerId: provider.id };
 	});
 
 	layer(revisionDatabaseLayer)((test) => {
@@ -1079,7 +1071,6 @@ describe("provider eligibility", () => {
 						listed: true,
 						active: true,
 						operations: ["details", "search"],
-						details: "fixture-provider.details",
 						userSearch: "fixture-provider.search",
 					});
 				}),
@@ -1113,7 +1104,6 @@ describe("provider eligibility", () => {
 						listed: false,
 						active: false,
 						operations: [],
-						details: "inactive_provider",
 						userSearch: "inactive_provider",
 					});
 				}),
@@ -1146,7 +1136,6 @@ describe("provider eligibility", () => {
 						active: true,
 						listed: false,
 						operations: [],
-						details: "script_unavailable",
 						userSearch: "inactive_provider",
 					});
 				}),
@@ -1170,7 +1159,6 @@ describe("provider eligibility", () => {
 						listed: false,
 						active: false,
 						operations: [],
-						details: "inactive_provider",
 						userSearch: "inactive_provider",
 					});
 				}),
@@ -1213,7 +1201,6 @@ describe("provider eligibility", () => {
 						listed: true,
 						active: true,
 						operations: [],
-						details: "script_unavailable",
 						userSearch: "script_unavailable",
 					});
 				}),

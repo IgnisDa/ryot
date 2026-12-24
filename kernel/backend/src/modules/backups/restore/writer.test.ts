@@ -46,7 +46,7 @@ import { fakeDatabaseSession } from "#testing/effect";
 import { emptyArchiveRecords } from "../archive/archive.test-support";
 import { archiveError } from "../archive/error";
 import {
-	type ArchiveEntitySnapshot,
+	type ArchiveEntityDependency,
 	type ArchiveEvent,
 	archivePluginDefinitionContract,
 	type ArchiveRecords,
@@ -594,7 +594,6 @@ const restoreWriterLayer = (
 					memoryStagingLayer,
 					Layer.mock(PluginRepository, {
 						listPrivateForUser: () => Effect.succeed([]),
-						listPortablePluginMetadata: () => Effect.succeed([]),
 						listSystemPublishers: () => Effect.succeed(["shipped"]),
 						listActiveSystemPlugins: () => Effect.succeed([...(options.activeSystemPlugins ?? [])]),
 					}),
@@ -1119,10 +1118,12 @@ const assetDefinitions: DefinitionSnapshot = {
 		},
 	},
 };
+type EntitySnapshot = Extract<ArchiveEntityDependency, { readonly kind: "snapshot" }>;
+
 const assetDependency = (
-	properties: ArchiveEntitySnapshot["properties"],
-	translations: ArchiveEntitySnapshot["translations"] = [],
-): ArchiveEntitySnapshot => ({
+	properties: EntitySnapshot["properties"],
+	translations: EntitySnapshot["translations"] = [],
+): EntitySnapshot => ({
 	properties,
 	translations,
 	provider: null,

@@ -1,7 +1,7 @@
 import { BackupRunId } from "@ryot-io/contract/schema/brands";
-import { backupRunRecipe } from "@ryot-io/ryotql-recipes/backups";
+import { backupRunsRecipe } from "@ryot-io/ryotql-recipes/backups";
 import { webRequest } from "@ryot-io/testing/web-request";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { unzipSync } from "fflate";
 
 import { requirePresent } from "~/support/assertions";
@@ -15,8 +15,8 @@ export const pollBackupRunUntilTerminal = (client: Client, runId: string) =>
 	pollUntil(
 		`Backup run '${runId}' to complete`,
 		Effect.gen(function* () {
-			const run = Option.getOrUndefined(
-				yield* executeRyotQLRecipe(client, backupRunRecipe, { id: runId }),
+			const run = (yield* executeRyotQLRecipe(client, backupRunsRecipe, {})).items.find(
+				({ id }) => id === runId,
 			);
 			if (run === undefined) {
 				throw new Error(`Backup run '${runId}' not found`);

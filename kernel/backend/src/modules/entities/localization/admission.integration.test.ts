@@ -23,7 +23,7 @@ import {
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { SandboxWorkflowPinning } from "#modules/scripts/executions/workflow";
 import { SandboxPluginScriptResolver } from "#modules/scripts/registry/plugin-script-resolver";
-import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
+import { listWorkflowReferences } from "#modules/scripts/registry/workflow-references.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
@@ -47,7 +47,6 @@ const harness = Effect.fnUntraced(function* (
 	const session = yield* DatabaseSession;
 	const requests = yield* EnrichmentRequests;
 	const pinning = yield* SandboxWorkflowPinning;
-	const references = yield* SandboxWorkflowReferenceRepository;
 	const runtime = yield* PluginRuntimeResolver;
 	const slug = `translation-admission-${yield* randomUuid}`;
 	const original = revisionPackage(slug, "one", "record");
@@ -177,7 +176,7 @@ const harness = Effect.fnUntraced(function* (
 		requests,
 		translations,
 		registrationCalls,
-		references: references.listReferences(installed.pluginId),
+		references: listWorkflowReferences(installed.pluginId),
 		dispatches: Effect.map(queued, (rows) => rows.map((row) => row.key)),
 		priorities: Effect.map(queued, (rows) => rows.map((row) => row.priority)),
 	};

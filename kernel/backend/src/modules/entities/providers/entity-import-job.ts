@@ -66,7 +66,7 @@ const OUTCOME_TTL = Duration.days(7);
 
 /**
  * Stores what a person or a waiting workflow reads once the job row has gone. The first outcome stands, so an
- * attempt still running when its import is cancelled cannot replace the cancellation.
+ * attempt that runs again after storing one cannot replace it.
  */
 export const storeEntityImportOutcome = Effect.fnUntraced(function* (
 	executionId: string,

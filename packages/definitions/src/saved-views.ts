@@ -44,13 +44,6 @@ const incompatible = (message: string): SavedViewIssue => ({
 export const savedViewIssueMessage = (issue: SavedViewIssue) =>
 	issue.code === "renderer-not-found" ? "renderer is not an advertised page export" : issue.message;
 
-export const isEntityBrowserRenderer = (renderer: {
-	readonly kind: string;
-	readonly name?: string;
-}) =>
-	renderer.kind === "kernel" &&
-	(renderer.name === "entity-browser" || renderer.name === "collection-browser");
-
 const queryScope = (query: NamedQuery) => {
 	const scope = new Map<string, string>([[query.from.alias, query.from.table]]);
 	for (const join of query.joins ?? []) {

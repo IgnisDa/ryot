@@ -12,7 +12,7 @@ import {
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
 import { slugify } from "@ryot-io/ts-utils/slug";
 import { generateId } from "better-auth";
-import { and, asc, count, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { chunksOf } from "effect/Array";
 
@@ -43,12 +43,6 @@ import { retainedCheckAfter } from "./retention/repository";
 export type InsertEntityInput = InsertEntityInputBase & { properties: Record<string, unknown> };
 
 type StoredEntity = ReturnType<typeof toListedEntity>;
-
-type GlobalEntityProvenanceScopeInput = {
-	providerId: SandboxProviderId;
-	entitySchemaSlug: EntitySchemaSlug;
-	entitySchemaPluginId: null | string;
-};
 
 type UpdateEntityInput = {
 	name: string;
@@ -192,18 +186,6 @@ const externalIdentityWhere = (input: FindEntityByExternalIdInput) =>
 		entitySchemaPluginWhere(input.entitySchemaPluginId),
 	);
 
-const findEntityByExternalIdWithSession = (
-	session: DatabaseSession["Service"],
-	input: FindEntityByExternalIdInput,
-) =>
-	Effect.gen(function* () {
-		const [row] = yield* session.run((db) =>
-			db.select(entitySelection).from(schema.entity).where(externalIdentityWhere(input)).limit(1),
-		);
-
-		return row ? toListedEntity(row) : null;
-	});
-
 const findPopulationTargetWithSession = (
 	session: DatabaseSession["Service"],
 	input: FindEntityByExternalIdInput,
@@ -220,21 +202,6 @@ const findPopulationTargetWithSession = (
 			? { entity: toListedEntity(row), relatedPopulated: row.relatedPopulatedAt !== null }
 			: null;
 	});
-
-const provenanceScopeKey = (input: GlobalEntityProvenanceScopeInput) =>
-	stableStringify([
-		"global-entities",
-		input.entitySchemaPluginId,
-		input.entitySchemaSlug,
-		input.providerId,
-	]);
-
-const provenanceScopeWhere = (input: GlobalEntityProvenanceScopeInput) =>
-	and(
-		eq(schema.entity.entitySchemaSlug, input.entitySchemaSlug),
-		eq(schema.entity.providerId, input.providerId),
-		entitySchemaPluginWhere(input.entitySchemaPluginId),
-	);
 
 export const ensureScopeKey = (input: {
 	entitySchemaSlug: EntitySchemaSlug;
@@ -265,8 +232,6 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 			const pluginRuntime = yield* PluginRuntimeResolver;
 			const definitions = yield* DefinitionRepository;
 			const lockSchemaCatalog = pluginRuntime.lockCatalog;
-			const findEntityByExternalId = (input: FindEntityByExternalIdInput) =>
-				findEntityByExternalIdWithSession(session, input);
 			const findPopulationTarget = (input: FindEntityByExternalIdInput) =>
 				findPopulationTargetWithSession(session, input);
 			const findUserEntitySchema = Effect.fn(function* (
@@ -406,33 +371,6 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 				return row ? EntityId.make(row.id) : null;
 			});
 
-			const listEntityReferencesByIds = Effect.fn("EntitiesRepository.listEntityReferencesByIds")(
-				function* (entityIds: ReadonlyArray<EntityId>) {
-					if (entityIds.length === 0) {
-						return [];
-					}
-
-					const rows = yield* session.run((db) =>
-						db
-							.select({
-								id: schema.entity.id,
-								name: schema.entity.name,
-								entitySchemaSlug: schema.entity.entitySchemaSlug,
-								entitySchemaPluginId: schema.entity.entitySchemaPluginId,
-							})
-							.from(schema.entity)
-							.where(inArray(schema.entity.id, [...entityIds]))
-							.orderBy(asc(schema.entity.id)),
-					);
-
-					return rows.map((row) => ({
-						name: row.name,
-						id: EntityId.make(row.id),
-						entitySchemaSlug: row.entitySchemaSlug,
-						entitySchemaPluginId: row.entitySchemaPluginId,
-					}));
-				},
-			);
 			const listUserEntitiesForBackup = Effect.fn("EntitiesRepository.listUserEntitiesForBackup")(
 				function* (userId: UserId, page?: { limit: number; afterId?: string | undefined }) {
 					const rows = yield* session.run((db) => {
@@ -796,54 +734,6 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 					: null;
 			});
 
-			const lockGlobalEntityProvenanceScopes = Effect.fn(
-				"EntitiesRepository.lockGlobalEntityProvenanceScopes",
-			)(function* (inputs: ReadonlyArray<GlobalEntityProvenanceScopeInput>) {
-				yield* lockSortedAdvisoryKeys(session, inputs.map(provenanceScopeKey), sql`hashtext(k)`);
-			});
-
-			const countGlobalEntitiesByProvenanceScopes = Effect.fn(
-				"EntitiesRepository.countGlobalEntitiesByProvenanceScopes",
-			)(function* (inputs: ReadonlyArray<GlobalEntityProvenanceScopeInput>) {
-				const scopes = [
-					...new Map(inputs.map((input) => [provenanceScopeKey(input), input])).values(),
-				];
-				const rows = yield* Effect.forEach(chunksOf(scopes, STATEMENT_CHUNK_SIZE), (chunk) =>
-					session.run((db) =>
-						db
-							.select({
-								count: count(),
-								providerId: schema.entity.providerId,
-								entitySchemaSlug: schema.entity.entitySchemaSlug,
-								entitySchemaPluginId: schema.entity.entitySchemaPluginId,
-							})
-							.from(schema.entity)
-							.where(and(isNull(schema.entity.userId), or(...chunk.map(provenanceScopeWhere))))
-							.groupBy(
-								schema.entity.providerId,
-								schema.entity.entitySchemaSlug,
-								schema.entity.entitySchemaPluginId,
-							),
-					),
-				).pipe(Effect.map((chunks) => chunks.flat()));
-				return new Map(
-					rows.flatMap((row) =>
-						row.providerId === null
-							? []
-							: [
-									[
-										provenanceScopeKey({
-											entitySchemaPluginId: row.entitySchemaPluginId,
-											providerId: SandboxProviderId.make(row.providerId),
-											entitySchemaSlug: EntitySchemaSlug.make(row.entitySchemaSlug),
-										}),
-										row.count,
-									] as const,
-								],
-					),
-				);
-			});
-
 			const findSystemEntitySchemaByReference = (reference: EntitySchemaReference) =>
 				definitions.findGlobalEntitySchema(reference).pipe(
 					Effect.map((definition) => {
@@ -1190,12 +1080,10 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 				stampRelatedPopulated,
 				getEntityScopeForUser,
 				hasUserCollectionNamed,
-				findEntityByExternalId,
 				getEntityScopesForUser,
 				lockUserDataReferences,
 				findEntitySchemaForUser,
 				findEntitiesByExternalIds,
-				listEntityReferencesByIds,
 				listUserEntitiesForBackup,
 				lockEntityReferencesByIds,
 				invalidateRelatedPopulated,
@@ -1206,11 +1094,9 @@ export class EntitiesRepository extends Context.Service<EntitiesRepository>()(
 				findRelatedUnpopulatedForUser,
 				findUserEntityWithoutProvenance,
 				holdsRelatedPopulationGeneration,
-				lockGlobalEntityProvenanceScopes,
 				listGlobalEntitiesByIdsForBackup,
 				findUserEntitiesWithoutProvenance,
 				findSystemEntitySchemaByReference,
-				countGlobalEntitiesByProvenanceScopes,
 			};
 		}),
 	},

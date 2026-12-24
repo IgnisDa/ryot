@@ -36,7 +36,6 @@ import {
 	listEventSchemas,
 	listRelationshipSchemas,
 	makeSession,
-	mergeEntityUserData,
 	type PendingOAuth,
 	prepareOAuth,
 	requireEventSchemaBySlug,
@@ -437,7 +436,7 @@ describe("shared demo access acceptance", () => {
 		}),
 	);
 
-	it.live("protects entity-user-data routes while allowing provider and event tracking", () =>
+	it.live("allows provider and event tracking for demo users", () =>
 		Effect.gen(function* () {
 			const sessionCookie = yield* signInDemo();
 			const token = yield* getDemoToken(sessionCookie);
@@ -465,33 +464,19 @@ describe("shared demo access acceptance", () => {
 
 			const ownerClient = yield* signInOwnerClient();
 			const { schema } = yield* findMediaEntitySchema(ownerClient, "book");
-			const mergeFrom = yield* createEntity(ownerClient, {
+			const entity = yield* createEntity(ownerClient, {
 				properties: {},
-				name: "Demo merge source",
-				entitySchema: schema.reference,
-			});
-			const mergeInto = yield* createEntity(ownerClient, {
-				properties: {},
-				name: "Demo merge target",
+				name: "Demo tracked book",
 				entitySchema: schema.reference,
 			});
 			const eventSchemas = yield* listEventSchemas(demoClient, schema.reference);
 			const review = requireEventSchemaBySlug(eventSchemas, "review");
 			const eventResult = yield* demoClient.call((c) =>
 				c.events.create({
-					payload: [
-						{ entityId: mergeFrom.id, properties: { rating: 5 }, eventSchemaSlug: review.id },
-					],
+					payload: [{ entityId: entity.id, properties: { rating: 5 }, eventSchemaSlug: review.id }],
 				}),
 			);
 			expect(eventResult.count).toBe(1);
-
-			const mergeError = yield* Effect.flip(
-				mergeEntityUserData(demoClient, { mergeFrom: mergeFrom.id, mergeInto: mergeInto.id }),
-			);
-			expect(mergeError).toEqual(
-				new DemoOperationProtected({ reason: { code: "demo-operation-protected" } }),
-			);
 		}),
 	);
 

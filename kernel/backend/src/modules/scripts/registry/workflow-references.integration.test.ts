@@ -22,6 +22,7 @@ import {
 	SandboxWorkflowReferenceRegistrationError,
 	SandboxWorkflowReferenceRepository,
 } from "./workflow-references";
+import { listWorkflowReferences } from "./workflow-references.test-support";
 
 const input = {
 	pluginId: "fixture",
@@ -195,9 +196,7 @@ layer(revisionDatabaseLayer)((test) => {
 						});
 					}),
 				);
-				expect(yield* repository.hasReferences(installed.pluginId)).toBe(true);
-				expect(yield* repository.hasInstallationReferences(installed.installation.id)).toBe(true);
-				expect(yield* repository.listReferences(installed.pluginId)).toEqual([
+				expect(yield* listWorkflowReferences(installed.pluginId)).toEqual([
 					{
 						pluginId: pin.pluginId,
 						scriptId: pin.scriptId,
@@ -208,8 +207,7 @@ layer(revisionDatabaseLayer)((test) => {
 				]);
 				yield* repository.release(pin.executionId);
 				yield* repository.release(pin.executionId);
-				expect(yield* repository.hasReferences(installed.pluginId)).toBe(false);
-				expect(yield* repository.hasInstallationReferences(installed.installation.id)).toBe(false);
+				expect(yield* listWorkflowReferences(installed.pluginId)).toEqual([]);
 			}),
 		testTimeout,
 	);

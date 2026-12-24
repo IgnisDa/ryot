@@ -14,7 +14,6 @@ import { AuthService } from "#modules/accounts/auth/service";
 import { UserLifecycleService } from "#modules/accounts/lifecycle/service";
 import { PluginUserBootstrapDispatcher } from "#modules/accounts/provisioning/plugin-dispatch";
 import { NotificationSubscriptionsService } from "#modules/automations/notification-subscriptions-service";
-import { DefinitionRepository } from "#modules/definitions/repository";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { fakeDatabaseSession, makeAppConfigLayer } from "#testing/effect";
 
@@ -125,7 +124,6 @@ const instanceAdminLayer = (options: {
 				Layer.mergeAll(
 					makeAppConfigLayer({ users: { disableLocalAuth: options.disableLocalAuth ?? false } }),
 					fakeAuthLayer(options.errors ?? {}, options.emailExists ?? false),
-					Layer.mock(DefinitionRepository)({}),
 					Layer.mock(NotificationSubscriptionsService)({ ensureDefaultRules: () => Effect.void }),
 					Layer.mock(PluginUserBootstrapDispatcher)({ dispatchAll: () => Effect.void }),
 					options.lifecycle ?? defaultUserLifecycleServiceLayer,

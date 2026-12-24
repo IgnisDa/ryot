@@ -93,12 +93,6 @@ export class ManagedAssetsService extends Context.Service<ManagedAssetsService>(
 				return yield* repository.registerPermanentOwnedObject(input);
 			});
 
-			const listManagedAssetsForOwner = Effect.fn("ManagedAssetsService.listManagedAssetsForOwner")(
-				function* (ownerUserId: UserId) {
-					return yield* repository.listByOwner(ownerUserId);
-				},
-			);
-
 			const verifyManagedAssetOwnership = Effect.fn(
 				"ManagedAssetsService.verifyManagedAssetOwnership",
 			)(function* (ownerUserId: UserId, locators: ReadonlyArray<ManagedAssetLocator>) {
@@ -247,7 +241,6 @@ export class ManagedAssetsService extends Context.Service<ManagedAssetsService>(
 
 			return {
 				resolveDownloads,
-				listManagedAssetsForOwner,
 				verifyManagedAssetOwnership,
 				cleanupStagedPermanentAsset,
 				stageContentAddressedPermanentAsset,

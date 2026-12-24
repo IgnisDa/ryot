@@ -290,26 +290,6 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 				});
 			});
 
-			const findRelationshipProperties = Effect.fn(
-				"RelationshipsRepository.findRelationshipProperties",
-			)(function* (input: {
-				userId: UserId;
-				sourceEntityId: EntityId;
-				targetEntityId: EntityId;
-				relationshipSchemaPluginId: null | string;
-				relationshipSchemaSlug: RelationshipSchemaSlug;
-			}) {
-				const [row] = yield* session.run((db) =>
-					db
-						.select({ properties: schema.relationship.properties })
-						.from(schema.relationship)
-						.where(relationshipIdentityWhere({ ...input, scope: "user" }))
-						.limit(1)
-						.for("update"),
-				);
-				return row?.properties ?? null;
-			});
-
 			const insertMany = Effect.fn("RelationshipsRepository.insertMany")(function* (
 				inputs: ReadonlyArray<RelationshipInsertInput>,
 			) {
@@ -584,8 +564,6 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 
 				return rows.map(toRelationship);
 			});
-			const listGlobalRelationships = (input: GlobalRelationshipListInput) =>
-				listRelationshipsForReconciliation({ ...input, scope: "global" });
 
 			return {
 				insertMany,
@@ -595,10 +573,8 @@ export class RelationshipsRepository extends Context.Service<RelationshipsReposi
 				createRelationships,
 				updateRelationshipsById,
 				deleteRelationshipsById,
-				listGlobalRelationships,
 				findUserRelationshipsById,
 				lockRelationshipMutations,
-				findRelationshipProperties,
 				listEnabledOwnersForSubject,
 				listUserEditorRelationships,
 				listUserRelationshipsForEntity,

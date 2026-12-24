@@ -2473,7 +2473,6 @@
 	"recipe.parameter.ids": "IDs",
 	"recipe.parameter.include-hidden": "Ausgeblendete einbeziehen",
 	"recipe.parameter.integration": "Integration",
-	"recipe.parameter.notification": "Benachrichtigung",
 	"recipe.parameter.period": "Zeitraum",
 	"recipe.parameter.period-kind": "Art des Zeitraums",
 	"recipe.parameter.plugin": "Plugin",

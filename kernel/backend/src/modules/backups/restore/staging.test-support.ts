@@ -77,14 +77,6 @@ const makeMemoryStaging = (): BackupStaging["Service"] => {
 			Effect.sync(() => {
 				runs.set(runId, createMemoryRun());
 			}),
-		getRecords: (runId, namespace, ids) =>
-			Effect.sync(() => {
-				const records = runs.get(runId)?.records;
-				return ids.flatMap((id) => {
-					const record = records?.get(recordKey(namespace, id));
-					return record ? [record] : [];
-				});
-			}),
 		addReferences: (runId, references) =>
 			Effect.sync(() => {
 				const run = runFor(runId);

@@ -1,5 +1,4 @@
 import { fitnessPlugin } from "@ryot-io/fitness-plugin";
-import { exerciseListRecipe } from "@ryot-io/fitness-plugin/query-recipes";
 import {
 	equipmentListRecipe,
 	exerciseEquipmentRecipe,
@@ -218,17 +217,7 @@ describe("Fitness taxonomy E2E", () => {
 				),
 			]);
 			expect(graphBeforeRejections.map(({ items }) => items.length)).toEqual([2, 2]);
-			const listedExercise = requirePresent(
-				(yield* fitnessRecipes.execute(
-					owner.client,
-					exerciseListRecipe({ reference: { pluginId, kind: "local" } }),
-					{ entityId: exercise.id },
-					{ pages: { exercises: { limit: 1 } } },
-				)).items[0],
-				"Expected the exercise with its equipment links",
-			);
-			expect(listedExercise.equipment).toHaveLength(2);
-			expect(listedExercise.equipment.map(({ id }) => id)).toEqual<unknown>(
+			expect(graphBeforeRejections[1].items.map(({ id }) => id)).toEqual<unknown>(
 				arrayContaining([anchoredBands.id, workoutMat.id]),
 			);
 			const omittedRoleTarget = requirePresent(

@@ -286,9 +286,6 @@ export class SourceCatalog extends Context.Service<SourceCatalog>()(
 					...(row.browser ? { browser: row.browser } : {}),
 				}));
 			});
-			const listUploads = Effect.fn("SourceCatalog.listUploads")((userId: UserId) =>
-				queryUploads(userId),
-			);
 			const listIntegrations = Effect.fn("SourceCatalog.listIntegrations")((userId: UserId) =>
 				queryIntegrations(userId),
 			);
@@ -353,7 +350,6 @@ export class SourceCatalog extends Context.Service<SourceCatalog>()(
 			});
 
 			return {
-				listUploads,
 				resolveUpload,
 				listIntegrations,
 				resolveIntegration,

@@ -2473,7 +2473,6 @@
 	"recipe.parameter.ids": "ID",
 	"recipe.parameter.include-hidden": "Incluir ocultos",
 	"recipe.parameter.integration": "Integración",
-	"recipe.parameter.notification": "Notificación",
 	"recipe.parameter.period": "Periodo",
 	"recipe.parameter.period-kind": "Tipo de periodo",
 	"recipe.parameter.plugin": "Complemento",

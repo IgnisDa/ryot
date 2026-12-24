@@ -2,22 +2,6 @@ import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 
 import { pluginPackageKey, type PluginPackageReference } from "./references";
 
-export const pluginDependencyClosure = (
-	root: PluginPackageReference,
-	dependencies: (key: string) => null | Readonly<Record<string, PluginPackageReference>>,
-) => {
-	const closure = new Set<string>();
-	const pending = [pluginPackageKey(root)];
-	for (let key = pending.pop(); key !== undefined; key = pending.pop()) {
-		const declared = closure.has(key) ? null : dependencies(key);
-		if (declared) {
-			closure.add(key);
-			pending.push(...Object.values(declared).map(pluginPackageKey));
-		}
-	}
-	return closure;
-};
-
 export const findDependencyCycle = (
 	root: PluginPackageReference,
 	dependencies: (key: string) => null | Readonly<Record<string, PluginPackageReference>>,

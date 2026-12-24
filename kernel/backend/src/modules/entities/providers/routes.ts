@@ -59,12 +59,6 @@ export const EntityProvidersRoutesLive = HttpApiBuilder.group(
 						const user = yield* CurrentUser;
 						return yield* mapProviderEntityDbError(imports.getImportResult(user, params.jobId));
 					}),
-				)
-				.handle("cancelImport", ({ params }) =>
-					Effect.gen(function* () {
-						const user = yield* CurrentUser;
-						return yield* mapProviderEntityDbError(imports.cancelImport(user, params.jobId));
-					}),
 				);
 		}),
 ).pipe(Layer.provide(ProviderRouteDependencies));

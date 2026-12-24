@@ -157,18 +157,3 @@ export const applyLifecyclePolicyPatch = <Request extends AutomationRequestPaylo
 	}
 	return { ok: false, reason: "Policy patch resource does not match the retained request" };
 };
-
-export const applyLifecyclePolicyPatches = (
-	request: AutomationRequestPayload,
-	patches: ReadonlyArray<AutomationPolicyPatch>,
-): LifecyclePolicyPatchResult<AutomationRequestPayload> => {
-	let current = request;
-	for (const patch of patches) {
-		const result = applyLifecyclePolicyPatch(current, patch);
-		if (!result.ok) {
-			return result;
-		}
-		current = result.request;
-	}
-	return { ok: true, request: current };
-};

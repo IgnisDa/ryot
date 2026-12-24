@@ -281,7 +281,7 @@ describe("definition views", () => {
 
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"reads the global and effective entity relationship catalogs without signals or saved views",
+			"reads the global and effective entity and relationship definitions",
 			() =>
 				Effect.gen(function* () {
 					const definitions = yield* DefinitionRepository;
@@ -300,8 +300,8 @@ describe("definition views", () => {
 					);
 					yield* setInstallation(hiddenPlugin.installation.id, { isHidden: true });
 
-					const globalDefinitions = yield* definitions.getGlobalEntityRelationshipDefinitions;
-					const userDefinitions = yield* definitions.getUserEntityRelationshipDefinitions(owner);
+					const globalDefinitions = yield* definitions.getGlobalSnapshot;
+					const userDefinitions = yield* definitions.getUserSnapshot(owner, effective);
 					const globalEntities = [
 						definitionKey("entity", definitionOwner(null), "collection"),
 						definitionKey("entity", definitionOwner(system.pluginId), "system-entity"),

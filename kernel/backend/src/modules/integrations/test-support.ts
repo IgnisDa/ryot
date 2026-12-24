@@ -4,6 +4,11 @@ import {
 	IntegrationWebhookToken,
 	UserId,
 } from "@ryot-io/contract/schema/brands";
+import { eq } from "drizzle-orm";
+import { Effect } from "effect";
+
+import { DatabaseSession } from "#platform/db/session";
+import { integration } from "#schema/tables/combined";
 
 import type { IntegrationRecord } from "./repository";
 
@@ -46,3 +51,13 @@ export const makeRun = (status: "failed" | "completed") => ({
 	source: "test-provider",
 	id: ImportRunId.make("run_1"),
 });
+
+export const clientProviderSpecifics = (integrationId: IntegrationId) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.select({ value: integration.clientProviderSpecifics })
+				.from(integration)
+				.where(eq(integration.id, integrationId)),
+		),
+	).pipe(Effect.map(([row]) => row?.value));

@@ -1451,21 +1451,22 @@ layer(testLayer(false))((test) => {
 	);
 
 	test.effect(
-		"clears and merges entity data for a kernel writer of any schema and answers their results",
+		"clears and merges entity data for a kernel writer and answers their results",
 		() =>
 			Effect.gen(function* () {
 				const input = yield* fixture();
 				const root = yield* commitUserCommand(input);
 				const target = targetOf(input);
 				const sets = yield* ChangeSets;
+				const writer = kernelWriter(userId, recordSchema(input).owner);
 				const merged = yield* sets.commit(
 					{
 						entities: {
-							merges: [{ mergeInto: target, entitySchemaSlug: null, mergeFrom: root.entityId }],
+							merges: [{ mergeInto: target, mergeFrom: root.entityId, entitySchemaSlug: "record" }],
 						},
 					},
 					kernelWriterCommand(input),
-					{ writer: kernelWriter(userId) },
+					{ writer },
 				);
 				expect(merged.merged).toEqual([
 					{
@@ -1477,9 +1478,9 @@ layer(testLayer(false))((test) => {
 				]);
 				expect(merged.committed.events).toHaveLength(1);
 				const cleared = yield* sets.commit(
-					{ entities: { clears: [{ entityId: target, entitySchemaSlug: null }] } },
+					{ entities: { clears: [{ entityId: target, entitySchemaSlug: "record" }] } },
 					kernelWriterCommand(input),
-					{ writer: kernelWriter(userId) },
+					{ writer },
 				);
 				expect(cleared.cleared).toEqual([
 					{ entityId: target, deletedEventsCount: 1, deletedRelationshipsCount: 0 },

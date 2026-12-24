@@ -18,11 +18,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
-import {
-	applyLifecyclePolicyPatch,
-	applyLifecyclePolicyPatches,
-	canonicalLifecyclePolicyPatch,
-} from "./policy-patch";
+import { applyLifecyclePolicyPatch, canonicalLifecyclePolicyPatch } from "./policy-patch";
 
 const request = AutomationEntityCreateRequestPayload.make({
 	resource: "entity",
@@ -104,10 +100,7 @@ it.effect(
 	() =>
 		Effect.gen(function* () {
 			expect(
-				applyLifecyclePolicyPatches(request, [
-					{ resource: "entity", draft: { name: "First" } },
-					{ resource: "entity", draft: { name: "Second" } },
-				]),
+				applyLifecyclePolicyPatch(request, { resource: "entity", draft: { name: "Second" } }),
 			).toMatchObject({ ok: true, request: { draft: { name: "Second" } } });
 			expect(
 				applyLifecyclePolicyPatch(request, {
@@ -159,7 +152,9 @@ it("reconstructs validated normalized successors from canonical accepted patches
 	const second = { ...validated, draft: { ...validated.draft, name: "Validated name" } };
 	const namePatch = canonicalLifecyclePolicyPatch(validated, second);
 	assert(namePatch);
-	expect(applyLifecyclePolicyPatches(request, [normalizedPatch, namePatch])).toEqual({
+	const normalized = applyLifecyclePolicyPatch(request, normalizedPatch);
+	assert(normalized.ok);
+	expect(applyLifecyclePolicyPatch(normalized.request, namePatch)).toEqual({
 		ok: true,
 		request: second,
 	});

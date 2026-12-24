@@ -2473,7 +2473,6 @@
 	"recipe.parameter.ids": "Identifiants",
 	"recipe.parameter.include-hidden": "Inclure les éléments masqués",
 	"recipe.parameter.integration": "Intégration",
-	"recipe.parameter.notification": "Notification",
 	"recipe.parameter.period": "Période",
 	"recipe.parameter.period-kind": "Type de période",
 	"recipe.parameter.plugin": "Plugin",

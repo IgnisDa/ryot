@@ -63,55 +63,6 @@ export const notificationOutcomeRecipe = (() => {
 	});
 })();
 
-export const notificationDeliveriesRecipe = (() => {
-	const recipeParameters = parameters({
-		fields: {
-			notificationId: {
-				type: "string",
-				description: "Query argument",
-				validation: { required: true },
-				label: kernelMessage("recipe.parameter.notification"),
-			},
-		},
-	});
-
-	const delivery = table("notificationDelivery", "delivery");
-	return defineRecipe({
-		parameters: recipeParameters.schema,
-		map: ({ deliveries }) => Result.succeed(deliveries),
-		queries: {
-			deliveries: selectedRows(delivery, {
-				limit: 20,
-
-				orderBy: [descending(column(delivery, "id"))],
-				where: eq(column(delivery, "notificationId"), recipeParameters.value("notificationId")),
-				selection: {
-					id: selectedField(column(delivery, "id"), Schema.String),
-					description: selectedField(column(delivery, "description"), Schema.String),
-					claimedAt: selectedField(column(delivery, "claimedAt"), Schema.NullOr(IsoDateString)),
-					settledAt: selectedField(column(delivery, "settledAt"), Schema.NullOr(IsoDateString)),
-					status: selectedField(
-						column(delivery, "status"),
-						NotificationDeliveryResult.fields.status,
-					),
-					reason: selectedField(
-						column(delivery, "reason"),
-						Schema.NullOr(NotificationDeliveryReason),
-					),
-					channel: selectedField(
-						column(delivery, "channel"),
-						NotificationDeliveryResult.fields.channel,
-					),
-					channelId: selectedField(
-						column(delivery, "channelId"),
-						NotificationDeliveryResult.fields.channelId,
-					),
-				},
-			}),
-		},
-	});
-})();
-
 export type NotificationOutcomeResult = Recipe.Success<typeof notificationOutcomeRecipe>;
 export const reminderDeliveriesRecipe = (() => {
 	const recipeParameters = parameters({

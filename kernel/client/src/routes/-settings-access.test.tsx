@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import type { ContractRequest } from "@ryot-io/contract/client";
 import { ApiKeyId, ConnectedAppId } from "@ryot-io/contract/schema/brands";
 import type { ApiKeyItem } from "@ryot-io/ryotql-recipes/api-keys";
-import type { ConnectedAppItem } from "@ryot-io/ryotql-recipes/connected-apps";
+import type { ConnectedAppsPage } from "@ryot-io/ryotql-recipes/connected-apps";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -24,7 +24,7 @@ const nowMs = Date.now();
 
 type KeyRow = Omit<ApiKeyItem, "writeAccess"> & { readonly scopes: readonly string[] };
 type AppRow = { readonly scopes: readonly string[] } & Omit<
-	ConnectedAppItem,
+	ConnectedAppsPage["items"][number],
 	"writeAccess" | "observesBrowser"
 >;
 

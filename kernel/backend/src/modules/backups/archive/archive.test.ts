@@ -26,7 +26,7 @@ import { ServerRelease } from "#platform/build-info";
 import {
 	type CreateArchiveInput,
 	createArchiveStream,
-	validateArchive,
+	validateArchiveStream,
 	zipChunks,
 } from "./archive";
 import {
@@ -129,8 +129,6 @@ const archiveBytes = Effect.fn(function* (
 	return bytes(yield* Stream.runCollect(createArchiveStream(archiveInput, overrides)));
 });
 
-const asChunks = (value: Uint8Array) => Stream.toAsyncIterable(Stream.make(value));
-
 const decodeManifest = (value: Uint8Array) =>
 	Schema.decodeEffect(Schema.fromJsonString(ArchiveManifest))(new TextDecoder().decode(value)).pipe(
 		Effect.orDie,
@@ -177,11 +175,16 @@ const replaceSection = (
 	}));
 };
 
+const validateArchive = (
+	value: Uint8Array,
+	options?: Parameters<typeof validateArchiveStream>[1],
+) => validateArchiveStream(Stream.make(value), options);
+
 const validationError = Effect.fn(function* (
 	value: Uint8Array,
-	options: Parameters<typeof validateArchive>[1] = {},
+	options: Parameters<typeof validateArchiveStream>[1] = {},
 ) {
-	return yield* validateArchive(asChunks(value), options).pipe(
+	return yield* validateArchive(value, options).pipe(
 		Effect.tap((validated) =>
 			collectFixtureRecords(validated).pipe(
 				Effect.andThen(Stream.runDrain(validated.sections["events.ndjson"].read())),
@@ -197,7 +200,7 @@ const validationError = Effect.fn(function* (
 });
 
 const restoreOn = (running: string, archive: Uint8Array) =>
-	validateArchive(asChunks(archive)).pipe(
+	validateArchive(archive).pipe(
 		Effect.map(({ manifest }) => manifest.appVersion),
 		Effect.scoped,
 		Effect.provideService(ServerRelease, running),
@@ -392,7 +395,7 @@ layer(BunFileSystem.layer)((test) => {
 				expect(decoded.compiledScripts).toEqual(compiledScripts);
 				expect(decoded.source).toEqual(fixturePluginSource.files);
 				expect(text).toContain('"contents":"AP+AQQ=="');
-				const validated = yield* validateArchive(asChunks(archive));
+				const validated = yield* validateArchive(archive);
 				expect(validated.records.privatePlugins).toEqual([privatePlugin]);
 			}).pipe(Effect.scoped),
 		testTimeout,
@@ -405,7 +408,7 @@ layer(BunFileSystem.layer)((test) => {
 				const first = yield* archiveBytes();
 				const second = yield* archiveBytes();
 				expect(first).toEqual(second);
-				const validated = yield* validateArchive(asChunks(first));
+				const validated = yield* validateArchive(first);
 				expect(validated.manifest.version).toBe(1);
 				expect(yield* collectFixtureRecords(validated)).toEqual<unknown>(records);
 			}).pipe(Effect.scoped),
@@ -455,7 +458,7 @@ layer(BunFileSystem.layer)((test) => {
 					}),
 				);
 				expect(first).toEqual(second);
-				const validated = yield* validateArchive(asChunks(first));
+				const validated = yield* validateArchive(first);
 				expect(validated.records.installations.map(({ packageKey }) => packageKey)).toEqual([
 					systemKey,
 					privateKey,
@@ -576,7 +579,7 @@ layer(BunFileSystem.layer)((test) => {
 					},
 				});
 				const archive = yield* archiveBytes(archiveInput);
-				const validated = yield* validateArchive(asChunks(archive));
+				const validated = yield* validateArchive(archive);
 				expect(validated.records.installations[0]).toMatchObject({
 					hiddenIntent: false,
 					isInitialized: false,
@@ -620,11 +623,7 @@ layer(BunFileSystem.layer)((test) => {
 					],
 				};
 				const validated = yield* validateArchive(
-					asChunks(
-						yield* archiveBytes(
-							input({ records: { ...records, entityDependencies: [dependency] } }),
-						),
-					),
+					yield* archiveBytes(input({ records: { ...records, entityDependencies: [dependency] } })),
 				);
 				expect((yield* collectFixtureRecords(validated)).entityDependencies).toEqual([dependency]);
 			}).pipe(Effect.scoped),
@@ -759,7 +758,7 @@ layer(BunFileSystem.layer)((test) => {
 		() =>
 			Effect.gen(function* () {
 				const error = yield* validateArchive(
-					asChunks(zipSync({ "../manifest.json": new Uint8Array() })),
+					zipSync({ "../manifest.json": new Uint8Array() }),
 				).pipe(Effect.scoped, Effect.flip);
 				assert(error instanceof BackupArchiveError);
 				expect(error.reason).toBe("invalid_path");
@@ -856,7 +855,7 @@ layer(BunFileSystem.layer)((test) => {
 					}));
 				});
 				yield* Effect.gen(function* () {
-					const validated = yield* validateArchive(asChunks(eventCount));
+					const validated = yield* validateArchive(eventCount);
 					const error = yield* Stream.runDrain(validated.sections["events.ndjson"].read()).pipe(
 						Effect.flip,
 					);
@@ -916,7 +915,7 @@ layer(BunFileSystem.layer)((test) => {
 						return replaceSection(files, "events.ndjson", encoder.encode(payload));
 					});
 					yield* Effect.gen(function* () {
-						const validated = yield* validateArchive(asChunks(streamed));
+						const validated = yield* validateArchive(streamed);
 						const error = yield* Stream.runDrain(validated.sections["events.ndjson"].read()).pipe(
 							Effect.flip,
 						);
@@ -977,7 +976,7 @@ layer(BunFileSystem.layer)((test) => {
 				const spoolEntries = () => fs.readDirectory(root).pipe(Effect.map((paths) => paths.length));
 
 				const held = yield* Effect.gen(function* () {
-					const validated = yield* validateArchive(asChunks(spooled), { directory: root });
+					const validated = yield* validateArchive(spooled, { directory: root });
 					expect(yield* spoolEntries()).toBe(1);
 					return validated.assets.length;
 				}).pipe(Effect.scoped);
@@ -988,7 +987,7 @@ layer(BunFileSystem.layer)((test) => {
 					return replaceSection(files, "events.ndjson", encoder.encode('{"id":'));
 				});
 				yield* Effect.gen(function* () {
-					const validated = yield* validateArchive(asChunks(truncated), { directory: root });
+					const validated = yield* validateArchive(truncated, { directory: root });
 					return yield* Stream.runDrain(validated.sections["events.ndjson"].read());
 				}).pipe(Effect.scoped, Effect.flip);
 				expect(yield* spoolEntries()).toBe(0);
@@ -1001,7 +1000,7 @@ layer(BunFileSystem.layer)((test) => {
 
 				const exit = yield* Effect.exit(
 					Effect.gen(function* () {
-						yield* validateArchive(asChunks(spooled), { directory: root });
+						yield* validateArchive(spooled, { directory: root });
 						return yield* Effect.interrupt;
 					}).pipe(Effect.scoped),
 				);

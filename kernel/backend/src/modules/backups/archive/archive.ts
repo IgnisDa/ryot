@@ -1546,15 +1546,3 @@ export const validateArchiveStream = Effect.fn(function* <E>(
 	const limits = { ...ARCHIVE_LIMITS, ...options.limits };
 	return yield* extractArchive(stream, directory, fs, limits, yield* ServerRelease);
 });
-
-export const validateArchive = Effect.fn(function* (
-	chunks: AsyncIterable<Uint8Array>,
-	options: ValidateArchiveOptions = {},
-) {
-	return yield* validateArchiveStream(
-		Stream.fromAsyncIterable(chunks, () =>
-			archiveError("invalid_archive", "Could not read archive"),
-		),
-		options,
-	);
-});

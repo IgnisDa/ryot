@@ -6,7 +6,6 @@ import { Context, Effect, FileSystem, Layer, Schema } from "effect";
 
 import { IngestionPayloads } from "#modules/assets/storage/ingestion-payloads";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
-import { AppConfig } from "#platform/config/service";
 
 import { IngestionCaptures } from "../capture-service";
 import { ImportsRepository } from "../repository";
@@ -39,7 +38,6 @@ export class ImportSourceStateStore extends Context.Service<ImportSourceStateSto
 			const repository = yield* ImportsRepository;
 			const keys = yield* PluginConfigEncryptionKey;
 			const fs = yield* FileSystem.FileSystem;
-			const config = yield* AppConfig;
 			const load = Effect.fn("ImportSourceStateStore.load")(function* (scope: IngestionScope) {
 				const bytes = yield* captures.read(scope, "admitted-source", maximumStateBytes);
 				const envelope = yield* Schema.decodeEffect(Schema.fromJsonString(Ciphertext))(
@@ -163,17 +161,7 @@ export class ImportSourceStateStore extends Context.Service<ImportSourceStateSto
 					yield* (yield* keys.load).decryptWithSubkey(encryptionPurpose, envelope, scope),
 				);
 			});
-			const materializeEnvelope = Effect.fn("ImportSourceStateStore.materializeEnvelope")(
-				function* (scope: IngestionScope) {
-					const envelope = yield* loadEnvelope(scope);
-					const path = yield* fs.makeTempFileScoped({
-						directory: yield* fs.realPath(config.fileStorage.localTempDir),
-					});
-					yield* fs.writeFileString(path, stableStringify(envelope));
-					return path;
-				},
-			);
-			return { load, store, materialize, loadEnvelope, storeEnvelope, materializeEnvelope };
+			return { load, store, materialize, loadEnvelope, storeEnvelope };
 		}),
 	},
 ) {

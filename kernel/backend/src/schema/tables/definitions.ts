@@ -96,13 +96,6 @@ export const definitionEntitySchema = snakeCase.table(
 	],
 );
 
-/** An instance admin's replacement for a schema's declared refresh interval; outlives plugin revisions. */
-export const entitySchemaRefreshOverride = snakeCase.table(
-	"entity_schema_refresh_override",
-	{ slug: text().notNull(), pluginId: text().notNull(), refreshIntervalDays: integer().notNull() },
-	(table) => [primaryKey({ columns: [table.pluginId, table.slug] })],
-);
-
 export const definitionEventSchema = snakeCase.table(
 	"definition_event_schema",
 	{

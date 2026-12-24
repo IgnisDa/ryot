@@ -41,6 +41,7 @@ import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/princip
 import { ScriptExecutionServiceLive } from "#modules/scripts/layer";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
+import { listWorkflowReferences } from "#modules/scripts/registry/workflow-references.test-support";
 import { DatabaseSession } from "#platform/db/session";
 import { JobQueue } from "#platform/jobs/queue";
 import * as tables from "#schema/tables/combined";
@@ -131,7 +132,7 @@ const triggerLayer = (
 			};
 			let command: PopulationRequest["command"] = userCommand;
 			if (options.systemSubject) {
-				const script = yield* runtime.resolveDetailsScript(provider.id);
+				const script = yield* runtime.resolveUserDetailsScript(userId, provider.id);
 				const subject = { type: "system" as const };
 				const pin = yield* (yield* SandboxRepository).getScriptPin(script.id, undefined, subject);
 				assert(pin?.pluginRevision);
@@ -286,7 +287,7 @@ for (const scope of ["system", "user"] as const) {
 							fixture.request.execution,
 						);
 						expect(yield* (yield* EnrichmentRequests).get(executionId)).toBeNull();
-						expect(yield* (yield* SandboxWorkflowReferenceRepository).listReferences()).toEqual([]);
+						expect(yield* listWorkflowReferences()).toEqual([]);
 						expect(yield* fixture.admissionTransactions).toEqual([true]);
 						expect(yield* fixture.executions).toEqual([]);
 					}),
@@ -302,7 +303,6 @@ layer(triggerLayer("user"))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const fixture = yield* PopulationFixture;
-				const references = yield* SandboxWorkflowReferenceRepository;
 				const session = yield* DatabaseSession;
 				const executionId = entityPopulationExecutionId(
 					fixture.request.entityId,
@@ -328,7 +328,7 @@ layer(triggerLayer("user"))((test) => {
 				);
 				assert(task);
 				yield* session.transaction(
-					references.registerInTransaction({
+					(yield* SandboxWorkflowReferenceRepository).registerInTransaction({
 						userId,
 						pluginId,
 						executionId,
@@ -336,11 +336,11 @@ layer(triggerLayer("user"))((test) => {
 						scriptId: SandboxScriptId.make(task.id),
 					}),
 				);
-				const registrations = yield* references.listReferences();
+				const registrations = yield* listWorkflowReferences();
 				const exit = yield* Effect.exit((yield* EntityPopulationTrigger).request(fixture.request));
 				expect(Exit.isFailure(exit)).toBe(true);
 				expect(yield* (yield* EnrichmentRequests).get(executionId)).toBeNull();
-				expect(yield* references.listReferences()).toEqual(registrations);
+				expect(yield* listWorkflowReferences()).toEqual(registrations);
 				expect(yield* fixture.admissionTransactions).toEqual([true]);
 				expect(yield* fixture.executions).toEqual([]);
 			}),
@@ -356,12 +356,11 @@ layer(triggerLayer("user", { staleRequestLookup: true }))((test) => {
 				const fixture = yield* PopulationFixture;
 				const trigger = yield* EntityPopulationTrigger;
 				const requests = yield* EnrichmentRequests;
-				const references = yield* SandboxWorkflowReferenceRepository;
 				expect(yield* trigger.request(fixture.request)).toBe(true);
 				const [original] = yield* fixture.executions;
 				assert(original);
 				yield* requests.update(original.executionId, { state: "running" });
-				const registrations = yield* references.listReferences();
+				const registrations = yield* listWorkflowReferences();
 				expect(registrations.map(({ executionId }) => executionId)).toEqual([original.executionId]);
 				const payload = yield* Schema.decodeUnknownEffect(ProviderEntityPopulationPayload)(
 					original.payload,
@@ -380,7 +379,7 @@ layer(triggerLayer("user", { staleRequestLookup: true }))((test) => {
 					}),
 				).toBe(true);
 				expect(yield* fixture.executionIds).toEqual([original.executionId]);
-				expect(yield* references.listReferences()).toEqual(registrations);
+				expect(yield* listWorkflowReferences()).toEqual(registrations);
 				expect(yield* fixture.admissionTransactions).toEqual([true, true]);
 			}),
 		testTimeout,
@@ -395,14 +394,13 @@ for (const state of ["succeeded", "failed", "cancelled"] as const) {
 				Effect.gen(function* () {
 					const fixture = yield* PopulationFixture;
 					const trigger = yield* EntityPopulationTrigger;
-					const references = yield* SandboxWorkflowReferenceRepository;
 					expect(yield* trigger.request(fixture.request)).toBe(true);
 					const [original] = yield* fixture.executions;
 					assert(original);
 					yield* (yield* EnrichmentRequests).update(original.executionId, { state });
-					yield* references.release(original.executionId);
+					yield* (yield* SandboxWorkflowReferenceRepository).release(original.executionId);
 					expect(yield* trigger.request(fixture.request)).toBe(false);
-					expect(yield* references.listReferences()).toEqual([]);
+					expect(yield* listWorkflowReferences()).toEqual([]);
 					expect(yield* fixture.executionIds).toEqual([original.executionId]);
 					expect(yield* fixture.admissionTransactions).toEqual([true, true]);
 				}),
@@ -490,7 +488,6 @@ layer(triggerLayer("user"))((test) => {
 				const fixture = yield* PopulationFixture;
 				const trigger = yield* EntityPopulationTrigger;
 				const requests = yield* EnrichmentRequests;
-				const references = yield* SandboxWorkflowReferenceRepository;
 				expect(yield* trigger.request(fixture.request)).toBe(true);
 				const [original] = yield* fixture.executions;
 				assert(original);
@@ -501,7 +498,7 @@ layer(triggerLayer("user"))((test) => {
 				);
 				const pin = payload.command.writeContext?.pluginRevision;
 				assert(pin);
-				const registrations = yield* references.listReferences();
+				const registrations = yield* listWorkflowReferences();
 				const updated = yield* installRevisionPackage(
 					revisionPackage("population-trigger", "two", "record", pin.packageId),
 					userId,
@@ -521,7 +518,7 @@ layer(triggerLayer("user"))((test) => {
 					}),
 				).toBe(true);
 				expect(yield* fixture.executionIds).toEqual([original.executionId]);
-				expect(yield* references.listReferences()).toEqual(registrations);
+				expect(yield* listWorkflowReferences()).toEqual(registrations);
 				const persisted = yield* requests.get(original.executionId);
 				expect(persisted?.payload).toEqual(originalRequest.payload);
 			}),
@@ -538,15 +535,14 @@ for (const state of ["succeeded", "failed", "cancelled"] as const) {
 					const fixture = yield* PopulationFixture;
 					const trigger = yield* EntityPopulationTrigger;
 					const requests = yield* EnrichmentRequests;
-					const references = yield* SandboxWorkflowReferenceRepository;
 					expect(yield* trigger.request(fixture.request)).toBe(true);
 					const [original] = yield* fixture.executions;
 					assert(original);
 					yield* requests.update(original.executionId, { state });
-					yield* references.release(original.executionId);
+					yield* (yield* SandboxWorkflowReferenceRepository).release(original.executionId);
 					expect(yield* trigger.request(fixture.request)).toBe(false);
 					expect(yield* fixture.executionIds).toEqual([original.executionId]);
-					expect(yield* references.listReferences()).toEqual([]);
+					expect(yield* listWorkflowReferences()).toEqual([]);
 				}),
 			testTimeout,
 		);
@@ -561,7 +557,6 @@ layer(triggerLayer("user"))((test) => {
 				const fixture = yield* PopulationFixture;
 				const trigger = yield* EntityPopulationTrigger;
 				const requests = yield* EnrichmentRequests;
-				const references = yield* SandboxWorkflowReferenceRepository;
 				expect(yield* trigger.request(fixture.request)).toBe(true);
 				const [predecessor] = yield* fixture.executions;
 				assert(predecessor);
@@ -575,7 +570,7 @@ layer(triggerLayer("user"))((test) => {
 				expect(yield* trigger.request(winner)).toBe(true);
 				const [, winningExecution] = yield* fixture.executions;
 				assert(winningExecution);
-				const winningReferences = yield* references.listReferences();
+				const winningReferences = yield* listWorkflowReferences();
 				expect(
 					winningReferences.some(({ executionId }) => executionId === winningExecution.executionId),
 				).toBe(true);
@@ -590,7 +585,7 @@ layer(triggerLayer("user"))((test) => {
 					predecessor.executionId,
 					winningExecution.executionId,
 				]);
-				expect(yield* references.listReferences()).toEqual(winningReferences);
+				expect(yield* listWorkflowReferences()).toEqual(winningReferences);
 				const losingId = entityPopulationExecutionId(
 					loser.entityId,
 					loser.command.accountUserId,

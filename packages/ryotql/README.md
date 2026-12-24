@@ -164,7 +164,7 @@ and sort IDs before using a projection in another query. Describe accepts option
 source-dependent membership metadata. Source references use the shared `EntitySourceReference`
 tagged JSON codec; collection queries keep the encoded source argument distinct from raw entity IDs.
 
-Authored `mapScalarExpression`, `mapPluginIdentityReferences`, `scalarExpressionTables` and
+Authored `mapScalarExpression`, `mapPluginIdentityReferences` and
 `documentTables` share one traversal. Table discovery visits every authored branch and uses
 `sourceEntity` as a distinct unresolved-source marker. Executable language helpers remain separate.
 Standalone browse and calendar/signal row-source declarations cannot borrow the caller's parameter

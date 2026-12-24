@@ -21,6 +21,7 @@ import {
 import { manifestText } from "~/fixtures/kernel/manifest-text";
 import { readHeldImages } from "~/fixtures/kernel/provider-assets";
 import type { InstalledTestProvider } from "~/fixtures/kernel/sandbox-provider";
+import { testPluginEntitySchema } from "~/fixtures/kernel/test-plugin";
 import { afterAll, beforeAll, describe, expect, it, runPromise } from "~/support/effect-test";
 
 const POPULATED_NAME = "E2E Populated Studio";
@@ -45,6 +46,9 @@ describe("entity population on request", () => {
 					scope: "system",
 					rootEntitySchemaSlug: ENTITY_SCHEMA_SLUG,
 					information: { source: "e2e", canonicalLanguage: "en" },
+					entitySchemas: [
+						{ ...testPluginEntitySchema({ slug: ENTITY_SCHEMA_SLUG }), refreshIntervalDays: 30 },
+					],
 					details: fakeProviderDetailsResult({
 						name: POPULATED_NAME,
 						properties: { description: "Populated by the e2e fake provider." },
@@ -290,19 +294,13 @@ describe("entity population on request", () => {
 	it.live("refreshes an entity older than its schema's interval", () =>
 		Effect.gen(function* () {
 			const auth = yield* createAuthenticatedClient();
-			const schema = testProviderEntitySchema(provider);
-			yield* auth.client.adminCall((contract) =>
-				contract.instanceAdmin.setEntitySchemaRefreshInterval({
-					payload: { slug: schema.slug, refreshIntervalDays: 30, pluginId: provider.pluginId },
-				}),
-			);
 			const entity = yield* seedEntity({
 				userId: null,
 				properties: {},
-				entitySchema: schema,
 				name: "Stale Studio",
 				providerId: provider.providerId,
 				externalId: `e2e-stale-${yield* randomUuid}`,
+				entitySchema: testProviderEntitySchema(provider),
 			});
 			yield* setEntityPopulatedAt(entity.id, "2026-01-01T00:00:00.000Z");
 

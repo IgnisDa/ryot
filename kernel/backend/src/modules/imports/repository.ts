@@ -32,9 +32,8 @@ import {
 	RelationshipId,
 	type UserId,
 } from "@ryot-io/contract/schema/brands";
-import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { jsonValueEquals, stableStringify } from "@ryot-io/ts-utils/json";
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { Context, DateTime, Duration, Effect, Layer, Schema, Struct } from "effect";
 
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
@@ -111,8 +110,6 @@ const decodePayloadItem = Effect.fnUntraced(function* (row: ImportItemRow) {
 		stagingExecutionId: data.stagingExecutionId,
 	};
 });
-
-export type PayloadReservation = Effect.Success<ReturnType<typeof decodePayloadItem>>;
 
 const decodeCapture = Effect.fnUntraced(function* (row: ImportItemRow) {
 	const data = yield* decodeItem(PayloadItem)(row.data);
@@ -565,19 +562,6 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 					return row ?? null;
 				},
 			);
-
-			const listRecentStatusesByIntegrationId = Effect.fn(
-				"ImportsRepository.listRecentStatusesByIntegrationId",
-			)(function* (input: { limit: number; integrationId: IntegrationId }) {
-				return yield* database.run((db) =>
-					db
-						.select({ status: schema.importRun.status })
-						.from(schema.importRun)
-						.where(eq(schema.importRun.integrationId, input.integrationId))
-						.orderBy(desc(schema.importRun.createdAt))
-						.limit(input.limit),
-				);
-			});
 
 			const updateInputSummary = Effect.fn("ImportsRepository.updateInputSummary")(
 				function* (input: { runId: ImportRunId; inputSummary: Record<string, unknown> }) {
@@ -1282,18 +1266,6 @@ export class ImportsRepository extends Context.Service<ImportsRepository>()(
 				);
 				return true;
 			});
-			const storeBatchResult = Effect.fn("ImportsRepository.storeBatchResult")(function* (
-				scope: IngestionScope,
-				id: string,
-				result: JsonValue,
-			) {
-				yield* database.run((db) =>
-					db
-						.update(schema.importItem)
-						.set({ result })
-						.where(itemOf("batch", scope.runId, id)),
-				);
-			});
 			const writeActivity = Effect.fn("ImportsRepository.writeActivity")(function* (
 				scope: IngestionScope,
 				activity: IngestionActivity,
@@ -1693,21 +1665,6 @@ AND o.operation_id=w."operationId" AND o.status='pending'`),
 						),
 				);
 				return state;
-			});
-			const listCaptures = Effect.fn("ImportsRepository.listCaptures")(function* (
-				scope: IngestionScope,
-			) {
-				const rows = yield* database.run((db) =>
-					db
-						.select({ item: schema.importItem })
-						.from(schema.importItem)
-						.innerJoin(schema.importRun, eq(schema.importRun.id, schema.importItem.runId))
-						.where(and(owned(scope), publishedOf(scope.runId)))
-						.orderBy(asc(schema.importItem.ordinal)),
-				);
-				return yield* Effect.forEach(rows, (row) =>
-					Effect.map(decodeCapture(row.item), (data) => ({ data })),
-				);
 			});
 			const listBatches = Effect.fn("ImportsRepository.listBatches")(function* (
 				scope: IngestionScope,
@@ -2311,7 +2268,6 @@ AND o.operation_id=w."operationId" AND o.status='pending'`),
 				putActivity,
 				recordIssue,
 				pinIngestion,
-				listCaptures,
 				pageCaptures,
 				projectBatch,
 				lockOutcomes,
@@ -2341,7 +2297,6 @@ AND o.operation_id=w."operationId" AND o.status='pending'`),
 				finishActivities,
 				listRecoveryRuns,
 				createBlockedRun,
-				storeBatchResult,
 				startPayloadWrite,
 				stopPayloadWrites,
 				recordedOutcomeIds,
@@ -2370,7 +2325,6 @@ AND o.operation_id=w."operationId" AND o.status='pending'`),
 				createIntegrationRunIfIdle,
 				listIntegrationRecoveryRuns,
 				captureIntegrationRecoveryCutoff,
-				listRecentStatusesByIntegrationId,
 			};
 		}),
 	},

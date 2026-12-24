@@ -10,7 +10,6 @@ import {
 	clientDeclarationHash,
 } from "@ryot-io/plugin-client-contract";
 import { assert } from "@ryot-io/testing/assert";
-import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { it, layer } from "@voila.dev/effect-bun-test";
@@ -326,25 +325,6 @@ describe("plugin repository revisions", () => {
 						catalogs: manifestCatalogs(manifest),
 						compiledScripts: [{ entry, javascript }],
 					});
-					const [revision] = yield* session.run((db) =>
-						db
-							.select({ id: tables.pluginRevision.id })
-							.from(tables.pluginRevision)
-							.where(eq(tables.pluginRevision.pluginId, pluginId)),
-					);
-					assert(revision);
-					expect(
-						yield* repository.findClientArtifactForSource({
-							pluginId,
-							contentHash: plugin.contentHash,
-						}),
-					).toEqual(compiledClient);
-					expect(
-						yield* repository.findClientArtifactForSource({
-							pluginId,
-							contentHash: "missing-source",
-						}),
-					).toBeNull();
 					const artifactFile = compiledClient.files[0];
 					assert(artifactFile);
 					yield* session.run((db) =>
@@ -358,11 +338,6 @@ describe("plugin repository revisions", () => {
 								),
 							),
 					);
-					expect(
-						Result.isFailure(
-							yield* Effect.result(repository.findRevisionClientArtifact(revision.id)),
-						),
-					).toBe(true);
 					expect(
 						Result.isFailure(yield* Effect.result(artifacts.persistClientArtifact(compiledClient))),
 					).toBe(true);
@@ -1166,10 +1141,6 @@ describe("plugin repository revisions", () => {
 						status: "active",
 						id: "unreadable-plugin",
 					});
-					assertExitFails(
-						yield* Effect.exit(repository.findPrivateByIdForUser("unreadable-plugin", owner)),
-						incompatible,
-					);
 				}),
 			testTimeout,
 		);

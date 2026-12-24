@@ -1,5 +1,4 @@
 import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
-import { Effect, FileSystem } from "effect";
 
 import type { CompilerWorkspaceOptions } from "../vite/workspace";
 import { type CompiledBuiltInSandboxEntry, compileSandboxPackageEntries } from "./builtins";
@@ -46,45 +45,3 @@ export const compilePluginSandboxSourceEntries = (
 		new Map(scripts.map(({ kind, entry }) => [entry, { kind }] as const)),
 		catalog,
 	);
-
-const loadPluginSources = (packageRoot: string) =>
-	Effect.gen(function* () {
-		const fs = yield* FileSystem.FileSystem;
-		const paths = yield* fs
-			.glob(["**/*.ts", "!**/*.test.ts", "!node_modules/**"], { root: packageRoot })
-			.pipe(
-				Effect.mapError((error) =>
-					sandboxCompilationFailure([
-						pluginBackendCompilerDiagnostic(
-							"RYOT_PLUGIN_SOURCE",
-							`Plugin sources could not be read: ${String(error)}`,
-						),
-					]),
-				),
-			);
-		const files: Record<string, string> = {};
-		for (const path of paths) {
-			files[path] = yield* fs
-				.readFileString(`${packageRoot}/${path}`)
-				.pipe(
-					Effect.mapError((error) =>
-						sandboxCompilationFailure([
-							pluginBackendCompilerDiagnostic(
-								"RYOT_PLUGIN_SOURCE",
-								`Plugin sources could not be read: ${String(error)}`,
-							),
-						]),
-					),
-				);
-		}
-		return files;
-	});
-
-export const compilePluginSandboxEntries = (
-	packageRoot: string,
-	scripts: ReadonlyArray<PluginSandboxScriptEntry>,
-) =>
-	Effect.gen(function* () {
-		const files = yield* loadPluginSources(packageRoot);
-		return yield* compilePluginSandboxSourceEntries(files, scripts);
-	});

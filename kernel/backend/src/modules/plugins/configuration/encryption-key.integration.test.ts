@@ -120,7 +120,7 @@ describe("persisted plugin configuration encryption key", () => {
 						db.select().from(tables.pluginConfigEncryptionKey),
 					);
 					assert(key);
-					const system = yield* plugins.listPortablePluginMetadata();
+					const system = yield* plugins.listActiveSystemPlugins();
 					const privatePlugins = yield* plugins.listPrivateForUser(UserId.make("owner"));
 					const installed = yield* installations.listForUser(UserId.make("owner"));
 					expect(system).toHaveLength(1);

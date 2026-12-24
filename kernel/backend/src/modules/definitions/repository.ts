@@ -21,7 +21,6 @@ import {
 	type DefinitionSnapshot,
 	type DefinitionSource,
 	definitionSourceFromSnapshot,
-	type EntityRelationshipDefinitions,
 	type EntitySchemaSnapshot,
 	type EventSchemaDefinition,
 	type RelationshipSchemaDefinition,
@@ -241,23 +240,6 @@ const toSnapshot = Effect.fn(function* (rows: DefinitionRows) {
 	} satisfies DefinitionSnapshot;
 });
 
-const toEntityRelationshipDefinitions = Effect.fn(function* (rows: {
-	readonly relationshipSchemas: ReadonlyArray<RelationshipSchemaRow>;
-	readonly entitySchemas: ReadonlyArray<Pick<EntitySchemaRow, "slug" | "pluginId">>;
-}) {
-	const definitions: EntityRelationshipDefinitions = {
-		relationshipSchemas: yield* recordByIdentity(
-			"relationship",
-			rows.relationshipSchemas.map(toRelationshipSchema),
-		),
-		entitySchemas: yield* recordByIdentity(
-			"entity",
-			rows.entitySchemas.map(({ slug, pluginId }) => ({ slug, pluginId })),
-		),
-	};
-	return definitions;
-});
-
 const placed = <Row extends { readonly isEffective: boolean }>(
 	rows: ReadonlyArray<Row>,
 	options: ListedOption,
@@ -355,6 +337,7 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										restriction: definition.restriction ?? null,
 										artworkShape: definition.artworkShape ?? null,
 										propertiesSchema: definition.propertiesSchema,
+										refreshIntervalDays: definition.refreshIntervalDays ?? null,
 										mergeIdentityProperties: [...definition.mergeIdentityProperties],
 										occursAtProperties:
 											definition.occursAtProperties === undefined
@@ -1030,20 +1013,12 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 						.select({
 							pluginId: schema.plugin.id,
 							slug: schema.definitionEntitySchema.slug,
-							declared: schema.definitionEntitySchema.refreshIntervalDays,
-							override: schema.entitySchemaRefreshOverride.refreshIntervalDays,
+							days: schema.definitionEntitySchema.refreshIntervalDays,
 						})
 						.from(schema.plugin)
 						.innerJoin(
 							schema.definitionEntitySchema,
 							eq(schema.definitionEntitySchema.pluginRevisionId, schema.plugin.activeRevisionId),
-						)
-						.leftJoin(
-							schema.entitySchemaRefreshOverride,
-							and(
-								eq(schema.entitySchemaRefreshOverride.pluginId, schema.plugin.id),
-								eq(schema.entitySchemaRefreshOverride.slug, schema.definitionEntitySchema.slug),
-							),
 						)
 						.where(
 							or(
@@ -1057,44 +1032,9 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 						),
 				);
 				return new Map(
-					rows.flatMap(({ slug, pluginId, declared, override }) => {
-						const days = override ?? declared;
-						return days === null ? [] : [[`${pluginId}:${slug}`, days] as const];
-					}),
-				);
-			});
-			const setEntitySchemaRefreshOverride = Effect.fn(
-				"DefinitionRepository.setEntitySchemaRefreshOverride",
-			)(function* (input: {
-				readonly slug: string;
-				readonly pluginId: string;
-				readonly refreshIntervalDays: null | number;
-			}) {
-				const { refreshIntervalDays } = input;
-				if (refreshIntervalDays === null) {
-					yield* session.run((db) =>
-						db
-							.delete(schema.entitySchemaRefreshOverride)
-							.where(
-								and(
-									eq(schema.entitySchemaRefreshOverride.slug, input.slug),
-									eq(schema.entitySchemaRefreshOverride.pluginId, input.pluginId),
-								),
-							),
-					);
-					return;
-				}
-				yield* session.run((db) =>
-					db
-						.insert(schema.entitySchemaRefreshOverride)
-						.values({ slug: input.slug, refreshIntervalDays, pluginId: input.pluginId })
-						.onConflictDoUpdate({
-							set: { refreshIntervalDays },
-							target: [
-								schema.entitySchemaRefreshOverride.pluginId,
-								schema.entitySchemaRefreshOverride.slug,
-							],
-						}),
+					rows.flatMap(({ slug, days, pluginId }) =>
+						days === null ? [] : [[`${pluginId}:${slug}`, days] as const],
+					),
 				);
 			});
 			const findUserEntitySchemas = Effect.fn("DefinitionRepository.findUserEntitySchemas")(
@@ -1149,26 +1089,6 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 						toRelationshipSchema,
 					),
 				);
-			});
-
-			const getUserEntityRelationshipDefinitions = Effect.fn(
-				"DefinitionRepository.getUserEntityRelationshipDefinitions",
-			)(function* (userId: UserId) {
-				const rows = yield* catalog.forUser(userId);
-				return yield* toEntityRelationshipDefinitions({
-					entitySchemas: ordered(placed(rows.entitySchemas, effective)),
-					relationshipSchemas: ordered(placed(rows.relationshipSchemas, effective), true),
-				});
-			});
-
-			const getGlobalEntityRelationshipDefinitions = Effect.fn(
-				"DefinitionRepository.getGlobalEntityRelationshipDefinitions",
-			)(function* () {
-				const rows = yield* catalog.global();
-				return yield* toEntityRelationshipDefinitions({
-					entitySchemas: ordered(rows.entitySchemas),
-					relationshipSchemas: ordered(rows.relationshipSchemas, true),
-				});
 			});
 
 			const listUserSignalSchemas = Effect.fn("DefinitionRepository.listUserSignalSchemas")(
@@ -1284,12 +1204,9 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 				findUserRelationshipSchemas,
 				findGlobalRelationshipSchema,
 				findGlobalRelationshipSchemas,
-				setEntitySchemaRefreshOverride,
 				findEntitySchemaRefreshIntervals,
 				readKernelSource: readKernelRows(),
-				getUserEntityRelationshipDefinitions,
 				getGlobalSnapshot: Effect.flatMap(readGlobalRows(), toSnapshot),
-				getGlobalEntityRelationshipDefinitions: getGlobalEntityRelationshipDefinitions(),
 				getUserSnapshot: (userId: UserId, options: ListedOption) =>
 					Effect.flatMap(readUserRows(userId, options), toSnapshot),
 			};

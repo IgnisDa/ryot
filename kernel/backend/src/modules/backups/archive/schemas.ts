@@ -403,7 +403,6 @@ export const ArchiveEntityDependency = archiveRecordRow(
 	},
 );
 export type ArchiveEntityDependency = typeof ArchiveEntityDependency.Type;
-export type ArchiveEntitySnapshot = Extract<ArchiveEntityDependency, { readonly kind: "snapshot" }>;
 
 const ArchiveRelationship = archiveRecordRow(
 	decodeDataRelationshipRecord,

@@ -1,14 +1,9 @@
-import { SignalCatalogState } from "@ryot-io/contract/modules/automations/schemas";
-import {
-	PluginEntityUserStatePolicy,
-	PluginSignalAudiencePolicy,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,
 	RelationshipSchemaSlug,
 	SandboxProviderId,
-	SignalSchemaSlug,
 } from "@ryot-io/contract/schema/brands";
 import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { Message } from "@ryot-io/i18n/message";
@@ -18,7 +13,6 @@ import {
 	column,
 	defineRecipe,
 	eq,
-	literal,
 	schemaOwnerJoin,
 	selectedField,
 	selectedInclude,
@@ -31,7 +25,6 @@ const entity = table("entitySchema", "entity");
 const event = table("eventSchema", "event");
 const provider = table("sandboxProvider", "provider");
 const relationship = table("relationshipSchema", "relationship");
-const signal = table("signalSchema", "signal");
 
 export const entityDefinitionsRecipe = defineRecipe({
 	map: ({ entities }) => Result.succeed(entities),
@@ -106,26 +99,6 @@ export const relationshipDefinitionsRecipe = defineRecipe({
 					column(relationship, "targetEntitySchemaSlug"),
 					Schema.NullOr(EntitySchemaSlug),
 				),
-			},
-		}),
-	},
-});
-
-export const activeSignalSchemasRecipe = defineRecipe({
-	map: ({ signals }) => Result.succeed(signals),
-	queries: {
-		signals: selectedRows(signal, {
-			limit: 20,
-			where: eq(column(signal, "catalogState"), literal("active")),
-			orderBy: [ascending(column(signal, "slug")), ascending(column(signal, "id"))],
-			selection: {
-				name: selectedField(column(signal, "name"), Message),
-				id: selectedField(column(signal, "id"), Schema.String),
-				slug: selectedField(column(signal, "slug"), SignalSchemaSlug),
-				catalogState: selectedField(column(signal, "catalogState"), SignalCatalogState),
-				pluginId: selectedField(column(signal, "pluginId"), Schema.NullOr(Schema.String)),
-				propertiesSchema: selectedField(column(signal, "propertiesSchema"), PropertySchema),
-				audiencePolicy: selectedField(column(signal, "audiencePolicy"), PluginSignalAudiencePolicy),
 			},
 		}),
 	},

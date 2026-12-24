@@ -5,7 +5,7 @@ import {
 	definitionOwner,
 } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginId } from "@ryot-io/contract/schema/brands";
-import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/definitions";
+import { entityDefinitionsRecipe } from "@ryot-io/ryotql-recipes/testing/definitions";
 import { randomUuid } from "@ryot-io/testing/random";
 import { Brand, Effect } from "effect";
 

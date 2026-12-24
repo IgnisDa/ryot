@@ -21,7 +21,7 @@ import { DefinitionRepository } from "#modules/definitions/repository";
 import { PluginConfigRevisions } from "#modules/plugins/configuration/revisions";
 import { persistKernelScript, pluginRepositoriesLayer } from "#modules/plugins/store.test-support";
 import { insertPluginRevision } from "#modules/plugins/test-support";
-import { DatabaseSession, setLocalStatementTimeout } from "#platform/db/session";
+import { DatabaseSession } from "#platform/db/session";
 import { WriteTransaction } from "#platform/db/write-transaction";
 import * as tables from "#schema/tables/combined";
 import { applyBaselineMigration, baselineMigrationStatements } from "#testing/baseline-migration";
@@ -86,6 +86,13 @@ const plannerSchemaLayer = Layer.effect(PlannerSchema, makePlannerSchema).pipe(
 // declares no scripts, because a revision read demands a compiled row for each one, and the
 // installation keeps a null config pointer, so `catalog` drops the row and plans stay zero-run
 // while `lockCatalog` still takes one real `plugin-config:` key.
+const setLocalStatementTimeout = (timeoutMs: number) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db.execute(sql`SELECT set_config('statement_timeout', ${timeoutMs.toString()}, true)`),
+		),
+	);
+
 const seedCatalog = (statements: readonly string[]) =>
 	Effect.gen(function* () {
 		const manifest = { ...fixtureManifest(), hooks: [], scripts: [], signalSchemas: [] };

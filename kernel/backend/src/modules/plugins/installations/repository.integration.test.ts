@@ -137,7 +137,7 @@ describe("installation revision persistence", () => {
 						incompatibilityReason: "package-identity-conflict",
 						activeConfigRevisionId: privateInstallation.activeConfigRevisionId,
 					});
-					const privatePlugin = yield* plugins.findPrivateByIdForUser(
+					const privatePlugin = yield* plugins.findPrivateTargetForUser(
 						privateInstallation.pluginId,
 						owner,
 					);

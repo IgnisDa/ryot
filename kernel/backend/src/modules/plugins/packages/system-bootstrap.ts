@@ -95,7 +95,7 @@ export class SystemPluginBootstrap extends Context.Service<SystemPluginBootstrap
 			});
 
 			yield* ingest();
-			return { ingested: true as const };
+			return {};
 		}),
 	},
 ) {

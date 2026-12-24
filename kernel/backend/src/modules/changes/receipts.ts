@@ -1,9 +1,5 @@
 import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
 import type { ListedEntity } from "@ryot-io/contract/modules/entities/schemas";
-import type {
-	ClearEntityUserDataResponse,
-	MergeEntityUserDataResponse,
-} from "@ryot-io/contract/modules/entity-user-data/schemas";
 import {
 	CreateEventsResponse,
 	type EventCreateItemOutcome,
@@ -12,6 +8,7 @@ import { EntityId, RelationshipId } from "@ryot-io/contract/schema/brands";
 import { Effect, Schema } from "effect";
 
 import type { LifecyclePlan } from "#modules/automations/lifecycle/planning";
+import type { ClearedUserData, MergedUserData } from "#modules/entities/user-data/service";
 import type { RelationshipWriteResult } from "#modules/relationships/mutation-support";
 
 import { toCreateEventsResponse } from "./outcomes";
@@ -25,9 +22,9 @@ import { toCreateEventsResponse } from "./outcomes";
 export type CommitResult = {
 	readonly committed: CommittedChanges;
 	readonly deleted: ReadonlyArray<EntityId>;
+	readonly merged: ReadonlyArray<MergedUserData>;
+	readonly cleared: ReadonlyArray<ClearedUserData>;
 	readonly outcomes: ReadonlyArray<EventCreateItemOutcome>;
-	readonly merged: ReadonlyArray<MergeEntityUserDataResponse>;
-	readonly cleared: ReadonlyArray<ClearEntityUserDataResponse>;
 	readonly signals: ReadonlyArray<{ readonly plan: LifecyclePlan; readonly itemIdentity: string }>;
 	readonly relationships: ReadonlyArray<
 		RelationshipWriteResult & { readonly itemIdentity: string }

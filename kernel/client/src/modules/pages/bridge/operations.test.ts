@@ -1,11 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import { AuthRateLimited, DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
-import type {
-	ContractPathParams,
-	ContractPayload,
-	ContractSuccess,
-} from "@ryot-io/contract/client";
+import type { ContractPayload, ContractRequest, ContractSuccess } from "@ryot-io/contract/client";
 import { ReadOnlyFrame } from "@ryot-io/contract/modules/pages/read-only-frame";
 import {
 	PluginConflictError,
@@ -35,7 +31,7 @@ type InvokeResult = Effect.Effect<ContractSuccess<"plugins", "invoke">, Authenti
 
 type InvokeRequest = {
 	readonly payload: ContractPayload<"plugins", "invoke">;
-	readonly params: ContractPathParams<"plugins", "invoke">;
+	readonly params: ContractRequest<"plugins", "invoke">["params"];
 };
 
 class FakePluginsApi extends Context.Service<

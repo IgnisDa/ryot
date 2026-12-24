@@ -192,23 +192,6 @@ export class ManagedAssetsRepository extends Context.Service<ManagedAssetsReposi
 				return existing;
 			});
 
-			const listByOwner = Effect.fn("ManagedAssetsRepository.listByOwner")(function* (
-				ownerUserId: UserId,
-			) {
-				const rows = yield* session.run((db) =>
-					db
-						.select()
-						.from(schema.managedAsset)
-						.where(
-							and(
-								eq(schema.managedAsset.ownerUserId, ownerUserId),
-								isNull(schema.managedAsset.retiredAt),
-							),
-						),
-				);
-				return rows.map(toRecord);
-			});
-
 			const activeBytesForOwner = Effect.fn("ManagedAssetsRepository.activeBytesForOwner")(
 				function* (ownerUserId: UserId) {
 					const [row] = yield* session.run((db) =>
@@ -253,7 +236,6 @@ export class ManagedAssetsRepository extends Context.Service<ManagedAssetsReposi
 				retire,
 				listDue,
 				lockDue,
-				listByOwner,
 				deferChecks,
 				listRetired,
 				getByLocator,

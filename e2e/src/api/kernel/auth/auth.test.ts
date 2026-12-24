@@ -1,6 +1,6 @@
 import { column, document, eq, field, literal, rows, table } from "@ryot-io/ryotql";
-import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/definitions";
 import { pluginInstallationsRecipe } from "@ryot-io/ryotql-recipes/plugin-installations";
+import { activeSignalSchemasRecipe } from "@ryot-io/ryotql-recipes/signal-schemas";
 import { Effect } from "effect";
 
 import {

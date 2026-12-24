@@ -1,11 +1,4 @@
 import { DbError } from "@ryot-io/contract/errors";
-import {
-	type ClearEntityUserDataResponse,
-	EntityUserDataBadRequest,
-	EntityUserDataNotFound,
-	type MergeEntityUserDataBody,
-	type MergeEntityUserDataResponse,
-} from "@ryot-io/contract/modules/entity-user-data/schemas";
 import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionKey,
@@ -43,6 +36,7 @@ import type { WritePreparation, WriteTransaction } from "#platform/db/write-tran
 import { trimToNull } from "#platform/validation";
 
 import { EntityUserDataAttachments } from "./attachments";
+import { EntityUserDataBadRequest, EntityUserDataNotFound } from "./errors";
 import { EntityUserDataGraphRepository } from "./graph-repository";
 import {
 	embeddedEntityReferences,
@@ -66,7 +60,17 @@ const relationshipFailure =
 			),
 		);
 
-type MergeAuthority = null | EntitySchemaReference;
+export type ClearedUserData = {
+	readonly entityId: EntityId;
+	readonly deletedEventsCount: number;
+	readonly deletedRelationshipsCount: number;
+};
+export type MergedUserData = {
+	readonly mergeFrom: EntityId;
+	readonly mergeInto: EntityId;
+	readonly movedEventsCount: number;
+	readonly movedRelationshipsCount: number;
+};
 type Accept = ReturnType<typeof acceptRelationshipPolicies>;
 type RelationshipRow = Effect.Success<
 	ReturnType<RelationshipsRepository["Service"]["listUserRelationshipsForEntitiesWithProvenance"]>
@@ -370,17 +374,16 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 			};
 
 			/**
-			 * Plans clearing the user's state for an entity of `entitySchema`, any schema when it is null,
-			 * leaving the relationships `written` names to the change set that writes them.
+			 * Plans clearing the user's state for an entity of `entitySchema`, leaving the relationships `written` names to the change set that writes them.
 			 */
 			const prepareClear = Effect.fn("EntityUserDataService.prepareClear")(function* (
 				preparation: WritePreparation,
 				userId: UserId,
-				input: { readonly entityId: EntityId; readonly entitySchema: MergeAuthority },
+				input: { readonly entityId: EntityId; readonly entitySchema: EntitySchemaReference },
 				command: DomainLifecycleCommand,
 				written: ReadonlySet<string>,
 			) {
-				const authority = input.entitySchema;
+				const reference = input.entitySchema;
 				const trimmedEntityId = trimToNull(input.entityId);
 				if (!trimmedEntityId) {
 					return yield* new EntityUserDataBadRequest({
@@ -396,24 +399,17 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 					});
 				}
 				if (
-					authority &&
-					(scope.entitySchemaPluginId !== definitionOwnerPluginId(authority.owner) ||
-						scope.entitySchemaSlug !== authority.slug)
+					scope.entitySchemaPluginId !== definitionOwnerPluginId(reference.owner) ||
+					scope.entitySchemaSlug !== reference.slug
 				) {
 					return yield* new EntityUserDataBadRequest({
 						reason: { code: "entity-schema-mismatch" },
 					});
 				}
 
-				const entitySchemaReference = {
-					slug: scope.entitySchemaSlug,
-					owner: definitionOwner(scope.entitySchemaPluginId),
-				};
 				const entitySchema = (yield* definitions
-					.findUserEntitySchemas(userId, [entitySchemaReference], preparation)
-					.pipe(Effect.orDie))[
-					definitionKey("entity", entitySchemaReference.owner, entitySchemaReference.slug)
-				];
+					.findUserEntitySchemas(userId, [reference], preparation)
+					.pipe(Effect.orDie))[definitionKey("entity", reference.owner, reference.slug)];
 				if (entitySchema?.userState?.deniedOperations.includes("clear")) {
 					return yield* new EntityUserDataBadRequest({
 						reason: { operation: "clear", code: "operation-denied" },
@@ -464,23 +460,26 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 								entityId,
 								deletedEventsCount: events.length,
 								deletedRelationshipsCount: preparedRelationships.length,
-							} satisfies ClearEntityUserDataResponse;
+							} satisfies ClearedUserData;
 						}),
 				});
 			});
 
 			/**
-			 * Plans merging one entity's user state into another of `entitySchema`, any schema when it is
-			 * null, leaving the relationships `written` names to the change set that writes them.
+			 * Plans merging one entity's user state into another of `entitySchema`, leaving the relationships `written` names to the change set that writes them.
 			 */
 			const prepareMerge = Effect.fn("EntityUserDataService.prepareMerge")(function* (
 				preparation: WritePreparation,
 				userId: UserId,
-				payload: MergeEntityUserDataBody & { readonly entitySchema: MergeAuthority },
+				payload: {
+					readonly mergeFrom: EntityId;
+					readonly mergeInto: EntityId;
+					readonly entitySchema: EntitySchemaReference;
+				},
 				command: DomainLifecycleCommand,
 				written: ReadonlySet<string>,
 			) {
-				const authority = payload.entitySchema;
+				const reference = payload.entitySchema;
 				const trimmedMergeFrom = trimToNull(payload.mergeFrom);
 				const trimmedMergeInto = trimToNull(payload.mergeInto);
 
@@ -510,71 +509,38 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 						reason: { code: "entity-not-found", entityIds: [mergeFrom, mergeInto] },
 					});
 				}
-				if (authority) {
-					if (
-						fromScope.entitySchemaSlug !== authority.slug ||
-						intoScope.entitySchemaSlug !== authority.slug
-					) {
-						return yield* new EntityUserDataBadRequest({
-							reason: { code: "entity-schema-mismatch" },
-						});
-					}
-					for (const scope of [fromScope, intoScope]) {
-						if (scope.entitySchemaPluginId !== definitionOwnerPluginId(authority.owner)) {
-							return yield* new DomainWriteConflict({
-								message: "Entity merge belongs to another definition owner",
-								reason: {
-									code: "owner-mismatch",
-									expected: authority.owner,
-									actual: definitionOwner(scope.entitySchemaPluginId),
-								},
-							});
-						}
-					}
-				}
-				const fromEntitySchemaReference = {
-					slug: fromScope.entitySchemaSlug,
-					owner: definitionOwner(fromScope.entitySchemaPluginId),
-				};
-				const intoEntitySchemaReference = {
-					slug: intoScope.entitySchemaSlug,
-					owner: definitionOwner(intoScope.entitySchemaPluginId),
-				};
-				const entitySchemas = yield* definitions
-					.findUserEntitySchemas(
-						userId,
-						[fromEntitySchemaReference, intoEntitySchemaReference],
-						preparation,
-					)
-					.pipe(Effect.orDie);
-				const fromEntitySchema =
-					entitySchemas[
-						definitionKey("entity", fromEntitySchemaReference.owner, fromEntitySchemaReference.slug)
-					];
-				const intoEntitySchema =
-					entitySchemas[
-						definitionKey("entity", intoEntitySchemaReference.owner, intoEntitySchemaReference.slug)
-					];
 				if (
-					fromEntitySchema?.userState?.deniedOperations.includes("merge") ||
-					intoEntitySchema?.userState?.deniedOperations.includes("merge")
-				) {
-					return yield* new EntityUserDataBadRequest({
-						reason: { operation: "merge", code: "operation-denied" },
-					});
-				}
-				if (
-					fromScope.entitySchemaSlug !== intoScope.entitySchemaSlug ||
-					fromScope.entitySchemaPluginId !== intoScope.entitySchemaPluginId
+					fromScope.entitySchemaSlug !== reference.slug ||
+					intoScope.entitySchemaSlug !== reference.slug
 				) {
 					return yield* new EntityUserDataBadRequest({
 						reason: { code: "entity-schema-mismatch" },
 					});
 				}
-				if (!fromEntitySchema) {
+				for (const scope of [fromScope, intoScope]) {
+					if (scope.entitySchemaPluginId !== definitionOwnerPluginId(reference.owner)) {
+						return yield* new DomainWriteConflict({
+							message: "Entity merge belongs to another definition owner",
+							reason: {
+								code: "owner-mismatch",
+								expected: reference.owner,
+								actual: definitionOwner(scope.entitySchemaPluginId),
+							},
+						});
+					}
+				}
+				const entitySchema = (yield* definitions
+					.findUserEntitySchemas(userId, [reference], preparation)
+					.pipe(Effect.orDie))[definitionKey("entity", reference.owner, reference.slug)];
+				if (!entitySchema) {
 					return yield* Effect.die("Entity schema not found during entity merge");
 				}
-				for (const property of fromEntitySchema.mergeIdentityProperties) {
+				if (entitySchema.userState?.deniedOperations.includes("merge")) {
+					return yield* new EntityUserDataBadRequest({
+						reason: { operation: "merge", code: "operation-denied" },
+					});
+				}
+				for (const property of entitySchema.mergeIdentityProperties) {
 					if (!jsonValueEquals(fromScope.properties[property], intoScope.properties[property])) {
 						return yield* new EntityUserDataBadRequest({
 							reason: { property, code: "identity-property-mismatch" },
@@ -584,7 +550,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 				const sourceInput = {
 					userId,
 					entityId: mergeFrom,
-					policy: fromEntitySchema.userState,
+					policy: entitySchema.userState,
 					pluginId: fromScope.entitySchemaPluginId,
 				};
 				const targetInput = { ...sourceInput, entityId: mergeInto };
@@ -747,7 +713,7 @@ export class EntityUserDataService extends Context.Service<EntityUserDataService
 								mergeInto,
 								movedRelationshipsCount,
 								movedEventsCount: moves.length,
-							} satisfies MergeEntityUserDataResponse;
+							} satisfies MergedUserData;
 						}),
 				});
 			});

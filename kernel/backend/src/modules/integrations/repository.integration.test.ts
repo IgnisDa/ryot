@@ -25,6 +25,7 @@ import { makeAppConfigLayer, makeConfigProviderLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
 
 import { IntegrationsRepository } from "./repository";
+import { clientProviderSpecifics } from "./test-support";
 
 const owner = UserId.make("owner");
 const timestamp = new Date("2026-09-23T00:00:00.000Z");
@@ -380,9 +381,7 @@ describe("integration client settings projection", () => {
 						(yield* integrations.getForUser({ userId: owner, integrationId: created.id }))
 							?.providerSpecifics,
 					).toMatchObject({ token: "secret-a" });
-					const client = integrations
-						.getClientForUser({ userId: owner, integrationId: created.id })
-						.pipe(Effect.map((row) => row?.providerSpecifics));
+					const client = clientProviderSpecifics(created.id);
 					expect(yield* client).toEqual({ kind: "notes", endpoint: "https://notes.test" });
 					yield* integrations.updateForUser({
 						userId: owner,
@@ -429,17 +428,15 @@ describe("integration client settings projection", () => {
 								},
 							},
 						]);
-					const client = (id: string) =>
-						integrations
-							.getClientForUser({ userId: owner, integrationId: IntegrationId.make(id) })
-							.pipe(Effect.map((row) => row?.providerSpecifics));
 					yield* restore("declared", "notes-push");
 					yield* restore("undeclared", "removed-push");
-					expect(yield* client("declared")).toEqual({
+					expect(yield* clientProviderSpecifics(IntegrationId.make("declared"))).toEqual({
 						kind: "notes",
 						endpoint: "https://notes.test",
 					});
-					expect(yield* client("undeclared")).toEqual({ kind: "notes" });
+					expect(yield* clientProviderSpecifics(IntegrationId.make("undeclared"))).toEqual({
+						kind: "notes",
+					});
 				}),
 			testTimeout,
 		);
@@ -501,11 +498,7 @@ describe("integration client settings projection", () => {
 					yield* Deferred.succeed(release, undefined);
 					yield* Fiber.join(revisionChange);
 					yield* Fiber.join(save);
-					const client = yield* integrations.getClientForUser({
-						userId: owner,
-						integrationId: created.id,
-					});
-					expect(client?.providerSpecifics).toEqual({ kind: "notes" });
+					expect(yield* clientProviderSpecifics(created.id)).toEqual({ kind: "notes" });
 					expect(
 						(yield* integrations.getForUser({ userId: owner, integrationId: created.id }))
 							?.providerSpecifics,

@@ -61,11 +61,6 @@ const integrationBackupSelection = {
 	excludedSites: schema.integration.excludedSites,
 };
 
-const clientIntegrationSelection = {
-	...integrationSelection,
-	providerSpecifics: schema.integration.clientProviderSpecifics,
-};
-
 const providerSettingsSchema = schema.definitionIntegrationProvider.settingsSchema;
 
 const activeProviderDefinition = (
@@ -344,20 +339,6 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 
 				return row ? normalizeIntegration(row) : null;
 			});
-
-			const getClientForUser = Effect.fn("IntegrationsRepository.getClientForUser")(
-				function* (input: { userId: UserId; integrationId: IntegrationId }) {
-					const [row] = yield* database.run((db) =>
-						db
-							.select(clientIntegrationSelection)
-							.from(schema.integration)
-							.where(ownedIntegrationWhere(input))
-							.limit(1),
-					);
-
-					return row ? normalizeIntegration(row) : null;
-				},
-			);
 
 			const getUserDisableIntegrations = Effect.fn(
 				"IntegrationsRepository.getUserDisableIntegrations",
@@ -763,7 +744,6 @@ export class IntegrationsRepository extends Context.Service<IntegrationsReposito
 				isUserDisabled,
 				listPageForUser,
 				beginRetirement,
-				getClientForUser,
 				getByWebhookToken,
 				recordRunFinished,
 				listBrowserForUser,

@@ -23,14 +23,15 @@ import {
 	ingestionTestRun,
 	ingestionTestScope,
 } from "./ingestion.test-support";
-import { ImportsRepository, type PayloadReservation } from "./repository";
+import { ImportsRepository } from "./repository";
 import { ImportRunError } from "./runtime/workflow-errors";
 
 const fixture = Effect.fnUntraced(function* (
 	mode: "fenced" | "failure" | "recovery" | "retirement" | "quarantine",
 ) {
 	let run = ingestionTestRun();
-	let reservation: undefined | PayloadReservation;
+	let reservation:
+		undefined | Effect.Success<ReturnType<ImportsRepository["Service"]["getPayloadReservation"]>>;
 	let capture: null | IngestionCapture = null;
 	let stored: null | Uint8Array = null;
 	const bytes = new TextEncoder().encode("captured records");

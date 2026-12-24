@@ -3,8 +3,6 @@ import {
 	importInternalPropertyNames,
 	isImportUploadTokenField,
 } from "@ryot-io/contract/modules/imports/schemas";
-import { evaluateIngestionReadiness } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
-import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import {
 	type AppPropertyDefinition,
@@ -81,24 +79,6 @@ export const registryImportSourceFileInputs = (
 			? [{ key, uploadToken, allowedExtensions: [...property.format.allowedFileExtensions] }]
 			: [];
 	});
-
-const registryImportSourceReadiness = (
-	source: UploadSource,
-	settings?: Readonly<Record<string, unknown>>,
-) =>
-	evaluateIngestionReadiness({
-		settings,
-		kind: "workflow",
-		sourcePlan: source.plan,
-		operation: source.workflowSlug,
-		metadata: source.readinessMetadata,
-		settingsSchema: source.inputSchema,
-	});
-
-export const registryImportSourceMissingConfigKeys = (source: UploadSource) =>
-	registryImportSourceReadiness(source).blockReasons.map(({ key }) =>
-		source.pluginScope === "system" ? pluginConfigEnvironmentKey(source.packageId, key) : key,
-	);
 
 export const buildImportSourcePayload = (
 	properties: Readonly<Record<string, unknown>>,

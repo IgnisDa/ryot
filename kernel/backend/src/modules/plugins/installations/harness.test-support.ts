@@ -175,7 +175,6 @@ export type FakeInstallationOptions = {
 	readonly missingUpdateState?: boolean;
 	readonly hasEntityReferences?: boolean;
 	readonly activeRevisionChanged?: boolean;
-	readonly hasWorkflowReferences?: boolean;
 	readonly hasDefinitionReferences?: boolean;
 	readonly hasIntegrationReferences?: boolean;
 	readonly pendingLifecycle?: ReadonlyArray<string>;
@@ -447,16 +446,6 @@ export const installationLayer = (options: FakeInstallationOptions = {}) => {
 								pluginId: identity.pluginId ?? `${plugin.manifest.metadata.packageId}-plugin-id`,
 							}),
 						),
-					findPrivateByIdForUser: (pluginId) =>
-						Effect.flatMap(findStoredPrivate(pluginId), (plugin) =>
-							plugin
-								? Effect.flatMap(retainedPlugin(plugin), (retained) =>
-										"unreadable" in retained
-											? Effect.fail(retained.unreadable)
-											: Effect.succeed(plugin),
-									)
-								: Effect.succeed(null),
-						),
 					listCompiledPackageArtifacts: (pluginId) =>
 						Effect.gen(function* () {
 							yield* record(recordings, "artifactReadScopes", yield* transactionScope);
@@ -566,9 +555,7 @@ export const installationLayer = (options: FakeInstallationOptions = {}) => {
 							),
 						),
 				}),
-				Layer.mock(SandboxWorkflowReferenceRepository)({
-					hasInstallationReferences: () => Effect.succeed(options.hasWorkflowReferences ?? false),
-				}),
+				Layer.mock(SandboxWorkflowReferenceRepository)({}),
 				Layer.mock(UploadIntentsService)({
 					storeTemporaryDerivative: () => Effect.void,
 					readTemporaryUpload: () =>

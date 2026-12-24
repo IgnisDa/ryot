@@ -325,14 +325,14 @@ layer(mutationAdmissionTestLayer)((it) => {
 	);
 
 	it.effect(
-		"leaves an import's cancellation in place when a running attempt finishes",
+		"keeps the first stored outcome when an attempt runs again",
 		() =>
 			Effect.gen(function* () {
 				const harness = makeHarness();
-				harness.stored.set("entity-import-outcome/cancelled-import", '{"_tag":"cancelled"}');
-				yield* harness.run("cancelled-import");
+				harness.stored.set("entity-import-outcome/repeated-import", '{"_tag":"cancelled"}');
+				yield* harness.run("repeated-import");
 
-				expect(yield* outcomeOf(harness.stored, "cancelled-import")).toEqual({ _tag: "cancelled" });
+				expect(yield* outcomeOf(harness.stored, "repeated-import")).toEqual({ _tag: "cancelled" });
 			}),
 		testTimeout,
 	);

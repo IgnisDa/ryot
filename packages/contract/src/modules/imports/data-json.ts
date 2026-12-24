@@ -8,13 +8,9 @@ import {
 	DataDocumentEventRecord,
 	DataDocumentRelationshipRecord,
 } from "../data-records/records";
-import { type DeclarationReference, KernelDefinitionOwner } from "../plugins/references";
+import { KernelDefinitionOwner } from "../plugins/references";
 
 export const dataJsonSource = "data-json";
-export const dataJsonSourceReference: DeclarationReference = {
-	slug: dataJsonSource,
-	owner: { kind: "kernel" },
-};
 
 export const DataJsonDocument = strictStruct({
 	events: Schema.Array(DataDocumentEventRecord),

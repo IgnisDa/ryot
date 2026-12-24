@@ -20,7 +20,6 @@ import {
 } from "@ryot-io/plugin-archive/source";
 import {
 	compiledPluginModules,
-	compilePluginManifestScripts,
 	derivePluginSandboxScripts,
 } from "@ryot-io/plugin-build/backend/plugin-manifest";
 import type { PluginClientCompilerPackageInput } from "@ryot-io/plugin-build/client/input";
@@ -235,7 +234,9 @@ export const compilePluginPackage = (input: PluginPackageInput) =>
 		const compiledScripts =
 			input.compiledScripts ??
 			compiledPluginModules(
-				yield* compilePluginManifestScripts(manifest, sandboxSources(input.files), catalog),
+				derived?.filter(({ script }) =>
+					manifest.scripts.some(({ entry }) => entry === script.entry),
+				) ?? [],
 			);
 		const compiledClient =
 			input.compiledClient ?? (yield* compileClient(manifest, input.files, catalog));

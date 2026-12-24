@@ -41,33 +41,10 @@ export type CompiledBuiltInSandboxEntry = {
 	readonly operation?: PluginProviderOperation;
 };
 
-type BuiltInSandboxEntry = SandboxTypeScriptSources;
-
 type SandboxCompilerDependencies = Effect.Success<typeof resolveSandboxCompilerDependencies>;
 type SandboxPackageProject = Effect.Success<
 	ReturnType<typeof createTypeScriptSourcesProjectForEntries>
 >;
-
-export const compileBuiltInSandboxEntry = (sources: BuiltInSandboxEntry) =>
-	sources.files[sources.entry] === undefined
-		? sandboxCompilationFailure([
-				pluginBackendCompilerDiagnostic(
-					"RYOT_BUILTIN_ENTRY",
-					`Built-in sandbox entry does not exist: ${sources.entry}`,
-				),
-			])
-		: compileSandboxPackageEntries(sources, [sources.entry]).pipe(
-				Effect.flatMap(([compiled, ...others]) =>
-					compiled && others.length === 0
-						? Effect.succeed(compiled)
-						: sandboxCompilationFailure([
-								pluginBackendCompilerDiagnostic(
-									"RYOT_BUILTIN_ENTRY",
-									`Built-in sandbox entry must compile to one module: ${sources.entry}`,
-								),
-							]),
-				),
-			);
 
 const fileDiagnostic = (code: string, file: string, message: string) => ({
 	...pluginBackendCompilerDiagnostic(code, message),

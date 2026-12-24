@@ -149,11 +149,3 @@ export class DatabaseSession extends Context.Service<DatabaseSession>()(
 ) {
 	static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(PgClientLive));
 }
-
-export const setLocalStatementTimeout = (timeoutMs: number) =>
-	Effect.gen(function* () {
-		const session = yield* DatabaseSession;
-		yield* session.run((db) =>
-			db.execute(sql`SELECT set_config('statement_timeout', ${timeoutMs.toString()}, true)`),
-		);
-	});

@@ -939,7 +939,8 @@ layer(
 						),
 					))._tag,
 				).toBe("Failure");
-				expect(yield* repository.listCaptures(scope)).toEqual([{ data: capture }]);
+				expect(yield* repository.getCapture(scope, capture.id)).toEqual(capture);
+				expect(yield* repository.getCapture(scope, "late-page")).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -1130,9 +1131,11 @@ layer(
 				).toBe(true);
 				expect(yield* repository.releaseCapture(scope, capture.id)).toBe(true);
 				expect(yield* repository.releaseCapture(scope, capture.id)).toBe(true);
-				expect(yield* repository.listCaptures(scope)).toEqual([
-					{ data: { ...capture, payload: null, state: "released" } },
-				]);
+				expect(yield* repository.getCapture(scope, capture.id)).toEqual({
+					...capture,
+					payload: null,
+					state: "released",
+				});
 				expect(yield* repository.getIngestionRun(scope)).toMatchObject({
 					summary,
 					status: "cancelled",
@@ -1217,7 +1220,7 @@ layer(
 				yield* repository.releaseCapture(scope, capture.id);
 				expect(yield* repository.releaseIngestionPins(scope)).toBe(true);
 				expect(yield* repository.deleteIngestionReport(scope)).toBe(true);
-				expect(yield* repository.listCaptures(scope)).toEqual([]);
+				expect(yield* repository.getCapture(scope, capture.id)).toBeNull();
 				expect(yield* repository.getIngestionRun(scope)).toBeNull();
 			}),
 		testTimeout,

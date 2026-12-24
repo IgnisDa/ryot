@@ -4,10 +4,6 @@ import type {
 	EntityStale,
 } from "@ryot-io/contract/modules/entities/schemas";
 import type {
-	EntityUserDataBadRequest,
-	EntityUserDataNotFound,
-} from "@ryot-io/contract/modules/entity-user-data/schemas";
-import type {
 	EventBadRequest,
 	EventCreateItemError,
 	EventNotFound,
@@ -20,6 +16,11 @@ import type {
 import { EntityId, EventId } from "@ryot-io/contract/schema/brands";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { Effect, Schema } from "effect";
+
+import type {
+	EntityUserDataBadRequest,
+	EntityUserDataNotFound,
+} from "#modules/entities/user-data/errors";
 
 const CommitConflictReason = Schema.Union([
 	strictStruct({ eventId: EventId, code: Schema.Literal("event-stale") }),

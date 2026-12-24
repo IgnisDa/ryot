@@ -1,8 +1,5 @@
 import type { DataJsonDocument } from "@ryot-io/contract/modules/imports/data-json";
-import {
-	dataJsonSource,
-	dataJsonSourceReference,
-} from "@ryot-io/contract/modules/imports/data-json";
+import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
 import { EntitySchemaSlug, ImportRunId } from "@ryot-io/contract/schema/brands";
 import { managedAssetItemSchema } from "@ryot-io/contract/schema/core";
 import {
@@ -26,6 +23,7 @@ import {
 	createDataJsonSchemaGraph,
 	createEntityFixture,
 	createPluginEntitySchema,
+	dataJsonSourceReference,
 	executeRyotQL,
 	getEntity,
 	getImportRun,
