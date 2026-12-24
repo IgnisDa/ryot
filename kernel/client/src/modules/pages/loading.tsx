@@ -34,15 +34,9 @@ export function ClientPageLoading(props: {
 				{null}
 			</ScreenFrame>
 			<div className="grid min-h-64 flex-1 place-items-center px-6">
-				<section
-					role="status"
-					aria-atomic="true"
-					className="flex max-w-full items-center gap-2.5 text-text-muted"
-				>
+				<section role="status" aria-atomic="true" className="animate-appear-late text-text-muted">
 					<Spinner />
-					<h1 className="max-w-full text-body font-medium wrap-break-word text-text">
-						{props.title}
-					</h1>
+					<h1 className="sr-only">{props.title}</h1>
 				</section>
 			</div>
 		</div>
