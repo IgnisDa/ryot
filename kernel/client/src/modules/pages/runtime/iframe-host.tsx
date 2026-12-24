@@ -18,6 +18,7 @@ import {
 	Button,
 	EmptyState,
 	ScreenFrame,
+	Skeleton,
 	StatusMessage,
 	useShortcut,
 } from "@ryot-io/plugin-ui-sdk";
@@ -726,7 +727,7 @@ export function PageIframeHost(
 						expanded
 							? "fixed inset-0 m-0 block h-dvh w-screen max-w-none bg-transparent p-0"
 							: ["w-full", inline ? "block" : "h-full"],
-						frameStatus !== "ready" && "invisible",
+						frameStatus === "ready" ? "animate-appear" : "invisible",
 					)}
 				/>
 			)}
@@ -738,13 +739,7 @@ export function PageIframeHost(
 							title={t(kernelMessage("client.pages.host.opening", { title: props.title }))}
 						/>
 					) : (
-						<StatusMessage tone="pending">
-							{t(
-								kernelMessage(
-									inline ? "client.pages.host.inline-loading" : "client.pages.preview.loading",
-								),
-							)}
-						</StatusMessage>
+						<EmbeddedFrameLoading inline={inline} />
 					)}
 				</div>
 			)}
@@ -802,6 +797,18 @@ function PageShortcut(props: { readonly onPress: () => void; readonly shortcut: 
 	});
 	useShortcut(props.shortcut, () => press.current());
 	return null;
+}
+
+function EmbeddedFrameLoading(props: { readonly inline: boolean }) {
+	const t = useT();
+	return props.inline ? (
+		<div role="status">
+			<span className="sr-only">{t(kernelMessage("client.pages.host.inline-loading"))}</span>
+			<Skeleton className="h-40 rounded-lg" />
+		</div>
+	) : (
+		<StatusMessage tone="pending">{t(kernelMessage("client.pages.preview.loading"))}</StatusMessage>
+	);
 }
 
 function PluginNotice(props: {
