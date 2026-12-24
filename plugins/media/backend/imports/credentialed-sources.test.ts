@@ -79,7 +79,7 @@ it.live(
 				{
 					mode: "list",
 					collection: "Favorites",
-					url: "https://www.trakt.tv/users/alice%20smith/lists/my%20list/?source=test#items",
+					url: "https://app.trakt.tv/users/alice%20smith/lists/my%20list/?source=test#items",
 				},
 				host,
 			);

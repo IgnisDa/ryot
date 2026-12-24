@@ -211,17 +211,23 @@ export const normalizeTraktRecord = (
 	return { failures: [], entityGroups: [group] };
 };
 
+/** The profile name in what people paste: the name itself, with or without `@`, or a profile link. */
+export const traktProfileName = (value: string) => {
+	const linked = /trakt\.tv\/users\/([^/?#\s]+)/i.exec(value)?.at(1);
+	return linked === undefined ? value.trim().replace(/^@/, "") : decodeURIComponent(linked);
+};
+
 const invalidListUrl = () =>
 	new MediaSandboxError({
 		message:
-			"Invalid Trakt list URL: expected an http(s) URL on trakt.tv or www.trakt.tv with path /users/{username}/lists/{slug}",
+			"Invalid Trakt list URL: expected an http(s) URL on trakt.tv with path /users/{username}/lists/{slug}",
 	});
 
 export const parseListUrl = (value: string) => {
 	const url = new URL(value);
 	if (
 		!["http:", "https:"].includes(url.protocol) ||
-		!["trakt.tv", "www.trakt.tv"].includes(url.hostname) ||
+		!["trakt.tv", "www.trakt.tv", "app.trakt.tv"].includes(url.hostname) ||
 		url.port
 	) {
 		throw invalidListUrl();

@@ -14,7 +14,13 @@ import {
 } from "./collection";
 import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
 import { type HttpHost, requestSourceResponse } from "./source-api";
-import { normalizeTraktRecord, parseListUrl, TraktApiKind, traktApiRecordContext } from "./trakt";
+import {
+	normalizeTraktRecord,
+	parseListUrl,
+	TraktApiKind,
+	traktApiRecordContext,
+	traktProfileName,
+} from "./trakt";
 
 const MediaApiTask = Schema.Struct({
 	path: Schema.String,
@@ -99,7 +105,7 @@ export const collectTraktApi = Effect.fn(function* (
 						new OperationRejectedError({ reason: catalogMessage("import-failure.trakt-list-url") }),
 				})
 			: null;
-	const user = `/users/${encodeURIComponent(String(input.settings["username"]))}`;
+	const user = `/users/${encodeURIComponent(traktProfileName(String(input.settings["username"])))}`;
 	const initial: MediaApiTask[] = listPath
 		? [
 				{
