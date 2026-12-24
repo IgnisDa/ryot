@@ -21,6 +21,7 @@ import { listStateSnapshotsRecipe } from "../../../shared/list-state-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
+import { accountServiceFailure, signedOutFailure } from "../../lib/service-failure";
 import {
 	type AnilistListEntry,
 	type AnilistMediaType,
@@ -28,7 +29,6 @@ import {
 	anilistRequest,
 } from "../../lib/vendors/anilist";
 import { captureIntegrationWindow } from "../artifacts";
-import { integrationRequestFailure } from "../http";
 import { integrationRecordId } from "../identity";
 import { IntegrationWindowOutput, YankInput } from "../schemas";
 import { sourceEventOperationId } from "../source-state";
@@ -52,7 +52,12 @@ type AniListHost = Pick<
 	| "invalidateOAuthAccessToken"
 >;
 
-const requestFailure = (status?: number) => integrationRequestFailure("AniList GraphQL", status);
+const requestFailure = (status?: number) => accountServiceFailure("AniList", status);
+
+const readAccessToken = (host: AniListHost) =>
+	host
+		.getOAuthAccessToken({ field: "account" })
+		.pipe(Effect.mapError(() => signedOutFailure("AniList")));
 
 const decodeErrorStatus = Schema.decodeUnknownOption(Schema.Struct({ status: Schema.Finite }));
 
@@ -163,7 +168,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 				message: "AniList account connection changed during collection",
 			});
 		}
-		({ accessToken } = yield* host.getOAuthAccessToken({ field: "account" }));
+		({ accessToken } = yield* readAccessToken(host));
 	} else {
 		const mediaTypes: AnilistMediaType[] = [];
 		if (settings.syncAnime !== false) {
@@ -185,7 +190,7 @@ const runAniListYank = Effect.fn("AniList.collect")(function* (
 		if (Option.isNone(observation)) {
 			return yield* new MediaSandboxError({ message: "AniList execution start time is invalid" });
 		}
-		({ accessToken } = yield* host.getOAuthAccessToken({ field: "account" }));
+		({ accessToken } = yield* readAccessToken(host));
 		const { Viewer: viewer } = yield* requestAniList(host, accessToken, anilistQueries.viewer, {});
 		if (!viewer || viewer.id <= 0) {
 			return yield* requestFailure();

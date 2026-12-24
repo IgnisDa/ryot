@@ -15,7 +15,7 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import { mediaFilesystem } from "../../imports/ingestion.test-support";
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
-import { MediaSandboxError } from "../../lib/failures";
+import { accountServiceFailure } from "../../lib/service-failure";
 import { integrationTestResult } from "../artifacts.test-support";
 import spotifyDefinition from "./spotify.sandbox";
 
@@ -214,13 +214,9 @@ describe("Spotify yank", () => {
 			Effect.gen(function* () {
 				const { run } = setup();
 				const error = yield* Effect.flip(run({ status, items: [] }));
-				expect(error).toStrictEqual(
-					new MediaSandboxError({
-						message: `Spotify recently played request returned status ${status}`,
-					}),
-				);
-				expect(error.message).not.toContain(accessToken);
-				expect(error.message).not.toContain(errorBody);
+				expect(error).toStrictEqual(accountServiceFailure("Spotify", status));
+				expect(JSON.stringify(error)).not.toContain(accessToken);
+				expect(JSON.stringify(error)).not.toContain(errorBody);
 			}),
 		testTimeout,
 	);

@@ -9,8 +9,8 @@ import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
 
 import type { MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { MediaSandboxError } from "../../lib/failures";
+import { accountServiceFailure, signedOutFailure } from "../../lib/service-failure";
 import { captureIntegrationRecords } from "../artifacts";
-import { integrationRequestFailure } from "../http";
 import { IntegrationArtifactOutput, YankInput } from "../schemas";
 import { claimedSourceEvent, confirmIntegrationSource } from "../source-state";
 
@@ -62,7 +62,9 @@ const runSpotifyYank = (
 				? null
 				: DateTime.toEpochMillis(DateTime.makeUnsafe(integration.lastFinishedAt)) -
 					LOWER_BOUND_MARGIN_MS;
-		const { accessToken } = yield* host.getOAuthAccessToken({ field: "account" });
+		const { accessToken } = yield* host
+			.getOAuthAccessToken({ field: "account" })
+			.pipe(Effect.mapError(() => signedOutFailure("Spotify")));
 		const response = yield* host
 			.httpCall(
 				"GET",
@@ -71,7 +73,7 @@ const runSpotifyYank = (
 			)
 			.pipe(
 				Effect.mapError((error) =>
-					integrationRequestFailure("Spotify recently played", httpFailureResponse(error)?.status),
+					accountServiceFailure("Spotify", httpFailureResponse(error)?.status),
 				),
 			);
 		const recentlyPlayed = yield* Schema.decodeEffect(Schema.fromJsonString(RecentlyPlayed))(
