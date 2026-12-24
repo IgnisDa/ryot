@@ -91,6 +91,13 @@ export const AccountGroup = HttpApiGroup.make("account")
 		}).annotate(OpenApi.Description, "Set the current user's interface locale if it is unset."),
 	)
 	.add(
+		HttpApiEndpoint.post("dismissGettingStarted", "/account/getting-started/dismiss", {
+			success: Schema.Void.pipe(HttpApiSchema.status(204)),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Stop showing the current user the first steps on Home."),
+	)
+	.add(
 		HttpApiEndpoint.post("refreshAvatar", "/account/avatar", {
 			success: Schema.Void.pipe(HttpApiSchema.status(204)),
 		})
