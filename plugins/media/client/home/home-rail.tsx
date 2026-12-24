@@ -8,10 +8,12 @@ import {
 	useEntityName,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
+import { ProgressBar } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
-import type { ReactNode } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
+import { mediaActivityLoggerOf } from "../media/activity-log/loggers";
+import { type MarkableTitle, titleProgress } from "../media/activity-log/title-mark";
 import {
 	mediaArtworkClass,
 	type MediaSavedViewPresentationSubject,
@@ -19,7 +21,10 @@ import {
 import { MediaEntityTile, MediaRailFrame } from "../media/entity-rail";
 import { MediaLibraryTitle } from "../media/library-title";
 import { mediaSyncCounts } from "../media/sync-counts";
+import { TitleCardMenu, TitleLeadActions, useTitleLogForm } from "../media/title-mark";
 import { useMediaMessages } from "../messages";
+
+export type HomeMarkable = MarkableTitle & { readonly schemaSlug: string };
 
 /**
  * Where a rail renders: under its own title on the Media screen, where an empty rail is left out,
@@ -30,7 +35,8 @@ export type HomeRailPlacement =
 
 export type HomeTile = {
 	readonly key: string;
-	readonly overlay?: ReactNode;
+	/** Set to offer the title's marks and menu on its artwork. */
+	readonly markable?: HomeMarkable;
 	readonly aspect: EntityArtworkShape;
 	readonly art?: undefined | MediaImageAsset;
 	readonly isInMediaLibrary?: boolean | undefined;
@@ -94,8 +100,8 @@ export function HomeRail<Data>(props: {
 						item={tile.item}
 						lines={tile.lines}
 						aspect={tile.aspect}
-						overlay={tile.overlay}
 						compact={props.compact}
+						markable={tile.markable}
 						isInMediaLibrary={tile.isInMediaLibrary}
 					/>
 				))}
@@ -105,38 +111,48 @@ export function HomeRail<Data>(props: {
 }
 
 function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean }) {
-	const { tile } = props;
+	const { tile, compact } = props;
+	const { markable } = tile;
 	const text = useMediaMessages();
 	const art = tileArt(tile);
 	const name = useEntityName()(tile.item);
+	const logger = markable && mediaActivityLoggerOf(markable.schemaSlug);
+	const { form, openLog } = useTitleLogForm({ logger, compact, entityId: tile.item.id });
+	const title = markable && { ...markable, name };
+	const progress = title === undefined ? 0 : titleProgress(title);
 	return (
-		<PluginLink
-			to={{ kind: "entity", entityId: tile.item.id }}
-			aria-label={text("common.open-named", { name })}
-			className="group flex items-center gap-4 rounded-lg border border-border-card bg-surface p-4 focus-visible:outline-2 focus-visible:outline-accent"
-		>
-			<div className="relative shrink-0">
+		<div className="relative isolate flex items-center gap-4 overflow-hidden rounded-xl bg-surface p-4">
+			{art === undefined ? null : (
+				<div aria-hidden="true" className="absolute inset-0 -z-10">
+					<AssetArtWell
+						asset={art}
+						monogram=""
+						className="size-full scale-125 opacity-60 blur-2xl saturate-150"
+					/>
+					<div className="absolute inset-0 bg-linear-to-r from-surface/40 to-surface/90" />
+				</div>
+			)}
+			<PluginLink
+				className="shrink-0"
+				to={{ kind: "entity", entityId: tile.item.id }}
+				aria-label={text("common.open-named", { name })}
+			>
 				<AssetArtWell
 					asset={art}
 					monogram={tile.item.name}
 					state={fieldSyncState(art, tile.item)}
 					icon={tile.item.restriction ? "lock" : undefined}
-					className={mediaArtworkClass({
-						layout: "rail",
-						aspect: tile.aspect,
-						compact: props.compact,
-					})}
+					className={mediaArtworkClass({ compact, layout: "rail", aspect: tile.aspect })}
 				/>
-				{tile.overlay === undefined ? null : (
-					<div className="pointer-events-none absolute inset-0">{tile.overlay}</div>
-				)}
-			</div>
-			<div className="grid min-w-0 gap-2">
-				<MediaLibraryTitle
-					name={name}
-					isInMediaLibrary={tile.isInMediaLibrary ?? false}
-					className="line-clamp-2 font-display text-title group-hover:underline"
-				/>
+			</PluginLink>
+			<div className="grid min-w-0 flex-1 gap-2">
+				<PluginLink className="hover:underline" to={{ kind: "entity", entityId: tile.item.id }}>
+					<MediaLibraryTitle
+						name={name}
+						className="line-clamp-2 font-display text-title"
+						isInMediaLibrary={tile.isInMediaLibrary ?? false}
+					/>
+				</PluginLink>
 				{(tile.lines ?? []).map((line) =>
 					line === undefined ? null : (
 						<p key={line} className="line-clamp-2 text-body text-text-muted">
@@ -144,7 +160,23 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 						</p>
 					),
 				)}
+				{progress === 0 ? null : (
+					<ProgressBar
+						max={1}
+						tone="success"
+						value={progress}
+						className="w-full max-w-64"
+						label={text("primitives.progress")}
+					/>
+				)}
+				{title === undefined || logger === undefined ? null : (
+					<div className="flex flex-wrap items-center gap-2 pt-1">
+						<TitleLeadActions title={title} logger={logger} onLog={openLog} />
+						<TitleCardMenu title={title} logger={logger} compact={compact} />
+					</div>
+				)}
 			</div>
-		</PluginLink>
+			{form}
+		</div>
 	);
 }

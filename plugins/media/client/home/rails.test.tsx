@@ -179,9 +179,9 @@ describe("ContinueRail", () => {
 			<ContinueRail compact today="2026-09-25" result={readyQueryResult(data)} />,
 		);
 
-		const feature = view.container.querySelector('a[aria-label="Open Severance"]')?.textContent;
-		expect(feature).toContain("Trojan's Horse");
-		expect(feature).toContain("S2 · E5");
+		const feature = view.container.querySelector('a[aria-label="Open Severance"]')?.parentElement;
+		expect(feature?.textContent).toContain("Trojan's Horse");
+		expect(feature?.textContent).toContain("Mark S2 · E5 watched");
 		expect(tileLines(view.container).slice(1)).toEqual([
 			["Open Frieren", "Frieren", "E12"],
 			["Open Hardcore History", "Hardcore History", "Last active 2 days ago"],

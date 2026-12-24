@@ -19,6 +19,7 @@ export function BacklogRail(props: {
 				libraryEntries(data).map(({ item }) => ({
 					item,
 					key: item.id,
+					markable: item,
 					aspect: mediaAspectOf(item.schemaSlug),
 				}))
 			}

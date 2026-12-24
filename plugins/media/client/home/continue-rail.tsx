@@ -12,7 +12,6 @@ import { followedMediaSchemaSlugs } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { mediaAspectOf } from "../../shared/schema-aspects";
 import { mediaProgressLabel } from "../media/activity-copy";
-import { MediaProgressBar } from "../media/primitives";
 import { type MediaText, useMediaMessages } from "../messages";
 import { HomeRail, type HomeRailPlacement, type HomeTile } from "./home-rail";
 import { episodePositionLabel, resumeLabel } from "./labels";
@@ -68,19 +67,9 @@ const continueTile = (
 	today: string,
 ): HomeTile => {
 	const { item } = entry;
-	const base = { item, key: item.id, aspect: mediaAspectOf(item.schemaSlug) };
+	const base = { item, key: item.id, markable: item, aspect: mediaAspectOf(item.schemaSlug) };
 	if (entry.kind === "flat") {
-		const percent = entry.item.progressPercent;
-		return {
-			...base,
-			lines: [mediaProgressLabel(text, entry.item)],
-			overlay:
-				percent === null ? undefined : (
-					<div className="absolute inset-x-1.5 bottom-1.5">
-						<MediaProgressBar percent={percent} />
-					</div>
-				),
-		};
+		return { ...base, lines: [mediaProgressLabel(text, entry.item)] };
 	}
 	const { nextUp } = entry.item;
 	if (nextUp === null) {
