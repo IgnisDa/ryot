@@ -1091,7 +1091,7 @@
 	"client.permissions.consent.account": "Ver os dados da sua conta",
 	"client.permissions.consent.records": "Ver seus registros e arquivos",
 	"client.permissions.consent.changes": "Adicionar, alterar e excluir registros",
-	"client.permissions.consent.others": "Ver os dados dos outros nesta página",
+	"client.permissions.consent.others": "Ver o que outros plugins mostram na mesma página",
 	"client.permissions.consent.needed": "{count, plural, =1 {{names} precisa de acesso aos seus dados} =2 {{names} precisam de acesso aos seus dados} other {# plugins precisam de acesso aos seus dados}}",
 	"client.permissions.consent.review": "Revisar",
 	"client.permissions.consent.not-now": "Agora não",

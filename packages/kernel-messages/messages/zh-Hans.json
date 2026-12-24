@@ -1319,7 +1319,7 @@
 	"client.permissions.consent.account": "查看你的账户信息",
 	"client.permissions.consent.records": "查看你的记录和文件",
 	"client.permissions.consent.changes": "添加、更改和删除记录",
-	"client.permissions.consent.others": "查看此页面上其他插件的数据",
+	"client.permissions.consent.others": "查看其他插件在同一页面上显示的内容",
 	"client.permissions.consent.needed": "{count, plural, =1 {{names} 需要访问你的数据} =2 {{names} 需要访问你的数据} other {# 个插件需要访问你的数据}}",
 	"client.permissions.consent.review": "查看",
 	"client.permissions.consent.not-now": "暂不",

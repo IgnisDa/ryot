@@ -1752,7 +1752,7 @@
 	"client.permissions.consent.account": "Ver los datos de tu cuenta",
 	"client.permissions.consent.records": "Ver tus registros y archivos",
 	"client.permissions.consent.changes": "Añadir, cambiar y eliminar registros",
-	"client.permissions.consent.others": "Ver los datos de los demás en esta página",
+	"client.permissions.consent.others": "Ver lo que otros plugins muestran en la misma página",
 	"client.permissions.consent.needed": "{count, plural, =1 {{names} necesita acceso a tus datos} =2 {{names} necesitan acceso a tus datos} other {# complementos necesitan acceso a tus datos}}",
 	"client.permissions.consent.review": "Revisar",
 	"client.permissions.consent.not-now": "Ahora no",

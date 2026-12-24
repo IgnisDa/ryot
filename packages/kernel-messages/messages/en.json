@@ -2802,7 +2802,7 @@
 	"client.permissions.consent.account": "See your account details",
 	"client.permissions.consent.records": "See your records and files",
 	"client.permissions.consent.changes": "Add, change and delete records",
-	"client.permissions.consent.others": "See the others' data on this page",
+	"client.permissions.consent.others": "See what other plugins show on the same page",
 	"client.permissions.consent.needed": {
 		"message": "{count, plural, =1 {{names} needs access to your data} =2 {{names} need access to your data} other {# plugins need access to your data}}",
 		"description": "A row on Home. {names} is a formatted list of plugin names, used when {count}, the number of plugins, is one or two."
