@@ -4,6 +4,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { positiveInt } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator, creditRoleProperties } from "../../../lib/role-accumulator";
@@ -66,7 +67,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 				unlinkedCreators: [],
 				publishYear: book.release_year,
 				publishDate: book.release_date,
-				pages: book.pages === null ? null : Math.max(0, book.pages),
+				pages: positiveInt(book.pages),
 				sourceUrl: `https://hardcover.app/books/${book.slug ?? book.id}`,
 				description: yield* normalizeRichDescription(book.description, "https://hardcover.app"),
 				images: remoteImages(

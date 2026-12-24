@@ -4,7 +4,13 @@ import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-bac
 import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";
-import { recordsValue, scaledRating, type UnknownRecord } from "../../../lib/records";
+import {
+	positiveInt,
+	positiveNumber,
+	recordsValue,
+	scaledRating,
+	type UnknownRecord,
+} from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import {
 	imageUrlValue,
@@ -84,7 +90,7 @@ const extractStatus = (input: unknown) => {
 	const firstToken = parts[0];
 	const statusToken = parts[2];
 	const parsedVolumes = Number(firstToken);
-	const volumes = Number.isFinite(parsedVolumes) ? Math.max(0, Math.trunc(parsedVolumes)) : null;
+	const volumes = positiveInt(parsedVolumes);
 	const productionStatus =
 		statusToken?.startsWith("(") && statusToken.endsWith(")") && statusToken.length > 2
 			? statusToken.slice(1, -1)
@@ -172,7 +178,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 				images: collectImages(payload?.["image"]),
 				sourceUrl: typeof url === "string" ? url : null,
 				publishYear: parsePublishYear(payload?.["year"]),
-				chapters: numberValue(payload?.["latest_chapter"]),
+				chapters: positiveNumber(payload?.["latest_chapter"]),
 				providerRating: scaledRating(numberValue(payload?.["bayesian_rating"]), 10),
 				description: yield* normalizeRichDescription(description, "https://www.mangaupdates.com"),
 			},

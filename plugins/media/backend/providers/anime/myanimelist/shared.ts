@@ -1,7 +1,7 @@
 import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
-import { numberValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { DateTime, Option } from "@ryot-io/plugin-kit/effect";
 
+import { positiveInt } from "../../../lib/records";
 import {
 	malMediaDetails,
 	parsePublishDate,
@@ -31,13 +31,10 @@ export const details = defineProviderOperation("details", (input, host) =>
 		input,
 		"anime",
 		"start_date,synopsis,genres,status,num_episodes,mean,nsfw,main_picture,recommendations,related_manga,related_anime",
-		(payload) => {
-			const episodesValue = numberValue(payload?.["num_episodes"]);
-			return {
-				airingSchedule: parseAiringSchedule(payload?.["start_date"]),
-				episodes: episodesValue === null ? null : Math.max(0, Math.trunc(episodesValue)),
-			};
-		},
+		(payload) => ({
+			episodes: positiveInt(payload?.["num_episodes"]),
+			airingSchedule: parseAiringSchedule(payload?.["start_date"]),
+		}),
 	),
 );
 

@@ -4,6 +4,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { positiveInt } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
@@ -153,7 +154,6 @@ export const details = defineProviderOperation("details", (input, host) =>
 			return yield* new MediaSandboxError({ message: "Metron issue is missing its series" });
 		}
 		const format = metronSeriesFormat(seriesRecord["series_type"]);
-		const pageCount = numberValue(payload["page"]);
 		const image = stringValue(payload["image"]);
 		const people = buildPeople(payload["credits"]);
 
@@ -162,10 +162,10 @@ export const details = defineProviderOperation("details", (input, host) =>
 			name: metronIssueName(seriesName, format, payload["number"]),
 			properties: {
 				format,
+				pages: positiveInt(payload["page"]),
 				images: remoteImages([image, "cover"]),
 				publishYear: parseMetronYear(payload["cover_date"]),
 				publishDate: parsePublishDate(payload["cover_date"]),
-				pages: pageCount === null ? null : Math.trunc(pageCount),
 				sourceUrl: `https://metron.cloud/issue/${input.externalId}`,
 				description: yield* normalizeRichDescription(payload["desc"], "https://metron.cloud"),
 			},

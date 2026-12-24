@@ -7,6 +7,7 @@ import { strictStruct } from "@ryot-io/plugin-kit/schema";
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { positiveInt } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import type { CodedUnlinkedCreator } from "../../../lib/role-accumulator";
 import { fetchVendorJson } from "../../../lib/vendors/http";
@@ -204,12 +205,11 @@ export const details = defineProviderOperation("details", (input, host) =>
 			return yield* new MediaSandboxError({ message: "Google Books payload is missing title" });
 		}
 		const genres = yield* collectGenres(volumeInfo?.["categories"], volumeInfo?.["mainCategory"]);
-		const pageCount = numberValue(volumeInfo?.["pageCount"]);
 		return {
 			name: title,
 			...(genres === null ? {} : { relatedEntityGroups: mediaGenreGroups("book", genres) }),
 			properties: {
-				pages: pageCount === null ? null : Math.trunc(pageCount),
+				pages: positiveInt(volumeInfo?.["pageCount"]),
 				publishYear: parsePublishYear(volumeInfo?.["publishedDate"]),
 				sourceUrl: `https://www.google.co.in/books/edition/${title}/${externalId}`,
 				unlinkedCreators: collectUnlinkedCreators(

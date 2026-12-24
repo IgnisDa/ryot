@@ -7,7 +7,7 @@ import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { isNotFound } from "../../../lib/host";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import type { UnknownRecord } from "../../../lib/records";
+import { positiveInt, type UnknownRecord } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
@@ -189,12 +189,9 @@ export const details = defineProviderOperation("details", (input, host) => {
 
 		for (const entry of editions) {
 			const record = asRecord(entry);
-			const numberOfPages = numberValue(record?.["number_of_pages"]);
-			if (numberOfPages !== null) {
-				const truncated = Math.trunc(numberOfPages);
-				if (truncated >= 0 && (pages === null || truncated > pages)) {
-					pages = truncated;
-				}
+			const editionPages = positiveInt(record?.["number_of_pages"]);
+			if (editionPages !== null && (pages === null || editionPages > pages)) {
+				pages = editionPages;
 			}
 			const parsedDate = parseFlexibleDate(record?.["publish_date"]);
 			if (parsedDate && (earliestDate === null || parsedDate < earliestDate)) {

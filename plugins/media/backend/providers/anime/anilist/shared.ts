@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
+import { positiveInt } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
 	anilistConnection,
@@ -80,7 +81,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 				}
 				return {
 					properties: {
-						episodes: media.episodes === null ? null : Math.max(0, media.episodes),
+						episodes: positiveInt(media.episodes),
 						airingSchedule: parseAiringSchedule(airingNodes, media.nextAiringEpisode),
 					},
 					relatedEntityGroups: [
