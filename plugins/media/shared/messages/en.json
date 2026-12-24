@@ -1297,9 +1297,25 @@
 		"message": "of {total, number}",
 		"description": "Shown after the position field. {total} is the total number of units."
 	},
+	"log.quick.amount": {
+		"message": "{unit, select, pages {Page} minutes {Minutes} percent {Percent} other {Percent}}",
+		"description": "Label of the number field for how far along a long title is. {unit} is what its progress counts in."
+	},
+	"log.quick.card-menu": {
+		"message": "More actions for {name}",
+		"description": "Accessible name of the menu on a title's card. {name} is the title."
+	},
 	"log.quick.episode-text": {
 		"message": "{code} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
 		"description": "Confirmation after marking an episode. {code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."
+	},
+	"log.quick.named": {
+		"message": "{action}, {name}",
+		"description": "Accessible name of a button on a title's card. {action} is the button's action, such as Mark as watched. {name} is the title."
+	},
+	"log.quick.of-total": {
+		"message": "{unit, select, pages {{total, plural, one {of # page} other {of # pages}}} minutes {{total, plural, one {of # minute} other {of # minutes}}} other {{total, plural, one {of # minute} other {of # minutes}}}}",
+		"description": "Follows the number field for how far along a long title is. {unit} is what its progress counts in. {total} is its length."
 	},
 	"log.quick.position-label": {
 		"message": "Mark {unit, select, episodes {episode} chapters {chapter} volumes {volume} other {episode}} {position, number} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
@@ -1308,6 +1324,10 @@
 	"log.quick.position-text": {
 		"message": "{unit, select, episodes {Episode} chapters {Chapter} volumes {Volume} other {Episode}} {position, number} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
 		"description": "Confirmation after marking a chapter, volume or episode. {unit} is the unit and {position} is its number. {verb} is what the user does with the media: read, play, watch or listen."
+	},
+	"log.quick.update": {
+		"message": "{unit, select, pages {Update page} minutes {Update time} percent {Update progress} other {Update progress}}",
+		"description": "Button that saves how far along a book or other long title is. {unit} is what its progress counts in."
 	},
 	"log.runtime-hint": {
 		"message": "Leave empty to use the runtime ({runtime}).",
