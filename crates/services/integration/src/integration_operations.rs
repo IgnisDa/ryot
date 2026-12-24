@@ -8,7 +8,7 @@ use enum_models::{IntegrationLot, IntegrationProvider, UserNotificationContent};
 use media_models::IntegrationTriggerResult;
 use sea_orm::{
     ActiveModelTrait, ActiveValue, ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter,
-    QueryOrder, QueryTrait, prelude::DateTimeUtc,
+    QueryOrder, QuerySelect, QueryTrait, TransactionTrait, prelude::DateTimeUtc,
 };
 use supporting_service::SupportingService;
 use traits::TraceOk;
@@ -30,6 +30,14 @@ pub async fn set_trigger_result_with_partial_success(
     partial_success: bool,
     details: Option<String>,
 ) -> Result<()> {
+    let txn = ss.db.begin().await?;
+    let Some(integration) = Integration::find_by_id(&integration.id)
+        .lock_exclusive()
+        .one(&txn)
+        .await?
+    else {
+        return Ok(());
+    };
     let finished_at = Utc::now();
     let last_success = match error.is_none() || partial_success {
         true => Some(finished_at),
@@ -45,9 +53,13 @@ pub async fn set_trigger_result_with_partial_success(
         finished_at,
     });
     let should_disable = integration.extra_settings.disable_on_continuous_errors
-        && has_continuous_errors(&new_trigger_result, last_success);
+        && !integration.is_disabled.unwrap_or_default()
+        && has_continuous_errors(
+            &new_trigger_result,
+            last_success.max(integration.extra_settings.errors_counted_from),
+        );
 
-    let mut integration = integration.clone().into_active_model();
+    let mut integration = integration.into_active_model();
     integration.last_finished_at = ActiveValue::Set(last_success);
     integration.trigger_result = ActiveValue::Set(new_trigger_result.into());
 
@@ -55,7 +67,8 @@ pub async fn set_trigger_result_with_partial_success(
         integration.is_disabled = ActiveValue::Set(Some(true));
     }
 
-    let integration = integration.update(&ss.db).await?;
+    let integration = integration.update(&txn).await?;
+    txn.commit().await?;
 
     if should_disable {
         send_notification_for_user(
@@ -96,7 +109,7 @@ pub async fn select_integrations_to_process(
 
 fn has_continuous_errors(
     results: &VecDeque<IntegrationTriggerResult>,
-    last_success: Option<DateTimeUtc>,
+    counted_from: Option<DateTimeUtc>,
 ) -> bool {
     results.len() >= MAX_ERRORS_BEFORE_DISABLE
         && results
@@ -104,8 +117,8 @@ fn has_continuous_errors(
             .take(MAX_ERRORS_BEFORE_DISABLE)
             .all(|result| {
                 result.error.is_some()
-                    && last_success.is_none_or(|last_success| {
-                        result.finished_at.timestamp_micros() > last_success.timestamp_micros()
+                    && counted_from.is_none_or(|counted_from| {
+                        result.finished_at.timestamp_micros() > counted_from.timestamp_micros()
                     })
             })
 }

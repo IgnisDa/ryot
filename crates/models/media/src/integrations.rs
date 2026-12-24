@@ -4,7 +4,7 @@ use enum_models::{
 };
 use rust_decimal::Decimal;
 use schematic::Schematic;
-use sea_orm::FromJsonQueryResult;
+use sea_orm::{FromJsonQueryResult, prelude::DateTimeUtc};
 use serde::{Deserialize, Serialize};
 use serde_with::skip_serializing_none;
 
@@ -43,6 +43,8 @@ pub enum MetadataLookupResponse {
 pub struct IntegrationExtraSettings {
     pub consumed_on: Option<String>,
     pub disable_on_continuous_errors: bool,
+    #[graphql(skip)]
+    pub errors_counted_from: Option<DateTimeUtc>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, InputObject)]

@@ -12,8 +12,9 @@ services about changes. They can be of following types:
   interval.
 - _Push_: Ryot sends data to an external service when an event occurs.
 
-If an integration fails more than 5 times in a row, it will be automatically paused. This
-behavior can be disabled from the integration's settings.
+If an integration fails 5 times in a row, it will be automatically paused. Saving the
+integration starts the count again. This behavior can be disabled from the integration's
+settings.
 
 ## Customize the provider in your history
 

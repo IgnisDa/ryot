@@ -175,3 +175,36 @@ it.each([
 		disableOnContinuousErrors: true,
 	});
 });
+
+it("allows five new failures after a paused integration is saved", async () => {
+	const { url, integration, readIntegration, saveWithoutLabel } =
+		await setupKodi();
+	await saveWithoutLabel();
+
+	const failUntilPaused = async () => {
+		for (let attempt = 1; attempt <= 5; attempt++) {
+			const before = (await readIntegration()).triggerResult.length;
+			const response = await fetch(`${url}/_i/${integration.id}`, {
+				body: "{}",
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+			});
+			expect(response.status).toBe(202);
+			await expect
+				.poll(async () => (await readIntegration()).triggerResult.length, {
+					timeout: 10_000,
+				})
+				.toBe(before + 1);
+			const current = await readIntegration();
+			expect(current.triggerResult[0].error).toBeTruthy();
+			expect(current.isDisabled ?? false).toBe(attempt === 5);
+		}
+	};
+
+	await failUntilPaused();
+	await saveWithoutLabel();
+	const saved = await readIntegration();
+	expect(saved.isDisabled ?? false).toBe(false);
+	expect(saved.triggerResult).toHaveLength(5);
+	await failUntilPaused();
+});
