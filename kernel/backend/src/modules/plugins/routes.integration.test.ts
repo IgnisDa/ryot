@@ -71,6 +71,7 @@ layer(revisionDatabaseLayer)((test) => {
 				expect(response.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
 				expect(yield* body(response)).toEqual({
 					hasRootRoute: true,
+					gettingStarted: null,
 					capabilities: ["keep-awake"],
 					clientEntities: { "system-entity": {} },
 					assistantStarters: [{ key: "test.fixture" }],
@@ -93,6 +94,7 @@ layer(revisionDatabaseLayer)((test) => {
 				expect(yield* body(served)).toEqual({
 					hasRootRoute: false,
 					clientEntities: null,
+					gettingStarted: null,
 					assistantStarters: null,
 				});
 

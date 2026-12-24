@@ -1352,6 +1352,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 							clientEntities: sql<
 								PluginRevisionClient["clientEntities"]
 							>`${schema.pluginRevision.client} -> 'entities'`,
+							gettingStarted: sql<
+								PluginRevisionClient["gettingStarted"]
+							>`${schema.pluginRevision.client} -> 'gettingStarted'`,
 							assistantStarters: sql<
 								PluginRevisionClient["assistantStarters"]
 							>`${schema.pluginRevision.client} -> 'assistantStarters'`,
