@@ -18,6 +18,7 @@ import {
 	groupAscending,
 	groupDescending,
 	gt,
+	inArray,
 	isNull,
 	IsoDateString,
 	join,
@@ -25,6 +26,7 @@ import {
 	literal,
 	localDate,
 	or,
+	parameters,
 	propertyBoolean,
 	propertyJson,
 	propertyNumber,
@@ -116,6 +118,7 @@ import {
 	mediaSummaryResult,
 	mediaSummarySelection,
 } from "./media-recipes";
+import { catalogMessage } from "./messages.generated";
 import {
 	mediaDetailLimits,
 	mediaEntityParameters,
@@ -586,16 +589,17 @@ type EpisodicWatchDayInput = {
 	readonly timeZone: Parameters<typeof dateBucket>[1]["timeZone"];
 };
 
+/** The calendar day a watch counts towards. */
+const episodicWatchDay = (event: Table, timeZone: EpisodicWatchDayInput["timeZone"]) =>
+	conditional(
+		eq(castText(consumptionValue(event, "attribution", "kind")), literal("date")),
+		castText(consumptionValue(event, "attribution", "value")),
+		castText(localDate(column(event, "occurredAt"), { timeZone })),
+	);
+
 const episodicWatchDayScope = (input: EpisodicWatchDayInput, event: Table, episode: Table) => ({
+	day: selectedField(episodicWatchDay(event, input.timeZone), Schema.String),
 	joins: [join("inner", episode, eq(column(event, "entityId"), column(episode, "id")))],
-	day: selectedField(
-		conditional(
-			eq(castText(consumptionValue(event, "attribution", "kind")), literal("date")),
-			castText(consumptionValue(event, "attribution", "value")),
-			castText(localDate(column(event, "occurredAt"), { timeZone: input.timeZone })),
-		),
-		Schema.String,
-	),
 	where: and(
 		entitySchemaPredicate(episode, input.config.episodeSchemaSlug, input.reference),
 		schemaOwnerPredicate(event, "eventSchemaPluginId", input.reference),
@@ -707,6 +711,55 @@ const episodicWatchDayReviewsQuery = (input: EpisodicWatchDayInput) => {
 			schemaOwnerPredicate(review, "eventSchemaPluginId", input.reference),
 			eq(column(review, "eventSchemaSlug"), literal("review")),
 		),
+	});
+};
+
+const episodicWatchRecordsParameters = parameters({
+	fields: {
+		episodeEntityIds: {
+			type: "array",
+			validation: { required: true },
+			description: "Episodes to read",
+			label: catalogMessage("query-parameter.episodes"),
+			items: {
+				type: "string",
+				description: "Selected ID",
+				label: catalogMessage("query-parameter.id"),
+			},
+		},
+	},
+});
+
+/** What is stored about watching some episodes, latest first, with the day each record counts towards. */
+export const episodicWatchRecordsRecipe = (structural: {
+	readonly reference: PluginIdentityReference;
+}) => {
+	const event = table("event", "watchRecordEvent");
+	return defineRecipe({
+		map: ({ records }) => Result.succeed(records),
+		parameters: episodicWatchRecordsParameters.schema,
+		queries: {
+			records: selectedRows(event, {
+				limit: 100,
+				orderBy: eventOrderDescending(event),
+				where: and(
+					schemaOwnerPredicate(event, "eventSchemaPluginId", structural.reference),
+					eventSchemaIsOneOf(event, ["complete", "progress"]),
+					inArray(
+						column(event, "entityId"),
+						episodicWatchRecordsParameters.list("episodeEntityIds"),
+					),
+				),
+				selection: {
+					...mediaEventSnapshotSelection(event),
+					day: selectedField(episodicWatchDay(event, reportingTimeZone), Schema.String),
+					eventSchemaSlug: selectedField(
+						column(event, "eventSchemaSlug"),
+						Schema.Literals(["complete", "progress"]),
+					),
+				},
+			}),
+		},
 	});
 };
 
