@@ -587,7 +587,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 							/>
 						)}
 						<SyncCountLine populating={summary.populating} translating={summary.translating} />
-						{transitioning && <span>{t(kernelMessage("sdk.browser.updating"))}</span>}
+						{state && transitioning && <span>{t(kernelMessage("sdk.browser.updating"))}</span>}
 					</div>
 					<FilterChips
 						filter={filter}
