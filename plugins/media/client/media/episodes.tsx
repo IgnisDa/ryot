@@ -22,6 +22,7 @@ import { MediaCursorPages, type MediaCursorPagesCopy } from "./cursor-pages";
 import { mediaAspectClass } from "./entity-presentation";
 import type { MediaEpisodeCredits } from "./episode-credits";
 import { MediaEpisodeDetails } from "./episode-details";
+import { MediaEpisodeCheck } from "./episode-mark";
 import {
 	type MediaEpisode,
 	mediaEpisodeMetadataLabel,
@@ -206,7 +207,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 	const meta = mediaEpisodeMetadataLabel(copy, episode, timeZone);
 	const watched = episode.state === "complete";
 	return (
-		<>
+		<div className={clsx("flex items-center gap-2", props.divided && "border-t border-border")}>
 			<button
 				type="button"
 				ref={triggerRef}
@@ -214,9 +215,8 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 				onClick={() => setOverlay("details")}
 				aria-label={text("common.open-named", { name: episode.name })}
 				className={clsx(
-					"group flex w-full items-center text-left focus-visible:outline-2 focus-visible:outline-accent",
+					"group flex min-w-0 flex-1 items-center text-left focus-visible:outline-2 focus-visible:outline-accent",
 					props.compact ? "gap-3 py-2.5" : "gap-4 py-3",
-					props.divided && "border-t border-border",
 				)}
 			>
 				<AssetArtWell
@@ -244,18 +244,19 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 						</span>
 					)}
 				</div>
-				{lifecycle === undefined ? null : (
-					<span
-						className={clsx(
-							"flex shrink-0 items-center gap-1 text-label font-medium",
-							watched ? "text-brand-text" : "text-accent-text",
-						)}
-					>
-						<AppIcon name={watched ? "circle-check" : "play"} />
-						<span className={clsx(watched && "sr-only")}>{lifecycle}</span>
+				{lifecycle === undefined || watched ? null : (
+					<span className="flex shrink-0 items-center gap-1 text-label font-medium text-accent-text">
+						<AppIcon name="play" />
+						{lifecycle}
 					</span>
 				)}
 			</button>
+			<MediaEpisodeCheck
+				log={props.log}
+				episode={episode}
+				compact={props.compact}
+				code={render.originLabel(episode)}
+			/>
 			{overlay === "details" ? (
 				<MediaEpisodeDetails
 					log={props.log}
@@ -295,6 +296,6 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 					initialEpisode={render.activityEpisode(episode)}
 				/>
 			) : null}
-		</>
+		</div>
 	);
 }

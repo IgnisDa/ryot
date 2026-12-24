@@ -1,23 +1,17 @@
-import {
-	AssetArtWell,
-	useDisplayText,
-	useRyotSchedule,
-	useUserPreferences,
-} from "@ryot-io/plugin-client-sdk/react";
-import { localDateOf, UTC } from "@ryot-io/plugin-kit/schema";
+import { AssetArtWell, useDisplayText, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
+import { UTC } from "@ryot-io/plugin-kit/schema";
 import { Button, DetailHeader, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { RefObject } from "react";
 
-import { catalogMessage } from "../../shared/messages.generated";
 import { MediaEntityEditAction } from "../entity-editor/edit-action";
 import { useMediaCopy, useMediaMessages } from "../messages";
-import { useQuickLog } from "./activity-log/quick-log";
 import { MediaDetailModal } from "./detail-modal";
 import { mediaAspectClass } from "./entity-presentation";
 import { MediaEpisodeCreditsSection } from "./episode-credits";
+import { useEpisodeMark } from "./episode-mark";
 import type { MediaEpisodeLog, MediaEpisodeRender } from "./episodes";
 import {
 	type MediaEpisode,
@@ -50,6 +44,13 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 	const reminders = useMediaReminders({
 		entityId: episode.id,
 		parentEntityId: props.log.parentEntityId,
+	});
+	const mark = useEpisodeMark({
+		episode,
+		compact,
+		log: props.log,
+		triggerRef: props.triggerRef,
+		code: render.originLabel(episode),
 	});
 	const asset = episode.image ?? undefined;
 	const synopsis = mediaEpisodeSynopsis(episode);
@@ -127,7 +128,11 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 				}
 				actions={
 					<>
-						<MediaEpisodeActions log={props.log} episode={episode} onLog={props.onLog} />
+						<MediaEpisodeActions
+							mark={mark}
+							onLog={props.onLog}
+							verb={props.log.logger.copy.verb}
+						/>
 						<MediaOwnershipControl
 							owned={null}
 							compact={compact}
@@ -149,7 +154,11 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 						) : null}
 						<MenuButton
 							label={text("episode.more-actions")}
-							items={[reminders.item, ...(refresh.item === undefined ? [] : [refresh.item])]}
+							items={[
+								...(mark.done && !mark.busy ? [mark.edit, mark.again] : []),
+								reminders.item,
+								...(refresh.item === undefined ? [] : [refresh.item]),
+							]}
 						/>
 						{reminders.error}
 						{refresh.error}
@@ -180,48 +189,35 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 
 function MediaEpisodeActions(props: {
 	readonly onLog: () => void;
-	readonly log: MediaEpisodeLog;
-	readonly episode: MediaEpisode;
+	readonly mark: ReturnType<typeof useEpisodeMark>;
+	readonly verb: MediaEpisodeLog["logger"]["copy"]["verb"];
 }) {
-	const { log, episode } = props;
+	const { mark, verb } = props;
 	const text = useMediaMessages();
-	const schedule = useRyotSchedule();
-	const { locked, log: mark } = useQuickLog(log.parentEntityId);
-	const timeZone = useUserPreferences().data?.timeZone ?? UTC;
-	const now = schedule.now();
-	const upcoming = episode.airingAt
-		? Date.parse(episode.airingAt) > now
-		: episode.publishDate !== null && episode.publishDate > localDateOf(now, timeZone);
-	if (upcoming) {
+	if (mark.upcoming && !mark.done) {
 		return null;
 	}
-	const { verb } = log.logger.copy;
 	return (
 		<div className="flex flex-col items-start gap-2">
 			<div className="flex flex-wrap gap-2">
-				<Button
-					disabled={locked}
-					onClick={() =>
-						mark.submit({
-							label: catalogMessage("episode.marked", { verb, name: episode.name }),
-							entry: {
-								kind: "episodes",
-								when: { kind: "now" },
-								episodeEntityIds: [episode.id],
-								parentEntityId: log.parentEntityId,
-							},
-						})
-					}
-				>
-					{mark.isSending ? text("common.status.saving") : text("episode.mark", { verb })}
-				</Button>
+				{mark.done ? (
+					<Button variant="secondary" disabled={mark.busy} onClick={mark.unmark}>
+						{text("episode.unmark", { verb })}
+					</Button>
+				) : (
+					<Button onClick={mark.mark} disabled={mark.busy}>
+						<AppIcon name="check" />
+						{text("episode.mark", { verb })}
+					</Button>
+				)}
 				<Button variant="secondary" onClick={props.onLog}>
 					{text("episode.log-with-details")}
 				</Button>
 			</div>
-			{mark.error === null ? null : (
-				<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
+			{mark.failure === undefined ? null : (
+				<StatusMessage tone="error">{mark.failure}</StatusMessage>
 			)}
+			{mark.overlay}
 		</div>
 	);
 }
