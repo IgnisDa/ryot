@@ -177,6 +177,10 @@ export const ingestionBlockReasonsMessage = (
 			});
 };
 
+/** What went wrong in the words of the plugin that ran, when it said. */
+export const importRunFailureDetail = (reason: null | ImportRunFailureReason) =>
+	reason !== null && "detail" in reason ? reason.detail : undefined;
+
 export const importRunFailureNotice = (
 	reason: null | ImportRunFailureReason,
 ): ImportRunFailureNotice => {
@@ -243,7 +247,9 @@ export const importRunOutcomeLabel = (
 		return t(
 			kernelMessage("client.imports.outcome.failed", {
 				counts: importRunCountsLabel(t, formatters, run),
-				label: importRunFailureNotice(run.failureReason).label,
+				label:
+					importRunFailureDetail(run.failureReason) ??
+					importRunFailureNotice(run.failureReason).label,
 			}),
 		);
 	}

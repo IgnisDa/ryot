@@ -1,5 +1,6 @@
 import { describe, expect } from "bun:test";
 
+import type { ImportRunFailureReason } from "@ryot-io/contract/modules/imports/schemas";
 import {
 	type CreateIntegrationBody,
 	integrationCommonSchema,
@@ -158,6 +159,7 @@ type RecentRun = {
 	readonly failureDetail?: Message;
 	readonly autoDisabledAt?: string;
 	readonly status: "failed" | "completed";
+	readonly failureReason?: ImportRunFailureReason;
 };
 
 const recentRuns = (...runs: readonly RecentRun[]) => ({
@@ -646,7 +648,14 @@ describe("integrations list", () => {
 								}),
 								namedSummary("Stopped", {
 									isDisabled: true,
-									recentRuns: recentRuns({ ...failed, autoDisabledAt: "2026-08-20T10:00:00.000Z" }),
+									recentRuns: recentRuns({
+										...failed,
+										autoDisabledAt: "2026-08-20T10:00:00.000Z",
+										failureReason: {
+											code: "input-transformation-failed",
+											detail: testMessage("Try the connection again."),
+										},
+									}),
 								}),
 								namedSummary("Recovered", {
 									lastFinishedAt: "2026-08-20T10:00:00.000Z",
@@ -662,7 +671,9 @@ describe("integrations list", () => {
 					screen.findByRole("link", { name: "Open the Failing integration" }),
 				);
 				expect(rowText("Failing")).toContain("Last 3 syncs failedTry the connection again.");
-				expect(rowText("Stopped")).toContain("Paused because it kept failingSource unavailable");
+				expect(rowText("Stopped")).toContain(
+					"Paused because it kept failingTry the connection again.",
+				);
 				expect(rowText("Recovered")).toContain("Synced");
 				expect(rowText("Recovered")).not.toContain("failed");
 				expect(rowText("Waiting")).toContain("Nothing received yet");

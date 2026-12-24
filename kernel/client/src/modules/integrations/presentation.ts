@@ -5,7 +5,7 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { IntegrationSummary } from "@ryot-io/ryotql-recipes/integrations";
 
-import { importRunFailureNotice } from "#/modules/imports/run-presentation";
+import { importRunFailureDetail, importRunFailureNotice } from "#/modules/imports/run-presentation";
 import { formatRelativeTime } from "#/modules/ui/date-time";
 
 export type IntegrationProviderNames = ReadonlyMap<string, string>;
@@ -58,7 +58,10 @@ export const integrationProblem = ({ health }: Pick<IntegrationSummary, "health"
 		return undefined;
 	}
 	return {
-		reason: health.detail ?? importRunFailureNotice(health.reason).label,
+		reason:
+			health.detail ??
+			importRunFailureDetail(health.reason) ??
+			importRunFailureNotice(health.reason).label,
 		title: health.pausedItself
 			? kernelMessage("client.integrations.problem.paused-itself")
 			: kernelMessage("client.integrations.problem.failed", { count: health.failures }),
