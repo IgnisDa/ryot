@@ -1,7 +1,9 @@
+import type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { localDay, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { ActivityTray, type ActivityTrayEntry } from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { createContext, useContext, useSyncExternalStore } from "react";
@@ -12,6 +14,7 @@ import {
 	type BackgroundSubmissionTray,
 	isRetryable,
 } from "#/modules/background-submissions/service";
+import { preferencesQuery } from "#/modules/settings/preferences-service";
 
 export const BackgroundSubmissionsContext = createContext<null | BackgroundSubmissionTray>(null);
 
@@ -62,8 +65,62 @@ export function BackgroundSubmissionTrayView(props: {
 	return tray === null ? null : <TrayEntries {...props} tray={tray} />;
 }
 
+const followUpControls = (options: {
+	readonly today: string;
+	readonly ratingScale: RatingScale;
+	readonly t: (message: Message) => Text;
+	readonly tray: BackgroundSubmissionTray;
+	readonly entry: BackgroundSubmissionEntry;
+}): Pick<ActivityTrayEntry, "date" | "rating" | "actions"> => {
+	const { t, tray, entry } = options;
+	const { followUps } = entry;
+	if (followUps === undefined) {
+		return {};
+	}
+	const disabled = entry.state.status === "pending";
+	const { more, date, rate, undo } = followUps;
+	return {
+		actions: [
+			...(more === undefined
+				? []
+				: [{ disabled, label: t(more), onClick: () => tray.followUp(entry.id, { kind: "more" }) }]),
+			...(undo === undefined
+				? []
+				: [
+						{
+							disabled,
+							label: t(kernelMessage("common.action.undo")),
+							onClick: () => tray.followUp(entry.id, { kind: "undo" }),
+						},
+					]),
+		],
+		...(date === undefined
+			? {}
+			: {
+					date: {
+						disabled,
+						latest: options.today,
+						label: t(kernelMessage("client.background-submissions.follow-up.change-date")),
+						onSave: (calendarDate) => tray.followUp(entry.id, { calendarDate, kind: "date" }),
+					},
+				}),
+		...(rate === undefined
+			? {}
+			: {
+					rating: {
+						disabled,
+						value: followUps.rating,
+						scale: options.ratingScale,
+						onChange: (rating) => tray.followUp(entry.id, { rating, kind: "rate" }),
+					},
+				}),
+	};
+};
+
 export function backgroundSubmissionTrayEntry(options: {
+	readonly today: string;
 	readonly onReload: () => void;
+	readonly ratingScale: RatingScale;
 	readonly catalog: PluginClientCatalog;
 	readonly t: (message: Message) => Text;
 	readonly tray: BackgroundSubmissionTray;
@@ -83,11 +140,14 @@ export function backgroundSubmissionTrayEntry(options: {
 	}
 	return {
 		action,
+		...followUpControls(options),
 		id: entry.id,
 		title: options.t(entry.label),
 		tone: tones[entry.state.status],
+		brief: state.status !== "failed",
 		detail: detail(entry, options.t),
 		source: options.t(entry.pluginName),
+		onHold: (held) => tray.hold(entry.id, held),
 		status: options.t(backgroundSubmissionStatus(entry)),
 		onDismiss: state.status === "pending" ? undefined : () => tray.dismiss(entry.id),
 	};
@@ -103,6 +163,8 @@ function TrayEntries(props: {
 }) {
 	const { tray } = props;
 	const t = useT();
+	const schedule = useRyotSchedule();
+	const preferences = useRyotQuery(preferencesQuery);
 	const snapshot = useSyncExternalStore(tray.subscribe, tray.getSnapshot, tray.getSnapshot);
 	return (
 		<ActivityTray
@@ -119,6 +181,8 @@ function TrayEntries(props: {
 						entry,
 						catalog: props.catalog,
 						onReload: props.onReload,
+						today: localDay(schedule.now()),
+						ratingScale: preferences.data?.ratingScale ?? "hundred",
 					}),
 				),
 			]}

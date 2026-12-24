@@ -10,6 +10,8 @@ const emptyBackgroundSubmissions = Layer.succeed(BackgroundSubmissionService, {
 	open: () =>
 		Effect.succeed({
 			retry: () => false,
+			hold: () => undefined,
+			followUp: () => false,
 			reserve: () => undefined,
 			dismiss: () => undefined,
 			dispose: () => undefined,
