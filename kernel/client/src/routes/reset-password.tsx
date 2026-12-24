@@ -1,3 +1,4 @@
+import { PASSWORD_MIN_LENGTH } from "@ryot-io/contract/modules/account/schemas";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, FieldMessage, Notice } from "@ryot-io/plugin-ui-sdk";
@@ -8,7 +9,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import type { ServerOrigin } from "#/api/origin";
 import { AuthForm, AuthTextField, useAuthSubmission } from "#/modules/auth/form-fields";
-import { MINIMUM_PASSWORD_LENGTH, validatePassword } from "#/modules/auth/form-values";
+import { validatePassword } from "#/modules/auth/form-values";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { AuthStatus } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
@@ -160,11 +161,7 @@ function ResetPasswordForm(props: {
 						{t(kernelMessage("client.route.reset-password.choose-title"))}
 					</h1>
 					<p className="ui-subtitle">
-						{t(
-							kernelMessage("client.route.reset-password.hint", {
-								minimum: MINIMUM_PASSWORD_LENGTH,
-							}),
-						)}
+						{t(kernelMessage("client.route.reset-password.hint", { minimum: PASSWORD_MIN_LENGTH }))}
 					</p>
 				</div>
 				<Notice

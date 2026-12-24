@@ -1,8 +1,7 @@
+import { PASSWORD_MIN_LENGTH } from "@ryot-io/contract/modules/account/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-
-export const MINIMUM_PASSWORD_LENGTH = 8;
 
 export type CredentialsValues = { email: string; password: string };
 
@@ -17,8 +16,8 @@ export const validateEmail = (t: (message: Message) => Text, value: string) =>
 		: t(kernelMessage("client.auth.validation.email"));
 
 export const validatePassword = (t: (message: Message) => Text, value: string) =>
-	value.length >= MINIMUM_PASSWORD_LENGTH
+	value.length >= PASSWORD_MIN_LENGTH
 		? undefined
-		: t(kernelMessage("client.auth.validation.password", { minimum: MINIMUM_PASSWORD_LENGTH }));
+		: t(kernelMessage("client.auth.validation.password", { minimum: PASSWORD_MIN_LENGTH }));
 
 export const registrationName = (email: string) => email.split("@", 1)[0] || email;
