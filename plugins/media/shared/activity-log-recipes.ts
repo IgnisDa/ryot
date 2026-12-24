@@ -38,7 +38,6 @@ import {
 	uniqueIgnoringCase,
 } from "@ryot-io/plugin-kit/schema";
 
-import { MediaPosition } from "./consumption";
 import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import {
 	entitySchemaIs,
@@ -51,6 +50,7 @@ import {
 	episodicNextUpInclude,
 	eventSlugIsOneOf,
 	mediaLifecycleExpressions,
+	mediaProgressSelection,
 	podcastEpisodicKindConfig,
 	type Predicate,
 	sameSchemaOwner,
@@ -232,8 +232,7 @@ export const mediaActivityLogContextRecipe = (structural: {
 					volumes: mediaNumberField(entity, "volumes"),
 					episodes: mediaNumberField(entity, "episodes"),
 					chapters: mediaNumberField(entity, "chapters"),
-					position: selectedField(lifecycle.position, Schema.NullOr(MediaPosition)),
-					progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+					...mediaProgressSelection(lifecycle),
 					platformReleases: selectedField(
 						propertyJson(entity, "platformReleases"),
 						PlatformReleaseListSchema,

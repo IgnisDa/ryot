@@ -549,7 +549,6 @@ const MediaConsumptionFacts = Schema.Struct({
 	sourceRun: Schema.optionalKey(Schema.String),
 	calendarDate: Schema.optionalKey(Schema.String),
 	dateUnknown: Schema.optionalKey(Schema.Boolean),
-	progressPages: Schema.optionalKey(Schema.Finite),
 	completionKey: Schema.optionalKey(Schema.String),
 	progressPercent: Schema.optionalKey(Schema.Finite),
 	sourceProgress: Schema.optionalKey(SourceProgress),

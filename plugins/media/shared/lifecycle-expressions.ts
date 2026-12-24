@@ -34,11 +34,14 @@ import {
 	propertyText,
 	reportingTimeZone,
 	round,
+	selectedField,
 	selectedInclude,
 	type SelectedSelection,
 	sum,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
+
+import { MediaPosition } from "./consumption";
 
 export type Predicate = Parameters<typeof conditional>[0];
 export type TableReference = Parameters<typeof column>[0];
@@ -320,31 +323,19 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 		eq(column(progressEvent, "entityId"), column(entity, "id")),
 		eq(column(progressEvent, "eventSchemaSlug"), literal("progress")),
 	);
-	const latestProgress = latestEventOrderExpressions(progressWhere, progressAlias);
-	const progressProperty = (name: string) => propertyNumber(progressEvent, name);
-	const entityProperty = (name: string) => propertyNumber(entity, name);
 	const progressPosition = propertyNumber(progressEvent, "position", "position");
-	const progressPositionUnit = propertyText(progressEvent, "position", "unit");
-	const positionWhere = and(progressWhere, isNotNull(progressPosition));
-	const latestPosition = latestLifecycleField(progressEvent, {
-		where: positionWhere,
-		select: propertyJson(progressEvent, "position"),
-	});
-	const latestPositionFraction = latestLifecycleField(progressEvent, {
-		where: positionWhere,
-		select: divide(
-			progressPosition,
-			conditional(
-				eq(progressPositionUnit, literal("volumes")),
-				entityProperty("volumes"),
-				conditional(
-					eq(progressPositionUnit, literal("chapters")),
-					entityProperty("chapters"),
-					entityProperty("episodes"),
-				),
-			),
-		),
-	});
+	const progressPercent = propertyNumber(progressEvent, "progressPercent");
+	const amountWhere = and(
+		progressWhere,
+		or(isNotNull(progressPosition), isNotNull(progressPercent)),
+	);
+	const latestAmount = latestEventOrderExpressions(amountWhere, progressAlias);
+	const positionUnit = propertyText(progressEvent, "position", "unit");
+	const total = (["volumes", "chapters", "episodes", "pages"] as const).reduce<ScalarExpression>(
+		(otherwise, unit) =>
+			conditional(eq(positionUnit, literal(unit)), propertyNumber(entity, unit), otherwise),
+		propertyNumber(entity, "runtime"),
+	);
 	const boundaryCompleteEvent = latestEntityCompletionExpressions(entity, `${alias}Boundary`);
 	const progressBoundaryAlias = `${alias}ProgressBoundary`;
 	const progressBoundaryEvent = table("event", progressBoundaryAlias);
@@ -357,14 +348,28 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 		progressBoundaryWhere,
 		progressBoundaryAlias,
 	);
-	const isCurrentProgress = orderExpressionsAreAfter(latestProgress, latestProgressBoundary);
+	const currentAmount = (select: ScalarExpression) =>
+		conditional(
+			eq(latestSignal.eventSchemaSlug, literal("list-state")),
+			literal(null),
+			conditional(
+				orderExpressionsAreAfter(latestAmount, latestProgressBoundary),
+				latestLifecycleField(progressEvent, { select, where: amountWhere }),
+				literal(null),
+			),
+		);
 	return {
 		latestSignal,
 		boundaryCompleteEvent,
-		position: conditional(
-			eq(latestSignal.eventSchemaSlug, literal("list-state")),
-			literal(null),
-			conditional(isCurrentProgress, latestPosition, literal(null)),
+		position: currentAmount(propertyJson(progressEvent, "position")),
+		positionTotal: currentAmount(
+			conditional(and(isNotNull(progressPosition), gt(total, literal(0))), total, literal(null)),
+		),
+		progressPercent: currentAmount(
+			coalesce(
+				divide(round(multiply(divide(progressPosition, total), literal(10000))), literal(100)),
+				progressPercent,
+			),
 		),
 		state: conditional(
 			isNull(latestSignal.id),
@@ -377,23 +382,20 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 				),
 			}),
 		),
-		progressPercent: conditional(
-			eq(latestSignal.eventSchemaSlug, literal("list-state")),
-			literal(null),
-			conditional(
-				isCurrentProgress,
-				coalesce(
-					divide(round(multiply(latestPositionFraction, literal(10000))), literal(100)),
-					latestLifecycleField(progressEvent, {
-						where: progressWhere,
-						select: progressProperty("progressPercent"),
-					}),
-				),
-				literal(null),
-			),
-		),
 	};
 };
+
+/** How far the current run is, as it was logged: a position in its own unit, or a percent. */
+export const mediaProgressSelection = (
+	lifecycle: Pick<
+		ReturnType<typeof mediaLifecycleExpressions>,
+		"position" | "positionTotal" | "progressPercent"
+	>,
+) => ({
+	position: selectedField(lifecycle.position, Schema.NullOr(MediaPosition)),
+	positionTotal: selectedField(lifecycle.positionTotal, Schema.NullOr(Schema.Finite)),
+	progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+});
 
 /**
  * The state of the episode's latest progress or completion in the parent's session while that event

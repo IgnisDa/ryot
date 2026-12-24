@@ -10,9 +10,11 @@ import {
 	first,
 	gt,
 	inArray,
+	isNotNull,
 	isNull,
 	literal,
 	or,
+	propertyNumber,
 	type Recipe,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
@@ -90,9 +92,18 @@ describe("media movie query recipes", () => {
 					descending(column(latestProgress, "orderKey")),
 				],
 				where: and(
-					eq(column(latestProgress, "eventSchemaPluginId"), column(entity, "entitySchemaPluginId")),
-					eq(column(latestProgress, "entityId"), column(entity, "id")),
-					eq(column(latestProgress, "eventSchemaSlug"), literal("progress")),
+					and(
+						eq(
+							column(latestProgress, "eventSchemaPluginId"),
+							column(entity, "entitySchemaPluginId"),
+						),
+						eq(column(latestProgress, "entityId"), column(entity, "id")),
+						eq(column(latestProgress, "eventSchemaSlug"), literal("progress")),
+					),
+					or(
+						isNotNull(propertyNumber(latestProgress, "position", "position")),
+						isNotNull(propertyNumber(latestProgress, "progressPercent")),
+					),
 				),
 			});
 		expect(nativeProgress.condition).toEqual<unknown>(

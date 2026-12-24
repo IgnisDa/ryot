@@ -75,9 +75,10 @@ import {
 import {
 	mediaLifecycleExpressions,
 	MediaLifecycleStateSchema,
+	mediaProgressSelection,
 	type ScalarExpression,
 } from "./lifecycle-expressions";
-import { isPositional, mediaTotalsUnit } from "./media-activity-profiles";
+import { mediaProgressUnits, mediaTotalsUnit } from "./media-activity-profiles";
 import { mediaHasCopies } from "./media-copy-recipes";
 import type { MediaImage } from "./media-image";
 import { mediaDetailLimits, mediaEntityParameters } from "./query-parameters";
@@ -602,14 +603,14 @@ export const mediaGroupsQuery = (input: {
 
 const mediaFlatPresentationSelection = <Duration extends SelectedSelection>(
 	entity: Table,
-	lifecycle: { readonly state: ScalarExpression; readonly progressPercent: ScalarExpression },
+	lifecycle: ReturnType<typeof mediaLifecycleExpressions>,
 	duration: Duration,
 ) => ({
 	...syncedEntityIdentitySelection(entity),
 	state: selectedField(lifecycle.state, MediaLifecycleStateSchema),
 	...mediaPresentationImageSelection(entity),
 	...duration,
-	progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+	...mediaProgressSelection(lifecycle),
 	publishDate: selectedField(propertyText(entity, "publishDate"), Schema.NullOr(Schema.String)),
 	publishYear: selectedField(propertyNumber(entity, "publishYear"), Schema.NullOr(Schema.Finite)),
 	productionStatus: selectedField(
@@ -713,7 +714,7 @@ export const mediaFlatActivityParentSlugs = [
 	"list-state",
 ] as const;
 
-const mediaFlatActivityEventSelection = (event: Table, positional: boolean) => ({
+const mediaFlatActivityEventSelection = (event: Table, hasPosition: boolean) => ({
 	...mediaActivityEventSelection(event),
 	startedOn: selectedField(propertyText(event, "startedOn"), Schema.NullOr(IsoDateString)),
 	dateUnknown: selectedField(propertyBoolean(event, "dateUnknown"), Schema.NullOr(Schema.Boolean)),
@@ -726,7 +727,7 @@ const mediaFlatActivityEventSelection = (event: Table, positional: boolean) => (
 		Schema.Literals(mediaFlatActivityParentSlugs),
 	),
 	position: selectedField(
-		positional ? propertyJson(event, "position") : literal(null),
+		hasPosition ? propertyJson(event, "position") : literal(null),
 		Schema.NullOr(MediaPosition),
 	),
 });
@@ -1036,7 +1037,7 @@ export const mediaFlatRecipes = <
 					return {
 						...mediaSummarySelection(entity, provider),
 						state: selectedField(lifecycle.state, MediaLifecycleStateSchema),
-						progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+						...mediaProgressSelection(lifecycle),
 						...config.summaryFields(entity),
 					};
 				},
@@ -1082,7 +1083,7 @@ export const mediaFlatRecipes = <
 	};
 	const peopleRecipe = mediaPeopleRecipe({ ...config, personFields: creditCharacterSelection });
 	const activitySelection = (event: Table) => ({
-		...mediaFlatActivityEventSelection(event, isPositional(config.slug)),
+		...mediaFlatActivityEventSelection(event, mediaProgressUnits(config.slug) !== undefined),
 		...config.activityEventFields(event),
 	});
 	const historyRecipe = mediaEntityHistoryRecipe({

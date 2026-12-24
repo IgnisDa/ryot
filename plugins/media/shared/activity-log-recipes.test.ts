@@ -42,6 +42,7 @@ const targetRow = (overrides: Record<string, unknown> = {}) => ({
 	restriction: null,
 	state: "untracked",
 	schemaSlug: "movie",
+	positionTotal: null,
 	progressPercent: null,
 	platformReleases: null,
 	seasons: includeRows([]),
