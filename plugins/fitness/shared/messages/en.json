@@ -96,6 +96,10 @@
 	"client.actions.not-added": "This exercise isn't in your library, so it wasn't added.",
 	"client.actions.pro": "This change requires Ryot Pro. Your draft is kept.",
 	"client.actions.reload-blocked": "The saved version has an unavailable exercise or invalid data. Your draft is kept.",
+	"home-section.start-workout.name": {
+		"message": "Start workout",
+		"description": "Heading of the Home section that lists ways to start a workout."
+	},
 	"rejection.workout-save.duplicate-id": "Couldn't save: duplicate entry.",
 	"rejection.workout-save.invalid-exercise-kind": "Couldn't save: an exercise isn't tracked the way its sets were recorded.",
 	"rejection.workout-save.invalid-measurement": "Couldn't save: a set has an invalid measurement.",
@@ -709,7 +713,6 @@
 	"client.home.muscles-note": "From logged sets. A set counts 1 toward primary muscles and ½ toward secondary; stabilizers excluded.",
 	"client.home.muscles-recent": "Recent",
 	"client.home.never-done": "Never done",
-	"client.home.next-workout-empty": "Templates you save are suggested here, starting with the one you've done least recently.",
 	"client.home.not-logged": "Not logged yet",
 	"client.home.of-goal": {
 		"message": "of {goal, plural, one {# workout} other {# workouts}}",
@@ -744,6 +747,8 @@
 	"client.home.setup.template-action": "New template",
 	"client.home.setup.template-hint": "Save a routine you can start in one tap",
 	"client.home.setup.template-title": "Create a template",
+	"client.home.start-blank": "Blank workout",
+	"client.home.start-blank-hint": "Add exercises as you go",
 	"client.home.start-empty": "Start empty workout",
 	"client.home.template-start": "Start",
 	"client.home.template-start-label": {
@@ -1547,10 +1552,6 @@
 	"event-schema.exercise.workout-set.name": "Workout set",
 	"event-schema.measurement-metric.measurement-reading.name": "Measurement reading",
 	"event-schema.workout.workout-completed.name": "Workout completed",
-	"home-section.next-workout.name": {
-		"message": "Next workout",
-		"description": "Heading of the Home section that suggests which workout to start."
-	},
 	"import-source.hevy.description": "Import workouts from a Hevy CSV export",
 	"import-source.hevy.name": {
 		"message": "Hevy",
