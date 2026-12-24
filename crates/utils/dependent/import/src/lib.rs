@@ -25,7 +25,7 @@ use enum_models::{EntityLot, ExerciseLot, ExerciseSource, MediaLot, MediaSource}
 use importer_models::{ImportDetails, ImportFailStep, ImportFailedItem, ImportResultResponse};
 use media_models::{
     CommitMetadataGroupInput, CommitPersonInput, CreateOrUpdateCollectionInput,
-    PartialMetadataWithoutId, UniqueMediaIdentifier,
+    IntegrationExtraSettings, PartialMetadataWithoutId, UniqueMediaIdentifier,
 };
 use rand::seq::SliceRandom;
 use rust_decimal::{Decimal, dec, prelude::FromPrimitive};
@@ -86,7 +86,7 @@ async fn create_collection_and_add_entity_to_it(
 mod metadata;
 
 pub async fn process_import<F>(
-    is_import: bool,
+    integration_settings: Option<&IntegrationExtraSettings>,
     user_id: &String,
     mut import: ImportResult,
     ss: &Arc<SupportingService>,
@@ -189,7 +189,7 @@ where
             ImportCompletedItem::Empty => continue,
             ImportCompletedItem::Metadata(metadata) => {
                 successful_seen_entries = metadata::process_metadata(
-                    is_import,
+                    integration_settings,
                     user_id,
                     ss,
                     metadata,

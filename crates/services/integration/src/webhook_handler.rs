@@ -67,9 +67,6 @@ pub async fn integration_progress_update(
                     _ => true,
                 });
             metadata.seen_history.iter_mut().for_each(|update| {
-                if let Some(provider) = &integration.extra_settings.consumed_on {
-                    update.providers_consumed_on = Some(vec![provider.clone()]);
-                }
                 update.ended_on = Some(update.ended_on.unwrap_or(Utc::now()));
                 if let Some(progress) = update.progress
                     && progress > integration.maximum_progress.unwrap()
@@ -88,9 +85,13 @@ pub async fn integration_progress_update(
         import.completed.len()
     );
     let mut partial_success = false;
-    let result = process_import(false, &integration.user_id, import, ss, |_| async {
-        Ok(())
-    })
+    let result = process_import(
+        Some(&integration.extra_settings),
+        &integration.user_id,
+        import,
+        ss,
+        |_| async { Ok(()) },
+    )
     .await
     .and_then(|(_, details, successful_items)| {
         partial_success = integration.lot == IntegrationLot::Yank && successful_items > 0;

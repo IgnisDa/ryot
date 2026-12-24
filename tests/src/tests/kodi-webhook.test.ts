@@ -22,6 +22,15 @@ it("overrides the Kodi provider for new history entries until cleared", async ()
 		FROM (VALUES ('kodi-override'), ('kodi-default')) AS movies(id)
 	`);
 
+	const readIntegration = async () => {
+		const { userIntegrations } = await client.request(
+			UserIntegrationsDocument,
+			{},
+			headers,
+		);
+		expect(userIntegrations).toHaveLength(1);
+		return userIntegrations[0];
+	};
 	const save = async (consumedOn: string, integrationId?: string) => {
 		await client.request(
 			CreateOrUpdateUserIntegrationDocument,
@@ -37,17 +46,12 @@ it("overrides the Kodi provider for new history entries until cleared", async ()
 			},
 			headers,
 		);
-		const { userIntegrations } = await client.request(
-			UserIntegrationsDocument,
-			{},
-			headers,
-		);
-		expect(userIntegrations).toHaveLength(1);
-		expect(userIntegrations[0]).toMatchObject({
+		const saved = await readIntegration();
+		expect(saved).toMatchObject({
 			name: "Android TV",
 			provider: IntegrationProvider.Kodi,
 		});
-		return userIntegrations[0];
+		return saved;
 	};
 
 	const integration = await save("  Cinema Player  ");
@@ -62,6 +66,7 @@ it("overrides the Kodi provider for new history entries until cleared", async ()
 		return result.userMetadataDetails.response.history;
 	};
 	const watch = async (identifier: string, provider: string) => {
+		const before = (await readIntegration()).triggerResult.length;
 		const response = await fetch(`${url}/_i/${integration.id}`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
@@ -69,15 +74,23 @@ it("overrides the Kodi provider for new history entries until cleared", async ()
 		});
 		expect(response.status).toBe(202);
 		await expect
-			.poll(() => history(identifier), { timeout: 10_000 })
-			.toMatchObject([{ progress: "100", providersConsumedOn: [provider] }]);
+			.poll(async () => (await readIntegration()).triggerResult.length, {
+				timeout: 10_000,
+			})
+			.toBe(before + 1);
+		expect((await readIntegration()).triggerResult[0].error).toBeNull();
+		const entries = await history(identifier);
+		expect(entries).toMatchObject([
+			{ progress: "100", providersConsumedOn: [provider] },
+		]);
+		return entries[0].id;
 	};
 
-	await watch("kodi-override", "Cinema Player");
+	const original = await watch("kodi-override", "Cinema Player");
+	await save("Living room", integration.id);
+	expect(await watch("kodi-override", "Cinema Player")).toBe(original);
 	const cleared = await save("   ", integration.id);
 	expect(cleared.extraSettings.consumedOn).toBeNull();
+	expect(await watch("kodi-override", "Cinema Player")).toBe(original);
 	await watch("kodi-default", "Kodi");
-	expect((await history("kodi-override"))[0].providersConsumedOn).toEqual([
-		"Cinema Player",
-	]);
 });
