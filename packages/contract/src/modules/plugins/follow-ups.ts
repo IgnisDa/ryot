@@ -1,7 +1,6 @@
 import { LocalMessage } from "@ryot-io/i18n/message";
 import { Schema } from "effect";
 
-import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import { CalendarDate } from "../analytics/reporting";
 
@@ -10,7 +9,7 @@ import { CalendarDate } from "../analytics/reporting";
  * background returns this as `followUps`, and the client offers each one beside the saved message.
  */
 export const OperationFollowUps = strictStruct({
-	context: JsonValue,
+	context: Schema.Json,
 	operationSlug: Schema.NonEmptyString,
 	undo: Schema.optionalKey(Schema.Literal(true)),
 	date: Schema.optionalKey(Schema.Literal(true)),
