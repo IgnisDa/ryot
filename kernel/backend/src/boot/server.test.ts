@@ -1,11 +1,18 @@
 import { expect } from "bun:test";
 
+import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { it } from "@voila.dev/effect-bun-test";
+import { it, layer } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import {
+	HttpEffect,
+	HttpPlatform,
+	HttpRouter,
+	HttpServerRequest,
+	HttpServerResponse,
+} from "effect/http";
 
-import { registerRootRoutes } from "./server";
+import { compressReplies, registerRootRoutes } from "./server";
 
 it.effect(
 	"routes API, docs, auth, webhooks, and static fallback without replacing native requests",
@@ -55,3 +62,28 @@ it.effect(
 		),
 	testTimeout,
 );
+
+const encodingOf = Effect.fnUntraced(function* (path: string, contentType: string) {
+	const platform = yield* HttpPlatform.HttpPlatform;
+	const response = yield* Effect.promise(() =>
+		HttpEffect.toWebHandler(
+			compressReplies(
+				Effect.succeed(HttpServerResponse.text("Ryot ".repeat(1000), { contentType })),
+			).pipe(Effect.provideService(HttpPlatform.HttpPlatform, platform)),
+		)(new Request(`http://server.test${path}`, { headers: { "accept-encoding": "gzip, br" } })),
+	);
+	return response.headers.get("content-encoding");
+});
+
+layer(BunHttpPlatform.layer)("compression", (test) => {
+	test.effect(
+		"compresses replies, except sign-in ones and live updates",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* encodingOf("/api/ryotql", "application/json")).toBe("br");
+				expect(yield* encodingOf("/api/auth/get-session", "application/json")).toBeNull();
+				expect(yield* encodingOf("/api/events", "text/event-stream")).toBeNull();
+			}),
+		testTimeout,
+	);
+});
