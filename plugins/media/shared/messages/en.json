@@ -786,16 +786,21 @@
 	"episode-credits.full": "Full cast & crew",
 	"episode-credits.guest-stars": "Guest stars",
 	"episode.close": "Close episode details",
+	"episode.done-actions": {
+		"message": "{code} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}, change or unmark",
+		"description": "Accessible name of the filled check beside an episode, which opens a menu. {code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."
+	},
 	"episode.edit": "Edit episode",
 	"episode.airing-source": "Airing time from TVmaze",
+	"episode.edit-date": "Edit date and details",
 	"episode.log-with-details": "Log with details…",
 	"episode.mark": {
 		"message": "Mark {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
 		"description": "Button that marks an episode. {verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"episode.marked": {
-		"message": "Marked {name} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
-		"description": "{name} is the episode title. {verb} is what the user does with the media: read, play, watch or listen."
+	"episode.mark-again": {
+		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened} other {Read}} again",
+		"description": "Menu item that records the same episode once more. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"episode.more-actions": "More episode actions",
 	"episode.number": {
@@ -805,6 +810,14 @@
 	"episode.runtime": {
 		"message": "{minutes, number} min",
 		"description": "Runtime of an episode. {minutes} is the length in minutes."
+	},
+	"episode.unmark": {
+		"message": "Mark {verb, select, read {unread} play {unplayed} watch {unwatched} listen {not listened} other {unread}}",
+		"description": "Menu item that removes the record of an episode. {verb} is what the user does with the media: read, play, watch or listen."
+	},
+	"episode.unmarked": {
+		"message": "{code} marked {verb, select, read {unread} play {unplayed} watch {unwatched} listen {not listened} other {unread}}",
+		"description": "Confirmation after an episode is no longer marked. {code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"episodes.choice-with-state": {
 		"message": "{code} · {state}",
@@ -2278,6 +2291,10 @@
 	},
 	"rejection.activity.no-progress": "This media type has no progress.",
 	"rejection.activity.nothing-to-change": "Nothing to change on this record.",
+	"rejection.activity.season-too-long": {
+		"message": "This season has more than {count, number} episodes left. Use Log activity to mark them.",
+		"description": "Shown when marking a whole season would log more episodes than one save can hold. {count} is that limit."
+	},
 	"rejection.consumption.basis-invalid": "The length used to estimate progress doesn't fit this type.",
 	"rejection.consumption.basis-missing": "Missing the title length needed to estimate progress.",
 	"rejection.consumption.basis-required-for-completion": "Missing the title length needed to estimate progress.",
@@ -2542,6 +2559,14 @@
 	"show.season-empty": "No episodes yet.",
 	"show.season-failed": "Couldn't load this season",
 	"show.season-loading": "Loading season…",
+	"show.season-mark": {
+		"message": "Mark all of {season} watched",
+		"description": "Button that marks every remaining aired episode of a season. {season} is the season name, such as Season 2."
+	},
+	"show.season-watched": {
+		"message": "{season} watched",
+		"description": "Confirmation, and the state of a season whose aired episodes are all watched. {season} is the season name."
+	},
 	"show.seasons-error-title": "Couldn't load episodes",
 	"signal-schema.company-media-associated.name": {
 		"message": "Company credited on a title",
