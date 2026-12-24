@@ -320,6 +320,14 @@ export const xmlElementFraming =
 		return { frames, closed, consumed };
 	};
 
+const textDecoder = new TextDecoder("utf-8", { fatal: true });
+
+export const decodeImportText = (bytes: Uint8Array) =>
+	Effect.try({
+		try: () => textDecoder.decode(bytes),
+		catch: () => new ImportPipelineError({ message: "Import source is not UTF-8 text" }),
+	});
+
 export const frameImportBytes = (
 	frame: (bytes: Uint8Array, eof: boolean) => ImportFraming,
 	bytes: Uint8Array,
