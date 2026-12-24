@@ -1086,6 +1086,18 @@
 		"message": "Use {zone}",
 		"description": "{zone} is a time zone name, such as Asia/Kolkata."
 	},
+	"client.settings.account.password.change": "Change password",
+	"client.settings.account.password.changed": "Password changed",
+	"client.settings.account.password.current": "Current password",
+	"client.settings.account.password.detail": "Changing it signs you out everywhere else.",
+	"client.settings.account.password.failed": "Couldn't change your password. Try again.",
+	"client.settings.account.password.length-hint": {
+		"message": "At least {minimum, number} characters",
+		"description": "Shown below the new password field."
+	},
+	"client.settings.account.password.title": "Password",
+	"client.settings.account.password.too-many": "Too many tries. Wait 15 minutes, then try again.",
+	"client.settings.account.password.wrong": "This isn't your current password.",
 	"client.setup-change.failed": "Couldn't undo. Try again.",
 	"client.setup-change.saved": {
 		"message": "Saved",
