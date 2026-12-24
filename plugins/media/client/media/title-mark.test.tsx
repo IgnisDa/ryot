@@ -109,7 +109,14 @@ it.live(
 				});
 				mounted.background.settle("submission-1", { status: "succeeded" });
 				yield* eventually(() => expect(mounted.button("Update page").disabled).toBe(false));
-				save("576");
+				clickRyotElement(mounted.button("Update page"));
+				const field = getByRole<HTMLInputElement>(mounted.view.container, "textbox");
+				act(() => {
+					fireEvent.change(field, { target: { value: "576" } });
+				});
+				act(() => {
+					fireEvent.keyDown(field, { key: "Enter" });
+				});
 				yield* eventually(() => expect(mounted.entries()).toHaveLength(2));
 				expect(mounted.entries()[1]).toMatchObject({
 					entry: { kind: "complete", entityId: "book-1" },

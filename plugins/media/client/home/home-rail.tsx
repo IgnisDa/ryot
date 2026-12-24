@@ -171,8 +171,9 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 				)}
 				{title === undefined || logger === undefined ? null : (
 					<div className="flex flex-wrap items-center gap-2 pt-1">
-						<TitleLeadActions title={title} logger={logger} onLog={openLog} />
-						<TitleCardMenu title={title} logger={logger} compact={compact} />
+						<TitleLeadActions title={title} logger={logger} onLog={openLog}>
+							<TitleCardMenu title={title} logger={logger} compact={compact} />
+						</TitleLeadActions>
 					</div>
 				)}
 			</div>

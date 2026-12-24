@@ -4,9 +4,16 @@ import {
 	useRyotMutation,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { Button, CheckButton, MenuButton, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import {
+	ActionForm,
+	Button,
+	CheckButton,
+	MenuButton,
+	StatusMessage,
+	TextField,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { useMediaCopy, useMediaMessages } from "../messages";
@@ -151,36 +158,6 @@ export function TitleBacklogButton(props: { readonly title: MarkableTitle }) {
 	);
 }
 
-/** The one or two large buttons a title leads with; what they do follows how the title is consumed. */
-export function TitleLeadActions(props: LeadProps) {
-	const { title, logger } = props;
-	const [updating, setUpdating] = useState(false);
-	const { save, failed, pending } = useTitleMark();
-	const lead = titleLead(logger, title);
-	return (
-		<>
-			{updating && lead.kind === "update" ? (
-				<UpdateForm
-					onSave={save}
-					title={title}
-					logger={logger}
-					finish={lead.finish}
-					onClose={() => setUpdating(false)}
-				/>
-			) : (
-				<LeadButtons
-					{...props}
-					lead={lead}
-					onSave={save}
-					pending={pending}
-					onUpdate={() => setUpdating(true)}
-				/>
-			)}
-			{failed ? <SaveFailed /> : null}
-		</>
-	);
-}
-
 /** The detailed log form, returning focus to whichever button opened it. */
 export function useTitleLogForm(props: {
 	readonly entityId: string;
@@ -206,6 +183,46 @@ export function useTitleLogForm(props: {
 				/>
 			),
 	};
+}
+
+/** The one or two large buttons a title leads with; what they do follows how the title is consumed. */
+export function TitleLeadActions(
+	props: LeadProps & {
+		/** Shown beside the buttons, and out of the way while an amount is being entered. */
+		readonly children?: ReactNode;
+	},
+) {
+	const { title, logger } = props;
+	const [updating, setUpdating] = useState(false);
+	const { save, failed, pending } = useTitleMark();
+	const lead = titleLead(logger, title);
+	return (
+		<>
+			{updating && lead.kind === "update" ? (
+				<UpdateForm
+					onSave={save}
+					title={title}
+					logger={logger}
+					finish={lead.finish}
+					onClose={() => setUpdating(false)}
+				/>
+			) : (
+				<>
+					<LeadButtons
+						lead={lead}
+						title={title}
+						onSave={save}
+						logger={logger}
+						pending={pending}
+						onLog={props.onLog}
+						onUpdate={() => setUpdating(true)}
+					/>
+					{props.children}
+				</>
+			)}
+			{failed ? <SaveFailed /> : null}
+		</>
+	);
 }
 
 function MarkButton(props: {
@@ -290,16 +307,17 @@ function UpdateForm(
 	const [draft, setDraft] = useState(current === undefined ? "" : String(current));
 	const amount = Number(draft.trim());
 	const valid = draft.trim() !== "" && Number.isFinite(amount) && amount > 0;
+	const save = () => {
+		if (valid) {
+			props.onClose();
+			props.onSave(updateMark(logger, title, amount, props.finish));
+		}
+	};
 	return (
-		<form
+		<ActionForm
+			onSubmit={save}
+			label={text("log.quick.update", { unit })}
 			className="flex flex-wrap items-center gap-2"
-			onSubmit={(event) => {
-				event.preventDefault();
-				if (valid) {
-					props.onClose();
-					props.onSave(updateMark(logger, title, amount, props.finish));
-				}
-			}}
 		>
 			<TextField
 				autoFocus
@@ -316,12 +334,12 @@ function UpdateForm(
 					? text("common.percent-sign")
 					: total !== undefined && text("log.quick.of-total", { unit, total })}
 			</span>
-			<Button size="lg" type="submit" disabled={!valid}>
+			<Button size="lg" onClick={save} disabled={!valid}>
 				{text("common.action.save")}
 			</Button>
 			<Button size="lg" variant="ghost" onClick={props.onClose}>
 				{text("common.action.cancel")}
 			</Button>
-		</form>
+		</ActionForm>
 	);
 }
