@@ -48,9 +48,9 @@ const renderPanel = (
 		readonly initialQuery?: string;
 		readonly search?: PanelProps["search"];
 		readonly onImported?: PanelProps["onImported"];
-		readonly entryEvent?: PanelProps["entryEvent"];
 		readonly selectedProviderId?: SandboxProviderId;
 		readonly onCreateCustom?: (query: string) => void;
+		readonly entryActions?: PanelProps["entryActions"];
 		readonly importEntity?: PanelProps["importEntity"];
 		readonly providers?: readonly ProviderSearchSummary[];
 		readonly loadEntityLinks?: PanelProps["loadEntityLinks"];
@@ -78,8 +78,8 @@ const renderPanel = (
 				librarySchemaSlug="fixture-library"
 				initialQuery={options.initialQuery}
 				relationshipSlug="in-fixture-library"
-				entryEvent={options.entryEvent ?? null}
 				onCreateCustom={options.onCreateCustom}
+				entryActions={options.entryActions ?? []}
 				onImported={options.onImported ?? (() => undefined)}
 				uploadFile={() => Promise.reject(new Error("not used"))}
 				uploadAsset={() => Promise.reject(new Error("not used"))}
@@ -504,7 +504,7 @@ describe("provider search panel", () => {
 	);
 
 	it.live(
-		"offers the declared entry event once library links load and imports with it",
+		"offers the declared entry actions once library links load and imports with one",
 		() =>
 			Effect.gen(function* () {
 				const imports: Parameters<PanelProps["importEntity"]>[0][] = [];
@@ -512,7 +512,9 @@ describe("provider search panel", () => {
 				renderPanel({
 					initialQuery: "Sample",
 					search: (payload) => Effect.succeed(searchResponse(payload.page)),
-					entryEvent: { eventSchemaSlug: "planned", label: testMessage("Plan it") },
+					entryActions: [
+						{ icon: "bookmark", eventSchemaSlug: "planned", label: testMessage("Plan it") },
+					],
 					importEntity: (input) =>
 						Effect.sync(() => {
 							imports.push(input);
@@ -524,7 +526,7 @@ describe("provider search panel", () => {
 						}),
 				});
 				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getByRole("button", { name: "Add Result 1" })).toBeTruthy()),
+					waitFor(() => expect(screen.getByText("Result 1")).toBeTruthy()),
 				);
 				expect(screen.queryByRole("button", { name: "Plan it: Result 1" })).toBeNull();
 				act(() => linksLoaded[0]?.());

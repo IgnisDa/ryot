@@ -674,7 +674,7 @@ describe("bridge page screens", () => {
 					requestId: "pick-entity-screen-1",
 					schema: { slug: "record", owner: { kind: "plugin", pluginId: "fixture-installation" } },
 					library: {
-						entryEvent: null,
+						entryActions: [],
 						librarySchemaSlug: "fixture-library",
 						relationshipSlug: "in-fixture-library",
 					},

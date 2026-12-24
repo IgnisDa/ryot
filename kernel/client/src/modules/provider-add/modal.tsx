@@ -268,7 +268,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 				initialQuery={props.initialQuery}
 				loadEntityLinks={loadEntityLinks}
 				entitySchemaSlug={entitySchemaSlug}
-				entryEvent={props.library.entryEvent}
+				entryActions={props.library.entryActions}
 				selectedProviderId={state.selectedProviderId}
 				searchOptionsQuery={providerSearchOptionsQuery}
 				relationshipSlug={props.library.relationshipSlug}

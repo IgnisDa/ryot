@@ -1,5 +1,5 @@
 import type {
-	ProviderLibraryEntryEvent,
+	ProviderLibraryEntryAction,
 	SearchProviderEntitiesBody,
 	SearchProviderEntitiesResponse,
 	SearchProviderOptionsResponse,
@@ -109,7 +109,7 @@ type LibrarySearchScope = {
 };
 
 type LibrarySearchResults = {
-	readonly entryEvent: null | ProviderLibraryEntryEvent;
+	readonly entryActions: readonly ProviderLibraryEntryAction[];
 	readonly loadEntityLinks: (
 		input: LibrarySearchScope & ProviderExternalIds,
 	) => Effect.Effect<ProviderEntityLinks, ProviderAddLoadError>;
@@ -364,10 +364,10 @@ export function ProviderSearchResults(
 		(item) => item.externalId,
 	);
 	const externalIds = items.map((item) => item.externalId);
-	const resolved = useExternalIdLookup<undefined | ReadonlySet<string> | ProviderEntityLinks>({
+	const resolved = useExternalIdLookup<ReadonlySet<string> | ProviderEntityLinks>({
 		externalIds,
 		key: JSON.stringify([providerId, library, externalIds]),
-		fallback: library === undefined ? new Set<string>() : undefined,
+		fallback: library === undefined ? new Set<string>() : new Map<string, EntityId>(),
 		load: (ids) =>
 			"loadMaterialized" in props
 				? props.loadMaterialized({ providerId, externalIds: ids })
@@ -390,7 +390,7 @@ export function ProviderSearchResults(
 	const links = resolved && "get" in resolved ? resolved : undefined;
 	const visible =
 		library === undefined ? items.filter((item) => !resolved?.has(item.externalId)) : items;
-	const entryEvent = links !== undefined && "entryEvent" in props ? props.entryEvent : undefined;
+	const entryActions = "entryActions" in props ? props.entryActions : [];
 	const error = pagination.errorOperation;
 	const retry = library !== undefined && error !== null;
 	return (
@@ -409,16 +409,13 @@ export function ProviderSearchResults(
 						<ProviderSearchResultRow
 							item={item}
 							key={item.externalId}
-							entryEventLabel={entryEvent?.label}
+							actions={entryActions}
 							artworkShape={props.provider.artworkShape}
 							linkedEntityId={links?.get(item.externalId)}
+							ready={links !== undefined || entryActions.length === 0}
 							entry={providerEntityImportEntry(props.importState, providerId, item.externalId)}
-							onAdd={(withEntryEvent) =>
-								props.importItem(
-									providerId,
-									item.externalId,
-									withEntryEvent ? entryEvent?.eventSchemaSlug : undefined,
-								)
+							onAdd={(eventSchemaSlug) =>
+								props.importItem(providerId, item.externalId, eventSchemaSlug)
 							}
 						/>
 					))}

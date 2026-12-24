@@ -1,9 +1,9 @@
+import type { ProviderLibraryEntryAction } from "@ryot-io/contract/modules/entity-providers/schemas";
 import type { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
-import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, Spinner } from "@ryot-io/plugin-ui-sdk";
+import { Button, IconButton, Spinner } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import { Link } from "@tanstack/react-router";
@@ -22,19 +22,21 @@ const ARTWORK_WIDTHS: Record<EntityArtworkShape, string> = {
 };
 
 export function ProviderSearchResultRow(props: {
+	/** Whether it is known if the result is already in the library; its actions wait for that. */
+	readonly ready: boolean;
 	readonly item: ProviderSearchResultItem;
 	readonly entry: ProviderEntityImportEntry;
 	readonly linkedEntityId: EntityId | undefined;
-	readonly entryEventLabel?: Message | undefined;
 	readonly artworkShape: null | EntityArtworkShape;
-	readonly onAdd: (withEntryEvent: boolean) => void;
+	readonly onAdd: (eventSchemaSlug?: string) => void;
+	readonly actions: readonly ProviderLibraryEntryAction[];
 }) {
 	const t = useT();
 	const display = describeProviderSearchResultItem(props.item, t);
-	const [withEntryEvent, setWithEntryEvent] = useState(false);
-	const add = (next: boolean) => {
-		setWithEntryEvent(next);
-		props.onAdd(next);
+	const [requested, setRequested] = useState<string>();
+	const add = (eventSchemaSlug?: string) => {
+		setRequested(eventSchemaSlug);
+		props.onAdd(eventSchemaSlug);
 	};
 	const pending =
 		props.linkedEntityId === undefined &&
@@ -53,8 +55,8 @@ export function ProviderSearchResultRow(props: {
 					ARTWORK_WIDTHS[props.artworkShape ?? "portrait"],
 				)}
 			/>
-			<div className="flex min-w-0 flex-1 flex-col gap-2 md:flex-row md:items-center md:gap-3">
-				<div className="grid min-w-0 gap-0.5 md:flex-1">
+			<div className="flex min-w-0 flex-1 items-center gap-3">
+				<div className="grid min-w-0 flex-1 gap-0.5">
 					<p className="line-clamp-2 text-body font-medium text-text">{display.title}</p>
 					{display.metaText === undefined ? null : (
 						<p className="truncate text-label text-text-muted">{display.metaText}</p>
@@ -63,16 +65,15 @@ export function ProviderSearchResultRow(props: {
 						<p className="text-label text-text-muted">{t(props.entry.message)}</p>
 					) : null}
 				</div>
-				<div className="self-end md:self-auto">
-					<ResultAction
-						onAdd={add}
-						entry={props.entry}
-						title={display.title}
-						withEntryEvent={withEntryEvent}
-						linkedEntityId={props.linkedEntityId}
-						entryEventLabel={props.entryEventLabel}
-					/>
-				</div>
+				<ResultAction
+					onAdd={add}
+					entry={props.entry}
+					ready={props.ready}
+					title={display.title}
+					actions={props.actions}
+					onRetry={() => add(requested)}
+					linkedEntityId={props.linkedEntityId}
+				/>
 			</div>
 		</div>
 	);
@@ -97,11 +98,12 @@ function InLibraryLink(props: { readonly title: string; readonly entityId: Entit
 
 function ResultAction(props: {
 	readonly title: string;
-	readonly withEntryEvent: boolean;
+	readonly ready: boolean;
+	readonly onRetry: () => void;
 	readonly entry: ProviderEntityImportEntry;
-	readonly entryEventLabel: Message | undefined;
 	readonly linkedEntityId: EntityId | undefined;
-	readonly onAdd: (withEntryEvent: boolean) => void;
+	readonly onAdd: (eventSchemaSlug?: string) => void;
+	readonly actions: readonly ProviderLibraryEntryAction[];
 }) {
 	const t = useT();
 	if (props.linkedEntityId !== undefined) {
@@ -137,44 +139,50 @@ function ResultAction(props: {
 			<Button
 				variant="link"
 				className="shrink-0"
-				onClick={() => props.onAdd(props.withEntryEvent)}
+				onClick={props.onRetry}
 				aria-label={t(kernelMessage("client.provider-add.row.retry-label", { title: props.title }))}
 			>
 				{t(kernelMessage("common.action.try-again"))}
 			</Button>
 		)),
-		Match.when({ status: "idle" }, () => (
-			<div className="flex shrink-0 items-center gap-1.5">
-				{props.entryEventLabel === undefined ? null : (
+		Match.when({ status: "idle" }, () => {
+			if (!props.ready) {
+				return null;
+			}
+			if (props.actions.length === 0) {
+				return (
 					<Button
 						size="sm"
-						type="button"
-						variant="ghost"
-						onClick={() => props.onAdd(true)}
-						className="shrink-0 whitespace-nowrap"
+						variant="secondary"
+						onClick={() => props.onAdd()}
 						aria-label={t(
-							kernelMessage("client.provider-add.row.event-label", {
-								title: props.title,
-								action: props.entryEventLabel,
-							}),
+							kernelMessage("client.provider-add.row.add-label", { title: props.title }),
 						)}
 					>
-						{t(props.entryEventLabel)}
-					</Button>
-				)}
-				<button
-					type="button"
-					onClick={() => props.onAdd(false)}
-					aria-label={t(kernelMessage("client.provider-add.row.add-label", { title: props.title }))}
-					className="flex h-7 shrink-0 items-center gap-1 rounded-pill bg-accent-soft px-2.5 md:rounded-md md:border md:border-border-strong md:bg-transparent md:px-3"
-				>
-					<AppIcon size="xs" name="plus" className="text-accent-text md:hidden" />
-					<span className="text-label font-medium text-accent-text md:text-text">
 						{t(kernelMessage("common.action.add"))}
-					</span>
-				</button>
-			</div>
-		)),
+					</Button>
+				);
+			}
+			return (
+				<div className="flex shrink-0 items-center gap-1.5">
+					{props.actions.map((action) => (
+						<IconButton
+							tone="filled"
+							key={action.eventSchemaSlug ?? "add"}
+							onClick={() => props.onAdd(action.eventSchemaSlug ?? undefined)}
+							label={t(
+								kernelMessage("client.provider-add.row.event-label", {
+									title: props.title,
+									action: action.label,
+								}),
+							)}
+						>
+							<AppIcon name={action.icon} />
+						</IconButton>
+					))}
+				</div>
+			);
+		}),
 		Match.exhaustive,
 	);
 }

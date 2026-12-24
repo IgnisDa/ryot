@@ -186,7 +186,7 @@ const preparedEntityBrowser = (
 				icon: "box",
 				name: "Fixture View",
 				library: {
-					entryEvent: null,
+					entryActions: [],
 					librarySchemaSlug: "fixture-library",
 					relationshipSlug: "in-fixture-library",
 				},
@@ -567,7 +567,7 @@ describe("client page routes", () => {
 	const libraryPick = {
 		...pickRequest,
 		library: {
-			entryEvent: null,
+			entryActions: [],
 			librarySchemaSlug: "fixture-library",
 			relationshipSlug: "in-fixture-library",
 		},
