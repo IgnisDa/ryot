@@ -156,11 +156,11 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 				</Dialog>
 			) : null}
 			{journal === undefined || props.readOnly ? null : <TimeZoneNotice />}
-			{starting ? (
+			{starting && data !== undefined ? (
 				<GettingStarted
 					rows={steps.rows}
-					actions={actions}
 					numeric={numeric}
+					arrangement={data}
 					compact={props.compact}
 				/>
 			) : null}

@@ -385,7 +385,7 @@ it.live("lists the first steps in order until each is done or the list is dismis
 			arrangement: () =>
 				Effect.succeed({
 					...arranged,
-					active: ["movies", "books"],
+					active: ["books"],
 					catalog: [movies, { ...books, packageId: PluginPackageId.make("test/other") }],
 				}),
 			query: () =>
@@ -410,7 +410,9 @@ it.live("lists the first steps in order until each is done or the list is dismis
 		expect(screen.queryByText("What would you like to track?")).toBeNull();
 
 		fireEvent.click(list.getByRole("button", { name: "Add" }));
-		const log = within(yield* Effect.promise(() => screen.findByRole("dialog", { name: "Log" })));
+		const log = within(
+			yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add a plant" })),
+		);
 		expect(log.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
 			"/trackers/movies/new",
 		]);

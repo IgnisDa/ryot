@@ -1,4 +1,5 @@
 import { pluginPath } from "@ryot-io/contract/modules/plugins/navigation";
+import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -16,7 +17,7 @@ import { defineKernelQuery, type KernelOperationContext } from "#/host-services"
 
 import { dismissGettingStartedMutation, homeAccountQuery } from "./account-service";
 import type { HomeAction } from "./add-shortcut";
-import { DailyActions, type PinnedAction } from "./daily-actions";
+import { type Arrangement, DailyActions, pluginActions } from "./daily-actions";
 import { HomeLink } from "./home-link";
 
 type CatalogStep = PluginClientCatalog[number]["gettingStarted"][number] & {
@@ -30,7 +31,7 @@ type Row = {
 	readonly title: Message;
 	readonly action: Message;
 	/** Where the step's button leads, or `null` while there is nothing to open yet. */
-	readonly target: null | { readonly href: string } | { readonly trackersOf: string };
+	readonly target: null | { readonly href: string } | { readonly trackersOf: PluginPackageId };
 };
 
 const catalogSteps = (catalog: PluginClientCatalog): readonly CatalogStep[] =>
@@ -113,15 +114,18 @@ export function useGettingStarted(catalog: PluginClientCatalog) {
 export function GettingStarted(props: {
 	readonly compact: boolean;
 	readonly rows: readonly Row[];
+	readonly arrangement: Arrangement;
 	readonly numeric: readonly HomeAction[];
-	readonly actions: readonly PinnedAction[];
 }) {
 	const t = useT();
 	const headingId = useId();
 	const dismiss = useRyotMutation(dismissGettingStartedMutation);
-	const [trackersOf, setTrackersOf] = useState<null | string>(null);
+	const [trackersOf, setTrackersOf] = useState<null | {
+		readonly title: Message;
+		readonly packageId: PluginPackageId;
+	}>(null);
 	const next = props.rows.find(({ done, target }) => !done && target !== null);
-	const control = ({ key, done, action, target }: Row): ReactNode => {
+	const control = ({ key, done, title, action, target }: Row): ReactNode => {
 		if (done || target === null) {
 			return null;
 		}
@@ -131,7 +135,11 @@ export function GettingStarted(props: {
 				{t(action)}
 			</HomeLink>
 		) : (
-			<Button size="sm" variant={variant} onClick={() => setTrackersOf(target.trackersOf)}>
+			<Button
+				size="sm"
+				variant={variant}
+				onClick={() => setTrackersOf({ title, packageId: target.trackersOf })}
+			>
 				{t(action)}
 			</Button>
 		);
@@ -180,15 +188,15 @@ export function GettingStarted(props: {
 			</ol>
 			{trackersOf === null ? null : (
 				<Dialog
+					title={t(trackersOf.title)}
 					onClose={() => setTrackersOf(null)}
 					placement={props.compact ? "sheet" : "center"}
-					title={t(kernelMessage("client.home.journal.log"))}
 					closeLabel={t(kernelMessage("common.action.close"))}
 				>
 					<DailyActions
 						compact
 						numeric={props.numeric}
-						actions={props.actions.filter(({ packageId }) => packageId === trackersOf)}
+						actions={pluginActions(props.arrangement, trackersOf.packageId)}
 					/>
 				</Dialog>
 			)}

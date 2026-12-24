@@ -19,11 +19,11 @@ import { HomeLink } from "./home-link";
 import { LogShortcutSheet } from "./log-sheet";
 import { pendingEntriesQuery } from "./service";
 
+export type Arrangement = typeof ApplicationArrangement.Type;
+
 export type PinnedAction = ApplicationDestination & {
 	readonly tracker: NonNullable<ApplicationDestination["tracker"]>;
 };
-
-type Arrangement = typeof ApplicationArrangement.Type;
 
 const trackerAction = (arrangement: Arrangement, key: string): readonly PinnedAction[] => {
 	const destination = arrangement.catalog.find((candidate) => candidate.key === key);
@@ -42,6 +42,13 @@ const suggestedFirst = (left: PinnedAction, right: PinnedAction) =>
 
 export const dailyActions = (arrangement: Arrangement): readonly PinnedAction[] =>
 	arrangement.active.flatMap((key) => trackerAction(arrangement, key)).sort(suggestedFirst);
+
+/** Every tracker a plugin offers, whether or not it is in the sidebar. */
+export const pluginActions = (arrangement: Arrangement, packageId: string) =>
+	arrangement.catalog
+		.filter((destination) => destination.packageId === packageId)
+		.flatMap(({ key }) => trackerAction(arrangement, key))
+		.sort(suggestedFirst);
 
 export function ActionTarget(props: {
 	readonly label: string;
