@@ -150,6 +150,7 @@ to each user-owned link, such as a library item's status.
 | `trackers`               | Trackers built on plugin-owned saved views (see below)                                                                                                                                                              |
 | `collectionPages`        | Actions on kernel collection detail (see below)                                                                                                                                                                     |
 | `assistantStarters`      | Up to three example prompts that Ryo offers when a person starts a new chat. Keep each prompt specific to the plugin's data.                                                                                        |
+| `gettingStarted`         | First steps that Home lists for a new person (see below)                                                                                                                                                            |
 
 A `client` entry must declare at least one export. Add an optional `routes` list to each page
 export that has an address. One page can serve several paths, such as `/plants/new` and
@@ -195,6 +196,31 @@ Recording opens the tracker's page unless `providerSearch` or `capturePath` says
 plugin declares trackers, only the `suggested` ones join a new account's navigation, and its `/`
 route and other views wait under **More pages**. Without trackers, the `/` route and every view
 join it.
+
+### First steps
+
+Home lists **Get started** for a new person until every step is done or they dismiss it. Ryot
+collects the steps of every active plugin, sorts them by `sortOrder` and ends with importing
+history. Declare one or two steps in `gettingStarted`, by slug:
+
+```ts
+gettingStarted: {
+	add: {
+		sortOrder: 10,
+		opens: { kind: "trackers" },
+		title: catalogMessage("getting-started.add.title"),
+		action: catalogMessage("getting-started.add.action"),
+		completedBy: { kind: "entity", schemaSlug: "plant" },
+	},
+},
+```
+
+| Field         | Value                                                                                                                                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | What the person does, such as "Add a plant"                                                                                                                                                                                                      |
+| `action`      | The button's label, in one word if possible                                                                                                                                                                                                      |
+| `completedBy` | The schema whose first record finishes the step: `kind` is `entity` for an item the person owns, `event`, or `relationship`                                                                                                                     |
+| `opens`       | `{ kind: "trackers" }` lists your [trackers](#trackers) to choose from, `{ kind: "route", path }` opens a page of your plugin, and `{ kind: "item", step }` opens the newest item that finished another step. That step shows no button until then |
 
 ### Collection pages
 
