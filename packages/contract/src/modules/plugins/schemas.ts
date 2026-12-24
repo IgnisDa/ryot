@@ -19,6 +19,7 @@ import {
 	PluginClientEntities,
 	PluginClientEntry,
 	PluginConfigSchema,
+	PluginGettingStartedSteps,
 	PluginMetadata,
 } from "./manifest";
 
@@ -264,6 +265,7 @@ export const PluginRevisionClient = strictStruct({
 	hasRootRoute: Schema.Boolean,
 	capabilities: PluginClientEntry.fields.capabilities,
 	clientEntities: Schema.NullOr(PluginClientEntities),
+	gettingStarted: Schema.NullOr(PluginGettingStartedSteps),
 	assistantStarters: Schema.NullOr(PluginAssistantStarters),
 });
 export type PluginRevisionClient = typeof PluginRevisionClient.Type;

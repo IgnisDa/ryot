@@ -361,6 +361,32 @@ export const PluginAssistantStarters = Schema.Array(ManifestText).check(
 	Schema.isMaxLength(PLUGIN_ASSISTANT_STARTERS_MAX),
 );
 
+/**
+ * What finishes a step. The newest event, relationship or owned entity with this schema is also the
+ * item another step can open: the entity of an event, or the source of a relationship.
+ */
+const PluginGettingStartedCompletion = strictStruct({
+	schemaSlug: pluginManifestSlug,
+	kind: Schema.Literals(["entity", "event", "relationship"]),
+});
+export type PluginGettingStartedCompletion = typeof PluginGettingStartedCompletion.Type;
+
+export const PluginGettingStartedSteps = Schema.Record(
+	pluginManifestSlug,
+	strictStruct({
+		title: ManifestText,
+		action: ManifestText,
+		sortOrder: Schema.Finite,
+		completedBy: PluginGettingStartedCompletion,
+		opens: Schema.Union([
+			strictStruct({ kind: Schema.Literal("trackers") }),
+			strictStruct({ step: pluginManifestSlug, kind: Schema.Literal("item") }),
+			strictStruct({ path: Schema.NonEmptyString, kind: Schema.Literal("route") }),
+		]),
+	}),
+);
+export type PluginGettingStartedSteps = typeof PluginGettingStartedSteps.Type;
+
 export const ClientSectionSlot = Schema.Literals(["analytics", "home"]);
 export type ClientSectionSlot = typeof ClientSectionSlot.Type;
 
@@ -396,6 +422,7 @@ const PluginClientFields = {
 	homeView: Schema.NullOr(pluginManifestSlug),
 	entities: Schema.optional(PluginClientEntities),
 	notFoundPage: Schema.optional(pluginManifestSlug),
+	gettingStarted: Schema.optional(PluginGettingStartedSteps),
 	assistantStarters: Schema.optional(PluginAssistantStarters),
 	collectionPages: Schema.optional(PluginClientCollectionPages),
 	capabilities: Schema.optional(Schema.Array(PluginClientCapability).check(Schema.isUnique())),
@@ -1737,12 +1764,47 @@ const declaredDependencies = Schema.makeFilter(
 	},
 );
 
+const hasValidGettingStarted = (
+	manifest: Pick<
+		typeof AuthoredPluginManifestFields.Type,
+		"client" | "entitySchemas" | "relationshipSchemas"
+	>,
+) => {
+	const steps = manifest.client?.gettingStarted ?? {};
+	const slugs = {
+		entity: manifest.entitySchemas.map(({ slug }) => slug),
+		relationship: manifest.relationshipSchemas.map(({ slug }) => slug),
+		event: manifest.entitySchemas.flatMap(({ eventSchemas }) =>
+			eventSchemas.map(({ slug }) => slug),
+		),
+	};
+	return Object.entries(steps).every(([slug, { opens, completedBy }]) => {
+		if (!slugs[completedBy.kind].includes(completedBy.schemaSlug)) {
+			return false;
+		}
+		if (opens.kind === "route") {
+			return !opens.path.includes("$") && manifest.client?.routes?.[opens.path] !== undefined;
+		}
+		return opens.kind === "item"
+			? opens.step !== slug && opens.step in steps
+			: Object.keys(manifest.client?.trackers ?? {}).length > 0;
+	});
+};
+
 const hasValidClientManifestReferences = (
 	manifest: Pick<
 		typeof AuthoredPluginManifestFields.Type,
-		"client" | "metadata" | "savedViews" | "entitySchemas" | "userSettingsSchema"
+		| "client"
+		| "metadata"
+		| "savedViews"
+		| "entitySchemas"
+		| "userSettingsSchema"
+		| "relationshipSchemas"
 	>,
 ) => {
+	if (!hasValidGettingStarted(manifest)) {
+		return false;
+	}
 	const clientExports = manifest.client?.exports ?? {};
 	for (const { field, exportKind } of Object.values(CLIENT_SECTION_SLOTS)) {
 		for (const section of Object.values(manifest.client?.[field] ?? {})) {
@@ -2577,6 +2639,10 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 			path: `client.${field}.${slug}.name`,
 		})),
 	),
+	...Object.entries(manifest.client?.gettingStarted ?? {}).flatMap(([slug, { title, action }]) => [
+		{ text: title, path: `client.gettingStarted.${slug}.title` },
+		{ text: action, path: `client.gettingStarted.${slug}.action` },
+	]),
 	...(manifest.client?.assistantStarters ?? []).map((text, index) => ({
 		text,
 		path: `client.assistantStarters.${index}`,

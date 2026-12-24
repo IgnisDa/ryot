@@ -500,7 +500,39 @@ describe("definePlugin", () => {
 				expect(Schema.is(PluginManifest)({ ...manifestWithEntity, client: withCapture("/") })).toBe(
 					true,
 				);
+				const withSteps = (opens: unknown, completedBy: unknown) => ({
+					...client,
+					gettingStarted: {
+						second: {
+							opens,
+							completedBy,
+							sortOrder: 2,
+							title: { key: "test.second" },
+							action: { key: "test.second" },
+						},
+						first: {
+							sortOrder: 1,
+							title: { key: "test.first" },
+							action: { key: "test.first" },
+							opens: { path: "/", kind: "route" },
+							completedBy: { kind: "entity", schemaSlug: "thing" },
+						},
+					},
+				});
+				const thingAdded = { kind: "entity", schemaSlug: "thing" };
+				const openFirst = { kind: "item", step: "first" };
+				expect(
+					Schema.is(PluginManifest)({
+						...manifestWithEntity,
+						client: withSteps(openFirst, thingAdded),
+					}),
+				).toBe(true);
 				const invalidClients = [
+					withSteps({ kind: "trackers" }, thingAdded),
+					withSteps({ kind: "item", step: "second" }, thingAdded),
+					withSteps({ kind: "item", step: "missing" }, thingAdded),
+					withSteps({ kind: "route", path: "/missing" }, thingAdded),
+					withSteps(openFirst, { kind: "event", schemaSlug: "thing" }),
 					withCapture("/missing"),
 					withCapture("/things/$thingId"),
 					{ ...client, trackers: { "all-entities": { search: ["thing"], providerSearch: true } } },
