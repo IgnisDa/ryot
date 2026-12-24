@@ -493,6 +493,16 @@ const PluginRelationshipProjection = strictStruct({
 	keys: Schema.optional(PluginProjectionKeys),
 });
 
+/** A property to show, or a value inside an object property labelled by one of its enum choices. */
+const EventHistoryDetail = Schema.Union([
+	Schema.NonEmptyString,
+	strictStruct({
+		field: Schema.NonEmptyString,
+		value: Schema.NonEmptyString,
+		labelledBy: Schema.NonEmptyString,
+	}),
+]);
+
 export const EventHistory = strictStruct({
 	component: Schema.optionalKey(Schema.Boolean),
 	percentage: Schema.optionalKey(Schema.NonEmptyString),
@@ -503,7 +513,7 @@ export const EventHistory = strictStruct({
 	calculatedBy: Schema.optionalKey(Schema.NonEmptyString),
 	calendarDate: Schema.optionalKey(Schema.NonEmptyString),
 	durationProperty: Schema.optionalKey(Schema.NonEmptyString),
-	details: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+	details: Schema.optionalKey(Schema.Array(EventHistoryDetail)),
 	role: Schema.optionalKey(Schema.Literals(["completion", "session"])),
 });
 export const PluginEventSchema = strictStruct({
