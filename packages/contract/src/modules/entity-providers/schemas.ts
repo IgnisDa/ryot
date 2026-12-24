@@ -15,25 +15,28 @@ const ProviderEntityReference = strictStruct({
 });
 type ProviderEntityReference = typeof ProviderEntityReference.Type;
 
-const providerLibraryEntryEvent = <Text extends Schema.Top>(label: Text) =>
-	strictStruct({ label, eventSchemaSlug: Schema.NonEmptyString });
-export const ProviderLibraryEntryEvent = providerLibraryEntryEvent(Message);
-export type ProviderLibraryEntryEvent = typeof ProviderLibraryEntryEvent.Type;
+const providerLibraryEntryAction = <Text extends Schema.Top>(label: Text) =>
+	strictStruct({
+		label,
+		icon: Schema.NonEmptyString,
+		eventSchemaSlug: Schema.NullOr(Schema.NonEmptyString),
+	});
 
 const providerLibraryMembership = <Text extends Schema.Top>(label: Text) =>
 	strictStruct({
 		relationshipSlug: Schema.NonEmptyString,
 		librarySchemaSlug: Schema.NonEmptyString,
-		entryEvent: Schema.NullOr(providerLibraryEntryEvent(label)),
+		entryActions: Schema.Array(providerLibraryEntryAction(label)),
 	});
 export const ProviderLibraryMembership = providerLibraryMembership(Message);
 export type ProviderLibraryMembership = typeof ProviderLibraryMembership.Type;
+export type ProviderLibraryEntryAction = ProviderLibraryMembership["entryActions"][number];
 export const AuthoredProviderLibraryMembership = providerLibraryMembership(ManifestText);
 
 export const ImportEntityBody = strictStruct({
 	externalId: Schema.String,
 	providerId: SandboxProviderId,
-	entryEventSchemaSlug: Schema.optional(ProviderLibraryEntryEvent.fields.eventSchemaSlug),
+	entryEventSchemaSlug: Schema.optional(Schema.NonEmptyString),
 });
 export type ImportEntityBody = typeof ImportEntityBody.Type;
 

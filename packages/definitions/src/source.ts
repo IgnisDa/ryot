@@ -229,13 +229,10 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 			? {
 					library: {
 						...library,
-						entryEvent:
-							library.entryEvent === null
-								? null
-								: {
-										...library.entryEvent,
-										label: stampNamespace(pluginId, library.entryEvent.label),
-									},
+						entryActions: library.entryActions.map((action) => ({
+							...action,
+							label: stampNamespace(pluginId, action.label),
+						})),
 					},
 				}
 			: {}),

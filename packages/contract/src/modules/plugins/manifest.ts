@@ -1971,8 +1971,11 @@ const hasValidLocalDeclarations = (
 		manifest.entitySchemas.every(hasValidRestriction) &&
 		manifest.entitySchemas.every(
 			({ library, eventSchemas }) =>
-				!library?.entryEvent ||
-				eventSchemas.some((event) => event.slug === library.entryEvent?.eventSchemaSlug),
+				library === undefined ||
+				library.entryActions.every(
+					({ eventSchemaSlug }) =>
+						eventSchemaSlug === null || eventSchemas.some(({ slug }) => slug === eventSchemaSlug),
+				),
 		) &&
 		manifest.entitySchemas.every(({ eventSchemas }) => uniqueSlugs(eventSchemas)) &&
 		manifest.relationshipSchemas.every(
@@ -2448,14 +2451,10 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 	...schemaTexts("userSettingsSchema", manifest.userSettingsSchema),
 	{ path: "metadata.description", text: manifest.metadata.description },
 	...manifest.entitySchemas.flatMap((entitySchema) => [
-		...(entitySchema.library?.entryEvent
-			? [
-					{
-						text: entitySchema.library.entryEvent.label,
-						path: `entitySchemas.${entitySchema.slug}.library.entryEvent.label`,
-					},
-				]
-			: []),
+		...(entitySchema.library?.entryActions ?? []).map(({ label }, index) => ({
+			text: label,
+			path: `entitySchemas.${entitySchema.slug}.library.entryActions.${index}.label`,
+		})),
 		...(entitySchema.restriction
 			? [
 					{
