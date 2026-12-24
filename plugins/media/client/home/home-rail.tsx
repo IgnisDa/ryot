@@ -172,9 +172,9 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 					)}
 					{progress === 0 ? null : (
 						<ProgressBar
-							max={1}
+							max={100}
 							tone="success"
-							value={progress}
+							value={progress * 100}
 							className="w-full max-w-64"
 							label={text("primitives.progress")}
 						/>
