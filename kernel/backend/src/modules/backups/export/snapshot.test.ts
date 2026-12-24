@@ -163,6 +163,7 @@ const installationRow = (input: {
 	sortOrder: 0,
 	isHidden: false,
 	userSettings: {},
+	dataAllowed: false,
 	healthReason: null,
 	isInitialized: true,
 	uninstalledAt: null,

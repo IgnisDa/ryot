@@ -2,7 +2,7 @@ import { DbError } from "@ryot-io/contract/errors";
 import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
@@ -63,6 +63,7 @@ const installationState = {
 	sortOrder: schema.pluginInstallation.sortOrder,
 	createdAt: schema.pluginInstallation.createdAt,
 	updatedAt: schema.pluginInstallation.updatedAt,
+	dataAllowed: schema.pluginInstallation.dataAllowed,
 	userSettings: schema.pluginInstallation.userSettings,
 	healthReason: schema.pluginInstallation.healthReason,
 	isInitialized: schema.pluginInstallation.isInitialized,
@@ -671,6 +672,23 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				return row ? yield* saveConfig(row, input.config) : undefined;
 			});
 
+			const setDataAccess = Effect.fn("PluginInstallationRepository.setDataAccess")(function* (
+				userId: UserId,
+				input: { readonly allowed: boolean; readonly installationIds: readonly string[] },
+			) {
+				yield* database.run((db) =>
+					db
+						.update(schema.pluginInstallation)
+						.set({ dataAllowed: input.allowed })
+						.where(
+							and(
+								eq(schema.pluginInstallation.userId, userId),
+								inArray(schema.pluginInstallation.id, input.installationIds),
+							),
+						),
+				);
+			});
+
 			const remove = Effect.fn("PluginInstallationRepository.remove")(function* (id: string) {
 				yield* database.run((db) =>
 					db
@@ -678,6 +696,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 						.set({
 							isHidden: true,
 							clientConfig: {},
+							dataAllowed: false,
 							configuredSecretPaths: [],
 							uninstalledAt: sql`now()`,
 						})
@@ -925,6 +944,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				upsertState,
 				updateHealth,
 				restoreState,
+				setDataAccess,
 				findUserSettings,
 				saveUserSettings,
 				activateRestored,

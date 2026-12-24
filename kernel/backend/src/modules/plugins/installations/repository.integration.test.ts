@@ -322,6 +322,45 @@ describe("installation revision persistence", () => {
 	});
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
+			"allows data access only on the account's own installations",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const plugins = yield* PluginRepository;
+					const installations = yield* PluginInstallationRepository;
+					const installation = yield* session.transaction(
+						Effect.gen(function* () {
+							yield* plugins.lockIngestion();
+							const pluginId = yield* plugins.persist(revisionPackage("data-access"), {
+								scope: "user",
+								ownerId: owner,
+							});
+							return yield* installations.create({
+								pluginId,
+								config: {},
+								sortOrder: 0,
+								userId: owner,
+								health: "ready",
+								isHidden: false,
+							});
+						}),
+					);
+					assert(installation);
+					const allow = (userId: UserId) =>
+						installations
+							.setDataAccess(userId, { allowed: true, installationIds: [installation.id] })
+							.pipe(
+								Effect.andThen(installations.findById(installation.id)),
+								Effect.map((row) => row?.dataAllowed),
+							);
+					expect(yield* allow(UserId.make("someone-else"))).toBe(false);
+					expect(yield* allow(owner)).toBe(true);
+				}),
+			testTimeout,
+		);
+	});
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
 			"turns off the installations of a private plugin built by a newer release",
 			() =>
 				Effect.gen(function* () {

@@ -75,6 +75,7 @@ const privateInstallation = (
 	isHidden: false,
 	userId: USER_ONE,
 	userSettings: {},
+	dataAllowed: false,
 	healthReason: null,
 	isInitialized: true,
 	uninstalledAt: null,

@@ -258,6 +258,7 @@ const workflowLayer = (input: {
 								userSettings: {},
 								healthReason: null,
 								id: installationId,
+								dataAllowed: false,
 								uninstalledAt: null,
 								pluginScope: "user",
 								homeSavedView: null,

@@ -19,6 +19,7 @@ import {
 	type PluginMessageCatalogs,
 	PluginNotFoundError,
 	PluginRequestError,
+	type SetPluginDataAccessBody,
 	type UpdatePluginInstallationBody,
 	type UpdatePrivatePluginBody,
 } from "@ryot-io/contract/modules/plugins/schemas";
@@ -2140,6 +2141,11 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				),
 			);
 
+			const setDataAccess = Effect.fn("PluginInstallationService.setDataAccess")(
+				(userId: UserId, payload: SetPluginDataAccessBody) =>
+					transaction(userId, installations.setDataAccess(userId, payload)),
+			);
+
 			const saveUserSettings = Effect.fn("PluginInstallationService.saveUserSettings")(
 				(
 					userId: UserId,
@@ -2153,6 +2159,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				reviewDraft,
 				validateDraft,
 				activateDraft,
+				setDataAccess,
 				uninstallPlugin,
 				saveUserSettings,
 				pushPrivatePlugin,
