@@ -261,7 +261,7 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 		const bookRecords = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* bookRecords.locator("tbody tr").count).toBe(2);
 		for (const [date, dateLabel, details, amount] of [
-			["2026-09-02", "Sep 2, 2026", "Pages: 40 pages", "Pages: 40 recorded"],
+			["2026-09-02", "Sep 2, 2026", "Position: Page 40", "Pages: 40 recorded"],
 			["2026-09-04", "Sep 4, 2026", "Estimated from: 100 pages", "Pages: 60 estimated"],
 		] satisfies ReadonlyArray<readonly [string, string, string, string]>) {
 			const row = bookRecords.locator(`tbody tr:has(time[datetime="${date}"])`);
@@ -273,7 +273,7 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 			expect((yield* row.getByRole("cell").nth(4).innerText()).split("\n")).toContain(details);
 			expect((yield* row.getByRole("cell").nth(5).innerText()).split("\n")).toContain(amount);
 		}
-		expect(yield* bookRecords.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(1);
+		expect(yield* bookRecords.getByRole("row", { name: "Position: Page 40" }).count).toBe(1);
 		yield* page.keyboard.press("Escape");
 		yield* dialog.waitFor({ state: "hidden" });
 
@@ -317,7 +317,7 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 			expect(yield* row.count).toBe(1);
 			expect((yield* row.getByRole("cell").nth(5).innerText()).split("\n")).toContain(amount);
 		}
-		expect(yield* bookRecords.getByRole("row", { name: "Pages: 50 pages" }).count).toBe(1);
-		expect(yield* bookRecords.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(0);
+		expect(yield* bookRecords.getByRole("row", { name: "Position: Page 50" }).count).toBe(1);
+		expect(yield* bookRecords.getByRole("row", { name: "Position: Page 40" }).count).toBe(0);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
