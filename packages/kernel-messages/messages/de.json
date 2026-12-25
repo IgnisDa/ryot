@@ -392,7 +392,7 @@
 	"client.auth.passkeys.subtitle": "Melde dich mit Fingerabdruck, Gesichtserkennung oder Bildschirmsperre statt mit deinem Passwort an.",
 	"client.auth.passkeys.unnamed": "Passkey",
 	"client.auth.password": "Passwort",
-	"client.auth.session-ended.bar": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um deine Änderungen zu speichern.",
+	"client.auth.session-ended.bar": "Deine Sitzung ist abgelaufen. Melde dich erneut an, um fortzufahren.",
 	"client.auth.session-ended.notice": "Deine Sitzung ist abgelaufen. Melde dich an, um dorthin zurückzukehren, wo du warst.",
 	"client.auth.two-factor.authenticator-code": "Authenticator-Code",
 	"client.auth.two-factor.backup-code": "Sicherungscode",

@@ -39,7 +39,7 @@ export function SessionEndedNotice() {
 	) : null;
 }
 
-/** Stays above the screen someone was on, so what they typed is still there after they sign in. */
+/** Stays above the screen someone was on, so they can still copy what they typed. */
 export function SessionEndedBar() {
 	const t = useT();
 	const router = useRouter();

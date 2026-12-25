@@ -392,7 +392,7 @@
 	"client.auth.passkeys.subtitle": "Connectez-vous avec votre empreinte digitale, votre visage ou le verrouillage de votre écran plutôt qu’avec votre mot de passe.",
 	"client.auth.passkeys.unnamed": "Clé d’accès",
 	"client.auth.password": "Mot de passe",
-	"client.auth.session-ended.bar": "Votre session a expiré. Reconnectez-vous pour enregistrer vos modifications.",
+	"client.auth.session-ended.bar": "Votre session a expiré. Reconnectez-vous pour continuer.",
 	"client.auth.session-ended.notice": "Votre session a expiré. Connectez-vous pour revenir où vous étiez.",
 	"client.auth.two-factor.authenticator-code": "Code d’authentification",
 	"client.auth.two-factor.backup-code": "Code de secours",

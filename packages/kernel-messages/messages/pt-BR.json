@@ -392,7 +392,7 @@
 	"client.auth.passkeys.subtitle": "Entre com sua digital, seu rosto ou o bloqueio de tela em vez da sua senha.",
 	"client.auth.passkeys.unnamed": "Chave de acesso",
 	"client.auth.password": "Senha",
-	"client.auth.session-ended.bar": "Sua sessão terminou. Entre novamente para salvar suas alterações.",
+	"client.auth.session-ended.bar": "Sua sessão terminou. Entre novamente para continuar.",
 	"client.auth.session-ended.notice": "Sua sessão terminou. Entre para voltar de onde parou.",
 	"client.auth.two-factor.authenticator-code": "Código do autenticador",
 	"client.auth.two-factor.backup-code": "Código de recuperação",

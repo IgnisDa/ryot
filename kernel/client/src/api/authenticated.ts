@@ -16,6 +16,7 @@ import { HttpClient } from "effect/http";
 
 import { serverApiUrl } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
+import { markSessionEnded } from "#/modules/auth/session-ended";
 import { decodeOAuthTokenIdentity } from "#/modules/auth/token-identity";
 import { type OAuthTokenError, OAuthTokenService } from "#/modules/auth/token-service";
 
@@ -122,10 +123,23 @@ export const makeAuthenticatedApi = (
 					cause instanceof AuthenticatedApiError ? cause : new AuthenticatedApiError({ cause }),
 				),
 			);
+		const record = tokens.authorization.forServer(scope.serverUrl);
+		const held = record.current;
 		return attempt(false).pipe(
-			Effect.catchTag("AuthenticatedApiError", (error) =>
-				!tokens.web && isAuthenticationRequired(error.cause) ? attempt(true) : Effect.fail(error),
-			),
+			Effect.catchTag("AuthenticatedApiError", (error) => {
+				if (!isAuthenticationRequired(error.cause)) {
+					return Effect.fail(error);
+				}
+				if (!tokens.web) {
+					return attempt(true);
+				}
+				// Keeps the login, and with it the open screen, until someone moves on or signs in again.
+				if (record.isCurrent(held)) {
+					markSessionEnded();
+					record.publish(held, { status: "missing" });
+				}
+				return Effect.fail(error);
+			}),
 		);
 	},
 });

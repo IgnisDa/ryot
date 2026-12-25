@@ -392,7 +392,7 @@
 	"client.auth.passkeys.subtitle": "Inicia sesión con tu huella, tu cara o el bloqueo de pantalla en lugar de tu contraseña.",
 	"client.auth.passkeys.unnamed": "Llave de acceso",
 	"client.auth.password": "Contraseña",
-	"client.auth.session-ended.bar": "Tu sesión ha terminado. Vuelve a iniciar sesión para guardar los cambios.",
+	"client.auth.session-ended.bar": "Tu sesión ha terminado. Vuelve a iniciar sesión para continuar.",
 	"client.auth.session-ended.notice": "Tu sesión terminó. Inicia sesión para volver a donde estabas.",
 	"client.auth.two-factor.authenticator-code": "Código de autenticación",
 	"client.auth.two-factor.backup-code": "Código de recuperación",

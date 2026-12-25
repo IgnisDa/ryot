@@ -629,7 +629,7 @@
 	"client.auth.passkeys.subtitle": "Sign in with your fingerprint, face or screen lock instead of your password.",
 	"client.auth.passkeys.unnamed": "Passkey",
 	"client.auth.password": "Password",
-	"client.auth.session-ended.bar": "Your session has ended. Sign in again to save your changes.",
+	"client.auth.session-ended.bar": "Your session has ended. Sign in again to continue.",
 	"client.auth.session-ended.notice": "Your session ended. Sign in to go back to where you were.",
 	"client.auth.two-factor.authenticator-code": "Authenticator code",
 	"client.auth.two-factor.backup-code": "Backup code",

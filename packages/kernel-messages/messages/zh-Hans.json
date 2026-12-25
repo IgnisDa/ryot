@@ -392,7 +392,7 @@
 	"client.auth.passkeys.subtitle": "使用指纹、面容或屏幕锁定代替密码登录。",
 	"client.auth.passkeys.unnamed": "通行密钥",
 	"client.auth.password": "密码",
-	"client.auth.session-ended.bar": "你的会话已结束。请重新登录以保存更改。",
+	"client.auth.session-ended.bar": "你的会话已结束。请重新登录以继续。",
 	"client.auth.session-ended.notice": "你的会话已结束。登录后可返回之前的位置。",
 	"client.auth.two-factor.authenticator-code": "身份验证器验证码",
 	"client.auth.two-factor.backup-code": "备用码",

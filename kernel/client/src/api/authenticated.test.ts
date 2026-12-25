@@ -101,6 +101,43 @@ describe("authenticated API", () => {
 	);
 
 	it.live(
+		"says a browser session ended but keeps its login after a refused request",
+		() =>
+			Effect.gen(function* () {
+				let requests = 0;
+				const authorization = makeAuthorizationState();
+				const record = authorization.forServer(scope.serverUrl);
+				record.replaceBrowser({ sub: "user-1", session: "session-1", accessClass: "standard" });
+				const { login } = record;
+				const api = makeAuthenticatedApi(
+					makeOAuthTokenServiceStub({ web: true, authorization }),
+					HttpClient.make((request) => {
+						requests += 1;
+						return Effect.succeed(
+							HttpClientResponse.fromWeb(
+								request,
+								Response.json(
+									{ _tag: "AuthUnauthorized", reason: { code: "authentication-required" } },
+									{ status: 401 },
+								),
+							),
+						);
+					}),
+				);
+
+				const error = yield* bindAuthenticatedGroup(api, "releaseNotes")(scope, (group) =>
+					group.unseen(),
+				).pipe(Effect.flip);
+
+				expect(error).toBeInstanceOf(AuthenticatedApiError);
+				expect(requests).toBe(1);
+				expect(record.login).toBe(login);
+				expect(record.store.getSnapshot().status).toBe("missing");
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"preserves a demo operation failure without forcing a token refresh",
 		() =>
 			Effect.gen(function* () {
