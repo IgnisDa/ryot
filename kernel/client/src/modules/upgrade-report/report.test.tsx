@@ -55,7 +55,7 @@ it.live(
 			}));
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 			yield* Effect.promise(() => screen.findByText("7 records need your attention"));
-			expect(screen.getByText("130,104")).toBeTruthy();
+			expect(screen.getByText("130,104 records")).toBeTruthy();
 			expect(screen.queryByText("Pending")).toBeNull();
 			const [offline, run] = within(screen.getByRole("list")).getAllByRole("listitem");
 			expect(within(offline).getByText("Provider is offline")).toBeTruthy();

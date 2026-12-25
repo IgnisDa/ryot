@@ -37,8 +37,9 @@ const labels = {
 	session: (name: string) => kernelMessage("upgrade.label.session", { name }),
 	activity: (name: string) => kernelMessage("upgrade.label.activity", { name }),
 	template: (name: string) => kernelMessage("upgrade.label.template", { name }),
-	measurement: (name: string) => kernelMessage("upgrade.label.measurement", { name }),
 	integration: (name: string) => kernelMessage("upgrade.label.integration", { name }),
+	measurement: (name: string) =>
+		kernelMessage("upgrade.label.measurement", { date: new Date(name) }),
 };
 const remedyFor = (
 	row: Pick<typeof outcome.$inferSelect, "reason" | "category" | "entityId">,

@@ -3,7 +3,7 @@ import type {
 	UpgradeRow,
 	UpgradeStatus,
 } from "@ryot-io/contract/modules/upgrade-report/contract";
-import { useFormatters, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
@@ -192,7 +192,6 @@ function OutcomeFilters(props: {
 	readonly onStatusChange: (status: undefined | UpgradeStatus) => void;
 }) {
 	const t = useT();
-	const formatters = useFormatters();
 	return (
 		<div
 			role="group"
@@ -221,8 +220,8 @@ function OutcomeFilters(props: {
 							/>
 							{t(statusPresentation[status].label)}
 						</span>
-						<span className="font-display text-metric text-text tabular-nums">
-							{formatters.number().format(props.totals[status])}
+						<span className="text-heading font-semibold text-text tabular-nums">
+							{t(kernelMessage("client.upgrade-report.count", { count: props.totals[status] }))}
 						</span>
 					</button>
 				);
@@ -237,7 +236,6 @@ function UpgradeOverview(props: {
 	readonly onShowDetails: (status: undefined | UpgradeStatus) => void;
 }) {
 	const t = useT();
-	const formatters = useFormatters();
 	const issuesHeading = useId();
 	const { totals } = props;
 	const issues = props.issues.slice(0, ISSUE_PREVIEW);
@@ -246,7 +244,7 @@ function UpgradeOverview(props: {
 		.map((status) => ({
 			key: status,
 			label: t(statusPresentation[status].label),
-			text: formatters.number().format(totals[status]),
+			text: t(kernelMessage("client.upgrade-report.count", { count: totals[status] })),
 		}));
 	return (
 		<div className="flex flex-col gap-6">

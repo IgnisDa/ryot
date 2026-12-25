@@ -66,7 +66,7 @@ export const historyOutcomeSql = (kind: "seen" | "review") => {
 	return `
 INSERT INTO "upgrade_outcome" (user_id,source_kind,source_id,category,name,status,reason,entity_id,event_id)
 SELECT s.user_id,'${kind}',s.id,'${seen ? "activity" : "review"}',
-concat_ws(' · ',parent.name,nullif(concat_ws('.',s.show_extra_information->>'season',coalesce(s.show_extra_information->>'episode',s.podcast_extra_information->>'episode')),'')),
+concat_ws(' · ',parent.name,'S'||(s.show_extra_information->>'season'),'E'||coalesce(s.show_extra_information->>'episode',s.podcast_extra_information->>'episode')),
 CASE WHEN h.legacy_record_id IS NOT NULL THEN 'pending'
 WHEN destination.id IS NULL THEN 'omitted'
 ${seen ? "WHEN unresolved.legacy_record_id IS NOT NULL THEN 'attention'" : ""}
