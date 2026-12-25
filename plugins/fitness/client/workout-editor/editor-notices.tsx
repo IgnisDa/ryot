@@ -116,7 +116,7 @@ export function EditorNotices(props: {
 			) : null}
 			{snapshot.status === "empty" && saved !== undefined ? (
 				<Notice tone="success" icon={<AppIcon name="circle-check" />}>
-					{text("client.notices.workout-saved")}
+					{text("client.notices.saved", { target: props.template ? "template" : "workout" })}
 				</Notice>
 			) : null}
 			{ready && props.template ? (
@@ -260,7 +260,7 @@ function SubmissionNotice(props: {
 			<Notice
 				tone="success"
 				icon={<AppIcon name="circle-check" />}
-				title={text("client.notices.workout-saved")}
+				title={text("client.notices.saved", { target: props.template ? "template" : "workout" })}
 				action={
 					<Button size="sm" onClick={props.onSave} disabled={props.saving}>
 						{text("common.action.try-again")}

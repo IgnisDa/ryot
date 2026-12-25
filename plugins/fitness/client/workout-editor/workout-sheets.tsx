@@ -285,7 +285,7 @@ export function FinishReview(props: {
 							kind: historical ? "excluded" : "unfinished",
 						})}
 					>
-						{historical ? null : text("client.wsheets.omitted-live")}
+						{historical ? null : text("client.wsheets.omitted-live", { count: omitted })}
 					</Notice>
 				) : null}
 				{!template && unsavedAttachments.length > 0 ? (

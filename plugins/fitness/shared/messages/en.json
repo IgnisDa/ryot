@@ -332,7 +332,6 @@
 		"message": "Saving is blocked until it's removed or restored. Its {count, plural, one {# set is} other {# sets are}} kept in the draft.",
 		"description": "{count} is how many sets the unavailable exercise has."
 	},
-	"client.card.collapse": "Collapse",
 	"client.card.cycle": "Go to next in superset",
 	"client.card.defaults": "Units and rest defaults",
 	"client.card.done": {
@@ -340,7 +339,6 @@
 		"description": "Set progress. {done} is how many sets are done and {total} is how many sets the exercise has."
 	},
 	"client.card.edit-superset": "Edit superset",
-	"client.card.expand": "Expand",
 	"client.card.notes": "Instructions and notes",
 	"client.card.planned": {
 		"message": "{count, number} planned",
@@ -405,6 +403,10 @@
 	"client.editor.editor-actions": "Editor actions",
 	"client.editor.empty-title": "No workout in progress",
 	"client.editor.exercise": "Exercise",
+	"client.editor.exercise-removed": {
+		"message": "Removed {name}",
+		"description": "{name} is an exercise. Shown for a few seconds with an Undo button."
+	},
 	"client.editor.finish": "Finish",
 	"client.editor.footnote-historical": "Unchecked sets are removed when you save.",
 	"client.editor.footnote-live": "Only completed sets are saved.",
@@ -949,6 +951,10 @@
 		"message": "+{count, number}",
 		"description": "Overflow count after a list of names, such as +3."
 	},
+	"client.format.more-in-list": {
+		"message": "{count, plural, one {# more} other {# more}}",
+		"description": "Last item of a list of names when some are left out, such as \"Chest, Back and 4 more\"."
+	},
 	"client.measurements.name-with-unit": {
 		"message": "{name} ({unit})",
 		"description": "A metric name followed by its unit. {name} is the metric's name and {unit} is its unit symbol."
@@ -1055,6 +1061,10 @@
 		"description": "Notice title when a finished draft may or may not have been saved and can no longer be checked safely. {target} says whether the draft is a workout or a template."
 	},
 	"client.notices.save-unfinished": "Waiting to save",
+	"client.notices.saved": {
+		"message": "{target, select, template {Template saved} workout {Workout saved} other {Workout saved}}",
+		"description": "{target} says what was saved."
+	},
 	"client.notices.saving": "Saving…",
 	"client.notices.settings-title": "Couldn't refresh Fitness settings",
 	"client.notices.storage-body": "Keep this page open and retry before leaving.",
@@ -1066,7 +1076,6 @@
 	"client.notices.upload-failed-title": "Couldn't upload an attachment",
 	"client.notices.uploading-body": "Saving and leaving wait until the upload finishes.",
 	"client.notices.uploading-title": "Uploading attachment…",
-	"client.notices.workout-saved": "Workout saved",
 	"client.overlays.delete-exercise": "Remove exercise",
 	"client.overlays.delete-exercise-description": "This removes the exercise and all its sets from this draft. This can't be undone.",
 	"client.overlays.delete-exercise-title": "Remove exercise with completed sets?",
@@ -1319,10 +1328,6 @@
 	"client.timers.done-now": "Done now",
 	"client.timers.execution-remaining": "Set time remaining",
 	"client.timers.minus-15": "−15s",
-	"client.timers.next-set": {
-		"message": "{name}, set {number, number}",
-		"description": "The next set to do. {name} is the exercise's name and {number} is the set's position."
-	},
 	"client.timers.of-total": {
 		"message": "/ {total}",
 		"description": "Total of a countdown, shown after the remaining time. {total} is minutes and seconds."
@@ -1457,7 +1462,7 @@
 	"client.workouts.last-week": "Last week",
 	"client.workouts.load-failed": "Couldn't load your workouts.",
 	"client.workouts.more-exercises": {
-		"message": "{count, plural, one {+# more exercise} other {+# more exercises}}",
+		"message": "{count, plural, one {# more exercise} other {# more exercises}}",
 		"description": "{count} is how many exercises are not listed."
 	},
 	"client.workouts.period": "{period, select, 7D {Last 7 days} 1M {Last 30 days} 3M {Last 90 days} 1Y {Last 12 months} other {Last 30 days}}",
@@ -1564,7 +1569,10 @@
 		"message": "{kind, select, excluded {{count, plural, one {# excluded set won't} other {# excluded sets won't}}} unfinished {{count, plural, one {# unfinished set won't} other {# unfinished sets won't}}} other {{count, plural, one {# unfinished set won't} other {# unfinished sets won't}}}} be saved",
 		"description": "{count} is how many sets are left out and {kind} says whether they were excluded or unfinished."
 	},
-	"client.wsheets.omitted-live": "Go back to complete or delete them.",
+	"client.wsheets.omitted-live": {
+		"message": "Go back to complete or delete {count, plural, one {it} other {them}}.",
+		"description": "Follows a count of sets that will not be saved. {count} is that number of sets."
+	},
 	"client.wsheets.pro": "Pro",
 	"client.wsheets.reflection": "Reflection",
 	"client.wsheets.reflection-placeholder": "How did it go?",
@@ -1582,6 +1590,7 @@
 	},
 	"client.wsheets.workout-details": "Workout details",
 	"common.action.edit": "Edit",
+	"common.action.undo": "Undo",
 	"common.count": {
 		"message": "{noun, select, set {{count, plural, one {# set} other {# sets}}} exercise {{count, plural, one {# exercise} other {# exercises}}} workout {{count, plural, one {# workout} other {# workouts}}} award {{count, plural, one {# personal best} other {# personal bests}}} pr {{count, plural, one {# PR} other {# PRs}}} other {{count, plural, one {# item} other {# items}}}}",
 		"description": "A counted noun. {noun} names what is counted and {count} is the figure."
@@ -1593,14 +1602,6 @@
 	"common.unit.value": {
 		"message": "{value} {unit}",
 		"description": "A figure with a user-defined unit that has no standard localized form. {value} is the formatted number and {unit} is the unit as the user wrote it."
-	},
-	"common.unit.volume": {
-		"message": "{unit} × reps",
-		"description": "Unit of weighted volume. {unit} is a weight unit symbol such as kg or lb."
-	},
-	"common.unit.weighted-volume": {
-		"message": "{weight} × reps",
-		"description": "Weighted volume, which is weight multiplied by repetitions. {weight} is a formatted weight with its unit."
 	},
 	"entity-schema.exercise-equipment.name": "Equipment",
 	"entity-schema.exercise-target.name": "Muscle",
@@ -1651,7 +1652,6 @@
 	"property.active-duration": "Active time",
 	"property.calories-burnt": "Energy",
 	"property.color": "Color",
-	"property.comment": "Comment",
 	"property.confirmed-at": "Confirmed at",
 	"property.description": "Description",
 	"property.display-units": "Display units",

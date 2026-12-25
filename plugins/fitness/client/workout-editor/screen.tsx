@@ -19,14 +19,19 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { MotionList, useBackGuard } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { WorkoutEditorOccurrence } from "../../shared/workout-editor-draft";
+import type {
+	WorkoutEditorDraft,
+	WorkoutEditorOccurrence,
+} from "../../shared/workout-editor-draft";
 import { useMeasurementLogger } from "../measurements/measurement-logger";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../messages";
+import { setTitles } from "../set-lots";
 import {
 	cycleWorkoutSuperset,
 	defaultWorkoutName,
 	emptyWorkoutDraft,
 	removeWorkoutItems,
+	restoreWorkoutOccurrence,
 	workoutProgressTarget,
 } from "./actions";
 import { toIso } from "./clock";
@@ -42,10 +47,16 @@ import { editorExercisesQuery } from "./queries";
 import { useEditorScroll } from "./scroll";
 import { occurrenceSegments, SupersetGroup } from "./superset-group";
 import { resetStopwatch, stopwatchSeconds, toggleStopwatch, toggleWorkoutPause } from "./timers";
+import { type RemovedExercise, UndoRemoval } from "./undo-removal";
 import { type SavedEntityId, useEditorActions } from "./use-editor-actions";
 import { type PrepareDraft, useInitialDraft } from "./use-initial-draft";
 import { useWorkoutEditor } from "./use-workout-editor";
 import { workoutMenuItems } from "./workout-menu";
+
+const draftHeading = (draft: WorkoutEditorDraft) => ({
+	name: draft.name.trim(),
+	template: isTemplateDraft(draft),
+});
 
 export function WorkoutEditorScreen(props: {
 	readonly requiresPro?: boolean;
@@ -67,6 +78,7 @@ export function WorkoutEditorScreen(props: {
 	const { isActive, floatingRoot, scrollRootRef } = usePluginScreenSurface();
 	const { saved, sounds, saving, snapshot, controller } = useWorkoutEditor(props.target);
 	const [overlay, setOverlay] = useState<EditorOverlay>();
+	const [removed, setRemoved] = useState<RemovedExercise>();
 	const [mediaTarget, setMediaTarget] = useState<WorkoutMediaTarget>();
 	const editorRoot = useRef<HTMLDivElement>(null);
 	const detailsTriggerRef = useRef<HTMLButtonElement>(null);
@@ -155,7 +167,16 @@ export function WorkoutEditorScreen(props: {
 	const ready = snapshot.status === "ready" && editorDraft !== undefined && context !== undefined;
 	const live = editorDraft?.mode.kind === "live";
 	const historical = editorDraft?.mode.kind === "historical";
-	const template = editorDraft !== undefined && isTemplateDraft(editorDraft);
+	const shown = editorDraft === undefined ? undefined : draftHeading(editorDraft);
+	const [savedHeading, setSavedHeading] = useState(shown);
+	if (
+		shown !== undefined &&
+		(shown.name !== savedHeading?.name || shown.template !== savedHeading.template)
+	) {
+		setSavedHeading(shown);
+	}
+	const heading = shown ?? (saved === undefined ? undefined : savedHeading);
+	const template = heading?.template === true;
 	const paused =
 		live && editorDraft.activeDurationStartedAt === undefined && editorDraft.endedAt === undefined;
 	const saveBlocked =
@@ -175,8 +196,12 @@ export function WorkoutEditorScreen(props: {
 			? undefined
 			: {
 					setId: progressTarget.set.clientId,
-					number: progressTarget.occurrence.sets.indexOf(progressTarget.set) + 1,
 					name: names.get(progressTarget.occurrence.exerciseId) ?? text("client.editor.exercise"),
+					title:
+						setTitles(
+							text,
+							progressTarget.occurrence.sets.map(({ setLot }) => setLot),
+						)[progressTarget.occurrence.sets.indexOf(progressTarget.set)] ?? "",
 				};
 
 	let mediaLabel: Text = template
@@ -191,7 +216,7 @@ export function WorkoutEditorScreen(props: {
 				? text("client.overlays.exercise-fallback")
 				: displayText(names.get(mediaExerciseId) ?? text("client.overlays.exercise-fallback"));
 	}
-	const screenTitle = editorDraft?.name.trim();
+	const screenTitle = heading?.name;
 	const screenTitleText =
 		screenTitle === undefined || screenTitle === ""
 			? stamped("client.editor.screen-title")
@@ -220,26 +245,12 @@ export function WorkoutEditorScreen(props: {
 			);
 		}
 	};
-	const discardDraft = () =>
-		actions.run(
-			controller.discard().pipe(
-				Effect.tap((removed) =>
-					Effect.sync(() => {
-						if (removed) {
-							setMediaTarget(undefined);
-							close();
-						}
-					}),
-				),
-			),
-		);
-
 	const discardAndLeave = () =>
 		actions.run(
 			controller.discard().pipe(
-				Effect.tap((removed) =>
+				Effect.tap((discarded) =>
 					Effect.sync(() => {
-						if (removed) {
+						if (discarded) {
 							navigation.back();
 						}
 					}),
@@ -264,6 +275,22 @@ export function WorkoutEditorScreen(props: {
 		onSkipRest: actions.skipRest,
 		onStartRest: actions.startRest,
 		onFinishExecution: actions.finishExecution,
+	};
+	const removeExercise = ({ clientId, exerciseId }: WorkoutEditorOccurrence) => {
+		const before = editorDraft;
+		if (before !== undefined && change((draft) => removeWorkoutItems(draft, [clientId], []))) {
+			setRemoved({
+				before,
+				occurrenceId: clientId,
+				name: names.get(exerciseId) ?? text("client.editor.exercise"),
+			});
+		}
+	};
+	const undoRemoval = () => {
+		if (removed !== undefined) {
+			change((draft) => restoreWorkoutOccurrence(draft, removed.before, removed.occurrenceId));
+			setRemoved(undefined);
+		}
 	};
 	const exerciseCard = (occurrence: WorkoutEditorOccurrence, grouped: boolean) =>
 		editorDraft === undefined || context === undefined ? null : (
@@ -299,15 +326,15 @@ export function WorkoutEditorScreen(props: {
 					!exercises.isFetching &&
 					!exercises.data.some(({ id }) => id === occurrence.exerciseId)
 				}
+				onDelete={() =>
+					occurrence.sets.some(({ included }) => included)
+						? setOverlay({ kind: "delete-exercise", occurrenceId: occurrence.clientId })
+						: removeExercise(occurrence)
+				}
 				onSheet={(sheet) =>
 					sheet === "attachments"
 						? setMediaTarget({ kind: "occurrence", occurrenceId: occurrence.clientId })
 						: setOverlay({ kind: sheet, occurrenceId: occurrence.clientId })
-				}
-				onDelete={() =>
-					occurrence.sets.some(({ included }) => included)
-						? setOverlay({ kind: "delete-exercise", occurrenceId: occurrence.clientId })
-						: change((draft) => removeWorkoutItems(draft, [occurrence.clientId], []))
 				}
 				onCycle={() => {
 					let targetId: string | undefined;
@@ -489,6 +516,13 @@ export function WorkoutEditorScreen(props: {
 				</div>
 			)}
 			{isActive ? (
+				<UndoRemoval
+					onUndo={undoRemoval}
+					onDismiss={() => setRemoved(undefined)}
+					removed={removed?.before.draftId === editorDraft?.draftId ? removed : undefined}
+				/>
+			) : null}
+			{isActive ? (
 				<EditorOverlays
 					now={now}
 					names={names}
@@ -507,7 +541,6 @@ export function WorkoutEditorScreen(props: {
 					mediaTarget={mediaTarget}
 					saveBlocked={saveBlocked}
 					exercises={exercises.data}
-					onDiscarded={discardDraft}
 					scrollTo={scrollToEditorTarget}
 					onReloaded={request.markStarted}
 					onDiscardAndLeave={discardAndLeave}
