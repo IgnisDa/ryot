@@ -49,7 +49,6 @@ const extendAction = (
 		readonly hasMore: boolean;
 		readonly selection: EntitySelection;
 		readonly loadedIds: readonly string[];
-		readonly onSelectMatching: () => void;
 		readonly knownMatching: number | undefined;
 		readonly selecting: ReturnType<typeof useEntitySelection>;
 	},
@@ -61,10 +60,7 @@ const extendAction = (
 	}
 	if (hasMore) {
 		return {
-			run: () => {
-				input.onSelectMatching();
-				selecting.selectMatching();
-			},
+			run: selecting.selectMatching,
 			label: t(
 				knownMatching === undefined
 					? kernelMessage("sdk.selection.select-matching")
@@ -89,12 +85,10 @@ export function BrowserSelectionBar({
 	loadedIds,
 	knownMatching,
 	safeAreaBottom,
-	onSelectMatching,
 }: {
 	readonly hasMore: boolean;
 	readonly safeAreaBottom: number;
 	readonly selection: EntitySelection;
-	readonly onSelectMatching: () => void;
 	readonly loadedIds: readonly string[];
 	readonly source: BrowserSelectionSource;
 	readonly controls: BrowserSelectionInput;
@@ -158,15 +152,8 @@ export function BrowserSelectionBar({
 				disabled={chosen === 0}
 				onExit={selecting.exit}
 				safeAreaBottom={safeAreaBottom}
+				extend={extendAction(t, { hasMore, selection, selecting, loadedIds, knownMatching })}
 				busy={status === "preparing" ? t(kernelMessage("sdk.selection.preparing")) : undefined}
-				extend={extendAction(t, {
-					hasMore,
-					selection,
-					selecting,
-					loadedIds,
-					knownMatching,
-					onSelectMatching,
-				})}
 				actions={source.actions.map((action) => ({
 					danger: action.danger,
 					label: t(action.label),

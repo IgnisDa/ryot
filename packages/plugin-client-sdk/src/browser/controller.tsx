@@ -70,9 +70,18 @@ export type BrowserQueryInput = BrowserSelectionInput & {
 	readonly cursor: null | string;
 };
 
+/** What the list is sorted by, and how a table's headers change it. */
+export type BrowserSorting = {
+	readonly choices: readonly BrowseSortChoice[];
+	readonly toggle: (choice: BrowseSortChoice) => void;
+	readonly current:
+		undefined | { readonly choice: BrowseSortChoice; readonly direction: "asc" | "desc" };
+};
+
 export type BrowserResultsInput<Page extends BrowserPage> = {
 	readonly settled: EntitySettle;
 	readonly pages: readonly Page[];
+	readonly sorting: BrowserSorting;
 	readonly layout: EntityBrowserLayout;
 	readonly controls: BrowserSelectionInput;
 	readonly selection: undefined | ItemSelection;
@@ -108,6 +117,7 @@ type EntityBrowserControllerProps<Page extends BrowserPage, Failure extends Erro
 	readonly add?: AddAction | undefined;
 	/** What the list shows now, as something to share. */
 	readonly share?: undefined | ShareList;
+	readonly emptyTitle?: Text | undefined;
 	readonly canSearch?: boolean | undefined;
 	readonly knownTotal?: number | undefined;
 	readonly emptyMessage?: Text | undefined;
@@ -148,6 +158,28 @@ const controlsKey = (controls: BrowserControls) =>
 		encodeFilterParam(controls.filter),
 	]);
 
+const useBrowserSorting = ({
+	onSort,
+	choices,
+	current,
+	sortChoice,
+}: Pick<BrowserSorting, "choices" | "current"> & {
+	readonly sortChoice: string;
+	readonly onSort: (sort: string) => void;
+}): BrowserSorting =>
+	useMemo(
+		() => ({
+			choices,
+			current,
+			toggle: ({ key, defaultDirection }) => {
+				const opposite = defaultDirection === "asc" ? "desc" : "asc";
+				const selected = sortChoice === `${key}-${defaultDirection}`;
+				onSort(`${key}-${selected ? opposite : defaultDirection}`);
+			},
+		}),
+		[choices, current, onSort, sortChoice],
+	);
+
 export function EntityBrowserController<Page extends BrowserPage, Failure extends Error>({
 	add,
 	name,
@@ -159,6 +191,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	selection,
 	errorTitle,
 	knownTotal,
+	emptyTitle,
 	sortChoices,
 	identityKey,
 	menuActions,
@@ -216,7 +249,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			: displayText(direction);
 	const directionIcon = ascending ? "arrow-up" : "arrow-down";
 	const filterCount = activeRuleCount(filter);
-	const [showCount, setShowCount] = useState(false);
 	const [total, setTotal] = useState<number>();
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [optionsOpen, setOptionsOpen] = useState(false);
@@ -282,7 +314,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	}, [controls]);
 
 	useValueChange(identity, () => {
-		setShowCount(false);
 		setTotal(undefined);
 	});
 	const replacePageSearch = (
@@ -311,7 +342,8 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 		});
 	}, [identity, state]);
 
-	const unfiltered = searchText === "" && filter === undefined && knownTotal !== undefined;
+	const narrowed = searchText !== "" || filter !== undefined;
+	const unfiltered = !narrowed && knownTotal !== undefined;
 	const transitioning = state?.identity !== identity;
 	const current = transitioning ? { items: [], pages: [], pageInfo: null } : state;
 	const initial = current.pageInfo === null;
@@ -398,7 +430,8 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 		? { toggle: selecting.toggle, isSelected: selecting.isSelected }
 		: undefined;
 	const openShare = useShare();
-	const shareLabel = t(kernelMessage("common.action.share"));
+	const empty =
+		!initial && !hasItems && searchText === "" && draftSearch === "" && filter === undefined;
 	const shareList = () =>
 		share &&
 		openShare({
@@ -408,9 +441,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			...(sortChoice === "" ? {} : { sort: sortChoice }),
 		});
 	const actions: ReadonlyArray<MenuItem> = [
-		...(share && compact
-			? [{ key: "share", icon: "share", label: shareLabel, onSelect: shareList }]
-			: []),
 		...(menuActions ?? []),
 		...(selection !== undefined && hasItems && !selectionActive && !staleCollection
 			? [
@@ -419,6 +449,16 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						icon: "circle-check",
 						onSelect: selecting.start,
 						label: t(kernelMessage("sdk.browser.select")),
+					},
+				]
+			: []),
+		...(share && !empty
+			? [
+					{
+						key: "share",
+						icon: "share",
+						onSelect: shareList,
+						label: t(kernelMessage("common.action.share")),
 					},
 				]
 			: []),
@@ -436,6 +476,12 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			label={t(kernelMessage("sdk.browser.search-view", { name }))}
 		/>
 	);
+	const sorting = useBrowserSorting({
+		sortChoice,
+		choices: sortChoices,
+		onSort: (sort) => setQueryControls({ sort }),
+		current: selectedSort && { choice: selectedSort, direction: ascending ? "asc" : "desc" },
+	});
 	let content: ReactNode;
 	if (initial && result.isError) {
 		content = <BrowserInlineError title={errorTitle} onRetry={result.refetch} />;
@@ -448,7 +494,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 				)}
 			/>
 		);
-	} else if (!hasItems && (searchText !== "" || filter !== undefined)) {
+	} else if (!hasItems && narrowed) {
 		content = (
 			<BrowserNoMatches
 				add={add}
@@ -459,10 +505,11 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			/>
 		);
 	} else if (!hasItems) {
-		content = <BrowserEmpty add={add} name={name} message={emptyMessage} />;
+		content = <BrowserEmpty add={add} title={emptyTitle} message={emptyMessage} />;
 	} else {
 		content = renderResults({
 			layout,
+			sorting,
 			settled,
 			items: current.items,
 			pages: current.pages,
@@ -482,12 +529,11 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 				knownMatching={knownMatching}
 				selection={selecting.selection}
 				safeAreaBottom={safeAreaBottom}
-				onSelectMatching={() => setShowCount(true)}
 				controls={{ searchText, filter: filter ?? null }}
 				loadedIds={current.items.map(({ entityId }) => entityId)}
 			/>
 		);
-	} else if (compact && add) {
+	} else if (compact && add && !empty) {
 		floatingAction = (
 			<button
 				type="button"
@@ -509,15 +555,30 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			menuActions={actions}
 			floatingAction={floatingAction}
 			primaryAction={
-				add && (
+				add &&
+				!empty && (
 					<Button shortcut="A" onClick={() => add.open()}>
 						<AppIcon name="plus" />
 						{add.label}
 					</Button>
 				)
 			}
+			actions={
+				empty ? undefined : (
+					<>
+						{canSearch && searchField("w-60")}
+						<SegmentedControl
+							value={layout}
+							options={layouts}
+							onChange={setLayout}
+							label={t(kernelMessage("sdk.browser.layout", { name }))}
+						/>
+					</>
+				)
+			}
 			barActions={
-				canSearch && (
+				canSearch &&
+				!empty && (
 					<ScreenBarButton
 						ref={searchTrigger}
 						onClick={() => setSearchOpen(true)}
@@ -540,45 +601,31 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					</>
 				) : undefined
 			}
-			actions={
-				<>
-					{canSearch && searchField("w-60")}
-					<SegmentedControl
-						value={layout}
-						options={layouts}
-						onChange={setLayout}
-						label={t(kernelMessage("sdk.browser.layout", { name }))}
-					/>
-					{share && (
-						<Button variant="secondary" onClick={shareList}>
-							<AppIcon name="share" className="text-text-muted" />
-							{shareLabel}
-						</Button>
-					)}
-				</>
-			}
 			meta={
 				<>
 					<div
 						role="status"
 						className="flex h-10 items-center gap-2 text-label text-text-muted @2xl:text-body"
 					>
-						{initial ? null : (
+						{initial || empty ? null : (
 							<span>
 								{viewResultLabel(t, formatters, {
 									noun,
 									hasMore,
+									narrowed,
 									total: knownMatching,
 									loaded: current.items.length,
 								})}
 							</span>
 						)}
-						{hasMore && !unfiltered && !showCount && count && (
-							<Button variant="link" onClick={() => setShowCount(true)}>
-								{t(kernelMessage("sdk.browser.count-all"))}
-							</Button>
+						{selectedSort && !empty && (
+							<span>
+								{t(
+									kernelMessage("sdk.browser.sorted-by", { sort: displayText(selectedSort.label) }),
+								)}
+							</span>
 						)}
-						{hasMore && !unfiltered && showCount && count && (
+						{hasMore && !unfiltered && count && (
 							<BrowserCount
 								count={count}
 								key={identity}
@@ -597,85 +644,92 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					/>
 				</>
 			}
-			viewOptions={{
-				open: optionsOpen,
-				activeCount: filterCount,
-				onOpenChange: setOptionsOpen,
-				compactTitle: t(kernelMessage("sdk.browser.view-options")),
-				content: (
-					<>
-						{compact && (
-							<div className="mt-4 flex items-center justify-between gap-3">
-								<span className="text-body text-text">
-									{t(kernelMessage("sdk.browser.view-as"))}
-								</span>
-								<SegmentedControl
-									value={layout}
-									options={layouts}
-									label={t(kernelMessage("sdk.browser.layout", { name }))}
-									onChange={(next) => {
-										setLayout(next);
-										setOptionsOpen(false);
-									}}
-								/>
-							</div>
-						)}
-						{sortChoices.length > 0 && (
-							<div className="mt-4 flex flex-wrap items-center gap-2">
-								<div className="min-w-0 flex-1 basis-48">
-									<Select
-										value={selectedSort?.key ?? ""}
-										label={t(kernelMessage("sdk.browser.sort-by"))}
-										choices={[
-											{
-												value: "",
-												label: defaultSortLabel ?? t(kernelMessage("sdk.browser.default-order")),
-											},
-											...sortChoices.map(({ key, label }) => ({
-												value: key,
-												label: displayText(label),
-											})),
-										]}
-										onChange={(key) => {
-											if (key === (selectedSort?.key ?? "")) {
-												return;
-											}
-											const choice = sortChoices.find((candidate) => candidate.key === key);
-											setQueryControls({
-												sort: choice ? `${choice.key}-${choice.defaultDirection}` : "",
-											});
-										}}
-									/>
-								</div>
-								<Button
-									type="button"
-									variant="outline"
-									disabled={selectedSort === undefined}
-									aria-label={t(
-										kernelMessage("sdk.browser.sort-direction", { direction: directionLabel }),
+			viewOptions={
+				empty
+					? undefined
+					: {
+							open: optionsOpen,
+							activeCount: filterCount,
+							onOpenChange: setOptionsOpen,
+							compactTitle: t(kernelMessage("sdk.browser.view-options")),
+							content: (
+								<>
+									{compact && (
+										<div className="mt-4 flex items-center justify-between gap-3">
+											<span className="text-body text-text">
+												{t(kernelMessage("sdk.browser.view-as"))}
+											</span>
+											<SegmentedControl
+												value={layout}
+												options={layouts}
+												label={t(kernelMessage("sdk.browser.layout", { name }))}
+												onChange={(next) => {
+													setLayout(next);
+													setOptionsOpen(false);
+												}}
+											/>
+										</div>
 									)}
-									onClick={() => {
-										if (selectedSort) {
-											setQueryControls({
-												sort: `${selectedSort.key}-${ascending ? "desc" : "asc"}`,
-											});
-										}
-									}}
-								>
-									<AppIcon name={selectedSort ? directionIcon : "arrow-up-down"} />
-									{directionLabel}
-								</Button>
-							</div>
-						)}
-						<FilterRules
-							filter={filter}
-							compact={compact}
-							onChange={setFilter}
-							fields={filterFields}
-						/>
-					</>
-				),
-			}}
+									{sortChoices.length > 0 && (
+										<div className="mt-4 flex flex-wrap items-center gap-2">
+											<div className="min-w-0 flex-1 basis-48">
+												<Select
+													value={selectedSort?.key ?? ""}
+													label={t(kernelMessage("sdk.browser.sort-by"))}
+													choices={[
+														{
+															value: "",
+															label:
+																defaultSortLabel ?? t(kernelMessage("sdk.browser.default-order")),
+														},
+														...sortChoices.map(({ key, label }) => ({
+															value: key,
+															label: displayText(label),
+														})),
+													]}
+													onChange={(key) => {
+														if (key === (selectedSort?.key ?? "")) {
+															return;
+														}
+														const choice = sortChoices.find((candidate) => candidate.key === key);
+														setQueryControls({
+															sort: choice ? `${choice.key}-${choice.defaultDirection}` : "",
+														});
+													}}
+												/>
+											</div>
+											<Button
+												type="button"
+												variant="outline"
+												disabled={selectedSort === undefined}
+												aria-label={t(
+													kernelMessage("sdk.browser.sort-direction", {
+														direction: directionLabel,
+													}),
+												)}
+												onClick={() => {
+													if (selectedSort) {
+														setQueryControls({
+															sort: `${selectedSort.key}-${ascending ? "desc" : "asc"}`,
+														});
+													}
+												}}
+											>
+												<AppIcon name={selectedSort ? directionIcon : "arrow-up-down"} />
+												{directionLabel}
+											</Button>
+										</div>
+									)}
+									<FilterRules
+										filter={filter}
+										compact={compact}
+										onChange={setFilter}
+										fields={filterFields}
+									/>
+								</>
+							),
+						}
+			}
 		>
 			<section aria-busy={result.isFetching} className="@container grid w-full content-start gap-5">
 				{renderSummary?.(current.items.length)}
@@ -701,13 +755,10 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						</Button>
 					</div>
 				)}
-				{hasItems && !result.isError && (
+				{hasItems && result.hasNextPage && !result.isError && (
 					<div className="flex w-full flex-col items-center gap-2.5 py-2 @2xl:py-7">
 						<BrowserPagination
-							name={name}
 							disabled={result.isFetching}
-							hasMore={result.hasNextPage}
-							loaded={current.items.length}
 							onLoadMore={result.fetchNextPage}
 							isFetchingNextPage={result.isFetchingNextPage}
 						/>
@@ -718,6 +769,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	);
 }
 
+/** Counts a long list in the background once its first page shows. */
 function BrowserCount({
 	input,
 	count,
@@ -732,23 +784,8 @@ function BrowserCount({
 			count(client, selection),
 		),
 	);
-	const t = useT();
 	const result = useRyotQuery(query, input);
 	const report = useEffectEvent((total: number | undefined) => onTotal(total));
 	useEffect(() => report(result.data), [result.data]);
-	if (result.isPending) {
-		return (
-			<Button disabled variant="link">
-				{t(kernelMessage("sdk.browser.counting"))}
-			</Button>
-		);
-	}
-	if (result.isError) {
-		return (
-			<Button variant="link" onClick={result.refetch}>
-				{t(kernelMessage("sdk.browser.retry-count"))}
-			</Button>
-		);
-	}
 	return null;
 }
