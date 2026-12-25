@@ -158,6 +158,9 @@ const sourcesQuery = createRyotQuery(({ client }) => client.data.query(calendarS
 
 type CalendarLabels = ReturnType<typeof useCalendarLabels>;
 
+/** The day the agenda moves to once it has loaded, or the next one with something on it. */
+type Arrival = { readonly day: string; readonly focus: boolean };
+
 export default function CalendarPage() {
 	return (
 		<PreferencesGate>{(preferences) => <Calendar preferences={preferences} />}</PreferencesGate>
@@ -443,27 +446,39 @@ function Agenda({
 	today,
 	labels,
 	compact,
-	focusDay,
-	onFocused,
+	settled,
+	arrival,
+	onArrived,
 	emptyLabel,
 }: {
 	readonly today: string;
 	readonly compact: boolean;
 	readonly emptyLabel: Text;
-	readonly onFocused: () => void;
+	readonly settled: boolean;
+	readonly onArrived: () => void;
 	readonly labels: CalendarLabels;
-	readonly focusDay: string | undefined;
+	readonly arrival: Arrival | undefined;
 	readonly days: readonly (readonly [string, readonly Entry[]])[];
 }) {
 	const t = useT();
 	const headings = useRef(new Map<string, HTMLElement>());
-	const focusReady = days.some(([day]) => day === focusDay);
+	const target =
+		arrival === undefined ? undefined : (days.find(([day]) => day >= arrival.day) ?? days.at(-1));
+	const targetDay = target?.[0];
+	const leads = targetDay === days[0]?.[0];
 	useEffect(() => {
-		if (focusDay !== undefined && focusReady) {
-			headings.current.get(focusDay)?.focus();
-			onFocused();
+		if (arrival === undefined || targetDay === undefined || !settled) {
+			return;
 		}
-	}, [focusDay, focusReady, onFocused]);
+		const heading = headings.current.get(targetDay);
+		if (arrival.focus) {
+			heading?.focus({ preventScroll: true });
+		}
+		if (arrival.focus || !leads) {
+			heading?.scrollIntoView({ block: "start" });
+		}
+		onArrived();
+	}, [arrival, leads, onArrived, settled, targetDay]);
 	if (days.length === 0) {
 		return <EmptyState title={emptyLabel} />;
 	}
@@ -484,7 +499,7 @@ function Agenda({
 					>
 						<h2
 							tabIndex={-1}
-							className="flex items-start gap-2.5 outline-none"
+							className="flex scroll-mt-20 items-start gap-2.5 outline-none"
 							ref={(element) => {
 								if (element === null) {
 									headings.current.delete(day);
@@ -739,8 +754,10 @@ function Calendar({
 	};
 	const [view, setView] = useState(requested);
 	useValueChange(`${requested.month}|${requested.layout}`, () => setView(requested));
-	const [focusDay, setFocusDay] = useState<string>();
-	const clearFocusDay = useCallback(() => setFocusDay(undefined), []);
+	const [arrival, setArrival] = useState<Arrival | undefined>(() =>
+		requested.month === currentMonth ? { day: today, focus: false } : undefined,
+	);
+	const clearArrival = useCallback(() => setArrival(undefined), []);
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const sheetTrigger = useRef<HTMLButtonElement>(null);
 	const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
@@ -835,7 +852,7 @@ function Calendar({
 	const navigate = (next: { readonly month?: string; readonly layout?: Layout }) => {
 		const target = { ...view, ...next };
 		if (target.month !== view.month) {
-			setFocusDay(undefined);
+			setArrival(undefined);
 		}
 		setView(target);
 		ryot.navigation.pageSearch.replace({
@@ -844,7 +861,7 @@ function Calendar({
 		});
 	};
 	const showDay = (day: string) => {
-		setFocusDay(day);
+		setArrival({ day, focus: true });
 		navigate({ layout: "agenda" });
 	};
 	const toggle = (source: Source) => {
@@ -883,7 +900,7 @@ function Calendar({
 		/>
 	);
 	const monthNavigation = (
-		<div className={clsx("flex items-center gap-0.5", compact && "w-full")}>
+		<div className="flex items-center gap-0.5">
 			<IconButton
 				tone="ghost"
 				label={t(kernelMessage("renderer.calendar.previous-month"))}
@@ -915,7 +932,7 @@ function Calendar({
 			variant="outline"
 			onClick={() => {
 				navigate({ month: currentMonth });
-				setFocusDay(today);
+				setArrival({ day: today, focus: true });
 			}}
 		>
 			{t(kernelMessage("renderer.calendar.today"))}
@@ -965,8 +982,9 @@ function Calendar({
 				labels={labels}
 				compact={compact}
 				days={[...byDay]}
-				focusDay={focusDay}
-				onFocused={clearFocusDay}
+				arrival={arrival}
+				settled={!loading}
+				onArrived={clearArrival}
 				emptyLabel={
 					loading
 						? t(kernelMessage("common.status.loading"))
@@ -1008,9 +1026,9 @@ function Calendar({
 				}
 				meta={
 					compact ? (
-						<div className="flex items-center justify-between gap-3">
+						<div className="grid gap-2">
 							{monthNavigation}
-							{layoutSwitch}
+							<div className="flex justify-center">{layoutSwitch}</div>
 						</div>
 					) : undefined
 				}

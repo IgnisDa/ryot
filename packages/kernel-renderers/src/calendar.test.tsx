@@ -260,6 +260,16 @@ const localMonthStart = (year: number, index: number) => new Date(year, index, 1
 
 const march14 = Date.UTC(2026, 2, 14, 12);
 
+/** The day headings the agenda moved to; the test DOM has no layout to scroll. */
+const arrivals: (null | string)[] = [];
+
+beforeEach(() => {
+	arrivals.length = 0;
+	HTMLElement.prototype.scrollIntoView = function scrollIntoView(this: HTMLElement) {
+		arrivals.push(this.closest("[data-day]")?.getAttribute("data-day") ?? null);
+	};
+});
+
 describe("calendar renderer", () => {
 	useTimeZone("UTC");
 
@@ -560,6 +570,8 @@ describe("calendar renderer", () => {
 						const previous = yield* daySection("2026-01-14");
 						expect(rowTexts(previous)).toEqual<unknown>([stringContaining("Note 10")]);
 						expect(within(previous).getByTestId("calendar-time").textContent).toBe("23:59");
+						// Nothing happens on the 20th, so the agenda opens at the next day with something on it.
+						expect(arrivals).toEqual(["2026-01-31"]);
 					}),
 				testTimeout,
 			);
