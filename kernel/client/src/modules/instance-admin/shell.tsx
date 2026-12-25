@@ -136,6 +136,13 @@ function InstanceAdminTokenGate(props: {
 			)}
 		>
 			<Card padding="lg">
+				<a
+					href="/settings/administration"
+					className="mb-4 inline-flex items-center gap-1.5 text-body font-medium text-accent-text hover:underline"
+				>
+					<AppIcon size="sm" name="arrow-left" />
+					{t(kernelMessage("client.instance-admin.shell.back"))}
+				</a>
 				<Form
 					form={form}
 					className="grid gap-4"

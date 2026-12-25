@@ -111,8 +111,8 @@ describe("plugin logical locations", () => {
 			),
 		).toEqual({ replace: true, href: "/settings/plugin-preferences/another%2Finstallation" });
 		expect(toNavigationRequest({ target, mode: "push", type: "navigate" }, [])).toBeUndefined();
-		expect(toGlobalHref({ kind: "kernel-page", page: "plugin-preferences" }, catalog)).toBe(
-			"/settings/plugin-preferences",
+		expect(toGlobalHref({ page: "plugins", kind: "kernel-page" }, catalog)).toBe(
+			"/settings/plugins",
 		);
 	});
 

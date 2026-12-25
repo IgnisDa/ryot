@@ -46,7 +46,7 @@ Private configuration never reads environment variables.
 ## User settings
 
 System and private plugins may declare `userSettingsSchema`: non-secret per-user preferences that
-the kernel renders under **Settings → Plugin preferences**.
+the kernel renders under **Settings → Plugins**.
 
 | Supported                                                                       | Not supported                                                    |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |

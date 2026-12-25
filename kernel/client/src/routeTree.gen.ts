@@ -68,7 +68,6 @@ import { Route as AuthenticatedSettingsImportDataIndexRouteImport } from './rout
 import { Route as AuthenticatedSettingsImportDataRunIdRouteImport } from './routes/_authenticated/settings/import-data/$runId'
 import { Route as AuthenticatedSettingsIntegrationsIndexRouteImport } from './routes/_authenticated/settings/integrations/index'
 import { Route as AuthenticatedSettingsIntegrationsIntegrationIdRouteImport } from './routes/_authenticated/settings/integrations/$integrationId'
-import { Route as AuthenticatedSettingsPluginPreferencesIndexRouteImport } from './routes/_authenticated/settings/plugin-preferences/index'
 import { Route as AuthenticatedSettingsPluginPreferencesInstallationIdRouteImport } from './routes/_authenticated/settings/plugin-preferences/$installationId'
 import { Route as AuthenticatedTrackersTrackerIdIndexRouteImport } from './routes/_authenticated/trackers/$trackerId/index'
 import { Route as AuthenticatedTrackersTrackerIdEditRouteImport } from './routes/_authenticated/trackers/$trackerId/edit'
@@ -404,12 +403,6 @@ const AuthenticatedSettingsIntegrationsIntegrationIdRoute =
     path: '/integrations/$integrationId',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsPluginPreferencesIndexRoute =
-  AuthenticatedSettingsPluginPreferencesIndexRouteImport.update({
-    id: '/plugin-preferences/',
-    path: '/plugin-preferences/',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
 const AuthenticatedSettingsPluginPreferencesInstallationIdRoute =
   AuthenticatedSettingsPluginPreferencesInstallationIdRouteImport.update({
     id: '/plugin-preferences/$installationId',
@@ -514,7 +507,6 @@ export interface FileRoutesByFullPath {
   '/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/settings/import-data/': typeof AuthenticatedSettingsImportDataIndexRoute
   '/settings/integrations/': typeof AuthenticatedSettingsIntegrationsIndexRoute
-  '/settings/plugin-preferences/': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
   '/trackers/$trackerId/': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/p/$publisher/$name/': typeof AuthenticatedPPublisherNameIndexRoute
@@ -578,7 +570,6 @@ export interface FileRoutesByTo {
   '/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/settings/import-data': typeof AuthenticatedSettingsImportDataIndexRoute
   '/settings/integrations': typeof AuthenticatedSettingsIntegrationsIndexRoute
-  '/settings/plugin-preferences': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
   '/trackers/$trackerId': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/p/$publisher/$name': typeof AuthenticatedPPublisherNameIndexRoute
@@ -648,7 +639,6 @@ export interface FileRoutesById {
   '/_authenticated/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/_authenticated/settings/import-data/': typeof AuthenticatedSettingsImportDataIndexRoute
   '/_authenticated/settings/integrations/': typeof AuthenticatedSettingsIntegrationsIndexRoute
-  '/_authenticated/settings/plugin-preferences/': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
   '/_authenticated/trackers/$trackerId/': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/_authenticated/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/_authenticated/p/$publisher/$name/': typeof AuthenticatedPPublisherNameIndexRoute
@@ -718,7 +708,6 @@ export interface FileRouteTypes {
     | '/v/k/$slug'
     | '/settings/import-data/'
     | '/settings/integrations/'
-    | '/settings/plugin-preferences/'
     | '/trackers/$trackerId/'
     | '/p/$publisher/$name/$'
     | '/p/$publisher/$name/'
@@ -782,7 +771,6 @@ export interface FileRouteTypes {
     | '/v/k/$slug'
     | '/settings/import-data'
     | '/settings/integrations'
-    | '/settings/plugin-preferences'
     | '/trackers/$trackerId'
     | '/p/$publisher/$name/$'
     | '/p/$publisher/$name'
@@ -851,7 +839,6 @@ export interface FileRouteTypes {
     | '/_authenticated/v/k/$slug'
     | '/_authenticated/settings/import-data/'
     | '/_authenticated/settings/integrations/'
-    | '/_authenticated/settings/plugin-preferences/'
     | '/_authenticated/trackers/$trackerId/'
     | '/_authenticated/p/$publisher/$name/$'
     | '/_authenticated/p/$publisher/$name/'
@@ -1295,13 +1282,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsIntegrationsIntegrationIdRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/settings/plugin-preferences/': {
-      id: '/_authenticated/settings/plugin-preferences/'
-      path: '/plugin-preferences'
-      fullPath: '/settings/plugin-preferences/'
-      preLoaderRoute: typeof AuthenticatedSettingsPluginPreferencesIndexRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
     '/_authenticated/settings/plugin-preferences/$installationId': {
       id: '/_authenticated/settings/plugin-preferences/$installationId'
       path: '/plugin-preferences/$installationId'
@@ -1394,7 +1374,6 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsPluginPreferencesInstallationIdRoute: typeof AuthenticatedSettingsPluginPreferencesInstallationIdRoute
   AuthenticatedSettingsImportDataIndexRoute: typeof AuthenticatedSettingsImportDataIndexRoute
   AuthenticatedSettingsIntegrationsIndexRoute: typeof AuthenticatedSettingsIntegrationsIndexRoute
-  AuthenticatedSettingsPluginPreferencesIndexRoute: typeof AuthenticatedSettingsPluginPreferencesIndexRoute
 }
 
 const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
@@ -1430,8 +1409,6 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
       AuthenticatedSettingsImportDataIndexRoute,
     AuthenticatedSettingsIntegrationsIndexRoute:
       AuthenticatedSettingsIntegrationsIndexRoute,
-    AuthenticatedSettingsPluginPreferencesIndexRoute:
-      AuthenticatedSettingsPluginPreferencesIndexRoute,
   }
 
 const AuthenticatedSettingsRouteRouteWithChildren =

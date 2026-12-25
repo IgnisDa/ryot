@@ -239,7 +239,7 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"replaces between desktop sidebar sections but returns to settings from Apps",
+		"replaces between desktop sidebar sections but returns to settings from the apps page",
 		() =>
 			Effect.gen(function* () {
 				const view = mountView(["/p/test/plugin-1", "/settings/preferences"]);
@@ -251,7 +251,9 @@ describe("settings navigation", () => {
 				);
 
 				fireEvent.click(
-					within(screen.getByTestId("settings-sidebar")).getByRole("link", { name: "Apps" }),
+					within(screen.getByTestId("settings-sidebar")).getByRole("link", {
+						name: "Your Ryot apps",
+					}),
 				);
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/applications")),
@@ -1009,7 +1011,7 @@ describe("plugin preferences", () => {
 				permissions.decide(scope, awake, false);
 				const saved: unknown[] = [];
 				mountView(
-					"/settings/plugin-preferences",
+					"/settings/plugin-preferences/installation-1",
 					[{ ...catalog[0], capabilities: ["keep-awake", "scheduled-alerts"] }],
 					undefined,
 					undefined,
@@ -1025,8 +1027,6 @@ describe("plugin preferences", () => {
 					},
 				);
 
-				const main = within(yield* Effect.promise(() => screen.findByRole("main")));
-				fireEvent.click(yield* Effect.promise(() => main.findByRole("link", { name: "Fixture" })));
 				const access = yield* Effect.promise(() =>
 					screen.findByRole("switch", { name: "Data access" }),
 				);
