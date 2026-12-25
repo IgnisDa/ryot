@@ -634,11 +634,16 @@
 	"client.auth.two-factor.use-backup": "Use a backup code",
 	"client.auth.two-factor.verify": "Verify",
 	"client.auth.two-factor.verifying": "Verifying…",
+	"client.auth.password-hint": {
+		"message": "At least {minimum, number} characters",
+		"description": "Shown below the new password field."
+	},
 	"client.auth.validation.email": "Enter a valid email address.",
 	"client.auth.validation.password": {
 		"message": "Password must be at least {minimum, number} characters.",
 		"description": "{minimum} is the minimum password length."
 	},
+	"client.auth.validation.password-required": "Enter your password.",
 	"client.background-submissions.announcement": {
 		"message": "{plugin}: {label}. {status}.",
 		"description": "A live-region announcement. {plugin} is the plugin's name, {label} is the submission's name and {status} is its current status."
@@ -1129,10 +1134,6 @@
 	"client.settings.account.password.current": "Current password",
 	"client.settings.account.password.detail": "Changing it signs you out everywhere else.",
 	"client.settings.account.password.failed": "Couldn't change your password. Try again.",
-	"client.settings.account.password.length-hint": {
-		"message": "At least {minimum, number} characters",
-		"description": "Shown below the new password field."
-	},
 	"client.settings.account.password.title": "Password",
 	"client.settings.account.password.too-many": "Too many tries. Wait 15 minutes, then try again.",
 	"client.settings.account.password.wrong": "This isn't your current password.",
@@ -4817,6 +4818,10 @@
 		"message": "Remove {value}",
 		"description": "Label of the button that removes a tag; {value} is the tag."
 	},
+	"ui.text-field.show": {
+		"message": "Show what you typed",
+		"description": "Button in a password or secret field that shows the hidden characters, pressed while they are shown."
+	},
 	"error.validation.forbidden": "This value isn't allowed.",
 	"error.validation.invalid-type": "Enter a value of the expected type.",
 	"error.validation.invalid-value": "Enter a valid value.",
@@ -5045,6 +5050,10 @@
 	"client.shared-pages.no-lists": "There are no lists yet. Create a collection first.",
 	"client.shared-pages.no-results": "Nothing matches your search.",
 	"client.shared-pages.pick-list": "Choose a list",
+	"client.shared-pages.publish-first": {
+		"message": "Publish",
+		"description": "Button that makes a page visible to others for the first time."
+	},
 	"client.unsaved.detail": "Your changes on this page will be lost.",
 	"client.unsaved.discard": "Discard changes",
 	"client.unsaved.keep-editing": "Keep editing",

@@ -6,7 +6,7 @@ import {
 	normalizeCredentials,
 	registrationName,
 	validateEmail,
-	validatePassword,
+	validateNewPassword,
 } from "#/modules/auth/form-values";
 
 describe("authentication form values", () => {
@@ -22,8 +22,8 @@ describe("authentication form values", () => {
 		expect<string | undefined>(validateEmail(testKernelText, "user")).toBe(
 			"Enter a valid email address.",
 		);
-		expect(validatePassword(testKernelText, "12345678")).toBeUndefined();
-		expect<string | undefined>(validatePassword(testKernelText, "1234567")).toBe(
+		expect(validateNewPassword(testKernelText, "12345678")).toBeUndefined();
+		expect<string | undefined>(validateNewPassword(testKernelText, "1234567")).toBe(
 			"Password must be at least 8 characters.",
 		);
 	});

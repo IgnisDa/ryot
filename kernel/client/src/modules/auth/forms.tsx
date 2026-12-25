@@ -11,8 +11,9 @@ import { AuthForm, AuthTextField, useAuthSubmission } from "#/modules/auth/form-
 import {
 	type CredentialsValues,
 	normalizeCredentials,
+	passwordHint,
 	validateEmail,
-	validatePassword,
+	validateNewPassword,
 } from "#/modules/auth/form-values";
 
 const modeContent = {
@@ -245,7 +246,14 @@ export function CredentialsForm(props: {
 									{
 										runOnMount: true,
 										triggers: ["change", "blur"],
-										run: ({ value }) => validatePassword(t, value),
+										run: ({ value }) => {
+											if (props.mode === "signup") {
+												return validateNewPassword(t, value);
+											}
+											return value === ""
+												? t(kernelMessage("client.auth.validation.password-required"))
+												: undefined;
+										},
 									},
 								]}
 							>
@@ -257,6 +265,7 @@ export function CredentialsForm(props: {
 										onEdit={() => setServerError(undefined)}
 										disabled={props.disabled || isSubmitting}
 										label={t(kernelMessage("client.auth.password"))}
+										hint={props.mode === "signup" ? t(passwordHint) : undefined}
 										autoComplete={props.mode === "login" ? "current-password" : "new-password"}
 									/>
 								)}

@@ -161,6 +161,39 @@ describe("credentials form", () => {
 	);
 });
 
+const typeShortPassword = (mode: AuthMode) =>
+	Effect.gen(function* () {
+		const { user } = renderCredentialsForm({ mode });
+		yield* Effect.promise(() =>
+			user.type(screen.getByLabelText("Email address"), "user@example.com"),
+		);
+		yield* Effect.promise(() => user.type(screen.getByLabelText("Password"), "short"));
+		yield* Effect.promise(() => user.tab());
+		return submitButton().disabled;
+	});
+
+describe("password rules", () => {
+	it.live(
+		"lets someone sign in with a password shorter than new ones may be",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* typeShortPassword("login")).toBe(false);
+				expect(screen.queryByRole("alert")).toBeNull();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"holds a new password to the minimum length",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* typeShortPassword("signup")).toBe(true);
+				expect(screen.getByRole("alert").textContent).toContain("at least 8");
+			}),
+		testTimeout,
+	);
+});
+
 describe("two-factor form", () => {
 	it("renders the field for the selected method", () => {
 		const { view } = renderTwoFactorForm();

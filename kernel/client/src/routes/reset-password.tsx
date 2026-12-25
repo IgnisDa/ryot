@@ -9,7 +9,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import type { ServerOrigin } from "#/api/origin";
 import { AuthForm, AuthTextField, useAuthSubmission } from "#/modules/auth/form-fields";
-import { validatePassword } from "#/modules/auth/form-values";
+import { passwordHint, validateNewPassword } from "#/modules/auth/form-values";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { linkTokenSearch } from "#/modules/auth/link-token";
 import { AuthStatus } from "#/modules/auth/status";
@@ -183,7 +183,7 @@ function ResetPasswordForm(props: {
 										{
 											runOnMount: true,
 											triggers: ["change", "blur"],
-											run: ({ value }) => validatePassword(t, value),
+											run: ({ value }) => validateNewPassword(t, value),
 										},
 									]}
 								>
@@ -192,6 +192,7 @@ function ResetPasswordForm(props: {
 											autoFocus
 											field={field}
 											type="password"
+											hint={t(passwordHint)}
 											disabled={isSubmitting}
 											autoComplete="new-password"
 											onEdit={() => setServerError(undefined)}

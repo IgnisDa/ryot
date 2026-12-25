@@ -1,7 +1,6 @@
-import {
-	type ChangePasswordBody,
-	type ChangePasswordState,
-	PASSWORD_MIN_LENGTH,
+import type {
+	ChangePasswordBody,
+	ChangePasswordState,
 } from "@ryot-io/contract/modules/account/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -12,7 +11,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { useId, useRef, useState } from "react";
 
-import { validatePassword } from "#/modules/auth/form-values";
+import { passwordHint, validateNewPassword } from "#/modules/auth/form-values";
 import { SettingsSection } from "#/modules/settings/settings-section";
 
 type ChangePassword = (input: ChangePasswordBody) => Effect.Effect<ChangePasswordState, Error>;
@@ -177,7 +176,7 @@ function ChangePasswordDialog(props: {
 							validators={[
 								{
 									triggers: ["change", "blur"],
-									run: ({ value }) => (value === "" ? undefined : validatePassword(t, value)),
+									run: ({ value }) => (value === "" ? undefined : validateNewPassword(t, value)),
 								},
 							]}
 						>
@@ -185,13 +184,9 @@ function ChangePasswordDialog(props: {
 								<field.TextField
 									type="password"
 									disabled={saving}
+									hint={t(passwordHint)}
 									autoComplete="new-password"
 									label={t(kernelMessage("client.route.reset-password.new-password"))}
-									hint={t(
-										kernelMessage("client.settings.account.password.length-hint", {
-											minimum: PASSWORD_MIN_LENGTH,
-										}),
-									)}
 								/>
 							)}
 						</form.Field>

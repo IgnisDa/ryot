@@ -15,7 +15,12 @@ export const validateEmail = (t: (message: Message) => Text, value: string) =>
 		? undefined
 		: t(kernelMessage("client.auth.validation.email"));
 
-export const validatePassword = (t: (message: Message) => Text, value: string) =>
+export const passwordHint = kernelMessage("client.auth.password-hint", {
+	minimum: PASSWORD_MIN_LENGTH,
+});
+
+/** For a password being chosen; signing in only needs one to be typed. */
+export const validateNewPassword = (t: (message: Message) => Text, value: string) =>
 	value.length >= PASSWORD_MIN_LENGTH
 		? undefined
 		: t(kernelMessage("client.auth.validation.password", { minimum: PASSWORD_MIN_LENGTH }));

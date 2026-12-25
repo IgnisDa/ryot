@@ -21,6 +21,19 @@ describe("TextField", () => {
 		fireEvent.change(input, { target: { value: "1,234.5" } });
 		expect(values).toEqual(["22.5", "1,234.5"]);
 	});
+
+	it("shows a typed password on request and hides it again", () => {
+		render(<TextField type="password" aria-label="Password" defaultValue="hunter2" />);
+		const input = screen.getByLabelText<HTMLInputElement>("Password");
+		const toggle = screen.getByRole("button", { name: "Show what you typed" });
+
+		fireEvent.click(toggle);
+		expect(input.type).toBe("text");
+		expect(input.value).toBe("hunter2");
+
+		fireEvent.click(toggle);
+		expect(input.type).toBe("password");
+	});
 });
 
 describe("Field", () => {
