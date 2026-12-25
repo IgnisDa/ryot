@@ -11,9 +11,9 @@ export type RankedBarListRow = {
 	readonly label: Text;
 	/** A second, quieter line, such as the row's other counts. */
 	readonly detail?: Text;
-	/** Makes the whole row a button. */
-	readonly onOpen?: () => void;
 	readonly value: null | number;
+	/** Makes the whole row a button. */
+	readonly onOpen?: undefined | (() => void);
 };
 
 /** Rows sorted by descending value, each with a single-hue bar scaled to the largest value. */

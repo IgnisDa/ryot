@@ -216,7 +216,10 @@ export const restoreWorkoutOccurrence = (
 		return draft;
 	}
 	const earlier = new Set(before.occurrences.slice(0, position).map(({ clientId }) => clientId));
-	const index = draft.occurrences.findLastIndex(({ clientId }) => earlier.has(clientId)) + 1;
+	const index = draft.occurrences.reduce(
+		(after, { clientId }, at) => (earlier.has(clientId) ? at + 1 : after),
+		0,
+	);
 	const occurrences = [
 		...draft.occurrences.slice(0, index),
 		restored,
