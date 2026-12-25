@@ -221,5 +221,3 @@ export const pluginSavedViewReferenceRecipe = defineRecipe({
 		}),
 	},
 });
-
-export type SavedViewRecord = NonNullable<Recipe.Success<typeof savedViewRecordRecipe>>;

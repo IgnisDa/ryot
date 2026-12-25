@@ -38,13 +38,7 @@ export const ConsumptionObservation = Schema.Struct({
 });
 export type ConsumptionObservation = typeof ConsumptionObservation.Type;
 
-export const consumptionMeasureUnits = [
-	"minutes",
-	"pages",
-	"episodes",
-	"chapters",
-	"volumes",
-] as const;
+const consumptionMeasureUnits = ["minutes", "pages", "episodes", "chapters", "volumes"] as const;
 const ConsumptionMeasureUnit = Schema.Literals(consumptionMeasureUnits);
 export type ConsumptionMeasureUnit = typeof ConsumptionMeasureUnit.Type;
 

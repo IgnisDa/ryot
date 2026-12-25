@@ -131,7 +131,7 @@ const prepareMediaPresentationRows = <Data extends MediaSavedViewPresentationSub
 };
 
 /** Where the title is in the library; an untracked one says so quietly. */
-export type MediaTitleStatus = { readonly label: string; readonly tracked: boolean };
+type MediaTitleStatus = { readonly label: string; readonly tracked: boolean };
 
 type MediaMarks = { readonly title: MarkableTitle; readonly logger: MediaActivityLogger };
 

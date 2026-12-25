@@ -94,7 +94,7 @@ export const mediaUnlinkedRoleLabel = (text: MediaText, creator: MediaUnlinkedCr
 export const mediaUnlinkedCreatorKey = (creator: MediaUnlinkedCreator) =>
 	`${creator.roleCode ?? creator.role ?? ""}:${creator.name}`;
 
-export const mediaCharacterLabel = (text: MediaText, character: null | string) =>
+const mediaCharacterLabel = (text: MediaText, character: null | string) =>
 	character === null || character === "" ? undefined : text("credits.character", { character });
 
 export const mediaUnlinkedCredits = (unlinked: readonly MediaUnlinkedCreator[]) => ({

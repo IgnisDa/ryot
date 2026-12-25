@@ -13,9 +13,6 @@ import { Effect, Schedule, Schema } from "effect";
 
 import { resolveDeviceLocale } from "./device-locale";
 
-/** Catalogs read from one loader stay published while a later version of them loads. */
-export type PluginCatalogSource = { readonly version: string; readonly load: PluginCatalogLoader };
-
 export type PluginCatalogLoader = (
 	locale: string,
 	version: string,
@@ -46,6 +43,9 @@ export type I18nStore = {
  * message may still arrive.
  */
 type PluginCatalogsState = "none" | "ready" | "loading";
+
+/** Catalogs read from one loader stay published while a later version of them loads. */
+type PluginCatalogSource = { readonly version: string; readonly load: PluginCatalogLoader };
 
 const pluginCatalogRetrySchedule = Schedule.exponential("1 second");
 const PLUGIN_CATALOG_RETRIES = 3;
