@@ -150,13 +150,10 @@ export const mediaSavedViews = () => {
 			throw new Error(`Missing media image projection: ${view.entitySchemaSlug}`);
 		}
 		const fields = [
-			field("entityId", column(entity, "id")),
 			image,
 			...tableExpressions.columns.map((tableColumn) =>
 				field(tableColumn.field, tableColumn.expression),
 			),
-			field("ownerPluginId", column(entity, "entitySchemaPluginId")),
-			field("entitySchemaSlug", column(entity, "entitySchemaSlug")),
 		];
 		return {
 			sortOrder,

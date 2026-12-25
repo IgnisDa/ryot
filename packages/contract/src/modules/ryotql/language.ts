@@ -4,6 +4,7 @@ import { Function, Schema } from "effect";
 import { JsonValue } from "../../schema/json";
 import { TimeZone } from "../../schema/time-zone";
 import { strictStruct } from "../../schema/utils";
+import { EntityPresentationSource } from "../entities/presentation";
 import { PluginIdentityReference } from "../plugins/references";
 import { CastTarget, DateBucketUnit, JsonPath, TransformName } from "./grammar";
 
@@ -871,7 +872,12 @@ export const RowsPageInfo = strictStruct({
 }).annotate({ identifier: "RyotQLRowsPageInfo" });
 
 export const rowsResultSchema = <Item extends Schema.Top>(item: Item) =>
-	strictStruct({ pageInfo: RowsPageInfo, items: Schema.Array(item), type: Schema.Literal("rows") });
+	strictStruct({
+		pageInfo: RowsPageInfo,
+		items: Schema.Array(item),
+		type: Schema.Literal("rows"),
+		presentations: Schema.optional(Schema.Array(EntityPresentationSource)),
+	});
 
 export const RowsResult = rowsResultSchema(Schema.Record(Schema.String, ResultValue)).annotate({
 	identifier: "RyotQLRowsResult",

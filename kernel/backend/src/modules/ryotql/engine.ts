@@ -1,7 +1,7 @@
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
 import {
-	ENTITY_PRESENTATION_FIELD,
+	attachPresentations,
 	type EntityPresentationPayload,
 } from "@ryot-io/contract/modules/entities/presentation";
 import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
@@ -409,14 +409,12 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 								}
 							}
 						}
-						return chunk.map((row, index) => ({
-							...row,
-							[ENTITY_PRESENTATION_FIELD]: payloads.get(ids[index] ?? "") ?? null,
-						}));
+						return ids.map((id) => payloads.get(id) ?? null);
 					});
+					const payloads = yield* presentLeadingRows(result.items, shareBytes, presentChunk);
 					return {
 						...result,
-						items: yield* presentLeadingRows(result.items, shareBytes, presentChunk),
+						...attachPresentations(result.items.slice(0, payloads.length), payloads),
 					};
 				});
 				const run = (name: string, query: ExpandedNamedQuery, prefilterBytes?: number) =>

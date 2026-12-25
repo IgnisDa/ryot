@@ -53,22 +53,22 @@ const withPage = <T extends RyotQLResult>(result: T, kept: number, pageInfo: Pag
 });
 
 /**
- * Presents rows a chunk at a time and stops once the presented rows alone pass the share, since
+ * Presentations of leading rows, read a chunk at a time until the rows alone pass the share, since
  * the cut keeps only a leading page of them.
  */
-export const presentLeadingRows = Effect.fnUntraced(function* <T, E, R>(
+export const presentLeadingRows = Effect.fnUntraced(function* <T, P, E, R>(
 	items: readonly T[],
 	shareBytes: number | undefined,
-	present: (chunk: readonly T[]) => Effect.Effect<readonly T[], E, R>,
+	present: (chunk: readonly T[]) => Effect.Effect<readonly P[], E, R>,
 ) {
-	const presented: T[] = [];
+	const presented: P[] = [];
 	let bytes = 0;
 	for (let offset = 0; offset < items.length; offset += PRESENTATION_CHUNK_ROWS) {
 		if (shareBytes !== undefined && bytes > shareBytes) {
 			break;
 		}
-		const chunk = yield* present(items.slice(offset, offset + PRESENTATION_CHUNK_ROWS));
-		presented.push(...chunk);
+		const chunk = items.slice(offset, offset + PRESENTATION_CHUNK_ROWS);
+		presented.push(...(yield* present(chunk)));
 		bytes += chunk.reduce((sum, item) => sum + bytesOf(item), 0);
 	}
 	return presented;

@@ -1,7 +1,3 @@
-import {
-	ENTITY_PRESENTATION_FIELD,
-	EntityPresentationPayload,
-} from "@ryot-io/contract/modules/entities/presentation";
 import type { BrowseField } from "@ryot-io/contract/modules/filters/browse";
 import { BROWSE_SUBJECT_ALIAS } from "@ryot-io/contract/modules/filters/browse";
 import {
@@ -39,6 +35,7 @@ import {
 import { Result, Schema } from "effect";
 
 import { ENTITY_IDS_PAGE_SIZE } from "./browse";
+import { decodeRowPresentations } from "./presentations";
 
 const subject = table("entity", BROWSE_SUBJECT_ALIAS);
 
@@ -71,19 +68,11 @@ export const publishedSubjectsRecipe = (ids: readonly string[]) => {
 				document: rows.document,
 				decodeResult: (result: unknown) =>
 					Result.flatMap(rows.decodeResult(result), (page) =>
-						Result.map(
-							Schema.decodeUnknownResult(
-								rowsResultSchema(
-									Schema.Struct({
-										[ENTITY_PRESENTATION_FIELD]: Schema.NullOr(EntityPresentationPayload),
-									}),
-								),
-							)(result),
-							(raw) =>
-								page.items.map((row, index) => ({
-									...row,
-									presentation: raw.items[index]?.[ENTITY_PRESENTATION_FIELD] ?? null,
-								})),
+						Result.map(decodeRowPresentations(result), (presentations) =>
+							page.items.map((row, index) => ({
+								...row,
+								presentation: presentations[index]?.presentation ?? null,
+							})),
 						),
 					),
 			},

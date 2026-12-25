@@ -1,3 +1,5 @@
+import { PresentedRow, rowPresentations } from "@ryot-io/contract/modules/entities/presentation";
+import { SORT_VALUE_FIELD } from "@ryot-io/contract/modules/filters/sort";
 import {
 	type FieldSelection,
 	type Include,
@@ -17,6 +19,17 @@ import {
 	table,
 } from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
+
+const decodePresentedRows = Schema.decodeUnknownResult(rowsResultSchema(PresentedRow));
+
+/** The presentation of every row of a presented result, and what it is sorted by, by position. */
+export const decodeRowPresentations = (result: unknown) =>
+	Result.map(decodePresentedRows(result), (page) =>
+		rowPresentations(page).map((presentation, index) => ({
+			presentation,
+			sortValue: page.items[index]?.[SORT_VALUE_FIELD] ?? null,
+		})),
+	);
 
 const subject = table("entity", "entity");
 export const presentationIdentities = (ids: readonly string[]) => ({
