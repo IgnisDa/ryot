@@ -3,6 +3,7 @@ import type { YTMusic } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
+import { searchNames } from "../search-item";
 import {
 	getBestThumbnailUrl,
 	replayYoutubeSearch,
@@ -58,12 +59,17 @@ const searchItems = Effect.fn(function* (response: unknown) {
 		const record = asRecord(node);
 		return youtubeSearchItem({
 			externalId: stringValue(record?.["id"]),
-			metadata: [numberValue(record?.["year"])],
 			imageUrl: getBestThumbnailUrl(record?.["thumbnail"]),
 			title:
 				stringValue(record?.["name"]) ??
 				stringValue(record?.["title"]) ??
 				stringValue(asRecord(record?.["title"])?.["text"]),
+			metadata: [
+				...searchNames(
+					asArray(record?.["artists"]).map((entry) => stringValue(asRecord(entry)?.["name"])),
+				),
+				numberValue(record?.["year"]),
+			],
 		});
 	});
 });

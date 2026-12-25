@@ -433,7 +433,7 @@ describe("video-game.igdb sandbox script", () => {
 					return tokenResponse();
 				}
 				expect(options?.body).toContain(
-					"fields id, name, cover.image_id, first_release_date, game_type.type;",
+					"fields id, name, cover.image_id, first_release_date, game_type.type, summary;",
 				);
 				return httpSuccess([
 					{ id: 1, name: "Port", game_type: { type: "Port" }, first_release_date: 1293840000 },

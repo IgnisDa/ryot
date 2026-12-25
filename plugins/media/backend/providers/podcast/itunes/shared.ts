@@ -10,6 +10,7 @@ import { type PodcastEpisode, podcastWithEpisodes } from "../../../lib/podcast-e
 import { positiveInt, trimmedString, type UnknownRecord } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
+import { searchItem } from "../../../lib/search-item";
 import { fetchVendorJson, fetchVendorText } from "../../../lib/vendors/http";
 import { createXmlParser } from "../../../lib/xml";
 
@@ -138,12 +139,12 @@ export const search = defineProviderOperation("search", (input, host) => {
 				const image = collectImages(item)[0] ?? null;
 				const publishYear = getPublishYear(item["releaseDate"]);
 				return [
-					{
+					searchItem({
 						title,
 						externalId,
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						imageUrl: image,
+						metadata: [stringValue(item["artistName"]), publishYear],
+					}),
 				];
 			});
 			return {

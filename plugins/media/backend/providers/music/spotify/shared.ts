@@ -6,6 +6,7 @@ import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { trimmedString } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchItem, searchNames } from "../../../lib/search-item";
 import {
 	getFirstImage,
 	getImagesSortedBySize,
@@ -57,12 +58,17 @@ export const search = defineProviderOperation("search", (input, host) => {
 				const publishYear = album ? getPublishYear(album["release_date"]) : null;
 				const imageUrl = album ? getFirstImage(album["images"]) : null;
 				return [
-					{
+					searchItem({
 						title,
+						imageUrl,
 						externalId,
-						...(imageUrl === null ? {} : { imageUrl }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						metadata: [
+							...searchNames(
+								asArray(record?.["artists"]).map((entry) => stringValue(asRecord(entry)?.["name"])),
+							),
+							publishYear,
+						],
+					}),
 				];
 			});
 			return {

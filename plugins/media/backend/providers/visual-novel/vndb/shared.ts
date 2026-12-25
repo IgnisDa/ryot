@@ -5,6 +5,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { searchItem, searchMinutes, searchNames } from "../../../lib/search-item";
 import {
 	extractDate,
 	extractYear,
@@ -15,7 +16,7 @@ import {
 } from "../../../lib/vendors/vndb";
 import { normalizeVndbDescription } from "../../../lib/vndb-description";
 
-const SEARCH_FIELDS = "title,image.url,released";
+const SEARCH_FIELDS = "title,image.url,released,description,length_minutes,developers.name";
 const DETAIL_FIELDS =
 	"title,image.url,released,screenshots.url,developers.id,developers.name," +
 	"length_minutes,tags.name,devstatus,description,rating";
@@ -77,12 +78,21 @@ export const search = defineProviderOperation("search", (input, host) =>
 				const image = imageUrl(record?.["image"]);
 				const publishYear = extractYear(record?.["released"]);
 				return [
-					{
+					searchItem({
 						externalId,
 						title: name,
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						imageUrl: image,
+						description: record?.["description"],
+						metadata: [
+							...searchNames(
+								asArray(record?.["developers"]).map((entry) =>
+									stringValue(asRecord(entry)?.["name"]),
+								),
+							),
+							publishYear,
+							searchMinutes(numberValue(record?.["length_minutes"])),
+						],
+					}),
 				];
 			});
 			return {

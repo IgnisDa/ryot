@@ -13,6 +13,7 @@ import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
+import { searchItem } from "../../../lib/search-item";
 import { youtubeTrailers } from "../../../lib/trailers";
 import {
 	buildIgdbImageUrl,
@@ -274,7 +275,7 @@ const readChildContinuation = (value: unknown) => {
 		? Effect.succeed({ offset, parentType })
 		: Effect.fail(new MediaSandboxError({ message: "Invalid IGDB game child continuation" }));
 };
-const SEARCH_FIELDS = "id, name, cover.image_id, first_release_date, game_type.type";
+const SEARCH_FIELDS = "id, name, cover.image_id, first_release_date, game_type.type, summary";
 const DETAIL_FIELDS = [
 	"id",
 	"slug",
@@ -387,21 +388,15 @@ export const search = defineProviderOperation("search", (input, host) =>
 					}
 					const publishYear = extractYear(record?.["first_release_date"]);
 					const gameType = gameTypeName(record);
-					const [firstMetadata, ...restMetadata] = [
-						...(publishYear === null ? [] : [publishYear]),
-						...(gameType === null || gameType === MAIN_GAME_TYPE ? [] : [gameType]),
-					];
 					const imageId = stringValue(asRecord(record?.["cover"])?.["image_id"]);
-					const image = imageId ? getImageUrl(imageId) : null;
 					return [
-						{
+						searchItem({
 							title: name,
 							externalId: String(id),
-							...(image === null ? {} : { imageUrl: image }),
-							...(firstMetadata === undefined
-								? {}
-								: { metadata: [firstMetadata, ...restMetadata] as const }),
-						},
+							description: record?.["summary"],
+							imageUrl: imageId ? getImageUrl(imageId) : null,
+							metadata: [publishYear, gameType === MAIN_GAME_TYPE ? null : gameType],
+						}),
 					];
 				});
 				return Effect.succeed({

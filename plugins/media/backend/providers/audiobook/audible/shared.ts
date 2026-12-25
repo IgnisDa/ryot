@@ -10,6 +10,7 @@ import { scaledRating, trimmedString } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { type CodedUnlinkedCreator, createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchItem, searchMinutes, searchNames } from "../../../lib/search-item";
 import {
 	audibleFetchJson,
 	type AudibleHost,
@@ -88,7 +89,7 @@ export const search = defineProviderOperation("search", (input, host) => {
 		page: String(input.page - 1),
 		products_sort_by: "Relevance",
 		num_results: String(input.pageSize),
-		response_groups: "media,product_attrs",
+		response_groups: "media,contributors,product_attrs,product_desc,product_extended_attrs",
 	});
 	return audibleFetchJson(
 		host,
@@ -110,12 +111,22 @@ export const search = defineProviderOperation("search", (input, host) => {
 				const publishYear = parseReleaseYear(record["release_date"]);
 				const imageUrl = productImageUrl(record, ["500", "2400"]);
 				return [
-					{
+					searchItem({
 						title,
+						imageUrl,
 						externalId,
-						...(imageUrl === null ? {} : { imageUrl }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						description: record["publisher_summary"] ?? record["merchandising_summary"],
+						metadata: [
+							...searchNames(
+								asArray(record["authors"]).map((entry) => stringValue(asRecord(entry)?.["name"])),
+							),
+							...searchNames(
+								asArray(record["narrators"]).map((entry) => stringValue(asRecord(entry)?.["name"])),
+							).slice(0, 1),
+							publishYear,
+							searchMinutes(numberValue(record["runtime_length_min"])),
+						],
+					}),
 				];
 			});
 			return { items, details: searchPageDetails(input, totalItems) };

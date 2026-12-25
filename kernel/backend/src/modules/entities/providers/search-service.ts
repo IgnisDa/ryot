@@ -14,12 +14,13 @@ import {
 	type PropertySchema,
 } from "@ryot-io/contract/schema/property-schema";
 import { parsePropertyValues } from "@ryot-io/contract/schema/property-values";
+import { stampNamespace } from "@ryot-io/i18n/message";
 import {
 	providerSearchOptionsResultSchema,
 	providerSearchResultSchema,
 } from "@ryot-io/plugin-backend-sdk/provider";
 import { generateId } from "better-auth";
-import { Clock, Duration, Effect, Result, Schema } from "effect";
+import { Array as Arr, Clock, Duration, Effect, Result, Schema } from "effect";
 
 import { ContentReportsRepository } from "#modules/content-reports/repository";
 import {
@@ -34,6 +35,14 @@ const SEARCH_OPTIONS_CACHE_TTL = Duration.hours(24);
 const SEARCH_OPTIONS_CACHE_ENTRIES = 256;
 
 const decodeProviderSearchResult = Schema.decodeUnknownEffect(providerSearchResultSchema);
+type ProvidedMetadata = NonNullable<
+	(typeof providerSearchResultSchema.Type)["items"][number]["metadata"]
+>[number];
+
+/** Gives a plugin's own message the namespace its catalog is served under. */
+const servedMetadata = (namespace: string) => (value: ProvidedMetadata) =>
+	typeof value === "object" && "key" in value ? stampNamespace(namespace, value) : value;
+
 const providerNotFound = (providerId: SearchProviderEntitiesBody["providerId"]) =>
 	new ProviderEntityNotFound({ reason: { providerId, code: "provider-not-found" } });
 const decodeCachedSources = (value: null | string) => {
@@ -281,7 +290,18 @@ export const makeProviderEntitySearchService = Effect.gen(function* () {
 		return {
 			providerId: provider.id,
 			providerName: provider.name,
-			items: result.items.filter((item) => !hidden.has(item.externalId)),
+			items: result.items.flatMap(({ metadata, ...item }) =>
+				hidden.has(item.externalId)
+					? []
+					: [
+							{
+								...item,
+								...(metadata === undefined
+									? {}
+									: { metadata: Arr.map(metadata, servedMetadata(provider.name.namespace)) }),
+							},
+						],
+			),
 			...(result.details ? { details: result.details } : {}),
 			rootEntitySchemaSlug: EntitySchemaSlug.make(provider.rootEntitySchemaSlug),
 		} satisfies SearchProviderEntitiesResponse;

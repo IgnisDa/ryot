@@ -17,6 +17,7 @@ import { searchesAdultTitles } from "../host";
 import { parsePublishYear } from "../parse-publish-year";
 import { recordsValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
+import { searchItem } from "../search-item";
 import { youtubeTrailers } from "../trailers";
 import { trendingChanges } from "../trending";
 import { fetchVendorJson } from "./http";
@@ -549,12 +550,13 @@ export const searchTmdbTitles = (
 				const image = getImageUrl(result["poster_path"]);
 				const publishYear = parsePublishYear(result[keys.date]);
 				return [
-					{
+					searchItem({
 						title,
+						imageUrl: image,
+						metadata: [publishYear],
+						description: result["overview"],
 						externalId: String(Math.trunc(id)),
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+					}),
 				];
 			})
 			.slice(0, input.pageSize);

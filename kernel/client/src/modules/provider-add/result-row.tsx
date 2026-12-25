@@ -1,7 +1,7 @@
 import type { ProviderLibraryEntryAction } from "@ryot-io/contract/modules/entity-providers/schemas";
 import type { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
-import { useT } from "@ryot-io/i18n/react";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, IconButton, Spinner } from "@ryot-io/plugin-ui-sdk";
@@ -125,7 +125,8 @@ export function ProviderSearchResultRow(props: {
 	readonly onOpenItem: undefined | ((entityId: EntityId) => void);
 }) {
 	const t = useT();
-	const display = describeProviderSearchResultItem(props.item, t);
+	const formatters = useFormatters();
+	const display = describeProviderSearchResultItem(props.item, t, formatters);
 	const [requested, setRequested] = useState<string>();
 	const { onPreview, onOpenItem } = props;
 	const addedId =

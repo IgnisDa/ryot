@@ -4,6 +4,7 @@ import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provi
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import type { AppChoice } from "@ryot-io/contract/schema/property-schema";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
+import { LocalMessage } from "@ryot-io/i18n/message";
 import { Effect, Schema, SchemaGetter, SchemaTransformation } from "@ryot-io/plugin-kit/effect";
 
 import type { ScriptHost } from "./core/script-host";
@@ -84,11 +85,14 @@ export const providerSearchInputSchema = strictStruct({
 const providerSearchResultMetadataValueSchema = Schema.Union([
 	Schema.Finite,
 	trimmedNonEmptyString,
+	strictStruct({ minutes: Schema.Finite }),
+	LocalMessage,
 ]);
 export const providerSearchResultItemSchema = strictStruct({
 	title: trimmedNonEmptyString,
 	externalId: trimmedNonEmptyString,
 	imageUrl: Schema.optional(trimmedNonEmptyString),
+	description: Schema.optional(trimmedNonEmptyString),
 	metadata: Schema.optional(Schema.NonEmptyArray(providerSearchResultMetadataValueSchema)),
 });
 export const providerSearchResultSchema = strictStruct({

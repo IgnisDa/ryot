@@ -10,6 +10,7 @@ import { mediaGenreGroups } from "../../../lib/media-genres";
 import { positiveInt } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import type { CodedUnlinkedCreator } from "../../../lib/role-accumulator";
+import { searchItem, searchNames, searchPages } from "../../../lib/search-item";
 import { fetchVendorJson } from "../../../lib/vendors/http";
 
 type GoogleBooksHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
@@ -173,12 +174,17 @@ export const search = defineProviderOperation("search", (input, host) =>
 			const image = pickImage(volumeInfo?.["imageLinks"]);
 			const publishYear = parsePublishYear(volumeInfo?.["publishedDate"]);
 			return [
-				{
+				searchItem({
 					title,
 					externalId,
-					...(image === null ? {} : { imageUrl: image }),
-					...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-				},
+					imageUrl: image,
+					description: volumeInfo?.["description"],
+					metadata: [
+						...searchNames(asArray(volumeInfo?.["authors"]).map((entry) => stringValue(entry))),
+						publishYear,
+						searchPages(numberValue(volumeInfo?.["pageCount"])),
+					],
+				}),
 			];
 		});
 		return { items, details: searchPageDetails(input, totalItems) };

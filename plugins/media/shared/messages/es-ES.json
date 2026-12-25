@@ -1415,5 +1415,6 @@
 	"short-videos.log": "Registrar vídeos cortos",
 	"short-videos.logged": "Vídeos cortos: {app}",
 	"short-videos.range": "Periodo",
-	"short-videos.replaces": "Sustituye {count, plural, one {el # vídeo ya registrado} other {los # vídeos ya registrados}}"
+	"short-videos.replaces": "Sustituye {count, plural, one {el # vídeo ya registrado} other {los # vídeos ya registrados}}",
+	"search.pages": "{count, plural, one {# página} other {# páginas}}"
 }

@@ -1415,5 +1415,6 @@
 	"short-videos.log": "记录短视频",
 	"short-videos.logged": "短视频：{app}",
 	"short-videos.range": "时间范围",
-	"short-videos.replaces": "将替换已记录的 {count, plural, other {# 个视频}}"
+	"short-videos.replaces": "将替换已记录的 {count, plural, other {# 个视频}}",
+	"search.pages": "{count, plural, other {# 页}}"
 }

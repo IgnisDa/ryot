@@ -203,6 +203,10 @@ An operation in a provider's directory, such as
 (`movie.tmdb`). It shares that provider's cache namespace and, in a system plugin, may upsert global
 entities.
 
+A result has a `title` and `externalId`, and can have an `imageUrl`, a plain-text `description` shown
+when a person looks closer, and `metadata` that tells it from its namesakes, such as an author, a year,
+`{ minutes }` or one of the plugin's messages.
+
 Search results return `details.nextPage` independently of an optional `details.totalItems`. Omit the
 total when the source does not provide it; a continuation does not prove an exact catalog count.
 

@@ -12,6 +12,7 @@ import {
 	type UnknownRecord,
 } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
+import { searchItem } from "../../../lib/search-item";
 import {
 	imageUrlValue,
 	mangaUpdatesGet,
@@ -62,12 +63,13 @@ export const search = defineProviderOperation("search", (input, host) =>
 				const image = imageUrlValue(record["image"]);
 				const publishYear = parsePublishYear(record["year"]);
 				return [
-					{
+					searchItem({
 						title,
+						imageUrl: image,
+						metadata: [publishYear],
 						externalId: String(seriesId),
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						description: record["description"],
+					}),
 				];
 			});
 			return { items, details: searchPageDetails(input, totalItems) };

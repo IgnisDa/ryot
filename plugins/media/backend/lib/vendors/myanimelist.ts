@@ -14,6 +14,7 @@ import { collectGenreNames, genreName, mediaGenreGroups } from "../media-genres"
 import { normalizePlainDescription } from "../plain-description";
 import { scaledRating, type UnknownRecord } from "../records";
 import { remoteImages } from "../remote-images";
+import { searchItem } from "../search-item";
 import { toTitleCaseFromDelimited } from "../title-case";
 import { fetchVendorJson } from "./http";
 
@@ -122,7 +123,7 @@ export const searchMal = (
 			const params = new URLSearchParams({
 				q: input.query,
 				limit: String(input.pageSize),
-				fields: "start_date,main_picture",
+				fields: "start_date,main_picture,synopsis",
 				offset: String((input.page - 1) * input.pageSize),
 			});
 			if (allowNsfw) {
@@ -150,12 +151,13 @@ export const searchMal = (
 						const image = pickImage(node["main_picture"]);
 						const publishYear = parsePublishYear(node["start_date"]);
 						return [
-							{
+							searchItem({
 								title,
+								imageUrl: image,
+								metadata: [publishYear],
 								externalId: String(nodeId),
-								...(image === null ? {} : { imageUrl: image }),
-								...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-							},
+								description: node["synopsis"],
+							}),
 						];
 					});
 					return { items, details: { nextPage: hasNextPage ? input.page + 1 : null } };

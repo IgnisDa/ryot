@@ -3044,5 +3044,9 @@
 	"short-videos.replaces": {
 		"message": "Replaces the {count, plural, one {# video} other {# videos}} already logged",
 		"description": "{count} is the number of videos already recorded for the chosen app and day."
+	},
+	"search.pages": {
+		"message": "{count, plural, one {# page} other {# pages}}",
+		"description": "Length of a book in a list of search results. {count} is the number of pages."
 	}
 }

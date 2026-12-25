@@ -1415,5 +1415,6 @@
 	"short-videos.log": "Noter des vidéos courtes",
 	"short-videos.logged": "Vidéos courtes : {app}",
 	"short-videos.range": "Période",
-	"short-videos.replaces": "Remplace {count, plural, one {la # vidéo déjà notée} other {les # vidéos déjà notées}}"
+	"short-videos.replaces": "Remplace {count, plural, one {la # vidéo déjà notée} other {les # vidéos déjà notées}}",
+	"search.pages": "{count, plural, one {# page} other {# pages}}"
 }

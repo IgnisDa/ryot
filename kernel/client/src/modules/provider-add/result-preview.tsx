@@ -1,4 +1,4 @@
-import { useT } from "@ryot-io/i18n/react";
+import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -18,8 +18,9 @@ export function ProviderSearchResultPreview(
 	},
 ) {
 	const t = useT();
+	const formatters = useFormatters();
 	const { onBack, ...row } = props;
-	const { imageUrl, description } = describeProviderSearchResultItem(props.item, t);
+	const { imageUrl, description } = describeProviderSearchResultItem(props.item, t, formatters);
 	return (
 		<div className="grid gap-4">
 			<Button variant="ghost" onClick={onBack} className="justify-self-start">

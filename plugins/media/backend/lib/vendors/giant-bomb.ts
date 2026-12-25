@@ -7,6 +7,7 @@ import { MediaSandboxError } from "../failures";
 import { normalizePlainDescription } from "../plain-description";
 import type { UnknownRecord } from "../records";
 import { normalizeRichDescription } from "../rich-description";
+import { searchItem } from "../search-item";
 import { fetchVendorJson } from "./http";
 
 type GiantBombHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
@@ -164,13 +165,13 @@ export const giantBombSearchItem = (record: null | UnknownRecord, year: null | n
 	if (!externalId || !name) {
 		return [];
 	}
-	const image = getPrioritizedImage(record?.["image"]);
 	return [
-		{
+		searchItem({
 			externalId,
 			title: name,
-			...(image === null ? {} : { imageUrl: image }),
-			...(year === null ? {} : { metadata: [year] as const }),
-		},
+			metadata: [year],
+			description: record?.["deck"],
+			imageUrl: getPrioritizedImage(record?.["image"]),
+		}),
 	];
 };

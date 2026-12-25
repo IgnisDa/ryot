@@ -112,6 +112,9 @@ const trimmedNonEmptyString = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1
 const providerSearchResultMetadataValueSchema = Schema.Union([
 	Schema.Finite,
 	trimmedNonEmptyString,
+	/** A length, shown the way the person's language writes durations. */
+	strictStruct({ minutes: Schema.Finite }),
+	Message,
 ]);
 export const ProviderSearchResultItem = strictStruct({
 	title: trimmedNonEmptyString,

@@ -13,6 +13,7 @@ import { normalizePlainDescription } from "../plain-description";
 import { recordsValue, type UnknownRecord } from "../records";
 import { remoteImages } from "../remote-images";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
+import { searchItem } from "../search-item";
 import { youtubeIdFromUrl, youtubeTrailers } from "../trailers";
 import { mediaTranslationResult } from "../translation-result";
 import { fetchVendorJson } from "./http";
@@ -422,7 +423,18 @@ export const searchTvdb = (
 				}
 				const imageValue = imageKeys.reduce<unknown>((value, key) => value ?? item[key], null);
 				const image = stringValue(imageValue);
-				return [{ title, externalId: id, ...(image === null ? {} : { imageUrl: image }) }];
+				return [
+					searchItem({
+						title,
+						externalId: id,
+						imageUrl: image,
+						description: item["overview"],
+						metadata: [
+							stringValue(item["director"]) ?? stringValue(item["network"]),
+							stringValue(item["year"]),
+						],
+					}),
+				];
 			});
 			return { items, details: { totalItems, nextPage: hasNext ? input.page + 1 : null } };
 		}),

@@ -8,6 +8,7 @@ import { positiveInt } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator, creditRoleProperties } from "../../../lib/role-accumulator";
+import { searchItem, searchNames, searchPages } from "../../../lib/search-item";
 import { toTitleCase } from "../../../lib/title-case";
 import { hardcoverQueries, hardcoverQuery, searchHardcover } from "../../../lib/vendors/hardcover";
 
@@ -15,12 +16,17 @@ export const search = defineProviderOperation("search", (input, host) =>
 	searchHardcover(host, input, hardcoverQueries.bookSearch, (document) =>
 		document.title.trim()
 			? [
-					{
+					searchItem({
 						title: document.title,
 						externalId: document.id,
-						...(document.image?.url ? { imageUrl: document.image.url } : {}),
-						...(document.release_year ? { metadata: [document.release_year] as const } : {}),
-					},
+						imageUrl: document.image?.url,
+						description: document.description,
+						metadata: [
+							...searchNames(document.author_names ?? []),
+							document.release_year,
+							searchPages(document.pages),
+						],
+					}),
 				]
 			: [],
 	),

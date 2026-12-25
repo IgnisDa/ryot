@@ -10,6 +10,7 @@ import { mediaGenreGroups } from "../../../lib/media-genres";
 import { positiveInt, type UnknownRecord } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchItem, searchNames, searchPages } from "../../../lib/search-item";
 import {
 	getKeySegment,
 	loadOpenLibraryJson,
@@ -44,7 +45,7 @@ export const search = defineProviderOperation("search", (input, host) => {
 		q: input.query,
 		limit: String(input.pageSize),
 		offset: String((input.page - 1) * input.pageSize),
-		fields: "key,title,author_name,cover_i,first_publish_year",
+		fields: "key,title,author_name,cover_i,first_publish_year,number_of_pages_median",
 	});
 	return loadOpenLibraryJson(
 		host,
@@ -66,12 +67,16 @@ export const search = defineProviderOperation("search", (input, host) => {
 				const publishYear = publishYearValue === null ? null : Math.trunc(publishYearValue);
 				const coverId = numberValue(record?.["cover_i"]);
 				return [
-					{
+					searchItem({
 						title,
 						externalId,
-						...(coverId === null ? {} : { imageUrl: coverImageUrl(coverId) }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						imageUrl: coverId === null ? null : coverImageUrl(coverId),
+						metadata: [
+							...searchNames(asArray(record?.["author_name"]).map((entry) => stringValue(entry))),
+							publishYear,
+							searchPages(numberValue(record?.["number_of_pages_median"])),
+						],
+					}),
 				];
 			});
 			return { items, details: searchPageDetails(input, totalItems) };

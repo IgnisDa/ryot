@@ -7,6 +7,7 @@ import { mediaGenreGroups } from "../../../lib/media-genres";
 import { trimmedString } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchItem, searchNames } from "../../../lib/search-item";
 import {
 	buildLuceneQuery,
 	findCoverArtFromReleases,
@@ -39,11 +40,18 @@ export const search = defineProviderOperation("search", (input, host) => {
 				const title = stringValue(record?.["title"]) ?? id;
 				const publishYear = getPublishYear(record?.["first-release-date"]);
 				return [
-					{
+					searchItem({
 						title,
 						externalId: id,
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						metadata: [
+							...searchNames(
+								asArray(record?.["artist-credit"]).map((entry) =>
+									stringValue(asRecord(entry)?.["name"]),
+								),
+							),
+							publishYear,
+						],
+					}),
 				];
 			});
 			return Effect.succeed({ items, details: searchPageDetails(input, totalItems) });
