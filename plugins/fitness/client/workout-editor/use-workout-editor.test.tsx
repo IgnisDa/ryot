@@ -237,7 +237,6 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 		page: {
 			view: null,
 			settings: {},
-			dataSources: null,
 			route: { params: {} },
 			target: saveProbeTarget,
 			renderer: { pluginId, kind: "plugin", exportName: "probe" },

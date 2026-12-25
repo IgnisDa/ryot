@@ -470,7 +470,6 @@ export const preparePluginPage = (
 			view: null,
 			contributors,
 			settings: {},
-			dataSources: null,
 			route: { params: {} },
 			target:
 				target.kind === "entity"

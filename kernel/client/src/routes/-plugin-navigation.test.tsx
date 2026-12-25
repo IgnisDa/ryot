@@ -92,7 +92,6 @@ const preparedFor = (
 			view: null,
 			contributors,
 			settings: {},
-			dataSources: null,
 			target: entityTarget,
 			route: { params: {} },
 			renderer: { pluginId, kind: "plugin", exportName: "page" },

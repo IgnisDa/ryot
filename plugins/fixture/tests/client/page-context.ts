@@ -16,7 +16,6 @@ export const fixtureRoutePageContext = () =>
 		view: null,
 		settings: {},
 		contributors: [],
-		dataSources: null,
 		route: { params: {} },
 		renderer: { kind: "plugin", exportName: "home", pluginId: "fixture" },
 		target: { path: "/", search: "", kind: "plugin-route", packageId: PLUGIN_PACKAGE_ID },

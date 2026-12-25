@@ -162,7 +162,6 @@ const openShow = (clock?: ReturnType<typeof createTestRyotClock>) => {
 		page: {
 			view: null,
 			settings: {},
-			dataSources: null,
 			route: { params: {} },
 			renderer: { kind: "plugin", pluginId: "media-owner", exportName: "show-detail" },
 			contributors: [

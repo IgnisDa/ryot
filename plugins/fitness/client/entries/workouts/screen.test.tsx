@@ -149,7 +149,6 @@ const openPage = (answers: Answers = {}, search = "") => {
 				settings: {},
 				rendererName: "workouts",
 				savedViewId: "all-workouts",
-				dataSources: { queries: {} },
 				view: { icon: "dumbbell", name: "Workouts" },
 			}),
 			contributors: [

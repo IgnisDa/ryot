@@ -92,7 +92,6 @@ const mountSummary = (
 				settings: {},
 				savedViewId: "analytics",
 				rendererName: "analytics",
-				dataSources: { queries: {} },
 				view: { icon: "chart", name: "Analytics" },
 			}),
 			contributors: [

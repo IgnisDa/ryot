@@ -36,7 +36,6 @@ afterEach(() => {
 const calendarContext: ClientPageContext = {
 	settings: {},
 	contributors: [],
-	dataSources: null,
 	route: { params: {} },
 	view: { icon: "calendar", name: "Calendar" },
 	renderer: { kind: "kernel", name: "Calendar" },

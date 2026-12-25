@@ -14,7 +14,6 @@ export const mountDialogInPluginPage = (render: () => ReactNode) =>
 				settings: {},
 				savedViewId: "test-view",
 				rendererName: "test-view",
-				dataSources: { queries: {} },
 			}),
 		});
 		yield* Effect.promise(() =>

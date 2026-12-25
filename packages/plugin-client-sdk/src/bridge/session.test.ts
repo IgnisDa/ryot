@@ -59,7 +59,6 @@ const channels: MessageChannel[] = [];
 const runtimePage: ClientPageContext = {
 	view: null,
 	settings: {},
-	dataSources: null,
 	route: { params: {} },
 	renderer: { kind: "plugin", exportName: "main", pluginId: "fixture" },
 	target: {
@@ -615,7 +614,6 @@ describe("plugin Effect request engine", () => {
 				const page: ClientPageContext = {
 					view: null,
 					settings: {},
-					dataSources: null,
 					route: { params: {} },
 					renderer: { pluginId, kind: "plugin", exportName: "main" },
 					target: { packageId, path: "/", search: "", kind: "plugin-route" },

@@ -143,7 +143,6 @@ const pageContext: ClientPageContext = {
 	target,
 	view: null,
 	settings: {},
-	dataSources: null,
 	route: { params: {} },
 	renderer: { pluginId, kind: "plugin", exportName: "workout-editor" },
 	contributors: [pluginContributor({ pluginId, name: "Fitness", packageId: PLUGIN_PACKAGE_ID })],

@@ -260,7 +260,6 @@ function mount(
 			view: null,
 			settings: {},
 			contributors: [],
-			dataSources: null,
 			route: { params: {} },
 			renderer: { name: "fixture", kind: "kernel" as const },
 			target: {

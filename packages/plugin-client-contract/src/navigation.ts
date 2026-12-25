@@ -4,7 +4,6 @@ import {
 	PreparedClientPageViewIdentity,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -97,7 +96,6 @@ export type ClientPageOperationTarget = Schema.Schema.Type<typeof ClientPageOper
 export const ClientPageContext = strictStruct({
 	target: ClientPageTarget,
 	renderer: ClientPageRenderer,
-	dataSources: Schema.NullOr(RyotQLDocument),
 	settings: Schema.Record(Schema.String, JsonValue),
 	view: Schema.NullOr(PreparedClientPageViewIdentity),
 	contributors: Schema.Array(ClientPageCodeContributor),

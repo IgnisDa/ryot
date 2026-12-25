@@ -18,7 +18,6 @@ import { ClientSectionSlot, PluginDependencies } from "../plugins/manifest";
 import { AuthoredPropertySchema } from "../plugins/manifest-text";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginMessageCatalogs } from "../plugins/schemas";
-import { RyotQLDocument } from "../ryotql/authored";
 
 export const ClientRendererFile = strictStruct({ path: Schema.String, content: CanonicalBase64 });
 
@@ -367,7 +366,6 @@ export const PreparedClientPageViewIdentity = strictStruct({
 
 const PreparedClientPageContext = strictStruct({
 	target: PreparedClientPageTarget,
-	dataSources: Schema.NullOr(RyotQLDocument),
 	settings: Schema.Record(Schema.String, JsonValue),
 	view: Schema.NullOr(PreparedClientPageViewIdentity),
 	contributors: Schema.Array(ClientPageCodeContributor),

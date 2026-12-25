@@ -199,7 +199,6 @@ const openPage = (
 		page: {
 			...savedViewPageContext({
 				settings: {},
-				dataSources: { queries: {} },
 				rendererName: "measurements",
 				savedViewId: "all-measurements",
 				view: { icon: "ruler", name: "Measurements" },

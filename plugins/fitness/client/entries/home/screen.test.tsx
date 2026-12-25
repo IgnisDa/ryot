@@ -34,7 +34,6 @@ const pluginId = PluginId.make("fitness-owner");
 const pageContext: ClientPageContext = {
 	view: null,
 	settings: {},
-	dataSources: null,
 	route: { params: {} },
 	renderer: { pluginId, kind: "plugin", exportName: "fitness-home" },
 	target: { path: "/", search: "", kind: "plugin-route", packageId: PLUGIN_PACKAGE_ID },

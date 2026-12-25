@@ -86,7 +86,6 @@ it.live(
 						settings: {},
 						savedViewId: "media-test",
 						rendererName: "media-test",
-						dataSources: { queries: {} },
 					}),
 				},
 			);

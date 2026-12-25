@@ -49,7 +49,6 @@ const openNotes = () => {
 			page: {
 				view: null,
 				settings: {},
-				dataSources: null,
 				route: { params: {} },
 				renderer: { pluginId, kind: "plugin", exportName: "exercise-detail" },
 				target: { path: "/", search: "", kind: "plugin-route", packageId: PLUGIN_PACKAGE_ID },

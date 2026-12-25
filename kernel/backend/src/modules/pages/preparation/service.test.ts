@@ -148,7 +148,6 @@ const savedView = (id: SavedViewId, revision: number, exportName = "main") => ({
 		isHidden: false,
 		icon: "fixture",
 		isBuiltin: false,
-		dataSources: null,
 		name: `View ${id}`,
 		pluginInstallationId: null,
 		userId: UserId.make("user-1"),

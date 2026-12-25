@@ -36,7 +36,6 @@ const mountDeleteEntity = (kind: "workout" | "template", onClose: () => void) =>
 			page: {
 				view: null,
 				settings: {},
-				dataSources: null,
 				route: { params: {} },
 				renderer: { pluginId, kind: "plugin", exportName: "workout-detail" },
 				target: { path: "/", search: "", kind: "plugin-route", packageId: PLUGIN_PACKAGE_ID },

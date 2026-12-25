@@ -283,7 +283,6 @@ export class PagesService extends Context.Service<PagesService>()(
 							view: null,
 							settings: {},
 							contributors,
-							dataSources: null,
 							route: { params: draft.params },
 							renderer: {
 								kind: "plugin" as const,
@@ -312,7 +311,6 @@ export class PagesService extends Context.Service<PagesService>()(
 							view: null,
 							settings: {},
 							contributors,
-							dataSources: null,
 							route: { params: {} },
 							target: selection.target,
 							renderer: { kind: "kernel" as const, name: kernelHomeRenderer.name },
@@ -396,7 +394,6 @@ export class PagesService extends Context.Service<PagesService>()(
 							renderer: rendererContext,
 							contributors: base.contributors,
 							settings: prepared.view.settings,
-							dataSources: prepared.view.dataSources,
 							view: {
 								name: prepared.view.name,
 								icon: prepared.view.icon,
@@ -427,7 +424,6 @@ export class PagesService extends Context.Service<PagesService>()(
 					context: {
 						view: null,
 						settings: {},
-						dataSources: null,
 						target: contextTarget,
 						contributors: base.contributors,
 						route: { params: resolved.params },

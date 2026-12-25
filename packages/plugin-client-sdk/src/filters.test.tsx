@@ -45,7 +45,6 @@ describe("rating filters", () => {
 						page: {
 							settings: {},
 							contributors: [],
-							dataSources: null,
 							route: { params: {} },
 							view: { icon: "grid", name: "Browser" },
 							renderer: { kind: "kernel", name: "Browser" },
@@ -95,7 +94,6 @@ describe("filter entitlements", () => {
 						page: {
 							settings: {},
 							contributors: [],
-							dataSources: null,
 							route: { params: {} },
 							view: { icon: "grid", name: "Browser" },
 							renderer: { kind: "kernel", name: "Browser" },

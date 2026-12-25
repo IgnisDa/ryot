@@ -79,7 +79,6 @@ const routeLocation = (path: string, search = ""): PluginRouteLocation => ({
 const replacementPage = (label: string): ClientPageContext => ({
 	view: null,
 	contributors: [],
-	dataSources: null,
 	settings: { label },
 	route: { params: {} },
 	renderer: { kind: "kernel", name: "fixture" },
@@ -422,7 +421,6 @@ describe("bootstrapClientPlugin", () => {
 						view: null,
 						settings: {},
 						contributors: [],
-						dataSources: null,
 						route: { params: { itemId: "item-1" } },
 						renderer: { kind: "plugin", pluginId: "plugin-1", exportName: "details" },
 						target: {
@@ -531,7 +529,6 @@ describe("bootstrapClientPlugin", () => {
 						view: null,
 						settings: {},
 						contributors: [],
-						dataSources: null,
 						route: { params: {} },
 						renderer: { kind: "plugin", exportName: "detail", pluginId: "plugin-1" },
 						target: {

@@ -38,7 +38,6 @@ const sectionCatalog = testCatalog("test-sections", {
 const context: ClientPageContext = {
 	settings: {},
 	contributors: [],
-	dataSources: null,
 	route: { params: {} },
 	renderer: { kind: "kernel", name: "Analytics" },
 	view: { name: "Analytics", icon: "chart-column" },

@@ -100,7 +100,6 @@ const mountMeasurements = (clock: ReturnType<typeof createTestRyotClock>, select
 					settings: {},
 					savedViewId: "analytics",
 					rendererName: "analytics",
-					dataSources: { queries: {} },
 					view: { icon: "chart", name: "Analytics" },
 				}),
 				contributors: [
@@ -141,7 +140,6 @@ const mountOwnerSwitch = (clock: ReturnType<typeof createTestRyotClock>) =>
 					settings: {},
 					savedViewId: "analytics",
 					rendererName: "analytics",
-					dataSources: { queries: {} },
 					view: { icon: "chart", name: "Analytics" },
 				}),
 				contributors: [

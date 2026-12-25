@@ -566,7 +566,6 @@ describe("bridge page screens", () => {
 					view: null,
 					settings: {},
 					contributors: [],
-					dataSources: null,
 					route: { params: {} },
 					renderer: { name: "fixture", kind: "kernel" as const },
 					target: {
@@ -623,7 +622,6 @@ describe("bridge page screens", () => {
 					view: null,
 					settings: {},
 					contributors: [],
-					dataSources: null,
 					route: { params: {} },
 					renderer: { name: "fixture", kind: "kernel" as const },
 					target: {
@@ -831,7 +829,6 @@ describe("bridge page screens", () => {
 					view: null,
 					settings: {},
 					contributors: [],
-					dataSources: null,
 					route: { params: {} },
 					renderer: { name: "fixture", kind: "kernel" as const },
 					target: {
@@ -2281,7 +2278,6 @@ describe("bridge background submissions", () => {
 		view: null,
 		settings: {},
 		contributors: [],
-		dataSources: null,
 		route: { params: {} },
 		renderer: { name: "fixture", kind: "kernel" as const },
 		target: {
@@ -2456,7 +2452,6 @@ describe("plugin draft frames", () => {
 	const draftPage: ClientPageContext = {
 		view: null,
 		settings: {},
-		dataSources: null,
 		route: { params: {} },
 		target: { ...draft, path: "/", kind: "plugin-draft" },
 		renderer: { kind: "plugin", exportName: "home", pluginId: draft.pluginId },

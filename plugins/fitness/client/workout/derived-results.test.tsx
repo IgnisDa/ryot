@@ -35,7 +35,6 @@ const mountProcessing = (children: ReactNode) => {
 				settings: {},
 				rendererName: "workouts",
 				savedViewId: "all-workouts",
-				dataSources: { queries: {} },
 			}),
 			contributors: [
 				pluginContributor({
