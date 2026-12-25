@@ -58,6 +58,7 @@ import type {
 	ClientPagePresentationController,
 	ShellChrome,
 } from "#/modules/shell/authenticated-shell-context";
+import { HOME_HREF } from "#/modules/shell/destinations";
 import type { ThemeStore } from "#/modules/theme/store";
 import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
@@ -293,11 +294,6 @@ export function PageDocumentHost(props: {
 				onHeader={(publication) => props.presentation.publishHeader(props.owner, publication)}
 				onEnrichment={(request) => enrichmentOutcome(api, scope, identity.contributors, request)}
 				onEntitySave={(request) => entitySaveOutcome(api, scope, identity.contributors, request)}
-				onNavigateBack={() => {
-					if (!props.embedded) {
-						router.history.back();
-					}
-				}}
 				onAssets={(request) =>
 					props.runtime.runSync(ManagedAssetsService).outcome(scope, request.assets)
 				}
@@ -328,6 +324,16 @@ export function PageDocumentHost(props: {
 						currentScope: () => frameScope.current,
 					})
 				}
+				onNavigateBack={() => {
+					if (props.embedded) {
+						return;
+					}
+					if (router.history.canGoBack()) {
+						router.history.back();
+						return;
+					}
+					void router.navigate({ replace: true, href: HOME_HREF });
+				}}
 				onCalendarSourceVisibility={(request) =>
 					calendarSourceVisibilityOutcome(api, scope, identity, request).pipe(
 						Effect.tap((outcome) =>
