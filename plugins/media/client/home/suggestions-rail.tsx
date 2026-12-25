@@ -8,6 +8,7 @@ import {
 } from "../../shared/discovery-recipes";
 import { declaredQuerySource, PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { mediaAspectOf } from "../../shared/schema-aspects";
+import { MediaRailFrame } from "../media/entity-rail";
 import { useMediaMessages } from "../messages";
 import { HomeRail, type HomeRailPlacement } from "./home-rail";
 import { createHomeSectionQuery } from "./section-query";
@@ -32,10 +33,23 @@ export function SuggestionsRail(props: {
 	readonly compact: boolean;
 	readonly placement?: HomeRailPlacement;
 }) {
-	if (useEntitlement("pro").granted) {
+	const text = useMediaMessages();
+	const pro = useEntitlement("pro");
+	const section = props.placement?.kind === "section";
+	if (pro.granted === undefined) {
+		return (
+			<MediaRailFrame
+				titleHidden={section}
+				compact={props.compact}
+				title={text("home-section.suggestions.name")}
+				status={pro.isError ? { kind: "error", retry: pro.refetch } : { kind: "pending" }}
+			/>
+		);
+	}
+	if (pro.granted) {
 		return <EntitledSuggestionsRail compact={props.compact} placement={props.placement} />;
 	}
-	return props.placement?.kind === "section" ? <EntitlementNotice entitlement="pro" /> : null;
+	return section ? <EntitlementNotice entitlement="pro" /> : null;
 }
 
 function EntitledSuggestionsRail(props: {

@@ -14,8 +14,11 @@ export const entitlementActionLabel = (
 	t: (message: Message) => Text,
 	label: Text,
 	entitlement: Entitlement,
-	granted: boolean,
-) => (granted ? label : t(kernelMessage("ui.entitlement.action-label", { label, entitlement })));
+	granted: boolean | undefined,
+) =>
+	granted === false
+		? t(kernelMessage("ui.entitlement.action-label", { label, entitlement }))
+		: label;
 
 export function EntitlementNotice(props: {
 	readonly detail?: Text;
