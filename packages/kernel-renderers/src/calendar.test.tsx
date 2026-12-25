@@ -384,7 +384,7 @@ describe("calendar renderer", () => {
 					within(today)
 						.getAllByTestId("calendar-time")
 						.map((time) => time.textContent),
-				).toEqual(["", "09:00", "15:30"]);
+				).toEqual(["", "9:00 AM", "3:30 PM"]);
 				expect(within(today).getByText("Today")).toBeTruthy();
 				expect(within(today).getAllByTestId("calendar-icon-tile")).toHaveLength(3);
 				expect(within(today).queryByRole("img", { name: "Done" })).toBeNull();
@@ -629,7 +629,7 @@ describe("calendar renderer", () => {
 						]);
 						const previous = yield* daySection("2026-01-14");
 						expect(rowTexts(previous)).toEqual<unknown>([stringContaining("Note 10")]);
-						expect(within(previous).getByTestId("calendar-time").textContent).toBe("23:59");
+						expect(within(previous).getByTestId("calendar-time").textContent).toBe("11:59 PM");
 						// Nothing happens on the 20th, so the agenda opens at the next day with something on it.
 						expect(arrivals).toEqual(["2026-01-31"]);
 					}),
@@ -658,7 +658,7 @@ describe("calendar renderer", () => {
 				]);
 				const nextDay = yield* daySection("2026-11-23");
 				expect(rowTexts(nextDay)).toEqual<unknown>([stringContaining("Timed appointment")]);
-				expect(within(nextDay).getByTestId("calendar-time").textContent).toBe("02:00");
+				expect(within(nextDay).getByTestId("calendar-time").textContent).toBe("2:00 AM");
 			}),
 		testTimeout,
 	);
