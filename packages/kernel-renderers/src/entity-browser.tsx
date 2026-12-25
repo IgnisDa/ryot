@@ -7,6 +7,7 @@ import {
 	type BrowserResultsInput,
 	EntityBrowserController,
 	EntityBrowserResults,
+	libraryBulkAction,
 } from "@ryot-io/plugin-client-sdk/browser";
 import { usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
 import {
@@ -123,6 +124,17 @@ const EntityBrowserView = ({
 	const subject = input.settings.subject.schemas[0];
 	const schema =
 		subject.owner.kind === "plugin" ? { slug: subject.slug, owner: subject.owner } : undefined;
+	const { contributors } = usePageContext();
+	const { slug: entitySchemaSlug } = subject;
+	const libraryActions = contributors.flatMap((plugin) =>
+		plugin.kind === "plugin" &&
+		subject.owner.kind === "plugin" &&
+		plugin.pluginId === subject.owner.pluginId
+			? (library?.bulkActions ?? []).map((action) =>
+					libraryBulkAction(ryot, { entitySchemaSlug, packageId: plugin.packageId }, action),
+				)
+			: [],
+	);
 	const browserAdd = (): AddAction | undefined => {
 		if (add) {
 			return add;
@@ -195,7 +207,7 @@ const EntityBrowserView = ({
 			selection={
 				selectable
 					? {
-							actions: [addToCollectionAction(ryot)],
+							actions: [...libraryActions, addToCollectionAction(ryot)],
 							readIds: (client, { after, filter, searchText }) =>
 								client.data.execute(
 									{

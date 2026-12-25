@@ -2159,6 +2159,14 @@ const acceptsNumericAction = (input: PluginOperationJsonSchema) => {
 };
 
 const hasValidPluginManifestReferences = (manifest: typeof PluginManifestFields.Type) => {
+	const operationSlugs = new Set(manifest.operations.map(({ slug }) => slug));
+	if (
+		manifest.entitySchemas.some(({ library }) =>
+			library?.bulkActions?.some(({ operationSlug }) => !operationSlugs.has(operationSlug)),
+		)
+	) {
+		return false;
+	}
 	for (const tracker of Object.values(manifest.client?.trackers ?? {})) {
 		if (
 			tracker.action &&
@@ -2538,6 +2546,11 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 	...schemaTexts("userSettingsSchema", manifest.userSettingsSchema),
 	{ path: "metadata.description", text: manifest.metadata.description },
 	...manifest.entitySchemas.flatMap((entitySchema) => [
+		...(entitySchema.library?.bulkActions ?? []).flatMap(({ key, label, warning }) => {
+			const path = `entitySchemas.${entitySchema.slug}.library.bulkActions.${key}`;
+			const uses = [{ text: label, path: `${path}.label` }];
+			return warning ? uses.concat({ text: warning, path: `${path}.warning` }) : uses;
+		}),
 		...(entitySchema.library?.entryActions ?? []).map(({ label }, index) => ({
 			text: label,
 			path: `entitySchemas.${entitySchema.slug}.library.entryActions.${index}.label`,

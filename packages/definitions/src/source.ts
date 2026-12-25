@@ -1,3 +1,7 @@
+import type {
+	AuthoredProviderLibraryMembership,
+	ProviderLibraryMembership,
+} from "@ryot-io/contract/modules/entity-providers/schemas";
 import {
 	type AuthoredEntitySchemaBrowse,
 	type EntitySchemaBrowse,
@@ -178,6 +182,26 @@ const stampProjection = <Projection extends PluginProjection>(
 				},
 			};
 
+const stampLibrary = (
+	pluginId: string,
+	{ bulkActions, entryActions, ...library }: typeof AuthoredProviderLibraryMembership.Type,
+): ProviderLibraryMembership => ({
+	...library,
+	entryActions: entryActions.map((action) => ({
+		...action,
+		label: stampNamespace(pluginId, action.label),
+	})),
+	...(bulkActions
+		? {
+				bulkActions: bulkActions.map(({ label, warning, ...action }) => ({
+					...action,
+					label: stampNamespace(pluginId, label),
+					...(warning ? { warning: stampNamespace(pluginId, warning) } : {}),
+				})),
+			}
+		: {}),
+});
+
 const stampEditor = (
 	pluginId: string,
 	{ createTitle, relationships, ...editor }: PluginEntityEditor,
@@ -244,17 +268,7 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 			...(restriction
 				? { restriction: { ...restriction, label: stampNamespace(pluginId, restriction.label) } }
 				: {}),
-			...(library
-				? {
-						library: {
-							...library,
-							entryActions: library.entryActions.map((action) => ({
-								...action,
-								label: stampNamespace(pluginId, action.label),
-							})),
-						},
-					}
-				: {}),
+			...(library ? { library: stampLibrary(pluginId, library) } : {}),
 			...definition,
 			pluginId,
 			...(browse

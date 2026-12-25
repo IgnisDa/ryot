@@ -2,7 +2,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { SelectionBar } from "@ryot-io/plugin-ui-sdk";
+import { DestructiveConfirmation, SelectionBar } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { EntityIdsResult } from "@ryot-io/ryotql-recipes/browse";
 import { Effect } from "effect";
@@ -24,21 +24,23 @@ export type BrowserSelectionInput = {
 	readonly filter: null | ViewFilter;
 };
 
-export type BrowserBulkAction = {
-	readonly icon: string;
-	readonly label: Message;
-	readonly danger?: boolean | undefined;
-	readonly run: (
-		entityIds: readonly [string, ...string[]],
-	) => Effect.Effect<boolean, RyotClientError>;
-};
-
 export type BrowserSelectionSource = {
 	readonly actions: readonly BrowserBulkAction[];
 	readonly readIds: (
 		client: RyotClient,
 		input: BrowserSelectionInput & { readonly after: string | undefined },
 	) => Effect.Effect<EntityIdsResult, Error>;
+};
+
+export type BrowserBulkAction = {
+	readonly icon: string;
+	readonly label: Message;
+	readonly danger?: boolean | undefined;
+	/** What is lost; set to have the person confirm the action first. */
+	readonly warning?: Message | undefined;
+	readonly run: (
+		entityIds: readonly [string, ...string[]],
+	) => Effect.Effect<boolean, RyotClientError>;
 };
 
 const extendAction = (
@@ -127,6 +129,7 @@ export function BrowserSelectionBar({
 			},
 		);
 	};
+	const [confirming, setConfirming] = useState<BrowserBulkAction>();
 	const chosen = selectedCount(selection, hasMore ? knownMatching : loadedIds.length);
 	let label = t(
 		chosen === undefined
@@ -137,26 +140,40 @@ export function BrowserSelectionBar({
 		label = t(kernelMessage("sdk.selection.prepare-failed"));
 	}
 	return (
-		<SelectionBar
-			label={label}
-			disabled={chosen === 0}
-			onExit={selecting.exit}
-			safeAreaBottom={safeAreaBottom}
-			busy={status === "preparing" ? t(kernelMessage("sdk.selection.preparing")) : undefined}
-			extend={extendAction(t, {
-				hasMore,
-				selection,
-				selecting,
-				loadedIds,
-				knownMatching,
-				onSelectMatching,
-			})}
-			actions={source.actions.map((action) => ({
-				danger: action.danger,
-				label: t(action.label),
-				run: () => run(action),
-				icon: <AppIcon name={action.icon} />,
-			}))}
-		/>
+		<>
+			{confirming?.warning === undefined ? null : (
+				<DestructiveConfirmation
+					title={t(confirming.label)}
+					detail={t(confirming.warning)}
+					actionLabel={t(confirming.label)}
+					onClose={() => setConfirming(undefined)}
+					onConfirm={() => {
+						setConfirming(undefined);
+						run(confirming);
+					}}
+				/>
+			)}
+			<SelectionBar
+				label={label}
+				disabled={chosen === 0}
+				onExit={selecting.exit}
+				safeAreaBottom={safeAreaBottom}
+				busy={status === "preparing" ? t(kernelMessage("sdk.selection.preparing")) : undefined}
+				extend={extendAction(t, {
+					hasMore,
+					selection,
+					selecting,
+					loadedIds,
+					knownMatching,
+					onSelectMatching,
+				})}
+				actions={source.actions.map((action) => ({
+					danger: action.danger,
+					label: t(action.label),
+					icon: <AppIcon name={action.icon} />,
+					run: () => (action.warning === undefined ? run(action) : setConfirming(action)),
+				}))}
+			/>
+		</>
 	);
 }

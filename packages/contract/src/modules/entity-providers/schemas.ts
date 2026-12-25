@@ -22,15 +22,40 @@ const providerLibraryEntryAction = <Text extends Schema.Top>(label: Text) =>
 		eventSchemaSlug: Schema.NullOr(Schema.NonEmptyString),
 	});
 
+/** The most entities one call of a bulk action's operation receives. */
+export const LIBRARY_BULK_ACTION_BATCH = 20;
+
+/** What a bulk action's operation is called with: the action's `key` and some of the picked entities. */
+export const LibraryBulkActionInput = Schema.Struct({
+	action: Schema.NonEmptyString,
+	entitySchemaSlug: Schema.NonEmptyString,
+	entityIds: Schema.NonEmptyArray(Schema.NonEmptyString).check(
+		Schema.isMaxLength(LIBRARY_BULK_ACTION_BATCH),
+	),
+});
+
+/** A button over several picked entities, which calls one of the plugin's operations for them. */
+const libraryBulkAction = <Text extends Schema.Top>(text: Text) =>
+	strictStruct({
+		label: text,
+		key: Schema.NonEmptyString,
+		icon: Schema.NonEmptyString,
+		/** What is lost, for an action that destroys something; the person confirms it first. */
+		warning: Schema.optionalKey(text),
+		operationSlug: Schema.NonEmptyString,
+	});
+
 const providerLibraryMembership = <Text extends Schema.Top>(label: Text) =>
 	strictStruct({
 		relationshipSlug: Schema.NonEmptyString,
 		librarySchemaSlug: Schema.NonEmptyString,
 		entryActions: Schema.Array(providerLibraryEntryAction(label)),
+		bulkActions: Schema.optionalKey(Schema.Array(libraryBulkAction(label))),
 	});
 export const ProviderLibraryMembership = providerLibraryMembership(Message);
 export type ProviderLibraryMembership = typeof ProviderLibraryMembership.Type;
 export type ProviderLibraryEntryAction = ProviderLibraryMembership["entryActions"][number];
+export type LibraryBulkAction = NonNullable<ProviderLibraryMembership["bulkActions"]>[number];
 export const AuthoredProviderLibraryMembership = providerLibraryMembership(ManifestText);
 
 export const ImportEntityBody = strictStruct({
