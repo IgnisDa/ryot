@@ -86,7 +86,7 @@ function CollapseContent(props: { readonly swap?: boolean; readonly children: Re
 			exit={{ height: 0, opacity: 0 }}
 			initial={{ height: 0, opacity: 0 }}
 			animate={{ opacity: 1, height: "auto" }}
-			className="min-w-0 overflow-hidden motion-reduce:transform-none"
+			className="min-w-0 overflow-clip motion-reduce:transform-none"
 			style={props.swap && !present ? { inset: 0, position: "absolute" } : {}}
 		>
 			{props.children}

@@ -117,7 +117,7 @@ export function MetricGrid(props: {
 						tiles && "border-r border-b border-border p-4",
 					)}
 				>
-					<dt className="truncate text-label text-text-muted">{metric.label}</dt>
+					<dt className="text-label [overflow-wrap:anywhere] text-text-muted">{metric.label}</dt>
 					<dd className="min-w-0">
 						<MetricFigureValue metric={metric} />
 					</dd>
