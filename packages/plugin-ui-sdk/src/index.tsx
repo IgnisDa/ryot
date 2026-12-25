@@ -112,4 +112,5 @@ export {
 	formatDuration,
 	useMetricFormat,
 	formatCompactNumber,
+	metricFractionDigits,
 } from "./metric-format";

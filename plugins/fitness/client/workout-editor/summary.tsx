@@ -4,13 +4,12 @@ import { formatClock, MetricGrid } from "@ryot-io/plugin-ui-sdk";
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { includedWorkoutOccurrences } from "../../shared/workout-editor-transformations";
 import {
-	kilogramsToPounds,
 	kilometersToMiles,
 	milesToKilometers,
 	poundsToKilograms,
 } from "../../shared/workout-units";
 import { useFitnessMessages } from "../messages";
-import { formatUnitValue } from "../workout/format";
+import { formatUnitValue, formatVolume } from "../workout/format";
 import { isTemplateDraft } from "./draft-ops";
 import { activeDurationSeconds } from "./timers";
 
@@ -76,12 +75,7 @@ export function EditorStats(props: {
 				{ label: text("property.sets"), value: text("client.wsheets.fraction", { done, total }) },
 				{
 					label: text("property.volume"),
-					value: formatUnitValue(
-						formatters,
-						props.imperial ? kilogramsToPounds(volumeKg) : volumeKg,
-						props.imperial ? "lb" : "kg",
-						{ maximumFractionDigits: 1 },
-					),
+					value: formatVolume(formatters, volumeKg, props.imperial),
 				},
 				{ label: text("property.reps"), value: formatters.number().format(reps) },
 				...(distanceKm > 0

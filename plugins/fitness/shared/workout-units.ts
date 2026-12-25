@@ -46,20 +46,13 @@ export const displayMeasure = (
 	const imperial = preferences.unitSystem === "imperial";
 	if (measure === "energy") {
 		return {
-			weightedVolume: false,
 			unit: preferences.energyUnit,
 			value: kilocaloriesToEnergy(value, preferences.energyUnit),
 		};
 	}
 	if (measure === "distance") {
-		return imperial
-			? { unit: "mi", weightedVolume: false, value: kilometersToMiles(value) }
-			: { value, unit: "km", weightedVolume: false };
+		return imperial ? { unit: "mi", value: kilometersToMiles(value) } : { value, unit: "km" };
 	}
 	const weightUnit = imperial ? "lb" : "kg";
-	return {
-		unit: weightUnit,
-		weightedVolume: measure === "volume",
-		value: imperial ? kilogramsToPounds(value) : value,
-	};
+	return { unit: weightUnit, value: imperial ? kilogramsToPounds(value) : value };
 };

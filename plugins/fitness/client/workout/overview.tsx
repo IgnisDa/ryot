@@ -39,11 +39,11 @@ import {
 	type WorkoutTimeline,
 } from "./details-model";
 import {
-	displayUnit,
 	formatNumber,
 	formatShortDate,
 	formatSignedMeasure,
 	formatTimeRange,
+	formatVolume,
 	joinMeta,
 } from "./format";
 
@@ -196,11 +196,15 @@ function WorkoutActions(props: {
 	);
 }
 
-const displayedStat = (
+const volumeChange = (
 	formatters: Formatters,
 	text: FitnessText,
-	display: { readonly unit: string; readonly value: number; readonly weightedVolume: boolean },
-) => ({ unit: displayUnit(text, display), value: formatNumber(formatters, display.value) });
+	delta: number,
+	imperial: boolean,
+) => {
+	const change = formatSignedMeasure(formatters, text, delta, "volume", imperial);
+	return delta === 0 ? change : text("client.workout.vs-previous", { change });
+};
 
 const statText = (text: FitnessText, stat: Stat) =>
 	stat.unit === undefined
@@ -215,7 +219,13 @@ const summaryStats = (
 	imperial: boolean,
 	energyUnit: EnergyUnit,
 ) => {
-	const preferences = { energyUnit, unitSystem: imperial ? "imperial" : "metric" } as const;
+	const energy =
+		workout.caloriesBurnt === null
+			? null
+			: displayMeasure("energy", workout.caloriesBurnt, {
+					energyUnit,
+					unitSystem: imperial ? "imperial" : "metric",
+				});
 	const headline: ReadonlyArray<null | Metric> = [
 		{
 			key: "active-duration",
@@ -229,26 +239,11 @@ const summaryStats = (
 			? {
 					key: "volume",
 					label: text("property.volume"),
-					text: statText(text, {
-						label: text("property.volume"),
-						...displayedStat(
-							formatters,
-							text,
-							displayMeasure("volume", summary.volume, preferences),
-						),
-					}),
+					text: formatVolume(formatters, summary.volume, imperial),
 					hint:
 						summary.volumeDelta === null
 							? undefined
-							: text("client.workout.vs-previous", {
-									change: formatSignedMeasure(
-										formatters,
-										text,
-										summary.volumeDelta,
-										"volume",
-										imperial,
-									),
-								}),
+							: volumeChange(formatters, text, summary.volumeDelta, imperial),
 				}
 			: null,
 		{
@@ -282,14 +277,11 @@ const summaryStats = (
 					value: formatDuration(formatters, summary.restSeconds),
 				}
 			: null,
-		workout.caloriesBurnt !== null && workout.caloriesBurnt >= 0
+		energy !== null && energy.value >= 0
 			? {
+					unit: energy.unit,
 					label: text("client.workout.energy"),
-					...displayedStat(
-						formatters,
-						text,
-						displayMeasure("energy", workout.caloriesBurnt, preferences),
-					),
+					value: formatNumber(formatters, energy.value),
 				}
 			: null,
 	];

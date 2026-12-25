@@ -55,7 +55,8 @@ export const measureUnit = (symbol: string): MetricUnit => {
 	return unit;
 };
 
-const fractionDigits = (value: number) => {
+/** Fewer decimals for larger amounts, so every screen rounds a measured amount the same way. */
+export const metricFractionDigits = (value: number) => {
 	const magnitude = Math.abs(value);
 	if (magnitude >= 100) {
 		return 0;
@@ -139,12 +140,12 @@ export const metricFormat = (
 	const formatNumber = (value: number) =>
 		Text(
 			formatters
-				.number({ maximumFractionDigits: fractionDigits(value) })
+				.number({ maximumFractionDigits: metricFractionDigits(value) })
 				.format(Object.is(value, -0) ? 0 : value),
 		);
 	const percent = (value: number) =>
 		formatters
-			.number({ style: "percent", maximumFractionDigits: fractionDigits(value) })
+			.number({ style: "percent", maximumFractionDigits: metricFractionDigits(value) })
 			.formatToParts(value / 100);
 	const formatRating = (rating: number, scale: RatingScale) => {
 		const scaled = toScale(rating, scale);

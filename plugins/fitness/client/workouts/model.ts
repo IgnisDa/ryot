@@ -19,13 +19,12 @@ import type {
 	WorkoutPeriodTotals,
 	WorkoutSummary,
 } from "../../shared/workout-list-recipes";
-import { kilogramsToPounds } from "../../shared/workout-units";
 import type { FitnessText } from "../messages";
 import {
 	type FitnessT,
 	formatNumber,
 	formatSetMain,
-	formatWeightedVolume,
+	formatVolume,
 	joinMeta,
 	parseDate,
 } from "../workout/format";
@@ -75,28 +74,12 @@ const weekRange = (formatters: Formatters, key: string, currentYear: string) =>
 		keyDate(addCalendarDays(key, 6)),
 	);
 
-const formatVolume = (
-	formatters: Formatters,
-	text: FitnessText,
-	kilograms: number,
-	imperial: boolean,
-	compact = false,
-) => {
-	const value = imperial ? kilogramsToPounds(kilograms) : kilograms;
-	return formatWeightedVolume(
-		formatters,
-		text,
-		value,
-		imperial,
-		compact ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 0 },
-	);
-};
+const compactVolume = { notation: "compact", maximumFractionDigits: 1 } as const;
 
 export const cardVolume = (
 	formatters: Formatters,
-	text: FitnessText,
 	card: { readonly imperial: boolean; readonly volume: null | number },
-) => (card.volume === null ? null : formatVolume(formatters, text, card.volume, card.imperial));
+) => (card.volume === null ? null : formatVolume(formatters, card.volume, card.imperial));
 
 export const countLabel = (
 	text: FitnessText,
@@ -187,11 +170,7 @@ export const workoutMetrics = (
 			text: duration?.value ?? "—",
 			label: duration?.label ?? text("property.duration"),
 		},
-		{
-			key: "volume",
-			label: text("property.volume"),
-			text: cardVolume(formatters, text, card) ?? "—",
-		},
+		{ key: "volume", label: text("property.volume"), text: cardVolume(formatters, card) ?? "—" },
 		{
 			key: "sets",
 			text: formatNumber(formatters, card.sets),
@@ -288,7 +267,7 @@ const formatTotals = (
 					: text("client.workouts.active", {
 							duration: formatDuration(formatters, totals.activeDuration),
 						}),
-				totals.volume > 0 ? formatVolume(formatters, text, totals.volume, imperial, true) : null,
+				totals.volume > 0 ? formatVolume(formatters, totals.volume, imperial, compactVolume) : null,
 				totals.personalBests > 0 ? countLabel(text, "award", totals.personalBests) : null,
 			]);
 
@@ -423,7 +402,7 @@ export const buildSummaryTiles = (
 			key: "volume",
 			hint: volumeDetail,
 			label: text("property.volume"),
-			text: formatVolume(formatters, text, volume, imperial, true),
+			text: formatVolume(formatters, volume, imperial, compactVolume),
 		},
 		{
 			key: "awards",

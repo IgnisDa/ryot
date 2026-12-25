@@ -6,14 +6,9 @@ import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import { formatClock } from "@ryot-io/plugin-ui-sdk";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
-import { kilogramsToPounds, poundsToKilograms } from "../../shared/workout-units";
+import { poundsToKilograms } from "../../shared/workout-units";
 import type { FitnessText } from "../messages";
-import {
-	type FitnessT,
-	formatEnteredUnitValue,
-	formatUnitValue,
-	joinMeta,
-} from "../workout/format";
+import { type FitnessT, formatEnteredUnitValue, formatVolume, joinMeta } from "../workout/format";
 import { workoutProgressTarget } from "./actions";
 import { isoAt } from "./clock";
 
@@ -127,14 +122,7 @@ export const workoutIosActivityContent = (
 				? [
 						{
 							label: text("property.volume"),
-							value: bounded(
-								formatUnitValue(
-									formatters,
-									imperial ? kilogramsToPounds(volumeKg) : volumeKg,
-									imperial ? "lb" : "kg",
-									{ maximumFractionDigits: 1 },
-								),
-							),
+							value: bounded(formatVolume(formatters, volumeKg, imperial)),
 						},
 					]
 				: []),
@@ -222,7 +210,7 @@ export const savedWorkoutIosActivityContent = (
 	tone: "success",
 	detail: undefined,
 	secondary: undefined,
-	status: text("client.notices.workout-saved"),
+	status: text("client.notices.saved", { target: "workout" }),
 	primary: {
 		kind: "duration",
 		seconds: draft.activeDuration ?? 0,

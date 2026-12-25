@@ -1,5 +1,5 @@
 import { type Formatters, joinMetadata, type useT } from "@ryot-io/plugin-client-sdk/react";
-import { formatDuration } from "@ryot-io/plugin-ui-sdk";
+import { formatDuration, metricFractionDigits } from "@ryot-io/plugin-ui-sdk";
 import { dateFormat, formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { ExerciseKind } from "../../shared/exercise-kinds";
@@ -61,21 +61,22 @@ export const formatEnteredUnitValue = (
 		.join("");
 };
 
-export const formatWeightedVolume = (
+/** Lifted volume, stored in kilograms, rounded the same way on every screen. */
+export const formatVolume = (
 	formatters: Formatters,
-	text: FitnessText,
-	value: number,
+	kilograms: number,
 	imperial: boolean,
 	options?: Intl.NumberFormatOptions,
-) =>
-	text("common.unit.weighted-volume", {
-		weight: formatUnitValue(formatters, value, imperial ? "lb" : "kg", options),
+) => {
+	const { unit, value } = displayMeasure("volume", kilograms, {
+		energyUnit: "kcal",
+		unitSystem: imperial ? "imperial" : "metric",
 	});
-
-export const displayUnit = (
-	text: FitnessText,
-	display: { readonly unit: string; readonly weightedVolume: boolean },
-) => (display.weightedVolume ? text("common.unit.volume", { unit: display.unit }) : display.unit);
+	return formatUnitValue(formatters, value, unit === "lb" ? "lb" : "kg", {
+		maximumFractionDigits: metricFractionDigits(value),
+		...options,
+	});
+};
 
 export const formatExerciseMeta = (
 	t: FitnessT,
@@ -104,6 +105,9 @@ export const formatMeasure = (
 	if (measure === "reps") {
 		return text("client.format.reps", { count: value });
 	}
+	if (measure === "volume") {
+		return formatVolume(formatters, value, imperial);
+	}
 	const display = displayMeasure(measure, value, {
 		energyUnit: "kcal",
 		unitSystem: imperial ? "imperial" : "metric",
@@ -111,12 +115,7 @@ export const formatMeasure = (
 	if (measure === "weight") {
 		return formatUnitValue(formatters, display.value, imperial ? "lb" : "kg");
 	}
-	if (measure === "distance") {
-		return formatUnitValue(formatters, display.value, imperial ? "mi" : "km");
-	}
-	return formatWeightedVolume(formatters, text, display.value, imperial, {
-		maximumFractionDigits: 20,
-	});
+	return formatUnitValue(formatters, display.value, imperial ? "mi" : "km");
 };
 
 export const formatSignedMeasure = (

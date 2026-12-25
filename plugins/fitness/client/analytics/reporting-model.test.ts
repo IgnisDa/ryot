@@ -71,7 +71,7 @@ describe("exact quantities and comparisons", () => {
 		const imperial = { energyUnit: "kJ", unitSystem: "imperial" } as const;
 		expect(metricDisplay(context, "volume", 0.45359237, imperial)).toEqual({
 			value: 1,
-			unit: { kind: "measure", symbol: "lb × reps" },
+			unit: { symbol: "lb", kind: "measure" },
 		});
 		expect(metricDisplay(context, "distance", 1.609344, imperial)).toEqual({
 			value: 1,
@@ -83,7 +83,7 @@ describe("exact quantities and comparisons", () => {
 		});
 		expect(metricDisplay(context, "volume", null, imperial)).toEqual({
 			value: null,
-			unit: { kind: "measure", symbol: "lb × reps" },
+			unit: { symbol: "lb", kind: "measure" },
 		});
 		expect(metricDisplay(context, "activeDuration", 90, imperial)).toEqual({
 			value: 90,
@@ -105,7 +105,7 @@ describe("exact quantities and comparisons", () => {
 		expect(model.current[0]?.value).toBe(1);
 		expect(model.previous?.[0]).toMatchObject({ value: 0, period: { startDate: "2024-02-24" } });
 		expect(model.current[1]?.value).toBeNull();
-		expect(model.unit).toEqual({ kind: "measure", symbol: "lb × reps" });
+		expect(model.unit).toEqual({ symbol: "lb", kind: "measure" });
 	});
 });
 

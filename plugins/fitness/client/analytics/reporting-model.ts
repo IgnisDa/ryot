@@ -31,7 +31,6 @@ import type { measurementSummaryRecipe } from "../../shared/measurement-recipes"
 import type { WorkoutPreferenceSettings } from "../../shared/workout-editor-preferences";
 import { type ConvertedMeasure, displayMeasure } from "../../shared/workout-units";
 import type { countUnits, FitnessText } from "../messages";
-import { displayUnit } from "../workout/format";
 
 export type AnalyticsScope = AnalyticsSectionProps;
 export type AnalyticsMetric = FitnessAnalyticsMetric;
@@ -97,10 +96,7 @@ export const metricDisplay = (
 		};
 	}
 	const display = displayMeasure(definition.measure, value ?? 0, preferences);
-	return {
-		value: value === null ? null : display.value,
-		unit: measureUnit(displayUnit(context.text, display)),
-	};
+	return { unit: measureUnit(display.unit), value: value === null ? null : display.value };
 };
 
 type TrendBucket<Point> = {
