@@ -12,7 +12,7 @@ export const mediaActivityLoggers = {
 	audiobook: mediaActivityLogger("audiobook", { verb: "listen", kind: "audiobook" }),
 	"comic-book": mediaActivityLogger("comic-book", { verb: "read", kind: "comic_book" }),
 	"video-game": mediaActivityLogger("video-game", { verb: "play", kind: "video_game" }),
-	"visual-novel": mediaActivityLogger("visual-novel", { verb: "read", kind: "visual_novel" }),
+	"visual-novel": mediaActivityLogger("visual-novel", { verb: "play", kind: "visual_novel" }),
 } as const satisfies Record<string, MediaActivityLogger>;
 
 const loggersBySlug = new Map<string, MediaActivityLogger>(Object.entries(mediaActivityLoggers));

@@ -6,6 +6,6 @@ export const visualNovelRecipes = mediaFlatRecipes({
 	summaryIncludes: () => ({}),
 	activityEventFields: () => ({}),
 	extraOverviewQueries: () => ({}),
-	summaryFields: (entity) => ({ lengthMinutes: mediaNumberField(entity, "lengthMinutes") }),
-	presentationFields: (entity) => ({ lengthMinutes: mediaNumberField(entity, "lengthMinutes") }),
+	summaryFields: (entity) => ({ runtime: mediaNumberField(entity, "lengthMinutes") }),
+	presentationFields: (entity) => ({ runtime: mediaNumberField(entity, "lengthMinutes") }),
 });

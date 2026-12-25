@@ -499,7 +499,7 @@ describe("media activity update", () => {
 			name: "a position on percent media",
 			patch: { position: { position: 3, unit: "episodes" } },
 			reason: catalogMessage("rejection.progress.percent-only"),
-			event: { entitySchemaSlug: "music", eventSchemaSlug: "progress" },
+			event: { entitySchemaSlug: "video-game", eventSchemaSlug: "progress" },
 		},
 		{
 			name: "an episode position on manga progress",

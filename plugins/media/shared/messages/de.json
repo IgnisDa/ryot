@@ -606,6 +606,7 @@
 	"log.when.started": "Begonnen",
 	"log.when.unknown": "Ich weiß es nicht mehr",
 	"log.when.unknown-note": "Ohne Datum erfasst. Es zählt zu deinen Summen, erscheint aber nicht im Aktivitätskalender.",
+	"log.when.yesterday": "Gestern",
 	"monitoring.failed": "Überwachung konnte nicht geändert werden. Versuche es erneut.",
 	"monitoring.menu": "Überwachen",
 	"monitoring.stop": "Überwachung beenden",

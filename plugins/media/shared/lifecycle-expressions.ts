@@ -57,6 +57,14 @@ export const EpisodicLifecycleStateSchema = Schema.Literals([
 	"complete",
 ]);
 
+/** A title's length in minutes, whichever property its type keeps it in. */
+export const titleMinutes = (entity: TableReference) =>
+	coalesce(
+		propertyNumber(entity, "runtime"),
+		propertyNumber(entity, "lengthMinutes"),
+		round(divide(propertyNumber(entity, "duration"), literal(60))),
+	);
+
 export type EpisodicLifecycleState = Schema.Schema.Type<typeof EpisodicLifecycleStateSchema>;
 
 export const MediaLifecycleStateSchema = Schema.Literals([
@@ -317,7 +325,7 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 	const total = (["volumes", "chapters", "episodes", "pages"] as const).reduce<ScalarExpression>(
 		(otherwise, unit) =>
 			conditional(eq(positionUnit, literal(unit)), propertyNumber(entity, unit), otherwise),
-		propertyNumber(entity, "runtime"),
+		titleMinutes(entity),
 	);
 	const timeWhere = and(progressWhere, isNotNull(propertyNumber(progressEvent, "timeSpent")));
 	const boundaryCompleteEvent = latestEntityCompletionExpressions(entity, `${alias}Boundary`);

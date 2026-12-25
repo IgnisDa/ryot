@@ -19,6 +19,7 @@ import {
 	activityEntryDraft,
 	activityLogInput,
 	addActivityTime,
+	chosenWhen,
 	defaultSeasonNumber,
 	initialActivityDraft,
 	type MediaActivityLogger,
@@ -91,6 +92,8 @@ describe("intents", () => {
 		});
 		expect(initialActivityDraft(flat, loaded({ state: "in_progress" }), TODAY)).toMatchObject({
 			amount: "",
+			intent: "progress",
+			amountOptional: false,
 		});
 		expect(initialActivityDraft(flat, loaded({ progressPercent: 42.4 }), TODAY)).toMatchObject({
 			amount: "42.4",
@@ -112,6 +115,20 @@ describe("intents", () => {
 			initialActivityDraft(positional, loaded({ episodes: 28, position: episodeAt(28) }), TODAY)
 				.position,
 		).toBe(28);
+	});
+
+	it("saves Yesterday as a finish on the day before, across a month boundary", () => {
+		const chosen = draft({ startedDay: "2026-10-01", ...chosenWhen("yesterday", "2026-11-01") });
+		expect(
+			activityEntryDraft({
+				logger: flat,
+				draft: chosen,
+				entityId: "movie",
+				context: loaded(),
+				episodeEntityIds: [],
+			}),
+		).toMatchObject({ kind: "complete", when: { kind: "date", finishedDay: "2026-10-31" } });
+		expect(chosen.startedDay).toBe("");
 	});
 
 	it("defaults manga to the latest unit and caps the next entry at that unit's total", () => {
@@ -388,7 +405,6 @@ describe("entries", () => {
 			kind: "status",
 			status: "dropped",
 			entityId: "entity-1",
-			details: { consumedOn: ["Plex"] },
 		});
 		expect(
 			entry(

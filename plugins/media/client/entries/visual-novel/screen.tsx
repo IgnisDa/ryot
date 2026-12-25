@@ -21,14 +21,14 @@ const visualNovelSummaryFacts = (
 	visualNovel: VisualNovelSummary,
 	copy: MediaCopy,
 ): readonly MediaSummaryFact[] =>
-	[mediaDurationFact(copy, visualNovel.lengthMinutes, copy.text("fact.length"))].filter(
+	[mediaDurationFact(copy, visualNovel.runtime, copy.text("fact.length"))].filter(
 		(fact) => fact !== undefined,
 	);
 
 const visualNovelPresentationFacts = (
 	visualNovel: VisualNovelPresentation,
 	{ formatters }: MediaCopy,
-) => mediaDurationLabels(formatters, visualNovel.lengthMinutes);
+) => mediaDurationLabels(formatters, visualNovel.runtime);
 
 export const visualNovelSchema = defineFlatMediaSchema({
 	recipes: visualNovelRecipes,
@@ -36,7 +36,7 @@ export const visualNovelSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects["visual-novel"],
 	presentationFacts: visualNovelPresentationFacts,
 	logActivity: mediaActivityLoggers["visual-novel"],
-	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "visual_novel" }),
+	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "play", kind: "visual_novel" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
 		people: catalogMessage("credits.developers"),

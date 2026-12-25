@@ -669,6 +669,7 @@
 	"log.when.started": "开始时间",
 	"log.when.unknown": "我不记得了",
 	"log.when.unknown-note": "记录时不含日期。会计入总量，但不会显示在活动日历中。",
+	"log.when.yesterday": "昨天",
 	"monitoring.failed": "无法更改关注状态。请重试。",
 	"monitoring.menu": "关注",
 	"monitoring.stop": "取消关注",

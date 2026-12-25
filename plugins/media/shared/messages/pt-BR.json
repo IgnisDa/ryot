@@ -683,6 +683,7 @@
 	"log.when.started": "Iniciado",
 	"log.when.unknown": "Não me lembro",
 	"log.when.unknown-note": "Registrado sem data. Conta nos seus totais, mas não aparece no calendário de atividade.",
+	"log.when.yesterday": "Ontem",
 	"monitoring.failed": "Não foi possível alterar o monitoramento. Tente novamente.",
 	"monitoring.menu": "Monitorar",
 	"monitoring.stop": "Parar de monitorar",

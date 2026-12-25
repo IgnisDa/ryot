@@ -44,11 +44,11 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaText, MediaTitleKind } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
 
-export type ActivityWhenKind = "now" | "date" | "unknown";
-
 export type ActivityVerb = "read" | "play" | "watch" | "listen";
 
 export type ActivityEntryDraft = EntryDraftShape<MediaActivityEntry>;
+
+export type ActivityWhenKind = "now" | "date" | "unknown" | "yesterday";
 
 export type MediaActivityLogger = MediaActivityProfile & { readonly copy: MediaActivityLogCopy };
 
@@ -159,6 +159,18 @@ const dayParts = (day: string) => {
 };
 
 const isActivityDay = (day: string) => dayParts(day) !== undefined;
+
+/** What choosing `when` changes; Yesterday is a finish on the day before `today`. */
+export const chosenWhen = (when: ActivityWhenKind, today: string): Partial<ActivityDraft> => {
+	const day = when === "yesterday" ? dayParts(today) : undefined;
+	if (day === undefined) {
+		return { when };
+	}
+	day.setDate(day.getDate() - 1);
+	return { when, time: null, startedDay: "", finishedDay: localDay(day.getTime()) };
+};
+
+const isDated = ({ when }: Pick<ActivityDraft, "when">) => when === "date" || when === "yesterday";
 
 const percentValue = (percent: string) => {
 	const text = percent.trim();
@@ -281,6 +293,12 @@ const amountFields = (
 		: { amountUnit: "percent", amount: String(percent) };
 };
 
+/** A title already under way is more often updated than finished. */
+const initialIntent = (logger: MediaActivityLogger, context: MediaActivityLogContext) =>
+	logger.family === "flat" && context.state === "in_progress"
+		? "progress"
+		: (INTENT_ORDER[logger.family][0] ?? "finished");
+
 export const initialActivityDraft = (
 	logger: MediaActivityLogger,
 	context: MediaActivityLogContext,
@@ -303,8 +321,8 @@ export const initialActivityDraft = (
 		finishedDay: today,
 		...amount,
 		completionExtent: undefined,
+		intent: initialIntent(logger, context),
 		amountOptional: context.state !== "in_progress",
-		intent: INTENT_ORDER[logger.family][0] ?? "finished",
 		position: positionUnit === undefined ? undefined : nextActivityPosition(context, positionUnit),
 	};
 };
@@ -376,7 +394,7 @@ const timeError = (text: MediaText, time: ActivityTimeDraft, today: string, with
 };
 
 const whenError = (text: MediaText, draft: ActivityDraft, today: string) => {
-	if (draft.when !== "date") {
+	if (!isDated(draft)) {
 		return undefined;
 	}
 	if (draft.time !== null) {
@@ -406,7 +424,7 @@ export const asksWhetherRunEnds = (draft: ActivityDraft, context: MediaActivityL
 	const latest = context.latestActivityAt;
 	if (
 		latest === null ||
-		draft.when !== "date" ||
+		!isDated(draft) ||
 		draft.item !== undefined ||
 		draft.intent !== "finished" ||
 		context.state !== "in_progress"
@@ -499,14 +517,19 @@ export const intentEvent = (draft: Pick<ActivityDraft, "item" | "intent" | "stat
 	return draft.item === undefined ? "complete" : "item-complete";
 };
 
-/** The details the draft's record declares; an episode batch records those its entry accepts. */
+/**
+ * The details the draft's record declares; an episode batch records those its entry accepts, and a
+ * status alone consumes nothing to describe.
+ */
 export const activityDetailKeys = (
 	draft: ActivityDraft,
 	context: MediaActivityLogContext,
 ): readonly MediaActivityDetailKey[] =>
-	mediaActivityDetailKeysFor(context.schemaSlug, intentEvent(draft)).filter(
-		(key) => draft.intent !== "episode" || Object.hasOwn(MediaEpisodeBatchDetails.fields, key),
-	);
+	draft.intent === "status"
+		? []
+		: mediaActivityDetailKeysFor(context.schemaSlug, intentEvent(draft)).filter(
+				(key) => draft.intent !== "episode" || Object.hasOwn(MediaEpisodeBatchDetails.fields, key),
+			);
 
 /** The details the draft records, leaving out empty ones and those its record does not declare. */
 const draftDetails = (
@@ -530,7 +553,10 @@ const draftDetails = (
 };
 
 const whenDraft = (draft: ActivityDraft): ActivityWhenDraft => {
-	if (draft.when === "date" && draft.time !== null) {
+	if (draft.when === "now" || draft.when === "unknown") {
+		return { kind: draft.when };
+	}
+	if (draft.time !== null) {
 		const { time } = draft;
 		const started =
 			draft.intent === "episode" || time.started.value === ""
@@ -542,16 +568,13 @@ const whenDraft = (draft: ActivityDraft): ActivityWhenDraft => {
 			...(started === null ? {} : { startedOn: started }),
 		};
 	}
-	if (draft.when === "date") {
-		return {
-			kind: "date",
-			finishedDay: draft.finishedDay,
-			...(draft.intent !== "episode" && draft.startedDay !== ""
-				? { startedDay: draft.startedDay }
-				: {}),
-		};
-	}
-	return { kind: draft.when };
+	return {
+		kind: "date",
+		finishedDay: draft.finishedDay,
+		...(draft.intent !== "episode" && draft.startedDay !== ""
+			? { startedDay: draft.startedDay }
+			: {}),
+	};
 };
 
 export const activityEntryDraft = (input: {
@@ -801,7 +824,7 @@ export const activityCopyLabels = (input: {
 		};
 	}
 	if (draft.intent === "progress") {
-		const started = draft.amount.trim() === "";
+		const started = draft.amountOptional && draft.amount.trim() === "";
 		const { position, progressPercent } = draftAmount(logger, draft);
 		let success: LocalMessage;
 		if (started) {

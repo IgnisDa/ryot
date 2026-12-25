@@ -19,7 +19,7 @@ type MediaActivityDetailUses = {
 	readonly [Key in MediaActivityDetailKey]?: MediaActivityDetailUse;
 };
 
-/** The unit a flat title's progress counts in, and the metadata field that holds its total. */
+/** The unit a flat title's progress counts in, and the loaded field that holds its total. */
 type MediaProgressUnit =
 	| { readonly unit: "pages"; readonly field: "pages" }
 	| { readonly unit: "minutes"; readonly field: "runtime" };
@@ -63,16 +63,19 @@ export const mediaActivityProfiles = {
 	"comic-book": { ...pages, family: "flat", details: commonDetails },
 	podcast: { ...episodeParent, family: "podcast", details: commonDetails },
 	music: {
+		...timed,
 		family: "flat",
 		details: commonDetails,
 		basis: { divisor: 60, unit: "minutes", property: "duration" },
 	},
 	video: {
+		...timed,
 		family: "flat",
 		details: commonDetails,
 		basis: { divisor: 60, unit: "minutes", property: "duration" },
 	},
 	"visual-novel": {
+		...timed,
 		family: "flat",
 		details: commonDetails,
 		basis: { unit: "minutes", property: "lengthMinutes" },

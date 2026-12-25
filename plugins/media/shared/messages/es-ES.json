@@ -606,6 +606,7 @@
 	"log.when.started": "Iniciado",
 	"log.when.unknown": "No lo recuerdo",
 	"log.when.unknown-note": "Se registra sin fecha. Cuenta para tus totales, pero no aparece en el calendario de actividad.",
+	"log.when.yesterday": "Ayer",
 	"monitoring.failed": "No se pudo cambiar el seguimiento. Inténtalo de nuevo.",
 	"monitoring.menu": "Seguir",
 	"monitoring.stop": "Dejar de seguir",

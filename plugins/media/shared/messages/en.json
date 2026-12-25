@@ -1545,6 +1545,7 @@
 	},
 	"log.when.unknown": "I don't remember",
 	"log.when.unknown-note": "Recorded with no date. It counts toward your totals but stays off the activity calendar.",
+	"log.when.yesterday": "Yesterday",
 	"monitoring.failed": "Couldn't change monitoring. Try again.",
 	"monitoring.menu": {
 		"message": "Monitor",

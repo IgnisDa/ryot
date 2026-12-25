@@ -12,6 +12,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import {
 	Button,
+	ChipRadioGroup,
 	DateTimeField,
 	Dialog,
 	Field,
@@ -63,6 +64,7 @@ import {
 	addActivityTime,
 	asksWhetherRunEnds,
 	backfillSummary,
+	chosenWhen,
 	convertedAmount,
 	defaultSeasonNumber,
 	episodeCode,
@@ -93,6 +95,7 @@ const whenOption = (value: ActivityWhenKind, label: Text) => ({ value, label, co
 const whenOptions = (text: MediaText, episode: boolean) => {
 	return [
 		whenOption("now", text("log.when.now")),
+		whenOption("yesterday", text("log.when.yesterday")),
 		whenOption("date", episode ? text("log.when.pick-date") : text("log.when.pick-dates")),
 		whenOption("unknown", text("log.when.unknown")),
 	];
@@ -378,11 +381,11 @@ export function WhenField(props: {
 	return (
 		<div className="flex flex-col gap-2">
 			<span className="text-label font-medium text-text">{whenLabel}</span>
-			<SegmentedControl
-				fill
+			<ChipRadioGroup
+				overflow="wrap"
 				value={draft.when}
 				label={text("log.when.label")}
-				onChange={(when) => props.onChange({ when })}
+				onChange={(when) => props.onChange(chosenWhen(when, props.today))}
 				options={whenOptions(text, episode).filter(
 					(option) => props.kinds === undefined || props.kinds.includes(option.value),
 				)}
