@@ -219,6 +219,8 @@ export type MediaActivityUpdateInput = typeof MediaActivityUpdateInput.Type;
 
 export const MediaActivityDeleteInput = Schema.Struct({
 	...SubmissionEnvelope.fields,
+	/** Also deletes the ratings and reviews that name a deleted record. */
+	withReviews: Schema.optional(Schema.Boolean),
 	expected: Schema.optional(MediaEventSnapshot),
 	eventIds: Schema.Array(NonBlankString).pipe(
 		Schema.check(Schema.isMinLength(1)),

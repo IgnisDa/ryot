@@ -253,7 +253,7 @@ export default defineOperation({
 						{ entityId: input.expected.entityId },
 					)
 				: undefined;
-			const unlinked = moved ? yield* reviewsNamingConsumption(host, target.id) : [];
+			const unlinked = moved ? yield* reviewsNamingConsumption(host, [target.id]) : [];
 			return {
 				output: { count: 1 },
 				changes: {

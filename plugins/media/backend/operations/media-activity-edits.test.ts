@@ -154,7 +154,11 @@ const update = (
 	);
 
 const remove = (
-	input: { readonly submissionId?: string; readonly eventIds: readonly string[] },
+	input: {
+		readonly withReviews?: boolean;
+		readonly submissionId?: string;
+		readonly eventIds: readonly string[];
+	},
 	host: ReturnType<typeof recordingHost>["host"],
 ) =>
 	runSandboxTestScript(
@@ -600,6 +604,43 @@ describe("media activity delete", () => {
 				expect(deletedIds(result)).toEqual<unknown>(["event-1"]);
 				const nothing = yield* remove({ eventIds: ["gone"] }, host);
 				expect(nothing).toEqual({ output: { count: 0 } });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"takes the reviews of deleted records along when asked, and brings them back without the link",
+		() =>
+			Effect.gen(function* () {
+				const { host } = recordingHost({
+					namingReviews: ["review-1"],
+					events: [
+						movieCompletion,
+						{
+							id: "review-1",
+							eventSchemaSlug: "review",
+							entitySchemaSlug: "movie",
+							properties: { rating: 80, consumptionEventId: "event-1" },
+						},
+					],
+				});
+				expect(deletedIds(yield* remove({ eventIds: ["event-1"] }, host))).toEqual<unknown>([
+					"event-1",
+				]);
+				const result = yield* remove({ withReviews: true, eventIds: ["event-1"] }, host);
+				expect(deletedIds(result)).toEqual<unknown>(["event-1", "review-1"]);
+				expect(result.output).toMatchObject({
+					count: 1,
+					followUps: {
+						context: {
+							events: [
+								{ eventSchemaSlug: "complete" },
+								{ eventSchemaSlug: "review", properties: { rating: 80 } },
+							],
+						},
+					},
+				});
+				expect(JSON.stringify(result.output)).not.toContain("consumptionEventId");
 			}),
 		testTimeout,
 	);
