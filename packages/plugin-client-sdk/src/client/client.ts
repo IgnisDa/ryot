@@ -162,23 +162,17 @@ type MutationSubscriber = {
 };
 
 export const createRyotClient = (adapter: RyotClientAdapter) => {
-	const overlays: Array<{ readonly guard: boolean; readonly dismiss: () => boolean }> = [];
-	adapter.overlays?.setDismissHandler(() => overlays.at(-1)?.dismiss() ?? false);
-	const publishOverlays = () =>
-		adapter.overlays?.setState({
-			count: overlays.length,
-			guarded: overlays.some(({ guard }) => guard),
-		});
+	const overlays: Array<() => boolean> = [];
+	adapter.overlays?.setDismissHandler(() => overlays.at(-1)?.() ?? false);
 	const overlayBack = {
-		register: (dismiss: () => boolean, options?: { readonly guard: boolean }) => {
-			const entry = { dismiss, guard: options?.guard ?? false };
-			overlays.push(entry);
-			publishOverlays();
+		register: (dismiss: () => boolean) => {
+			overlays.push(dismiss);
+			adapter.overlays?.setCount(overlays.length);
 			return () => {
-				const index = overlays.indexOf(entry);
+				const index = overlays.lastIndexOf(dismiss);
 				if (index !== -1) {
 					overlays.splice(index, 1);
-					publishOverlays();
+					adapter.overlays?.setCount(overlays.length);
 				}
 			};
 		},

@@ -100,7 +100,7 @@ export function PageDocumentHost(props: {
 	const active = useRef(props.active);
 	const frameKey = `${props.owner}:${props.navigation.key}`;
 	const flush = useRef<undefined | (() => Effect.Effect<boolean>)>(undefined);
-	const backGuarded = useRef(false);
+	const overlayCount = useRef(0);
 	useBlocker({
 		enableBeforeUnload: false,
 		shouldBlockFn: ({ action }) => {
@@ -108,7 +108,7 @@ export function PageDocumentHost(props: {
 				action === "BACK" &&
 				props.active &&
 				!props.embedded &&
-				backGuarded.current &&
+				overlayCount.current > 0 &&
 				props.backInterceptors.run()
 			) {
 				return true;
@@ -310,15 +310,15 @@ export function PageDocumentHost(props: {
 				onReleaseResources={() => {
 					props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
 				}}
+				onOverlayState={(count) => {
+					overlayCount.current = count;
+					props.presentation.publishOverlayCount(props.owner, count);
+				}}
 				onLoadDocument={() =>
 					bindAuthenticatedGroup(api, "pages")(scope, (group) =>
 						group.document({ payload: { identity } }),
 					)
 				}
-				onOverlayState={({ count, guarded }) => {
-					backGuarded.current = guarded;
-					props.presentation.publishOverlayCount(props.owner, count);
-				}}
 				onUserSettings={(request) =>
 					pluginUserSettingsOutcome({
 						api,

@@ -680,7 +680,7 @@ describe("PageIframeHost", () => {
 				const bridge = yield* connectFrame(frame);
 				bridge.port.postMessage(bridge.ready);
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
-				bridge.port.postMessage({ count: 1, guarded: false, type: "overlay-state" });
+				bridge.port.postMessage({ count: 1, type: "overlay-state" });
 				bridge.port.postMessage({ shortcuts: ["A"], type: "page-shortcuts" });
 				yield* Effect.promise(() => waitFor(() => expect(host.backInterceptors.run()).toBe(true)));
 				host.replace("page-2");
@@ -735,7 +735,7 @@ describe("PageIframeHost", () => {
 				bridge.port.postMessage({ height: 480, type: "content-height" });
 				yield* Effect.promise(() => waitFor(() => expect(frame.style.height).toBe("480px")));
 
-				bridge.port.postMessage({ count: 1, guarded: false, type: "overlay-state" });
+				bridge.port.postMessage({ count: 1, type: "overlay-state" });
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(bridge.messages.at(-1)).toMatchObject({
@@ -748,7 +748,7 @@ describe("PageIframeHost", () => {
 				expect(frame.style.height).toBe("");
 				expect(frame.parentElement?.style.height).toBe("480px");
 
-				bridge.port.postMessage({ count: 0, guarded: false, type: "overlay-state" });
+				bridge.port.postMessage({ count: 0, type: "overlay-state" });
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(bridge.messages.at(-1)).toEqual({
@@ -775,7 +775,7 @@ describe("PageIframeHost", () => {
 				);
 				bridge.port.postMessage(bridge.ready);
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
-				bridge.port.postMessage({ count: 1, guarded: false, type: "overlay-state" });
+				bridge.port.postMessage({ count: 1, type: "overlay-state" });
 				yield* Effect.promise(() => waitFor(() => expect(host.backInterceptors.run()).toBe(true)));
 
 				host.setActive(false);
@@ -905,7 +905,7 @@ describe("PageIframeHost", () => {
 				);
 				bridge.port.postMessage(bridge.ready);
 				yield* Effect.promise(() => waitFor(() => expect(bridge.messages).toHaveLength(1)));
-				bridge.port.postMessage({ count: 1, guarded: false, type: "overlay-state" });
+				bridge.port.postMessage({ count: 1, type: "overlay-state" });
 				yield* Effect.promise(() => waitFor(() => expect(host.backInterceptors.run()).toBe(true)));
 				yield* Effect.promise(() =>
 					waitFor(() =>
@@ -918,7 +918,7 @@ describe("PageIframeHost", () => {
 
 				bridge.port.postMessage({ requestId: "overlay-1", type: "dismiss-overlay-result" });
 				expect(host.backInterceptors.run()).toBe(true);
-				bridge.port.postMessage({ count: 0, guarded: false, type: "overlay-state" });
+				bridge.port.postMessage({ count: 0, type: "overlay-state" });
 				yield* Effect.promise(() => waitFor(() => expect(host.backInterceptors.run()).toBe(false)));
 			}),
 		testTimeout,

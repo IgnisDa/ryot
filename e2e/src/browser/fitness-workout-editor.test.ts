@@ -299,6 +299,11 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 			.waitFor({ state: "visible" });
 		yield* frame.getByText("Active time", { exact: true }).waitFor({ state: "visible" });
 		yield* frame.getByRole("button", { exact: true, name: "Edit" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Add exercises" }).click();
+		const picker = frame.getByRole("dialog", { exact: true, name: "Add exercises" });
+		yield* picker.waitFor({ state: "visible" });
+		yield* page.goBack();
+		yield* picker.waitFor({ state: "hidden" });
 		yield* renameDraft(frame, WORKOUT_DETAILS, `${name} abandoned`);
 		yield* page.goBack();
 		const leave = frame.getByRole("dialog", { exact: true, name: "Save changes?" });

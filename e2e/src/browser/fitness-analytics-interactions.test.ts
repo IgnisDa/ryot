@@ -195,10 +195,12 @@ it.live(
 			yield* workoutTable.waitFor({ state: "visible" });
 			expect(yield* workoutTable.getByRole("row").count).toBe(3);
 			yield* page.goBack();
+			yield* dialog.waitFor({ state: "hidden" });
+			yield* page.waitForURL((url) => hasAnalyticsLocation(url, weekSelection, section));
+			yield* page.goBack();
 			yield* page.waitForURL((url) =>
 				hasAnalyticsLocation(url, fixture.reportingSelection, section),
 			);
-			yield* dialog.waitFor({ state: "hidden" });
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Day" }).waitFor();
 			expect(yield* summary.innerText()).toBe(initialSummary);
 

@@ -62,7 +62,6 @@ import type {
 	DeviceStorageAdapterRequest,
 	EntityUpdate,
 	OperationAdapterRequest,
-	OverlayState,
 	RyotManageCollectionReviewsRequest,
 	RyotManageRemindersRequest,
 	RyotPageSearchUpdate,
@@ -122,7 +121,6 @@ const resultValue = (result: Extract<BridgeResult, { readonly outcome: "success"
 
 const decodeHostMessage = decodeFromHost(PluginBridgeHostMessage);
 const noOverlayToDismiss = () => false;
-const noOverlays: OverlayState = { count: 0, guarded: false };
 
 const normalizeHeaderTitle = (title: DisplayText) => {
 	if (typeof title !== "string") {
@@ -165,7 +163,7 @@ export const createPluginRuntime = (
 	let state: PluginRuntimeState = "ready";
 	let terminalReason: undefined | RyotClientErrorReason;
 	let dismissOverlay = noOverlayToDismiss;
-	let overlayState: OverlayState = noOverlays;
+	let overlayCount = 0;
 	let contentHeight: number | undefined;
 	let postedContentHeight: number | undefined;
 	const publishContentHeight = () => {
@@ -285,8 +283,8 @@ export const createPluginRuntime = (
 		rejectPending("disposed");
 		pageShortcuts.clear();
 		publishPageShortcuts();
-		overlayState = noOverlays;
-		post({ ...overlayState, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+		overlayCount = 0;
+		post({ count: 0, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 		interestOwners.clear();
 		publishInterest();
 		navigation.publishTitle(null);
@@ -544,10 +542,10 @@ export const createPluginRuntime = (
 			setDismissHandler: (handler) => {
 				dismissOverlay = handler;
 			},
-			setState: (next) => {
-				overlayState = next;
+			setCount: (count) => {
+				overlayCount = count;
 				if (state === "active") {
-					post({ ...next, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+					post({ count, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 				}
 			},
 		},
@@ -659,8 +657,8 @@ export const createPluginRuntime = (
 		const activating = state === "ready";
 		hasLocation = true;
 		activate();
-		if (activating && overlayState.count > 0) {
-			post({ ...overlayState, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+		if (activating && overlayCount > 0) {
+			post({ count: overlayCount, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 		}
 		if (activating) {
 			publishContentHeight();
