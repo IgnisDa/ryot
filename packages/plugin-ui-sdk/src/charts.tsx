@@ -545,8 +545,13 @@ const SPARKLINE_HEIGHT = 28;
 const SPARKLINE_INSET = 3;
 const TONE_COLORS = { accent: ACCENT_COLOR, muted: "var(--border-strong)" } as const;
 
-const chronological = (points: ReadonlyArray<TimeSeriesPoint>): ReadonlyArray<SeriesRow> =>
-	points.map(({ at, value }) => ({ value, ms: Date.parse(at) })).sort((a, b) => a.ms - b.ms);
+const chronological = (
+	points: ReadonlyArray<TimeSeriesPoint>,
+	startMs = Number.NEGATIVE_INFINITY,
+): ReadonlyArray<SeriesRow> =>
+	points
+		.map(({ at, value }) => ({ value, ms: Math.max(startMs, Date.parse(at)) }))
+		.sort((a, b) => a.ms - b.ms);
 
 export type TimeSeriesChartSeries = {
 	readonly label: Text;
@@ -673,9 +678,10 @@ type SeriesRows = {
 	readonly readings: ReadonlyArray<SeriesRow>;
 };
 
-const seriesRows = (series: TimeSeriesChartSeries): SeriesRows => ({
-	trend: chronological(series.trend),
-	readings: chronological(series.readings),
+/** An average's bucket can start before the range it is drawn in; such points sit at the range's start. */
+const seriesRows = (series: TimeSeriesChartSeries, startMs: number): SeriesRows => ({
+	trend: chronological(series.trend, startMs),
+	readings: chronological(series.readings, startMs),
 });
 
 export type ChartView = "chart" | "table";
@@ -766,8 +772,11 @@ export function TimeSeriesChart({
 	const formatters = useFormatters();
 	const startMs = Date.parse(range.startAt);
 	const endMs = Date.parse(range.endAt);
-	const primaryRows = useMemo(() => seriesRows(primary), [primary]);
-	const compareRows = useMemo(() => (compare ? seriesRows(compare) : undefined), [compare]);
+	const primaryRows = useMemo(() => seriesRows(primary, startMs), [primary, startMs]);
+	const compareRows = useMemo(
+		() => (compare ? seriesRows(compare, startMs) : undefined),
+		[compare, startMs],
+	);
 	const definition = useMemo(() => {
 		const primaryMarks = [
 			decorative(
@@ -818,7 +827,6 @@ export function TimeSeriesChart({
 				]
 			: [];
 		return defineChart({
-			clip: true,
 			focus: "nearest-x",
 			marks: [...primaryMarks, ...compareMarks],
 			maxFocusDistance: Number.POSITIVE_INFINITY,

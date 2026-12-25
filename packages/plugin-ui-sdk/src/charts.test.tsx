@@ -205,6 +205,22 @@ describe("TimeSeriesChart", () => {
 		expect(container.querySelectorAll(".ts-chart__line path")).toHaveLength(2);
 	});
 
+	it("draws every reading whole, holding one whose bucket began before the range at its start", () => {
+		const { container } = renderTimeSeries({
+			range: { endAt: septemberOn(30), startAt: septemberOn(10) },
+			primary: {
+				trend: seriesOf([9, 10], 80),
+				label: testText("Temperature"),
+				readings: seriesOf([9, 10], 80),
+				formatValue: (value) => `${value} °F`,
+			},
+		});
+
+		const [before, atStart] = container.querySelectorAll(".ts-chart__dot circle[r='2']");
+		expect(before?.getAttribute("cx")).toBe(atStart?.getAttribute("cx") ?? "");
+		expect(container.querySelector("clipPath")).toBeNull();
+	});
+
 	it("draws the right-hand axis only when a compare series is given", () => {
 		const withoutCompare = renderTimeSeries();
 		const axisLabelsWithout = screen.queryAllByText(/%$/);
