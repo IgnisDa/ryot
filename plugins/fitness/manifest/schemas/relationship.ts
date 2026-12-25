@@ -1,7 +1,8 @@
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
+import { exerciseTargetRoleLabels } from "../../shared/exercise-labels";
 import { catalogMessage } from "../../shared/messages.generated";
-import { exerciseTargetRoleLabels, exerciseTargetRoles } from "../../shared/taxonomy";
+import { exerciseTargetRoles } from "../../shared/taxonomy";
 import { durationUnits } from "../../shared/workout-units";
 
 export const fitnessRelationshipSchemas = () =>

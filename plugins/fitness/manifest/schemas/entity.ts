@@ -1,7 +1,8 @@
 import { reviewRatingField, staticChoices } from "@ryot-io/plugin-kit/schema";
 
+import { exerciseTargetKindLabels } from "../../shared/exercise-labels";
 import { catalogMessage } from "../../shared/messages.generated";
-import { exerciseTargetKindLabels, exerciseTargetKinds } from "../../shared/taxonomy";
+import { exerciseTargetKinds } from "../../shared/taxonomy";
 import {
 	exercisePropertiesSchema,
 	measurementEntryPropertiesSchema,

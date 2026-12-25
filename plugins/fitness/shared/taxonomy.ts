@@ -1,7 +1,4 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
-import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-
-import { catalogMessage } from "./messages.generated";
 
 export const exerciseTargetKinds = [
 	"muscle",
@@ -14,22 +11,7 @@ export const exerciseTargetKinds = [
 
 export const exerciseTargetKindSchema = Schema.Literals(exerciseTargetKinds);
 
-export const exerciseTargetKindLabels = {
-	joint: catalogMessage("choice.exercise-target.joint"),
-	fascia: catalogMessage("choice.exercise-target.fascia"),
-	muscle: catalogMessage("choice.exercise-target.muscle"),
-	region: catalogMessage("choice.exercise-target.region"),
-	tendon: catalogMessage("choice.exercise-target.tendon"),
-	muscle_region: catalogMessage("choice.exercise-target.muscle-group"),
-} satisfies Record<(typeof exerciseTargetKinds)[number], LocalMessage>;
-
 export const exerciseTargetRoles = ["primary", "secondary", "stabilizer"] as const;
-export const exerciseTargetRoleLabels = {
-	primary: catalogMessage("choice.exercise-role.primary"),
-	secondary: catalogMessage("choice.exercise-role.secondary"),
-	stabilizer: catalogMessage("choice.exercise-role.stabilizer"),
-} satisfies Record<(typeof exerciseTargetRoles)[number], LocalMessage>;
-
 export const exerciseTargetRoleSchema = Schema.Literals(exerciseTargetRoles);
 
 export const exerciseTargetCatalog = [
