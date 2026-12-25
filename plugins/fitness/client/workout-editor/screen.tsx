@@ -78,6 +78,7 @@ export function WorkoutEditorScreen(props: {
 	const { isActive, floatingRoot, scrollRootRef } = usePluginScreenSurface();
 	const { saved, sounds, saving, snapshot, controller } = useWorkoutEditor(props.target);
 	const [overlay, setOverlay] = useState<EditorOverlay>();
+	const [leaving, setLeaving] = useState(false);
 	const [removed, setRemoved] = useState<RemovedExercise>();
 	const [mediaTarget, setMediaTarget] = useState<WorkoutMediaTarget>();
 	const editorRoot = useRef<HTMLDivElement>(null);
@@ -251,18 +252,25 @@ export function WorkoutEditorScreen(props: {
 				Effect.tap((discarded) =>
 					Effect.sync(() => {
 						if (discarded) {
-							navigation.back();
+							setMediaTarget(undefined);
+							close();
+							setLeaving(true);
 						}
 					}),
 				),
 			),
 		);
+	useEffect(() => {
+		if (leaving) {
+			navigation.back();
+		}
+	}, [leaving, navigation]);
 	const untouched =
 		editorDraft !== undefined &&
 		prepared?.draftId === editorDraft.draftId &&
 		prepared.content === draftContent(editorDraft);
 	useBackGuard(
-		isActive && ready && !live && !disabled && !uploading && !request.existingGuard,
+		isActive && !leaving && ready && !live && !disabled && !uploading && !request.existingGuard,
 		untouched ? discardAndLeave : () => setOverlay("leave"),
 	);
 
