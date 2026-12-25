@@ -123,11 +123,11 @@ const itemAt = <Item,>(items: readonly Item[], index: number): Item => {
 };
 const rankingRequests = (page: ReturnType<typeof mountPage>) => page.queryRequests("ranking");
 const asText = (value: unknown) => JSON.stringify(value);
-const getCurrentRankingTable = () => screen.getByRole("table", { name: "Title rankings" });
+const getCurrentRankingTable = () => screen.getByRole("list", { name: "Title rankings" });
 
 describe("Media analytics rankings", () => {
 	it.live(
-		"loads every cursor page, preserves returned tie order, and limits the bar preview to ten loaded rows",
+		"loads every cursor page, preserves returned tie order, and lists every loaded row",
 		() =>
 			Effect.gen(function* () {
 				const clock = createTestRyotClock();
@@ -155,18 +155,15 @@ describe("Media analytics rankings", () => {
 					yield* Effect.promise(() =>
 						waitFor(() => expect(screen.getByText("100+ titles")).toBeDefined()),
 					);
-					const rankingTable = screen.getByRole("table", { name: "Title rankings" });
+					const rankingTable = screen.getByRole("list", { name: "Title rankings" });
 					const firstTwo = within(rankingTable)
-						.getAllByRole("row")
-						.slice(1, 3)
-						.map((row) => row.querySelector("td")?.textContent);
-					expect(firstTwo).toEqual(["Zulu tie", "Alpha tie"]);
-					const preview = screen.getByRole("region", { name: "Most active" });
-					expect(within(preview).getAllByRole("listitem")).toHaveLength(10);
-					expect(within(preview).getByText("Top 10")).toBeDefined();
-					expect(within(preview).queryByText("Entity 11")).toBeNull();
-					expect(within(rankingTable).getByText("Show episode")).toBeDefined();
-					expect(within(rankingTable).getByText("2 episodes")).toBeDefined();
+						.getAllByRole("listitem")
+						.map((row) => row.textContent)
+						.filter((text) => text.includes(" tie"));
+					expect(firstTwo).toHaveLength(2);
+					expect(firstTwo[0]).toContain("Zulu tie");
+					expect(firstTwo[1]).toContain("Alpha tie");
+					expect(within(rankingTable).getByText("Show episode · 2 episodes")).toBeDefined();
 					act(() => {
 						fireEvent.click(screen.getByRole("button", { name: "Show more rankings" }));
 					});
@@ -182,10 +179,9 @@ describe("Media analytics rankings", () => {
 					yield* Effect.promise(() =>
 						waitFor(() => expect(screen.getByText("101 titles")).toBeDefined()),
 					);
-					expect(within(rankingTable).getAllByRole("row")).toHaveLength(102);
+					expect(within(rankingTable).getAllByRole("listitem")).toHaveLength(101);
 					expect(within(rankingTable).getByText("Entity 101")).toBeDefined();
 					expect(within(rankingTable).getByText("0 entries")).toBeDefined();
-					expect(within(preview).getAllByRole("listitem")).toHaveLength(10);
 					expect(page.queryRequests("ranking")).toHaveLength(2);
 				} finally {
 					page.dispose();
@@ -211,16 +207,12 @@ describe("Media analytics rankings", () => {
 						]),
 					});
 					const table = yield* Effect.promise(() =>
-						waitFor(() => screen.getByRole("table", { name: "Title rankings" })),
+						waitFor(() => screen.getByRole("list", { name: "Title rankings" })),
 					);
 					yield* Effect.promise(() =>
 						waitFor(() => expect(within(table).getByText("Kept title")).toBeDefined()),
 					);
-					expect(within(table).getByRole("link", { name: "Unavailable" })).toBeDefined();
-					expect(
-						screen.getByRole("button", { name: "View records contributing to Unavailable" }),
-					).toBeDefined();
-					expect(screen.queryByText("Top 10")).toBeNull();
+					expect(within(table).getByRole("button", { name: /^Unavailable/ })).toBeDefined();
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -302,7 +294,7 @@ describe("Media analytics rankings", () => {
 							rankingRow("title/exact", "Title to inspect", 4, "book", { titleCompletions: 1 }),
 						]),
 					});
-					const rowAction = "View records contributing to Title to inspect";
+					const rowAction = /^Title to inspect/;
 					yield* Effect.promise(() =>
 						waitFor(() => expect(screen.getByRole("button", { name: rowAction })).toBeDefined()),
 					);

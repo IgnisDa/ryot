@@ -1,18 +1,13 @@
 import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import {
+	joinMetadata,
 	paginationItems,
 	useDisplayText,
 	useReportedPages,
+	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import {
-	Button,
-	type MetricFormat,
-	ReportText,
-	SegmentedControl,
-	useMetricFormat,
-} from "@ryot-io/plugin-ui-sdk";
+import { ReportText, SegmentedControl, useMetricFormat } from "@ryot-io/plugin-ui-sdk";
 import { RankingReport } from "@ryot-io/plugin-ui-sdk/charts";
-import { type DataTableColumn, metricColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo, useState } from "react";
 
 import { type FitnessText, useCountUnits, useFitnessMessages } from "../messages";
@@ -35,13 +30,6 @@ const rankingKindOptions = (text: FitnessText) =>
 			content: text("client.analytics.rankings.kind-equipment"),
 		},
 	] as const;
-
-type RankingDrill = {
-	readonly kind: RankingKind;
-	readonly periodCaption: string;
-	readonly selection: undefined | AnalyticsScope["selection"];
-	readonly onOpenWorkouts: (request: WorkoutDrillRequest) => void;
-};
 
 export function AnalyticsRankings(props: {
 	readonly compact: boolean;
@@ -75,61 +63,12 @@ export function AnalyticsRankings(props: {
 const rankedSets = (kind: RankingKind, row: AnalyticsRankingRow) =>
 	kind === "targets" ? row.weightedSets : row.sets;
 
-const rankingColumns = (
-	{ kind, selection, onOpenWorkouts, periodCaption: caption }: RankingDrill,
-	format: MetricFormat,
-	text: FitnessText,
-	units: ReturnType<typeof useCountUnits>,
-): DataTableColumn<AnalyticsRankingRow>[] => [
-	{ id: "name", cell: (row) => row.name, header: text("table-column.name") },
-	metricColumn(format, "sets", text("property.sets"), units("set"), (row) => rankedSets(kind, row)),
-	metricColumn(
-		format,
-		"occurrences",
-		text("client.analytics.rankings.column-occurrences"),
-		units("occurrence"),
-		(row) => row.exerciseOccurrences,
-	),
-	metricColumn(
-		format,
-		"workouts",
-		text("client.analytics.rankings.column-workouts"),
-		units("workout"),
-		(row) => row.workouts,
-	),
-	{
-		align: "end",
-		id: "actions",
-		report: false,
-		header: <span className="sr-only">{text("client.measurements.column-actions")}</span>,
-		cell: (row) => (
-			<Button
-				size="sm"
-				variant="link"
-				disabled={selection === undefined}
-				aria-label={text("client.analytics.rankings.view-workouts-label", { name: row.name })}
-				onClick={() => {
-					if (selection !== undefined) {
-						onOpenWorkouts({
-							selection,
-							title: row.name,
-							periodCaption: caption,
-							filter: { kind, id: row.id },
-						});
-					}
-				}}
-			>
-				{text("client.analytics.rankings.view-workouts")}
-			</Button>
-		),
-	},
-];
-
 function RankingKindResults(props: {
 	readonly kind: RankingKind;
 	readonly scope: AnalyticsScope;
 	readonly onOpenWorkouts: (request: WorkoutDrillRequest) => void;
 }) {
+	const t = useT();
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const units = useCountUnits();
@@ -157,14 +96,26 @@ function RankingKindResults(props: {
 					{ kind, count: items.length },
 				);
 
+	const selection = firstPage?.reporting.selection;
+	const open = (row: AnalyticsRankingRow) =>
+		selection === undefined
+			? undefined
+			: () =>
+					props.onOpenWorkouts({
+						selection,
+						title: row.name,
+						filter: { kind, id: row.id },
+						periodCaption: periodCaption(firstPage?.reporting.resolved.current ?? null),
+					});
+
 	return (
 		<RankingReport
-			rows={items}
 			result={result}
 			headingLevel={2}
 			caption={caption}
-			getRowId={(row) => row.id}
 			title={text("client.analytics.rankings.heading", { kind })}
+			formatValue={(value) => format.formatMetric(value, units("set"))}
+			listLabel={text("client.analytics.rankings.list-label", { kind })}
 			footer={
 				kind === "targets" && items.length > 0 ? (
 					<ReportText>
@@ -172,28 +123,18 @@ function RankingKindResults(props: {
 					</ReportText>
 				) : undefined
 			}
-			table={{
-				label: text("client.analytics.rankings.table-label", { kind }),
-				columns: rankingColumns(
-					{
-						kind,
-						onOpenWorkouts: props.onOpenWorkouts,
-						selection: firstPage?.reporting.selection,
-						periodCaption: periodCaption(firstPage?.reporting.resolved.current ?? null),
-					},
-					format,
-					text,
-					units,
-				),
-			}}
-			preview={{
-				value: (row) => rankedSets(kind, row),
-				label: (row) => displayText(row.name),
-				title: text("client.analytics.rankings.preview-title"),
-				empty: text("client.analytics.rankings.preview-empty"),
-				formatValue: (value) => format.formatMetric(value, units("set")),
-				note: items.length > 10 ? text("client.analytics.rankings.preview-note") : null,
-			}}
+			rows={items.map((row) => ({
+				key: row.id,
+				onOpen: open(row),
+				label: displayText(row.name),
+				value: rankedSets(kind, row),
+				detail: joinMetadata(t, [
+					format.formatMetric(row.workouts, units("workout")),
+					...(row.exerciseOccurrences === row.workouts
+						? []
+						: [format.formatMetric(row.exerciseOccurrences, units("occurrence"))]),
+				]),
+			}))}
 			copy={{
 				refresh: text("common.action.refresh"),
 				tryAgain: text("common.action.try-again"),

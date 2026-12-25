@@ -7,8 +7,6 @@ import { render } from "./i18n.test-support";
 import type { PagedReportResult } from "./paged-report";
 import { RankingReport } from "./ranking-report";
 
-type Ranked = { readonly id: string; readonly name: string; readonly count: null | number };
-
 const loaded: PagedReportResult = {
 	pages: [{}],
 	isError: false,
@@ -34,45 +32,33 @@ const copy = {
 	refreshFailed: testText("Refresh failed"),
 };
 
-const renderRanking = (rows: ReadonlyArray<Ranked>) =>
-	render(
-		<RankingReport
-			rows={rows}
-			copy={copy}
-			result={loaded}
-			headingLevel={2}
-			title={testText("Ranked")}
-			getRowId={(row) => row.id}
-			caption={testText("All loaded")}
-			table={{
-				label: testText("Every row"),
-				columns: [{ id: "name", header: "Name", cell: (row) => row.name }],
-			}}
-			preview={{
-				title: testText("Top"),
-				value: (row) => row.count,
-				note: testText("By count"),
-				empty: testText("No counts yet"),
-				label: (row) => testText(row.name),
-				formatValue: (value) => String(value),
-			}}
-		/>,
-	);
-
 describe("RankingReport", () => {
-	it("bars the first ten rows with a value and lists every loaded row in the table", () => {
-		const rows = Array.from({ length: 12 }, (_, index) => ({
-			id: `row-${index}`,
-			name: `Row ${index}`,
-			count: index === 1 ? null : 20 - index,
-		}));
-		renderRanking(rows);
+	it("lists every loaded row by value, with unknown values last, and opens the row chosen", () => {
+		const opened: string[] = [];
+		render(
+			<RankingReport
+				copy={copy}
+				result={loaded}
+				headingLevel={2}
+				title={testText("Ranked")}
+				caption={testText("All loaded")}
+				listLabel={testText("Every row")}
+				formatValue={(value) => (value === null ? "Unknown" : String(value))}
+				rows={Array.from({ length: 12 }, (_, index) => ({
+					key: `row-${index}`,
+					detail: testText("2 workouts"),
+					label: testText(`Row ${index}`),
+					value: index === 1 ? null : 20 - index,
+					onOpen: () => opened.push(`row-${index}`),
+				}))}
+			/>,
+		);
 		expect(screen.getByRole("heading", { level: 2, name: "Ranked" })).toBeDefined();
-		const bars = within(screen.getByRole("region", { name: "Top" })).getAllByRole("listitem");
-		expect(bars).toHaveLength(9);
-		expect(bars[0]?.textContent).toBe("Row 020");
-		expect(
-			within(screen.getByRole("table", { name: "Every row" })).getAllByRole("row"),
-		).toHaveLength(13);
+		const rows = within(screen.getByRole("list", { name: "Every row" })).getAllByRole("button");
+		expect(rows).toHaveLength(12);
+		expect(rows[1]?.textContent).toBe("Row 2182 workouts");
+		expect(rows[11]?.textContent).toBe("Row 1Unknown2 workouts");
+		rows[1]?.click();
+		expect(opened).toEqual(["row-2"]);
 	});
 });

@@ -179,12 +179,11 @@ with the same link, raw HTML and URL rules.
 ## Charts
 
 `./charts` wraps chart dependencies; plugins import Ryot components, not TanStack directly.
-`RankedBarList` keeps labels/values as wrapping-aware HTML. `Sparkline` is chrome-free with area fill
+`RankedBarList` keeps labels/values as wrapping-aware HTML; `onOpen` makes a row a button. `Sparkline` is chrome-free with area fill
 and a highlighted last point.
 
-`RankingReport` lays out a paged ranking inside `PagedReport`: its heading at `headingLevel`, the
-first ten rows with a preview value as ranked bars, and every loaded row in a `DataTable`. Callers
-pass rows in rank order, the paging result, columns, preview accessors, and all copy.
+`RankingReport` lays out a paged ranking inside `PagedReport`: its heading at `headingLevel`
+and every loaded row in a `RankedBarList`. Callers pass rows, the paging result, and all copy.
 
 `TimeSeriesChart` uses epoch milliseconds and calendar ticks. Reading marks own focus/tooltips;
 trends and comparisons are decorative. Callers compute trends; comparisons use a separate
