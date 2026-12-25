@@ -95,6 +95,7 @@ const impersonationLayer = (
 				deleteUser: () => Effect.die("not used"),
 				downloadLogs: () => Effect.die("not used"),
 				setUserDisabled: () => Effect.die("not used"),
+				createInvitation: () => Effect.die("not used"),
 				resetUserPassword: () => Effect.die("not used"),
 				getMigrationReport: () => Effect.die("not used"),
 				listContentReports: () => Effect.die("not used"),

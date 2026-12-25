@@ -5,6 +5,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { paginationItems, usePagination } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
+	Button,
 	CopyField,
 	DestructiveConfirmation,
 	EmptyState,
@@ -24,11 +25,13 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import type { ShareAction } from "#/modules/device/share";
 import {
+	adminFailureCode,
 	isUnauthorizedCause,
 	runAdminAction,
 	withAdminAuthorization,
 } from "#/modules/instance-admin/errors";
 import type {
+	InstanceAdminInvitation,
 	InstanceAdminPasswordResetResult,
 	InstanceAdminSetDisabledResult,
 	InstanceAdminUser,
@@ -43,6 +46,7 @@ import { useUnmountSignal } from "#/modules/ui/use-unmount-signal";
 const PAGE_SIZE = 50;
 
 export type InstanceAdminUserOperations = {
+	readonly createInvitation: () => Effect.Effect<InstanceAdminInvitation, unknown>;
 	readonly impersonateUser: (userId: string) => Effect.Effect<null | string, unknown>;
 	readonly resetUser: (userId: string) => Effect.Effect<InstanceAdminUserResetResult, unknown>;
 	readonly deleteUser: (
@@ -175,9 +179,12 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 
 	return (
 		<section className="max-w-6xl" aria-labelledby="instance-admin-users-title">
-			<h1 id="instance-admin-users-title" className="font-display text-title">
-				{t(kernelMessage("client.instance-admin.users.title"))}
-			</h1>
+			<Invite
+				shareAction={props.shareAction}
+				onUnauthorized={props.onUnauthorized}
+				create={props.operations.createInvitation}
+				title={t(kernelMessage("client.instance-admin.users.title"))}
+			/>
 			<SearchField
 				value={search}
 				onChange={setSearch}
@@ -231,6 +238,80 @@ export function UsersAdministration(props: UsersAdministrationProps) {
 				</div>
 			)}
 		</section>
+	);
+}
+
+function Invite(props: {
+	readonly title: Text;
+	readonly shareAction: ShareAction;
+	readonly onUnauthorized: () => void;
+	readonly create: InstanceAdminUserOperations["createInvitation"];
+}) {
+	const t = useT();
+	const unmountSignal = useUnmountSignal();
+	const [error, setError] = useState<Message>();
+	const [pending, setPending] = useState(false);
+	const [invitation, setInvitation] = useState<InstanceAdminInvitation>();
+	const create = () => {
+		setPending(true);
+		setError(undefined);
+		const signal = unmountSignal();
+		Effect.runFork(
+			runAdminAction({
+				signal,
+				operation: props.create,
+				onSuccess: setInvitation,
+				onUnauthorized: props.onUnauthorized,
+				onSettled: (aborted) => {
+					if (!aborted) {
+						setPending(false);
+					}
+				},
+				onFailure: (cause) => {
+					logFailure("instance-admin invitation failed", cause);
+					setError(
+						adminFailureCode(cause) === "local-auth-disabled"
+							? kernelMessage("client.instance-admin.users.invite.passwords-off")
+							: kernelMessage("client.instance-admin.users.invite.failed"),
+					);
+				},
+			}),
+			{ signal },
+		);
+	};
+	return (
+		<div className="grid gap-4">
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<h1 id="instance-admin-users-title" className="font-display text-title">
+					{props.title}
+				</h1>
+				<Button size="sm" type="button" onClick={create} disabled={pending} variant="secondary">
+					{t(
+						pending
+							? kernelMessage("client.instance-admin.users.invite.creating")
+							: kernelMessage("client.instance-admin.users.invite.action"),
+					)}
+				</Button>
+			</div>
+			{error ? (
+				<p role="alert" className="text-body text-danger">
+					{t(error)}
+				</p>
+			) : null}
+			{invitation ? (
+				<CopyField
+					className="max-w-2xl"
+					value={invitation.inviteUrl}
+					action={props.shareAction({ url: invitation.inviteUrl })}
+					label={t(kernelMessage("client.instance-admin.users.invite.link"))}
+					hint={t(
+						kernelMessage("client.instance-admin.users.invite.hint", {
+							date: new Date(invitation.expiresAt),
+						}),
+					)}
+				/>
+			) : null}
+		</div>
 	);
 }
 

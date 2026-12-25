@@ -16,6 +16,7 @@ function InstanceAdminUsers() {
 	const service = runtime.runSync(InstanceAdminService);
 	const impersonation = runtime.runSync(InstanceAdminImpersonationService);
 	const operations = {
+		createInvitation: () => service.createInvitation(sessionId),
 		resetUser: (userId: string) => service.resetUser(sessionId, userId),
 		deleteUser: (userId: string) => service.deleteUser(sessionId, userId),
 		resetUserPassword: (userId: string) => service.resetUserPassword(sessionId, userId),

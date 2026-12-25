@@ -281,6 +281,7 @@ const makeHostedClient = (baseURL = window.location.origin) =>
 /** Failures someone can put right themselves; every other one gets the request's own message. */
 const knownFailures: Readonly<Record<string, Message>> = {
 	USER_ALREADY_EXISTS: kernelMessage("client.auth.hosted.email-taken"),
+	INVITATION_INVALID: kernelMessage("client.auth.hosted.invitation-invalid"),
 	INVALID_EMAIL_OR_PASSWORD: kernelMessage("client.auth.hosted.wrong-credentials"),
 	USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: kernelMessage("client.auth.hosted.email-taken"),
 };
@@ -311,29 +312,32 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 			const signInDemo = Effect.suspend(() =>
 				requestDemoSignIn(globalThis.fetch, window.location.origin),
 			);
+			const signUp = (
+				values: CredentialsValues,
+				proof: { readonly invitation: string } | ReturnType<typeof oauthQueryBody>,
+			) =>
+				request(
+					() =>
+						client().signUp.email(
+							{ ...values, ...proof, name: registrationName(values.email) },
+							{
+								headers: {
+									[REPORTING_TIME_ZONE_HEADER]: deviceTimeZone(),
+									[INTERFACE_LOCALE_HEADER]: resolveDeviceLocale(),
+								},
+							},
+						),
+					kernelMessage("client.auth.hosted.sign-up-failed"),
+				).pipe(Effect.asVoid);
+			const acceptInvitation = (invitation: string, values: CredentialsValues) =>
+				signUp(values, { invitation });
 			const submitCredentials = Effect.fn("HostedAuthService.submitCredentials")(function* (input: {
 				readonly oauthQuery: string;
 				readonly mode: "login" | "signup";
 				readonly values: CredentialsValues;
 			}) {
 				if (input.mode === "signup") {
-					yield* request(
-						() =>
-							client().signUp.email(
-								{
-									...input.values,
-									...oauthQueryBody(input.oauthQuery),
-									name: registrationName(input.values.email),
-								},
-								{
-									headers: {
-										[REPORTING_TIME_ZONE_HEADER]: deviceTimeZone(),
-										[INTERFACE_LOCALE_HEADER]: resolveDeviceLocale(),
-									},
-								},
-							),
-						kernelMessage("client.auth.hosted.sign-up-failed"),
-					);
+					yield* signUp(input.values, oauthQueryBody(input.oauthQuery));
 					return { _tag: "Authenticated" } as const;
 				}
 				const result = yield* request(
@@ -528,6 +532,7 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 				enableTwoFactor,
 				verifyTwoFactor,
 				freshOAuthQuery,
+				acceptInvitation,
 				disableTwoFactor,
 				twoFactorSession,
 				confirmTwoFactor,

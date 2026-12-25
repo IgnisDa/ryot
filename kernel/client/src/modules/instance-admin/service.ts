@@ -24,7 +24,9 @@ export type InstanceAdminUsers = InstanceAdminUsersPage;
 export type InstanceAdminMigrationReport = MigrationReportPage;
 export type InstanceAdminUser = InstanceAdminUsers["items"][number];
 export type InstanceAdminLogs = ContractSuccess<"serverLogs", "list">;
+export type InstanceAdminInvitation = ContractSuccess<"instanceAdmin", "createInvitation">;
 export type InstanceAdminSetDisabledResult = ContractSuccess<"instanceAdmin", "setUserDisabled">;
+
 export type InstanceAdminPasswordResetResult = ContractSuccess<
 	"instanceAdmin",
 	"resetUserPassword"
@@ -126,6 +128,12 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 					client.contentReportsAdmin.review({ payload: body, params: { reportId } }),
 				);
 			});
+			const createInvitation = Effect.fn("InstanceAdminService.createInvitation")(function* (
+				sessionId: string,
+			) {
+				const { token, origin } = yield* credentials(sessionId);
+				return yield* api.run(origin, token, (client) => client.instanceAdmin.createInvitation());
+			});
 			const resetUserPassword = Effect.fn("InstanceAdminService.resetUserPassword")(function* (
 				sessionId: string,
 				userId: string,
@@ -196,6 +204,7 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				deleteUser,
 				downloadLogs,
 				setUserDisabled,
+				createInvitation,
 				resetUserPassword,
 				getMigrationReport,
 				listContentReports,

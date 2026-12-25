@@ -250,6 +250,7 @@ export const makeOAuthRouteStubs = (
 			verifyTwoFactor: () => Effect.void,
 			addPasskey: Effect.die("not used"),
 			cancelPasskeyAutofill: Effect.void,
+			acceptInvitation: () => Effect.void,
 			listPasskeys: Effect.die("not used"),
 			twoFactorSession: Effect.die("not used"),
 			submitConsent: () => Effect.die("not used"),

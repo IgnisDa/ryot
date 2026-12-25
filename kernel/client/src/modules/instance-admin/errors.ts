@@ -1,3 +1,4 @@
+import { InstanceAdminRequestFailure } from "@ryot-io/instance-contract/account-admin";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { Cause, Effect, Option } from "effect";
 
@@ -9,6 +10,13 @@ const isUnauthorizedError = (error: unknown): boolean =>
 
 export const isUnauthorizedCause = (cause: Cause.Cause<unknown>) =>
 	Option.exists(Cause.findErrorOption(cause), isUnauthorizedError);
+
+/** Why the server turned an action down, when the reason is one the administrator can act on. */
+export const adminFailureCode = (cause: Cause.Cause<unknown>) => {
+	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+	const reason = error instanceof AdminApiError ? error.cause : error;
+	return reason instanceof InstanceAdminRequestFailure ? reason.reason.code : null;
+};
 
 export const withAdminAuthorization = <A, E>(
 	request: Effect.Effect<A, E>,

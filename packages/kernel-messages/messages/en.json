@@ -553,6 +553,7 @@
 	"client.auth.hosted.identity-provider-failed": "Couldn't open the sign-in page. Try again.",
 	"client.auth.hosted.impersonation-failed": "Couldn't start impersonation. Try again.",
 	"client.auth.hosted.initialization-failed": "Couldn't finish setting up your account. Try again.",
+	"client.auth.hosted.invitation-invalid": "This invitation has expired or was already used. Ask for a new one.",
 	"client.auth.hosted.passkey-add-failed": "Couldn't add a passkey. Try again.",
 	"client.auth.hosted.passkey-delete-failed": "Couldn't delete this passkey. Try again.",
 	"client.auth.hosted.passkey-rename-failed": "Couldn't rename this passkey. Try again.",
@@ -1482,6 +1483,15 @@
 	"client.instance-admin.users.error.reset": "Couldn't reset this user. Try again.",
 	"client.instance-admin.users.error.reset-link": "Couldn't generate a reset link. Try again.",
 	"client.instance-admin.users.impersonation-link": "Impersonation link",
+	"client.instance-admin.users.invite.action": "Invite someone",
+	"client.instance-admin.users.invite.creating": "Creating link…",
+	"client.instance-admin.users.invite.failed": "Couldn't create an invitation link. Try again.",
+	"client.instance-admin.users.invite.hint": {
+		"message": "Send this to one person. It creates one account and works until {date, date, medium}.",
+		"description": "{date} is when the invitation link stops working."
+	},
+	"client.instance-admin.users.invite.link": "Invitation link",
+	"client.instance-admin.users.invite.passwords-off": "Passwords are turned off on this server, so people join by signing in with your identity provider.",
 	"client.instance-admin.users.link-hint": {
 		"message": "For {email}",
 		"description": "{email} is the email of the user the link belongs to."
@@ -3176,6 +3186,10 @@
 	"client.route.entity.not-found": "Item not found",
 	"client.route.entity.page-not-registered": "This item can't be shown",
 	"client.route.entity.plugin-unavailable": "Required plugin unavailable",
+	"client.route.invite.incomplete-detail": "Part of the link is missing. Open it again from the message it came in, or ask for a new one.",
+	"client.route.invite.incomplete-title": "This invitation link is incomplete",
+	"client.route.invite.signed-in-detail": "This invitation creates a new account. To use it here, sign out first.",
+	"client.route.invite.signed-in-title": "You're already signed in",
 	"client.route.oauth-consent.access-request": {
 		"message": "{clientName} wants to access your Ryot account.",
 		"description": "{clientName} is the name an application registered for itself."

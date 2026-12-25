@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as InstanceAdminRouteRouteImport } from './routes/instance-admin/route'
+import { Route as InviteRouteImport } from './routes/invite'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as UpdateRequiredRouteImport } from './routes/update-required'
@@ -98,6 +99,11 @@ const DemoRoute = DemoRouteImport.update({
 const InstanceAdminRouteRoute = InstanceAdminRouteRouteImport.update({
   id: '/instance-admin',
   path: '/instance-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteRoute = InviteRouteImport.update({
+  id: '/invite',
+  path: '/invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -451,6 +457,7 @@ export interface FileRoutesByFullPath {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/invite': typeof InviteRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
@@ -516,6 +523,7 @@ export interface FileRoutesByTo {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/invite': typeof InviteRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
@@ -582,6 +590,7 @@ export interface FileRoutesById {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/invite': typeof InviteRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
@@ -652,6 +661,7 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/auth'
     | '/demo'
+    | '/invite'
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
@@ -717,6 +727,7 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/auth'
     | '/demo'
+    | '/invite'
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
@@ -782,6 +793,7 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/auth'
     | '/demo'
+    | '/invite'
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
@@ -851,6 +863,7 @@ export interface RootRouteChildren {
   AtChar123handleChar125Route: typeof AtChar123handleChar125Route
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
+  InviteRoute: typeof InviteRoute
   OnboardingRoute: typeof OnboardingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   UpdateRequiredRoute: typeof UpdateRequiredRoute
@@ -902,6 +915,13 @@ declare module '@tanstack/react-router' {
       path: '/instance-admin'
       fullPath: '/instance-admin'
       preLoaderRoute: typeof InstanceAdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite': {
+      id: '/invite'
+      path: '/invite'
+      fullPath: '/invite'
+      preLoaderRoute: typeof InviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -1507,6 +1527,7 @@ const rootRouteChildren: RootRouteChildren = {
   AtChar123handleChar125Route: AtChar123handleChar125Route,
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
+  InviteRoute: InviteRoute,
   OnboardingRoute: OnboardingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   UpdateRequiredRoute: UpdateRequiredRoute,
