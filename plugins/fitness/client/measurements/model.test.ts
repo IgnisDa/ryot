@@ -26,6 +26,7 @@ const summary = (id: string, overrides: Partial<MeasurementSummary> = {}): Measu
 	firstAt: null,
 	latestAt: null,
 	pinnedAt: null,
+	readingCount: 1,
 	latestValue: null,
 	...overrides,
 });
@@ -102,7 +103,6 @@ describe("buildMetricRows", () => {
 				{ readingCount: 3, metricId: "weight", points: points([70, 72, 74]) },
 				{ readingCount: 1, metricId: "waist", points: points([80]) },
 			],
-			{ bucket: "day", timeZone: TimeZone.make("UTC") },
 		);
 		expect(rows.map(({ change }) => change)).toEqual([2, null, null]);
 		expect(rows[0]?.relativeChange).toBeCloseTo(2 / 70);
@@ -126,7 +126,6 @@ describe("buildMetricRows", () => {
 			const rows = buildMetricRows(
 				[summary("weight")],
 				[{ readingCount: 2, points: averages, metricId: "weight" }],
-				{ bucket, timeZone },
 			);
 			const analytics = measurementTrendModel(
 				testFitnessText,
@@ -171,7 +170,6 @@ describe("sortMetricRows", () => {
 			{ readingCount: 4, metricId: "Weight", points: points([100, 100, 100, 110]) },
 			{ readingCount: 4, metricId: "Body fat", points: points([20, 20, 20, 21]) },
 		],
-		{ bucket: "day", timeZone: TimeZone.make("UTC") },
 	);
 
 	it.each([

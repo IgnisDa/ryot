@@ -11,6 +11,8 @@ import {
 	Button,
 	DestructiveConfirmation,
 	LoadMoreButton,
+	MenuButton,
+	RowGroup,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
@@ -39,6 +41,7 @@ import { MeasurementDialog } from "./reading-composer";
 type LogMetric = { readonly id: string; readonly name: string; readonly unit: null | string };
 
 export function ReadingLog(props: {
+	readonly compact: boolean;
 	readonly timeZone: TimeZone;
 	readonly columns: readonly LogMetric[];
 	readonly metrics: readonly LogMetric[];
@@ -91,12 +94,16 @@ export function ReadingLog(props: {
 				<LogPlaceholder onRetry={result.retry} failed={result.isError} />
 			) : (
 				<>
-					<ReadingLogTable
-						columns={columns}
-						metrics={metrics}
-						sections={sections}
-						timeZone={timeZone}
-					/>
+					{props.compact ? (
+						<ReadingLogList metrics={metrics} sections={sections} timeZone={timeZone} />
+					) : (
+						<ReadingLogTable
+							columns={columns}
+							metrics={metrics}
+							sections={sections}
+							timeZone={timeZone}
+						/>
+					)}
 					{result.isError ? (
 						<div className="flex flex-col items-start gap-3">
 							<StatusMessage tone="error">
@@ -145,23 +152,27 @@ function ValueCell(props: { readonly reading: undefined | ReadingValue }) {
 	if (reading === undefined) {
 		return <td className="px-3 py-2.5 text-right text-text-muted">—</td>;
 	}
-	const difference = reading.previous === null ? null : reading.value - reading.previous;
+	const change = readingChange(text, formatters, reading);
 	return (
 		<td className="px-3 py-2.5 text-right">
 			{formatNumber(formatters, reading.value)}
-			{difference === null ? null : (
-				<span className="block text-micro text-text-muted">
-					{formatNumber(formatters, Math.abs(difference)) === "0"
-						? text("client.measurements.no-change")
-						: text("client.measurements.change", {
-								direction: difference > 0 ? "up" : "down",
-								amount: formatNumber(formatters, Math.abs(difference)),
-							})}
-				</span>
+			{change === undefined ? null : (
+				<span className="block text-micro text-text-muted">{change}</span>
 			)}
 		</td>
 	);
 }
+
+const readingChange = (text: FitnessText, formatters: Formatters, reading: ReadingValue) => {
+	if (reading.previous === null) {
+		return undefined;
+	}
+	const difference = reading.value - reading.previous;
+	const amount = formatNumber(formatters, Math.abs(difference));
+	return amount === "0"
+		? text("client.measurements.no-change")
+		: text("client.measurements.change", { amount, direction: difference > 0 ? "up" : "down" });
+};
 
 function DeleteMeasurementConfirmation(props: {
 	readonly takenAt: string;
@@ -235,6 +246,7 @@ const formatTakenAt = (
 	});
 
 function ReadingActions(props: {
+	readonly menu?: true;
 	readonly timeZone: TimeZone;
 	readonly group: ReadingGroup;
 	readonly metrics: readonly LogMetric[];
@@ -248,26 +260,52 @@ function ReadingActions(props: {
 	const [confirming, setConfirming] = useState(false);
 	const takenAt = formatTakenAt(text, formatters, group.occurredAt, timeZone);
 	return (
-		<td className="px-3 py-2.5 text-right whitespace-nowrap">
-			<Button
-				size="sm"
-				className="mr-1"
-				variant="outline"
-				ref={editTrigger}
-				onClick={() => setEditing(true)}
-				aria-label={text("client.measurements.edit-from", { takenAt })}
-			>
-				{text("common.action.edit")}
-			</Button>
-			<Button
-				size="sm"
-				variant="outline"
-				ref={deleteTrigger}
-				onClick={() => setConfirming(true)}
-				aria-label={text("client.measurements.delete-from", { takenAt })}
-			>
-				{text("common.action.delete")}
-			</Button>
+		<>
+			{props.menu ? (
+				<MenuButton
+					label={text("client.measurements.options-from", { takenAt })}
+					triggerRef={(node) => {
+						editTrigger.current = node;
+						deleteTrigger.current = node;
+					}}
+					items={[
+						{
+							key: "edit",
+							icon: "pencil",
+							onSelect: () => setEditing(true),
+							label: text("common.action.edit"),
+						},
+						{
+							key: "delete",
+							icon: "trash-2",
+							onSelect: () => setConfirming(true),
+							label: text("common.action.delete"),
+						},
+					]}
+				/>
+			) : (
+				<>
+					<Button
+						size="sm"
+						className="mr-1"
+						variant="outline"
+						ref={editTrigger}
+						onClick={() => setEditing(true)}
+						aria-label={text("client.measurements.edit-from", { takenAt })}
+					>
+						{text("common.action.edit")}
+					</Button>
+					<Button
+						size="sm"
+						variant="outline"
+						ref={deleteTrigger}
+						onClick={() => setConfirming(true)}
+						aria-label={text("client.measurements.delete-from", { takenAt })}
+					>
+						{text("common.action.delete")}
+					</Button>
+				</>
+			)}
 			{confirming ? (
 				<DeleteMeasurementConfirmation
 					group={group}
@@ -284,7 +322,73 @@ function ReadingActions(props: {
 					onClose={() => setEditing(false)}
 				/>
 			) : null}
-		</td>
+		</>
+	);
+}
+
+/** Readings as rows of text, for a screen too narrow for a column per metric. */
+function ReadingLogList(props: {
+	readonly timeZone: TimeZone;
+	readonly metrics: readonly LogMetric[];
+	readonly sections: readonly MonthSection[];
+}) {
+	const text = useFitnessMessages();
+	const formatters = useFormatters();
+	const { metrics, sections, timeZone } = props;
+	return (
+		<div className="grid min-w-0 gap-5">
+			{sections.map((section) => (
+				<section key={section.label} className="grid min-w-0 gap-2">
+					<h3 className="flex items-baseline gap-2 text-body font-semibold text-text">
+						{section.label}
+						<span className="text-label font-normal text-text-muted">
+							{text("client.measurements.log-count", { count: section.groups.length })}
+						</span>
+					</h3>
+					<RowGroup>
+						<ul className="divide-y divide-border">
+							{section.groups.map((group) => (
+								<li key={group.id} className="flex min-w-0 items-start gap-2 py-2.5 pr-1.5 pl-4">
+									<div className="grid min-w-0 flex-1 gap-1">
+										<p className="text-label text-text-muted">
+											{formatTakenAt(text, formatters, group.occurredAt, timeZone)}
+										</p>
+										<dl className="grid gap-0.5">
+											{metrics.map(({ id, name, unit }) => {
+												const reading = group.values.get(id);
+												if (reading === undefined) {
+													return null;
+												}
+												const change = readingChange(text, formatters, reading);
+												return (
+													<div key={id} className="flex min-w-0 items-baseline gap-2 text-body">
+														<dt className="min-w-0 truncate text-text-muted">{name}</dt>
+														<dd className="shrink-0 font-semibold tabular-nums">
+															{formatValue(formatters, text, reading.value, unit)}
+														</dd>
+														{change === undefined ? null : (
+															<dd className="shrink-0 text-label text-text-muted tabular-nums">
+																{change}
+															</dd>
+														)}
+													</div>
+												);
+											})}
+										</dl>
+										{group.comment ? (
+											<p className="line-clamp-2 text-label wrap-anywhere text-text-muted">
+												{group.comment}
+											</p>
+										) : null}
+									</div>
+									<ReadingActions menu group={group} metrics={metrics} timeZone={timeZone} />
+								</li>
+							))}
+						</ul>
+					</RowGroup>
+				</section>
+			))}
+		</div>
 	);
 }
 
@@ -372,8 +476,12 @@ function ReadingLogTable(props: {
 											</Button>
 										)}
 									</td>
-									<td className="px-3 py-2.5">{group.comment}</td>
-									<ReadingActions group={group} metrics={metrics} timeZone={timeZone} />
+									<td className="px-3 py-2.5">
+										<p className="line-clamp-2 max-w-xs min-w-32 wrap-anywhere">{group.comment}</p>
+									</td>
+									<td className="px-3 py-2.5 text-right whitespace-nowrap">
+										<ReadingActions group={group} metrics={metrics} timeZone={timeZone} />
+									</td>
 								</tr>
 								{open ? (
 									<tr>

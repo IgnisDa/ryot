@@ -25,6 +25,7 @@ const summary: MeasurementSummary = {
 	key: "custom",
 	unit: "mg/dL",
 	name: "Custom",
+	readingCount: 5,
 	latestValue: 74,
 	firstAt: "2026-01-01T00:00:00.000Z",
 	latestAt: "2026-01-05T00:00:00.000Z",
@@ -41,7 +42,6 @@ function Overview() {
 				points: [{ value: 74, at: "2026-01-05T00:00:00.000Z" }],
 			},
 		],
-		{ bucket: "day", timeZone: TimeZone.make("UTC") },
 	);
 	const selected = rows[0];
 	assert(selected !== undefined);

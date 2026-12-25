@@ -128,6 +128,7 @@ function MeasurementsContent(props: {
 		<div className="flex min-w-0 flex-col gap-6">
 			{trends}
 			<ReadingLog
+				compact={compact}
 				metrics={summaries}
 				timeZone={timeZone}
 				columns={selectPinnedMetrics(summaries)}
@@ -223,10 +224,7 @@ function MeasurementsView(props: {
 	const [selectedChoice, setSelectedChoice] = useState<null | string>(null);
 	const [compareChoice, setCompareChoice] = useState("");
 	const pin = useRyotMutation(pinMetricMutation);
-	const rows = useMemo(
-		() => buildMetricRows(summaries, series, { timeZone, bucket: window.bucket }),
-		[summaries, series, window.bucket, timeZone],
-	);
+	const rows = useMemo(() => buildMetricRows(summaries, series), [summaries, series]);
 	const tiles = useMemo(
 		() =>
 			selectPinnedMetrics(summaries).flatMap(({ id }) =>

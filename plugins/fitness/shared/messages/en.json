@@ -869,12 +869,25 @@
 		"message": "Delete measurement from {takenAt}",
 		"description": "Button label. {takenAt} is the date and time of the measurement."
 	},
+	"client.measurements.delete-metric-detail": {
+		"message": "{count, plural, =0 {It has no readings yet.} one {Its # reading is deleted too. You can't undo this.} other {Its # readings are deleted too. You can't undo this.}}",
+		"description": "Warning before deleting a metric. {count} is how many readings it has."
+	},
+	"client.measurements.delete-metric-failed": "Couldn't delete this metric.",
+	"client.measurements.delete-metric-title": {
+		"message": "Delete {name}?",
+		"description": "{name} is a metric such as Weight."
+	},
 	"client.measurements.delete-title": "Delete measurement?",
 	"client.measurements.deleted": "Deleted measurement",
 	"client.measurements.edit-close": "Close edit measurement",
 	"client.measurements.edit-from": {
 		"message": "Edit measurement from {takenAt}",
 		"description": "Button label. {takenAt} is the date and time of the measurement."
+	},
+	"client.measurements.edit-metric": {
+		"message": "Edit {name}",
+		"description": "Title of the form that renames a metric such as Weight. {name} is the metric."
 	},
 	"client.measurements.edit-title": "Edit measurement",
 	"client.measurements.empty-description": "Add a metric to track, or import your history from OpenScale.",
@@ -908,6 +921,10 @@
 		"description": "Label of a logged measurement. {names} is the list of metric names."
 	},
 	"client.measurements.logged-fallback": "measurement",
+	"client.measurements.metric-options": {
+		"message": "Options for {name}",
+		"description": "Accessible name of a metric's menu. {name} is the metric, such as Weight."
+	},
 	"client.format.more-count": {
 		"message": "+{count, number}",
 		"description": "Overflow count after a list of names, such as +3."
@@ -917,6 +934,10 @@
 		"description": "A metric name followed by its unit. {name} is the metric's name and {unit} is its unit symbol."
 	},
 	"client.measurements.no-change": "no change",
+	"client.measurements.options-from": {
+		"message": "Options for the measurement from {takenAt}",
+		"description": "Accessible name of a reading's menu. {takenAt} is its date and time."
+	},
 	"client.measurements.pin-failed": "Couldn't change the pin. Try again.",
 	"client.measurements.pin-hint": {
 		"message": "Star up to {limit, plural, one {# metric} other {# metrics}} below to pin them here",
@@ -955,6 +976,7 @@
 		"description": "Chart label. {name} is the metric's name."
 	},
 	"client.measurements.trends-failed": "Couldn't load your measurement trends.",
+	"client.measurements.unit-change-hint": "A new unit relabels the values you logged. It doesn't convert them.",
 	"client.measurements.updated": "Updated measurement",
 	"client.measurements.versus": {
 		"message": "vs {name}",
@@ -1041,11 +1063,20 @@
 		"message": "{name} has {done, number} of {total, plural, one {# set} other {# sets}} done. Resume it, or discard it to start the requested workout.{pending, select, yes { Finish the pending save before starting another workout.} no {} other {}}",
 		"description": "{name} is the draft's name, {done} is how many sets are done and {total} is how many sets the draft has. {pending} is yes while a save is still pending, which adds a note that it must finish first."
 	},
+	"client.overlays.existing-edit-description": {
+		"message": "You were editing {name}. Go back to it, or discard those changes to start the new one.",
+		"description": "{name} is the workout or template with unsaved changes."
+	},
+	"client.overlays.existing-edit-title": "You have unsaved changes",
 	"client.overlays.existing-title": "You have a workout in progress",
 	"client.overlays.keep-draft": "Keep draft",
 	"client.overlays.keep-editing": "Keep editing",
 	"client.overlays.keep-exercise": "Keep exercise",
 	"client.overlays.keep-logging": "Keep logging",
+	"client.overlays.leave-description": {
+		"message": "You changed {name}. Discarding puts it back as it was.",
+		"description": "Shown when someone leaves the editor of a saved workout or template. {name} is its name."
+	},
 	"client.overlays.pro-title": "Templates require Ryot Pro",
 	"client.overlays.reload-confirm": "Discard changes and reload",
 	"client.overlays.reload-description": "Your unsaved changes will be discarded. The newer saved record won't be overwritten.",
@@ -1816,6 +1847,7 @@
 	"rejection.exercise-note.missing": "This note no longer exists.",
 	"rejection.exercise-note.missing-exercise": "This exercise no longer exists.",
 	"rejection.measurement-entry.missing": "This measurement no longer exists.",
+	"rejection.measurement-metric.duplicate": "This metric already exists. Choose a different name.",
 	"rejection.measurement-metric.missing": "One or more metrics no longer exist.",
 	"rejection.measurement-metric.pin-limit": {
 		"message": "Only {limit, plural, one {# metric} other {# metrics}} can be pinned. Unpin one first.",
