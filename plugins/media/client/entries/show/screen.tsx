@@ -4,7 +4,6 @@ import type {
 	MediaSummaryOf,
 } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
-import { originalLanguageFact } from "../../../shared/original-language";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { showRecipes } from "../../../shared/show-recipes";
 import { mediaEpisodicActivityCopy } from "../../media/activity-copy";
@@ -16,7 +15,12 @@ import {
 } from "../../media/episodic-activity-state";
 import { defineEpisodicMediaSchema } from "../../media/episodic-schema";
 import { mediaWatchProvidersTrailing } from "../../media/overview";
-import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../../media/summary-state";
+import {
+	mediaCountFact,
+	mediaCountLabel,
+	mediaLanguageFact,
+	type MediaSummaryFact,
+} from "../../media/summary-state";
 import { mediaTrailersLeading } from "../../media/trailers";
 import { type MediaCopy, mediaMetadata, type MediaText } from "../../messages";
 import { ShowEpisodesTab } from "../../show/episodes";
@@ -45,11 +49,11 @@ export const showActivityCoverage = (result: ShowActivity): MediaEpisodicCoverag
 	return { headline: result.headline, rows: ordered.map(seasonCoverageRow) };
 };
 
-const showSummaryFacts = (show: ShowSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
+const showSummaryFacts = (show: ShowSummary, copy: MediaCopy): readonly MediaSummaryFact[] =>
 	[
-		...originalLanguageFact(text("property.original-language"), show.originalLanguage),
-		mediaCountFact(text, show.totalSeasons, "season"),
-		mediaCountFact(text, show.totalEpisodes, "episode"),
+		mediaLanguageFact(copy, show.originalLanguage),
+		mediaCountFact(copy.text, show.totalSeasons, "season"),
+		mediaCountFact(copy.text, show.totalEpisodes, "episode"),
 	].filter((fact) => fact !== undefined);
 
 const showPresentationFacts = (show: ShowPresentation) =>

@@ -1,3 +1,4 @@
+import { canonicalLanguagePattern } from "@ryot-io/plugin-kit/languages";
 import type { AuthoredSchemaText, ManifestText } from "@ryot-io/plugin-kit/manifest";
 import {
 	integerField,
@@ -14,9 +15,17 @@ import { comicBookFormatMessage, comicBookFormats } from "../../shared/comic-boo
 import { creditRoleCodes } from "../../shared/credit-roles";
 import { mediaImagePurposes } from "../../shared/media-image";
 import { catalogMessage } from "../../shared/messages.generated";
-import { originalLanguageFields } from "../../shared/original-language";
 import { showEpisodeOrderTypes } from "../../shared/show-episode-order";
 import { watchProviderOffers } from "../../shared/watch-provider";
+
+const originalLanguageFields = {
+	originalLanguage: {
+		type: "string",
+		validation: { pattern: canonicalLanguagePattern },
+		label: catalogMessage("property.original-language"),
+		description: "Original language code supplied by the movie or show provider",
+	},
+} as const;
 
 const booleanField = (label: ManifestText, description: string) =>
 	({ label, description, type: "boolean" }) as const;

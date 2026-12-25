@@ -1,7 +1,6 @@
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { movieRecipes } from "../../../shared/movie-recipes";
-import { originalLanguageFact } from "../../../shared/original-language";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
 import { mediaActivityLoggers } from "../../media/activity-log/loggers";
@@ -11,6 +10,7 @@ import { mediaWatchProvidersTrailing } from "../../media/overview";
 import {
 	mediaDurationFact,
 	mediaDurationLabels,
+	mediaLanguageFact,
 	type MediaSummaryFact,
 } from "../../media/summary-state";
 import { mediaTrailersLeading } from "../../media/trailers";
@@ -22,7 +22,7 @@ type MoviePresentation = MediaPresentationDataOf<typeof movieRecipes>;
 
 const movieSummaryFacts = (movie: MovieSummary, copy: MediaCopy): readonly MediaSummaryFact[] =>
 	[
-		...originalLanguageFact(copy.text("property.original-language"), movie.originalLanguage),
+		mediaLanguageFact(copy, movie.originalLanguage),
 		mediaDurationFact(copy, movie.runtime, copy.text("property.runtime")),
 	].filter((fact) => fact !== undefined);
 

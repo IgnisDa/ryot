@@ -306,6 +306,17 @@ export const mediaEpisodicAiredFact = (
 export const mediaCountLabels = (text: MediaText, count: null | number, kind: CountKind) =>
 	count === null ? [] : [mediaCountLabel(text, count, kind)];
 
+export const mediaLanguageFact = (
+	{ text, formatters }: MediaCopy,
+	code: null | string,
+): undefined | MediaSummaryFact => {
+	const value =
+		code === null
+			? undefined
+			: formatters.displayNames({ type: "language", fallback: "none" }).of(code);
+	return value === undefined ? undefined : { value, label: text("property.original-language") };
+};
+
 export const mediaDurationFact = (
 	{ formatters }: MediaCopy,
 	duration: null | number,
