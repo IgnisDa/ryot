@@ -5,6 +5,7 @@ import {
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
+	PluginBridgeDeviceStorageRequest,
 	type PluginBridgeInit,
 	PluginBridgeRyotQLRequest,
 } from "@ryot-io/plugin-client-contract";
@@ -166,7 +167,18 @@ const openShow = (
 	bootstraps.push(bootstrap);
 	const { port } = bootstrap;
 	const messages: unknown[] = [];
-	port.addEventListener("message", ({ data }) => messages.push(data));
+	port.addEventListener("message", ({ data }) => {
+		messages.push(data);
+		const storage = Schema.decodeUnknownResult(PluginBridgeDeviceStorageRequest)(data);
+		if (Result.isSuccess(storage)) {
+			port.postMessage({
+				value: null,
+				outcome: "success",
+				type: "device-storage-result",
+				requestId: storage.success.requestId,
+			});
+		}
+	});
 	port.start();
 	port.postMessage({
 		...init,
