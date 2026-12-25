@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { EntityId } from "@ryot-io/contract/schema/brands";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -26,6 +27,7 @@ describe("provider search result row", () => {
 				actions={[]}
 				onAdd={onAdd}
 				artworkShape={null}
+				onOpenItem={undefined}
 				entry={{ status: "idle" }}
 				linkedEntityId={undefined}
 			/>,
@@ -42,6 +44,7 @@ describe("provider search result row", () => {
 				actions={[]}
 				onAdd={onAdd}
 				artworkShape={null}
+				onOpenItem={undefined}
 				linkedEntityId={undefined}
 				entry={{ status: "queued" }}
 			/>,
@@ -58,6 +61,7 @@ describe("provider search result row", () => {
 				actions={[]}
 				onAdd={onAdd}
 				artworkShape={null}
+				onOpenItem={undefined}
 				linkedEntityId={undefined}
 				entry={{ status: "importing" }}
 			/>,
@@ -74,6 +78,7 @@ describe("provider search result row", () => {
 				actions={[]}
 				onAdd={onAdd}
 				artworkShape={null}
+				onOpenItem={undefined}
 				entry={{ status: "idle" }}
 				linkedEntityId={undefined}
 			/>,
@@ -89,6 +94,7 @@ describe("provider search result row", () => {
 				item={item}
 				entry={entry}
 				artworkShape={null}
+				onOpenItem={undefined}
 				linkedEntityId={undefined}
 				onAdd={(eventSchemaSlug) => {
 					adds.push(eventSchemaSlug);
@@ -110,5 +116,29 @@ describe("provider search result row", () => {
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Retry adding Fixture item" }));
 		expect(adds).toEqual([undefined, "planned", "planned"]);
+	});
+
+	it("opens an added title from its row and its button, and previews one that is not added", () => {
+		const opened: string[] = [];
+		const row = (entry: ProviderEntityImportEntry) => (
+			<ProviderSearchResultRow
+				ready
+				item={item}
+				actions={[]}
+				entry={entry}
+				artworkShape={null}
+				onAdd={() => undefined}
+				linkedEntityId={undefined}
+				onPreview={() => opened.push("preview")}
+				onOpenItem={(entityId) => opened.push(entityId)}
+			/>
+		);
+		const view = render(row({ status: "idle" }), { wrapper: testI18nWrapper() });
+		fireEvent.click(screen.getByRole("button", { name: "More about Fixture item" }));
+		view.rerender(row({ status: "imported", entityId: EntityId.make("entity-1") }));
+		for (const button of screen.getAllByRole("button", { name: "Open Fixture item" })) {
+			fireEvent.click(button);
+		}
+		expect(opened).toEqual(["preview", "entity-1", "entity-1"]);
 	});
 });

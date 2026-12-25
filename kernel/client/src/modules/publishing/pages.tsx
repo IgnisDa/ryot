@@ -193,7 +193,7 @@ export function SharedPagesScreen() {
 				<EntityPickerModal
 					schema={itemSchema(item.choose)}
 					onClose={() => setChoosing(null)}
-					onCreate={(href) => void navigate({ href })}
+					onOpen={(href) => void navigate({ href })}
 					onComplete={(outcome) => {
 						const entityId = outcome.kind === "selected" ? outcome.entityIds.at(0) : undefined;
 						setChoosing(null);

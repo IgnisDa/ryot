@@ -133,16 +133,16 @@ export function useSavedViewPicker(
 			initialLibrary={library}
 			key={`${viewKey}:${entryKey}`}
 			destinations={destinations.data ?? []}
+			onOpen={(href) => {
+				session?.complete({ kind: "create-requested" });
+				void navigate({ href, replace: true });
+			}}
 			onClose={() => {
 				if (session) {
 					session.complete({ kind: "cancelled" });
 				} else {
 					closeAdd();
 				}
-			}}
-			onCreate={(href) => {
-				session?.complete({ kind: "create-requested" });
-				void navigate({ href, replace: true });
 			}}
 		/>
 	) : null;

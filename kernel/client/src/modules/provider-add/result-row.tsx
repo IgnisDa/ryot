@@ -2,14 +2,14 @@ import type { ProviderLibraryEntryAction } from "@ryot-io/contract/modules/entit
 import type { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
 import { useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, IconButton, Spinner } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
-import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 import { Match } from "effect";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import type { ProviderEntityImportEntry } from "#/modules/provider-add/import-controller";
 import { describeProviderSearchResultItem } from "#/modules/provider-add/result-display";
@@ -21,84 +21,11 @@ const ARTWORK_WIDTHS: Record<EntityArtworkShape, string> = {
 	portrait: "w-11",
 };
 
-export function ProviderSearchResultRow(props: {
-	readonly ready: boolean;
-	readonly item: ProviderSearchResultItem;
-	readonly entry: ProviderEntityImportEntry;
-	readonly linkedEntityId: EntityId | undefined;
-	readonly artworkShape: null | EntityArtworkShape;
-	readonly onAdd: (eventSchemaSlug?: string) => void;
-	readonly actions: readonly ProviderLibraryEntryAction[];
-}) {
-	const t = useT();
-	const display = describeProviderSearchResultItem(props.item, t);
-	const [requested, setRequested] = useState<string>();
-	const add = (eventSchemaSlug?: string) => {
-		setRequested(eventSchemaSlug);
-		props.onAdd(eventSchemaSlug);
-	};
-	const pending =
-		props.linkedEntityId === undefined &&
-		(props.entry.status === "queued" || props.entry.status === "importing");
-	return (
-		<div
-			aria-busy={pending || undefined}
-			className="flex items-center gap-3 rounded-lg bg-surface-2 px-3 py-2.5 md:bg-transparent"
-		>
-			<EntityArtWell
-				state="absent"
-				url={display.imageUrl}
-				monogram={display.title}
-				className={clsx(
-					"h-16 shrink-0 rounded-md",
-					ARTWORK_WIDTHS[props.artworkShape ?? "portrait"],
-				)}
-			/>
-			<div className="flex min-w-0 flex-1 items-center gap-3">
-				<div className="grid min-w-0 flex-1 gap-0.5">
-					<p className="line-clamp-2 text-body font-medium text-text">{display.title}</p>
-					{display.metaText === undefined ? null : (
-						<p className="truncate text-label text-text-muted">{display.metaText}</p>
-					)}
-					{props.entry.status === "failed" ? (
-						<p className="text-label text-text-muted">{t(props.entry.message)}</p>
-					) : null}
-				</div>
-				<ResultAction
-					onAdd={add}
-					entry={props.entry}
-					ready={props.ready}
-					title={display.title}
-					actions={props.actions}
-					onRetry={() => add(requested)}
-					linkedEntityId={props.linkedEntityId}
-				/>
-			</div>
-		</div>
-	);
-}
-
-function InLibraryLink(props: { readonly title: string; readonly entityId: EntityId }) {
-	const t = useT();
-	return (
-		<Link
-			to="/e/$entityId"
-			params={{ entityId: props.entityId }}
-			className="flex items-center gap-1.5"
-			aria-label={t(kernelMessage("client.provider-add.row.open", { title: props.title }))}
-		>
-			<AppIcon size="sm" name="check" className="text-text-muted" />
-			<span className="text-label text-text-muted">
-				{t(kernelMessage("client.provider-add.row.added"))}
-			</span>
-		</Link>
-	);
-}
-
-function ResultAction(props: {
+export function ResultAction(props: {
 	readonly title: string;
 	readonly ready: boolean;
 	readonly onRetry: () => void;
+	readonly onOpen: undefined | (() => void);
 	readonly entry: ProviderEntityImportEntry;
 	readonly linkedEntityId: EntityId | undefined;
 	readonly onAdd: (eventSchemaSlug?: string) => void;
@@ -106,7 +33,7 @@ function ResultAction(props: {
 }) {
 	const t = useT();
 	if (props.linkedEntityId !== undefined) {
-		return <InLibraryLink title={props.title} entityId={props.linkedEntityId} />;
+		return <Added title={props.title} onOpen={props.onOpen} />;
 	}
 	if (props.entry.status === "queued" || props.entry.status === "importing") {
 		const importing = props.entry.status === "importing";
@@ -131,9 +58,7 @@ function ResultAction(props: {
 		);
 	}
 	return Match.value(props.entry).pipe(
-		Match.when({ status: "imported" }, (entry) => (
-			<InLibraryLink title={props.title} entityId={entry.entityId} />
-		)),
+		Match.when({ status: "imported" }, () => <Added title={props.title} onOpen={props.onOpen} />),
 		Match.when({ status: "failed" }, () => (
 			<Button
 				variant="link"
@@ -183,5 +108,127 @@ function ResultAction(props: {
 			);
 		}),
 		Match.exhaustive,
+	);
+}
+
+export function ProviderSearchResultRow(props: {
+	readonly ready: boolean;
+	readonly hideArt?: true;
+	readonly item: ProviderSearchResultItem;
+	readonly entry: ProviderEntityImportEntry;
+	readonly linkedEntityId: EntityId | undefined;
+	/** Shows more about the item; absent where the row already does. */
+	readonly onPreview?: undefined | (() => void);
+	readonly artworkShape: null | EntityArtworkShape;
+	readonly onAdd: (eventSchemaSlug?: string) => void;
+	readonly actions: readonly ProviderLibraryEntryAction[];
+	readonly onOpenItem: undefined | ((entityId: EntityId) => void);
+}) {
+	const t = useT();
+	const display = describeProviderSearchResultItem(props.item, t);
+	const [requested, setRequested] = useState<string>();
+	const { onPreview, onOpenItem } = props;
+	const addedId =
+		props.linkedEntityId ?? (props.entry.status === "imported" ? props.entry.entityId : undefined);
+	const openAdded =
+		addedId === undefined || onOpenItem === undefined ? undefined : () => onOpenItem(addedId);
+	const press = openAdded ?? onPreview;
+	const add = (eventSchemaSlug?: string) => {
+		setRequested(eventSchemaSlug);
+		props.onAdd(eventSchemaSlug);
+	};
+	const pending =
+		props.linkedEntityId === undefined &&
+		(props.entry.status === "queued" || props.entry.status === "importing");
+	return (
+		<div
+			aria-busy={pending || undefined}
+			className="flex items-center gap-3 rounded-lg bg-surface-2 px-3 py-2.5 md:bg-transparent"
+		>
+			<RowTarget
+				onPress={press}
+				label={t(
+					openAdded === undefined
+						? kernelMessage("client.provider-add.row.preview", { title: display.title })
+						: kernelMessage("client.provider-add.row.open", { title: display.title }),
+				)}
+			>
+				{props.hideArt ? null : (
+					<EntityArtWell
+						state="absent"
+						url={display.imageUrl}
+						monogram={display.title}
+						className={clsx(
+							"h-16 shrink-0 rounded-md",
+							ARTWORK_WIDTHS[props.artworkShape ?? "portrait"],
+						)}
+					/>
+				)}
+				<div className="grid min-w-0 flex-1 gap-0.5">
+					<p className="line-clamp-2 text-body font-medium text-text">{display.title}</p>
+					{display.metaText === undefined ? null : (
+						<p className="line-clamp-2 text-label text-text-muted">{display.metaText}</p>
+					)}
+					{props.entry.status === "failed" ? (
+						<p className="text-label text-text-muted">{t(props.entry.message)}</p>
+					) : null}
+				</div>
+			</RowTarget>
+			<ResultAction
+				onAdd={add}
+				onOpen={openAdded}
+				entry={props.entry}
+				ready={props.ready}
+				title={display.title}
+				actions={props.actions}
+				onRetry={() => add(requested)}
+				linkedEntityId={props.linkedEntityId}
+			/>
+		</div>
+	);
+}
+
+function RowTarget(props: {
+	readonly label: Text;
+	readonly children: ReactNode;
+	readonly onPress: undefined | (() => void);
+}) {
+	const className = "flex min-w-0 flex-1 items-center gap-3 rounded-md text-left";
+	return props.onPress === undefined ? (
+		<div className={className}>{props.children}</div>
+	) : (
+		<button
+			type="button"
+			onClick={props.onPress}
+			aria-label={props.label}
+			className={clsx(
+				className,
+				"transition-colors duration-100 hover:bg-hover motion-reduce:transition-none",
+			)}
+		>
+			{props.children}
+		</button>
+	);
+}
+
+function Added(props: { readonly title: string; readonly onOpen: undefined | (() => void) }) {
+	const t = useT();
+	return (
+		<span className="flex shrink-0 items-center gap-2">
+			<span className="flex items-center gap-1.5 text-label text-text-muted">
+				<AppIcon size="sm" name="check" className="text-success" />
+				{t(kernelMessage("client.provider-add.row.added"))}
+			</span>
+			{props.onOpen === undefined ? null : (
+				<Button
+					size="sm"
+					variant="secondary"
+					onClick={props.onOpen}
+					aria-label={t(kernelMessage("client.provider-add.row.open", { title: props.title }))}
+				>
+					{t(kernelMessage("client.provider-add.row.open-action"))}
+				</Button>
+			)}
+		</span>
 	);
 }

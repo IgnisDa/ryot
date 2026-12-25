@@ -8,6 +8,7 @@ type ProviderSearchResultItemDisplay = {
 	readonly title: string;
 	readonly metaText: string | undefined;
 	readonly imageUrl: string | undefined;
+	readonly description: string | undefined;
 };
 
 export const describeProviderSearchResultItem = (
@@ -17,6 +18,7 @@ export const describeProviderSearchResultItem = (
 	return {
 		title: item.title,
 		imageUrl: item.imageUrl,
+		description: item.description,
 		metaText: item.metadata && joinMetadata(t, item.metadata.map(String)),
 	};
 };

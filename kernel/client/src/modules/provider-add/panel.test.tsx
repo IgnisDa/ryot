@@ -69,10 +69,13 @@ const renderPanel = (
 		const [selected, setSelected] = useState(options.selectedProviderId ?? providers[0].providerId);
 		return (
 			<ProviderSearchPanel
+				ownItems={[]}
 				renderAsset={() => null}
+				onQuery={() => undefined}
 				onClose={() => undefined}
 				searchOptionsQuery={query}
 				entitySchemaSlug={unitSlug}
+				onOpenItem={() => undefined}
 				selectedProviderId={selected}
 				onSelectProvider={setSelected}
 				librarySchemaSlug="fixture-library"
