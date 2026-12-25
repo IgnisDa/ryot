@@ -5,10 +5,10 @@ import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-g
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type {
 	EntityArtworkShape,
+	EntityEditorDeclaration,
 	EntityRestriction,
 	EventHistory,
 	PluginBrowserSource,
-	PluginEntityEditor,
 	PluginEntityUserStatePolicy,
 	PluginImportSource,
 	PluginIntegrationProvider,
@@ -79,8 +79,8 @@ export const definitionEntitySchema = snakeCase.table(
 		refreshIntervalDays: integer(),
 		occursAtProperties: text().array(),
 		browse: jsonb().$type<EntitySchemaBrowse>(),
-		editor: jsonb().$type<PluginEntityEditor>(),
 		restriction: jsonb().$type<EntityRestriction>(),
+		editor: jsonb().$type<EntityEditorDeclaration>(),
 		artworkShape: text().$type<EntityArtworkShape>(),
 		mergeIdentityProperties: text().array().notNull(),
 		library: jsonb().$type<ProviderLibraryMembership>(),

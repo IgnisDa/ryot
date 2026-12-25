@@ -1,5 +1,6 @@
 import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
+import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import { EntityId, EntitySchemaSlug, type PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
@@ -99,7 +100,7 @@ const definitionsQuery = createRyotQuery(
 							}),
 							{},
 						);
-			const relationships = declared.flatMap(({ slug, direction }) => {
+			const relationships = declared.flatMap(({ name, slug, leading, direction }) => {
 				const definition = found.find((candidate) => candidate.slug === slug);
 				if (definition === undefined) {
 					return [];
@@ -111,7 +112,8 @@ const definitionsQuery = createRyotQuery(
 							{
 								slug,
 								direction,
-								name: definition.name,
+								leading: leading === true,
+								name: name ?? definition.name,
 								relatedEntitySchemaSlug: related,
 								propertiesSchema: definition.propertiesSchema,
 							},
@@ -230,8 +232,13 @@ export function EntityEditorScreen(
 	const client = useRyot();
 	const navigation = usePluginNavigation();
 	const definitions = useRyotQuery(definitionsQuery, { packageId, entitySchemaSlug });
+	const entity = definitions.data?.entity;
+	const title =
+		(props.mode.kind === "create" ? entity?.editor?.createTitle : undefined) ??
+		entity?.name ??
+		null;
 	return (
-		<PluginScreenFrame title={definitions.data === undefined ? null : definitions.data.entity.name}>
+		<PluginScreenFrame title={title}>
 			<EntityEditor
 				{...props}
 				onCancel={() => navigation.back()}
@@ -333,7 +340,7 @@ function EntityEditorForm(
 			readonly entity: {
 				readonly name: Message;
 				readonly propertiesSchema: PropertySchema;
-				readonly editor: null | { readonly deletable?: boolean | undefined };
+				readonly editor: null | EntityEditorDeclaration;
 			};
 		};
 	},
@@ -525,6 +532,24 @@ function EntityEditorForm(
 	}, [schemaForm, initialValues]);
 
 	const uploadAsset = useSchemaAssetUpload();
+	const relationshipSections = (leading: boolean) =>
+		definitions.relationships
+			.filter((definition) => definition.leading === leading)
+			.map((definition) => (
+				<RelationshipSection
+					errors={rowErrors}
+					key={definition.slug}
+					definition={definition}
+					uploadAsset={uploadAsset}
+					renderAsset={renderAsset}
+					packageId={props.packageId}
+					onReorder={reorderFeedback}
+					targets={relationships[definition.slug] ?? []}
+					onChange={(targets) =>
+						setRelationships((current) => ({ ...current, [definition.slug]: targets }))
+					}
+				/>
+			));
 
 	return (
 		<Form
@@ -547,6 +572,7 @@ function EntityEditorForm(
 				)}
 			</form.Field>
 			<ManagedAssetProvider assets={[...managed, ...relationshipAssets()]}>
+				{relationshipSections(true)}
 				<SchemaForm
 					schema={schema}
 					mode={formMode}
@@ -555,6 +581,8 @@ function EntityEditorForm(
 					renderAsset={renderAsset}
 					onReorder={reorderFeedback}
 					uploadFile={unsupportedFileUpload(t)}
+					leading={definitions.entity.editor?.leadingFields}
+					hidden={definitions.entity.editor?.providerFields}
 					onChange={() =>
 						setManaged(
 							managedAssetsOf(
@@ -564,21 +592,7 @@ function EntityEditorForm(
 						)
 					}
 				/>
-				{definitions.relationships.map((definition) => (
-					<RelationshipSection
-						errors={rowErrors}
-						key={definition.slug}
-						definition={definition}
-						uploadAsset={uploadAsset}
-						renderAsset={renderAsset}
-						packageId={props.packageId}
-						onReorder={reorderFeedback}
-						targets={relationships[definition.slug] ?? []}
-						onChange={(targets) =>
-							setRelationships((current) => ({ ...current, [definition.slug]: targets }))
-						}
-					/>
-				))}
+				{relationshipSections(false)}
 			</ManagedAssetProvider>
 			{saveError === undefined ? null : <StatusMessage tone="error">{saveError}</StatusMessage>}
 			<form.Subscribe selector={(state) => state.isSubmitting}>

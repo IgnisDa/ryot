@@ -3,6 +3,7 @@ import type {
 	EntityEditorSaveRequest,
 	EntityEditorSaveSubmission,
 } from "@ryot-io/contract/modules/entities/editor";
+import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
@@ -43,14 +44,18 @@ export function InlineEntityCreate(props: {
 	readonly uploadAsset: SchemaAssetUpload;
 	readonly renderAsset: SchemaAssetRenderer;
 	readonly onCreated: (entityId: EntityId) => void;
-	readonly definition: { readonly name: Message; readonly propertiesSchema: PropertySchema };
 	readonly create: (
 		request: EntityEditorSaveRequest,
 	) => Effect.Effect<EntityEditorSaveOutput, ProviderAddLoadError>;
+	readonly definition: {
+		readonly name: Message;
+		readonly propertiesSchema: PropertySchema;
+		readonly editor: null | EntityEditorDeclaration;
+	};
 }) {
 	const t = useT();
-	const definitionName = t(props.definition.name);
-	const propertiesSchema = props.definition.propertiesSchema;
+	const { editor, propertiesSchema } = props.definition;
+	const definitionName = t(editor?.createTitle ?? props.definition.name);
 	const [name, setName] = useState(props.initialName);
 	const [nameError, setNameError] = useState<string>();
 	const [status, setStatus] = useState<CreateStatus>({ kind: "idle" });
@@ -124,6 +129,8 @@ export function InlineEntityCreate(props: {
 					schema={propertiesSchema}
 					onChange={() => undefined}
 					uploadFile={props.uploadFile}
+					hidden={editor?.providerFields}
+					leading={editor?.leadingFields}
 					uploadAsset={props.uploadAsset}
 					renderAsset={props.renderAsset}
 					onReorder={schemaFormReorderFeedback}

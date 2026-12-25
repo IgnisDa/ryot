@@ -580,21 +580,30 @@ export const PluginEntityUserStatePolicy = strictStruct({
 
 export type PluginEntityUserStatePolicy = Schema.Schema.Type<typeof PluginEntityUserStatePolicy>;
 
-export const PluginEntityEditorRelationship = strictStruct({
-	slug: Schema.NonEmptyString,
-	direction: Schema.Literals(["outgoing", "incoming", "parent"]),
-});
-
-export type PluginEntityEditorRelationship = Schema.Schema.Type<
-	typeof PluginEntityEditorRelationship
->;
-
-export const PluginEntityEditor = strictStruct({
-	deletable: Schema.optional(Schema.Boolean),
-	relationships: Schema.Array(PluginEntityEditorRelationship),
-});
-
+const entityEditor = <Text extends Schema.Top>(text: Text) =>
+	strictStruct({
+		/** Title of the form for a new entity, such as "New book". */
+		createTitle: Schema.optionalKey(text),
+		deletable: Schema.optional(Schema.Boolean),
+		/** Fields the form shows first, in this order. */
+		leadingFields: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+		/** Fields only a provider fills in, which the form leaves out and a save keeps. */
+		providerFields: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+		relationships: Schema.Array(
+			strictStruct({
+				slug: Schema.NonEmptyString,
+				/** What the form calls these links, where the relationship's own name says too little. */
+				name: Schema.optionalKey(text),
+				/** Puts the links right after the name, before every field. */
+				leading: Schema.optionalKey(Schema.Boolean),
+				direction: Schema.Literals(["outgoing", "incoming", "parent"]),
+			}),
+		),
+	});
+export const PluginEntityEditor = entityEditor(ManifestText);
 export type PluginEntityEditor = Schema.Schema.Type<typeof PluginEntityEditor>;
+export const EntityEditorDeclaration = entityEditor(Message);
+export type EntityEditorDeclaration = Schema.Schema.Type<typeof EntityEditorDeclaration>;
 
 /**
  * Content an app-store client may not show. An entity whose boolean `property` is true reaches such a
@@ -1995,6 +2004,21 @@ const hasValidRestriction = ({
 			(key) => key !== restriction.property && Object.hasOwn(propertiesSchema.fields, key),
 		));
 
+const hasValidEditorFields = ({
+	editor,
+	propertiesSchema: { fields },
+}: Pick<PluginEntitySchema, "editor" | "propertiesSchema">) => {
+	const providerFields = editor?.providerFields ?? [];
+	return (
+		(editor?.leadingFields ?? []).every(
+			(key) => Object.hasOwn(fields, key) && !providerFields.includes(key),
+		) &&
+		providerFields.every(
+			(key) => fields[key] !== undefined && fields[key].validation?.required !== true,
+		)
+	);
+};
+
 const hasValidLocalDeclarations = (
 	manifest: Omit<typeof AuthoredPluginManifestFields.Type, "queries">,
 ) => {
@@ -2031,6 +2055,7 @@ const hasValidLocalDeclarations = (
 	return (
 		manifest.entitySchemas.every(hasValidEditor) &&
 		manifest.entitySchemas.every(hasValidRestriction) &&
+		manifest.entitySchemas.every(hasValidEditorFields) &&
 		manifest.entitySchemas.every(
 			({ library, eventSchemas }) =>
 				library === undefined ||
@@ -2525,6 +2550,24 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 					},
 				]
 			: []),
+		...(entitySchema.editor?.createTitle
+			? [
+					{
+						text: entitySchema.editor.createTitle,
+						path: `entitySchemas.${entitySchema.slug}.editor.createTitle`,
+					},
+				]
+			: []),
+		...(entitySchema.editor?.relationships ?? []).flatMap(({ name, slug }) =>
+			name
+				? [
+						{
+							text: name,
+							path: `entitySchemas.${entitySchema.slug}.editor.relationships.${slug}.name`,
+						},
+					]
+				: [],
+		),
 		{ text: entitySchema.name, path: `entitySchemas.${entitySchema.slug}.name` },
 		...schemaTexts(
 			`entitySchemas.${entitySchema.slug}.propertiesSchema`,

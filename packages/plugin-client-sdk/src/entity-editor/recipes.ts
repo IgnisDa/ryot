@@ -1,4 +1,4 @@
-import { PluginEntityEditor } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import { EntityId } from "@ryot-io/contract/schema/brands";
@@ -54,8 +54,11 @@ export const entityEditorEntityDefinitionRecipe = (input: {
 				),
 				selection: {
 					name: selectedField(column(definition, "name"), Message),
-					editor: selectedField(column(definition, "editor"), Schema.NullOr(PluginEntityEditor)),
 					propertiesSchema: selectedField(column(definition, "propertiesSchema"), PropertySchema),
+					editor: selectedField(
+						column(definition, "editor"),
+						Schema.NullOr(EntityEditorDeclaration),
+					),
 				},
 			}),
 		},

@@ -7,6 +7,7 @@ import { objectContaining } from "@ryot-io/testing/matchers";
 import {
 	describeSchemaFormFields,
 	initialSchemaFormValues,
+	type SchemaFormValues,
 	toSchemaFormPayload,
 	validateSchemaFormValues,
 } from "./state";
@@ -259,13 +260,7 @@ describe("schema form state", () => {
 				region: undefined,
 				categories: ["work"],
 			}),
-		).toEqual({
-			year: 2026,
-			region: "us",
-			archived: false,
-			title: "Sample",
-			categories: ["work"],
-		});
+		).toEqual({ year: 2026, region: "us", archived: false, title: "Sample", categories: ["work"] });
 		expect(toSchemaFormPayload(schema, { note: "", region: undefined })).toEqual({
 			year: 2026,
 			region: "us",

@@ -10,7 +10,7 @@ import {
 	type EntityEditorSaveSubmission,
 } from "@ryot-io/contract/modules/entities/editor";
 import { EntityBadRequest, EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
-import type { PluginEntityEditorRelationship } from "@ryot-io/contract/modules/plugins/manifest";
+import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	definitionKey,
 	definitionOwner,
@@ -58,7 +58,7 @@ import { RelationshipsRepository } from "#modules/relationships/repository";
 const limits = { relationshipTargets: 200, relationshipChanges: 100 } as const;
 const notEditable = kernelMessage("error.entity-editor.not-editable");
 
-type Direction = PluginEntityEditorRelationship["direction"];
+type Direction = EntityEditorDeclaration["relationships"][number]["direction"];
 
 const refusedAuthorization = (reason: Message) => ({ reason, kind: "refused" as const });
 const relationshipNotEditable = refusedAuthorization(

@@ -197,6 +197,11 @@ create and edit their own entities of that schema, together with the listed rela
 - Each entry is `{ slug, direction }`, where `direction` is `outgoing`, `incoming` or `parent`.
 - Each slug must be unique and name a relationship schema declared in the same manifest that is
   anchored on this entity schema: its source for `outgoing`, its target for `incoming` and `parent`.
+- `createTitle` titles the form for a new entity, such as "New book". Without it, the form is titled by
+  the schema's name.
+- `leadingFields` lists the fields the form shows first. `providerFields` lists optional fields only a
+  provider fills in: the form leaves them out, and a save keeps their values.
+- A relationship can have its own `name` in the form, and `leading: true` puts it right after the name.
 - Omission means the schema has no editor.
 - Adding, changing or removing an editor is an allowed evolution.
 

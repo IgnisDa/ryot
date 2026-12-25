@@ -86,6 +86,10 @@ type SchemaFormProps = {
 	readonly uploadAsset?: SchemaAssetUpload;
 	readonly connectOAuth?: SchemaOAuthConnect;
 	readonly renderAsset?: SchemaAssetRenderer;
+	/** Fields left out of the form, which keep the values it was given. */
+	readonly hidden?: undefined | readonly string[];
+	/** Fields shown first, in this order. */
+	readonly leading?: undefined | readonly string[];
 	readonly validationIssues?: readonly ValidationIssue[];
 };
 
@@ -258,6 +262,17 @@ const fieldRuns = (fields: readonly SchemaFormField[]) => {
 	return runs;
 };
 
+const arrangedFields = (
+	fields: readonly SchemaFormField[],
+	{ hidden = [], leading = [] }: Pick<SchemaFormProps, "hidden" | "leading">,
+) => {
+	const shown = fields.filter(({ key }) => !hidden.includes(key));
+	return [
+		...leading.flatMap((key) => shown.filter((field) => field.key === key)),
+		...shown.filter(({ key }) => !leading.includes(key)),
+	];
+};
+
 export function SchemaForm(props: SchemaFormProps) {
 	const t = useT();
 	const insideCard = useInsideCard();
@@ -314,7 +329,7 @@ export function SchemaForm(props: SchemaFormProps) {
 						)}
 						<props.form.Field name="fields">
 							{(formField) =>
-								fieldRuns(description.fields).map((run) => {
+								fieldRuns(arrangedFields(description.fields, props)).map((run) => {
 									const nodes = run.map((field) => (
 										<SchemaNode
 											mode={mode}

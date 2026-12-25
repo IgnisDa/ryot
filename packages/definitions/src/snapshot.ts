@@ -6,9 +6,9 @@ import {
 } from "@ryot-io/contract/modules/plugins/event-groups";
 import {
 	EntityArtworkShape,
+	EntityEditorDeclaration,
 	EntityRestriction,
 	EventHistory,
-	PluginEntityEditor,
 	PluginEntityUserStatePolicy,
 	PluginProjectionKeys,
 	PluginRelationshipRetention,
@@ -82,9 +82,9 @@ const EntitySchemaDefinition = Schema.Struct({
 	icon: Schema.String,
 	slug: Schema.String,
 	propertiesSchema: PropertySchema,
-	editor: Schema.optional(PluginEntityEditor),
 	browse: Schema.optional(EntitySchemaBrowse),
 	restriction: Schema.optional(EntityRestriction),
+	editor: Schema.optional(EntityEditorDeclaration),
 	refreshIntervalDays: Schema.optional(Schema.Int),
 	artworkShape: Schema.optional(EntityArtworkShape),
 	eventSchemas: Schema.Array(EventSchemaDefinition),
