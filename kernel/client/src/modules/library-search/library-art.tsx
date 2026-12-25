@@ -15,7 +15,6 @@ export const managedImages = (images: readonly (null | undefined | AssetLocator)
 		image === null || image === undefined || image.type === "remote" ? [] : [image],
 	);
 
-/** The small cover beside a library title in a list, or its type's icon when it has none. */
 export function LibraryArt(props: {
 	readonly label: string;
 	readonly large?: boolean;

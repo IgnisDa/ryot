@@ -67,7 +67,6 @@ const fitnessEntitySelection = (slug: string, entity: Table) => {
 	};
 };
 
-/** A fitness card as anyone may see it. */
 export const fitnessEntityPresentationSource = (slug: string) => {
 	const entity = table("entity", "entity");
 	return selectedRowsSource(entity, { selection: fitnessEntitySelection(slug, entity) });

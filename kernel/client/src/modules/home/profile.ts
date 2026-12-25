@@ -3,7 +3,6 @@ import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { readAppId } from "#/api/application-id";
 import { directoryQuery } from "#/modules/applications/profiles";
 
-/** The app Home belongs to: what it opens on, and whether it only shows things. */
 export const useHomeProfile = (readOnly: boolean) => {
 	const directory = useRyotQuery(directoryQuery);
 	const id = readAppId();

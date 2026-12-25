@@ -141,7 +141,6 @@ export function MediaChildReviewButton(props: FixedReviewSubject) {
 	);
 }
 
-/** The review form of one title, with the button or menu that opened it taking focus back. */
 export function useMediaReviewForm(
 	props: Pick<MediaReviewFormProps, "fixed" | "logger" | "entityId">,
 ) {

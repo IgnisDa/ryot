@@ -60,7 +60,6 @@ export function LiveRunCard(props: {
 	);
 }
 
-/** One history row's status, title, timing, and outcome; the caller supplies the row element. */
 export function RunSummary(props: {
 	readonly title?: string;
 	readonly caption: string;

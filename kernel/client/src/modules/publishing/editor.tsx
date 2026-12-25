@@ -255,7 +255,6 @@ export function PageEditor({
 	readonly panels: EditorPanels;
 	readonly onCreated?: (page: string) => void;
 	readonly pages: readonly SharedPageSummary[];
-	/** Missing until a new page is saved. */
 	readonly summary: undefined | SharedPageSummary;
 	readonly page: Parameters<typeof createDraftSession>[0]["page"];
 }) {
@@ -286,7 +285,6 @@ export function PageEditor({
 	const sectionName = useSectionName(previews);
 	const shared = summary !== undefined && summary.audience !== "private";
 	const [firstAudience, setFirstAudience] = useState<SharedAudience>("link");
-	/** A blank page has nothing to share yet. */
 	const started = pageId !== undefined || !isSaved(state);
 	const changed = shared && (summary.changed || state.edited || !isSaved(state));
 	const stale = sharingCode(state.error) === "stale";

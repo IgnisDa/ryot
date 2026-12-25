@@ -64,7 +64,6 @@ export type DataTableColumn<T> = {
 	/** `end` aligns figures and actions to the trailing edge without wrapping. */
 	readonly align?: "end" | undefined;
 	readonly cell?: (item: T) => ReactNode;
-	/** Makes the header a button that sorts the rows. */
 	readonly sort?:
 		undefined | { readonly toggle: () => void; readonly direction: "asc" | "desc" | undefined };
 };

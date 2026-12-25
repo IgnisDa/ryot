@@ -5,10 +5,8 @@ import type { ReactNode } from "react";
 import { PagedReport, type PagedReportCopy, type PagedReportResult } from "./paged-report";
 import { RankedBarList, type RankedBarListRow } from "./ranked-bar-list";
 
-/** A paged ranking: the loaded count, and every loaded row as a ranked bar. */
 export function RankingReport(props: {
 	readonly title: Text;
-	/** Names the list of rows. */
 	readonly listLabel: Text;
 	readonly footer?: ReactNode;
 	readonly headingLevel: 2 | 3;

@@ -162,7 +162,6 @@ export function TitleBacklogButton(props: { readonly title: MarkableTitle }) {
 	);
 }
 
-/** The backlog action of an untracked title, for a menu. */
 export function useTitleBacklogItem(title: undefined | MarkableTitle) {
 	const { local } = useMediaCopy();
 	const { save, failed, pending } = useTitleMark();

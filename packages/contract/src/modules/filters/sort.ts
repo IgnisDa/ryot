@@ -28,7 +28,6 @@ export const SORT_VALUE_FIELD = "__sortValue";
 export const BrowseSort = browseSort(DisplayText);
 export type BrowseSort = typeof BrowseSort.Type;
 
-/** A sort as a list offers it. */
 export const BrowseSortOption = strictStruct({
 	...BrowseSort.fields,
 	key: Schema.NonEmptyString,

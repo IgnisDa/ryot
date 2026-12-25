@@ -230,7 +230,6 @@ export const destinationOptions = (input: {
 	];
 };
 
-/** What someone logged lately, each opening its title. */
 export const loggedOptions = (
 	t: Translate,
 	moments: readonly JournalMoment[],
@@ -506,7 +505,6 @@ export const rankedHits = (found: readonly FoundView[], query: string) => {
 	);
 };
 
-/** What Search opens on: what someone was busy with, or every page while there is nothing yet. */
 export const idleGroups = (input: {
 	readonly t: Translate;
 	readonly log: readonly CommandOption[];

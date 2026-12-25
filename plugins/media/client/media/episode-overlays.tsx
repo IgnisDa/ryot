@@ -8,7 +8,6 @@ import type { MediaEpisodeLog, MediaEpisodeRender } from "./episodes";
 import type { MediaEpisode } from "./episodes-state";
 import { MediaReviewForm } from "./review";
 
-/** One episode's sheet, and the log and review forms it leads to. */
 export function MediaEpisodeOverlays<Episode extends MediaEpisode>(props: {
 	readonly compact: boolean;
 	readonly episode: Episode;

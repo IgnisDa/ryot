@@ -60,7 +60,6 @@ export function CollectionPicker(props: {
 	readonly onClose: () => void;
 	readonly error?: Text | undefined;
 	readonly entityId?: EntityId | undefined;
-	/** The collection being added to, whose row shows progress while the rest wait. */
 	readonly pendingId?: EntityId | undefined;
 	readonly onChosen: (collection: ChosenCollection) => void;
 }) {

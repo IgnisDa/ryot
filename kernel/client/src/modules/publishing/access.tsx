@@ -139,7 +139,6 @@ const confirmations = {
 	},
 } as const;
 
-/** Who will be able to open a page once it is published. */
 export function FirstAudience(props: {
 	readonly value: SharedAudience;
 	readonly onChange: (audience: SharedAudience) => void;
@@ -168,7 +167,6 @@ export function PageAccess({
 	/** The profile name the owner already uses for another page. */
 	readonly suggested: string;
 	readonly onPrivate?: () => void;
-	/** Opens on the address a page for everyone needs. */
 	readonly addressFirst?: boolean;
 	readonly page: SharedPageSummary;
 }) {

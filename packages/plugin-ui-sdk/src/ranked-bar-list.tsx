@@ -12,7 +12,6 @@ export type RankedBarListRow = {
 	/** A second, quieter line, such as the row's other counts. */
 	readonly detail?: Text;
 	readonly value: null | number;
-	/** Makes the whole row a button. */
 	readonly onOpen?: undefined | (() => void);
 };
 

@@ -45,7 +45,6 @@ const mediaChildEntityParents = {
 	},
 } as const;
 
-/** The links that hold a title's seasons and episodes. */
 export const mediaContainmentSlugs = Object.values(mediaChildEntityParents).map(
 	({ relationshipSlug }) => relationshipSlug,
 );

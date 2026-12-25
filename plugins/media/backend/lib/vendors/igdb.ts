@@ -151,7 +151,6 @@ const igdbImageSizes = {
 const igdbImageUrl = (size: string, imageId: string) =>
 	`https://images.igdb.com/igdb/image/upload/${size}/${imageId}.jpg`;
 
-/** The small rendition a search result shows. */
 export const igdbThumbnailUrl = (imageId: string, purpose: keyof typeof igdbImageSizes) =>
 	igdbImageUrl(igdbImageSizes[purpose].thumbnail, imageId);
 

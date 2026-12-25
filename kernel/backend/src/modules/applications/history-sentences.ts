@@ -14,7 +14,6 @@ export type HistoryFacts = {
 
 export const partOfKey = (relationships: readonly string[]) => relationships.join(" ");
 
-/** Every way the sentences reach what an item is part of. */
 export const partOfPaths = (sentences: EventHistory["sentences"]) =>
 	(sentences ?? []).flatMap(({ params }) =>
 		Object.values(params).flatMap((param) => ("partOf" in param ? [param.partOf] : [])),

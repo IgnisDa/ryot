@@ -2,7 +2,6 @@ import type { MediaActivityDetailKey } from "./activity-details";
 import type { ConsumptionBasisProperty, ConsumptionUnit, MediaItemUnit } from "./consumption";
 import type { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 
-/** What someone does with a title. */
 export type ActivityVerb = "read" | "play" | "watch" | "listen";
 
 /**

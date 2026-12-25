@@ -63,7 +63,6 @@ type CopyDialog = Pick<
 	"size" | "onClose" | "closeLabel" | "triggerRef" | "description" | "dismissible"
 >;
 
-/** The menu item for the copies of a title someone owns, and the dialogs it opens. */
 export function useMediaCopies(props: {
 	readonly compact: boolean;
 	readonly entityId: string;

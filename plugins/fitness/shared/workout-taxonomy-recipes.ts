@@ -85,22 +85,23 @@ export const workoutSetOccurrenceJoin = (set: Table, occurrence: Table) =>
 		),
 	);
 
+const workoutParameters = parameters({
+	fields: {
+		workoutId: {
+			type: "string",
+			validation: { required: true },
+			description: "Workout Id for this selection",
+			label: catalogMessage("query-parameter.workout"),
+		},
+	},
+});
+
 export const workoutOccurrencesRecipe = (input: {
 	readonly reference: PluginIdentityReference;
 }) => {
-	const inputParameters = parameters({
-		fields: {
-			workoutId: {
-				type: "string",
-				validation: { required: true },
-				description: "Workout Id for this selection",
-				label: catalogMessage("query-parameter.workout"),
-			},
-		},
-	});
 	const occurrence = table("event", "workoutOccurrence");
 	return defineRecipe({
-		parameters: inputParameters.schema,
+		parameters: workoutParameters.schema,
 		map: ({ occurrences }) => Result.succeed(occurrences),
 		queries: {
 			occurrences: selectedRows(occurrence, {
@@ -109,7 +110,7 @@ export const workoutOccurrencesRecipe = (input: {
 				where: and(
 					schemaOwnerPredicate(occurrence, "eventSchemaPluginId", input.reference),
 					eq(column(occurrence, "eventSchemaSlug"), literal("workout-exercise")),
-					eq(column(occurrence, "sessionEntityId"), inputParameters.value("workoutId")),
+					eq(column(occurrence, "sessionEntityId"), workoutParameters.value("workoutId")),
 				),
 				selection: {
 					id: selectedField(column(occurrence, "id"), EventId),
@@ -127,26 +128,16 @@ export const workoutOccurrencesRecipe = (input: {
 };
 
 export const workoutCompletionRecipe = (input: { readonly reference: PluginIdentityReference }) => {
-	const inputParameters = parameters({
-		fields: {
-			workoutId: {
-				type: "string",
-				validation: { required: true },
-				description: "Workout Id for this selection",
-				label: catalogMessage("query-parameter.workout"),
-			},
-		},
-	});
 	const completion = table("event", "workoutCompletion");
 	return defineRecipe({
-		parameters: inputParameters.schema,
+		parameters: workoutParameters.schema,
 		map: ({ completion: row }) => Result.succeed(row),
 		queries: {
 			completion: selectedOptionalRow(completion, {
 				where: and(
 					schemaOwnerPredicate(completion, "eventSchemaPluginId", input.reference),
 					eq(column(completion, "eventSchemaSlug"), literal("workout-completed")),
-					eq(column(completion, "entityId"), inputParameters.value("workoutId")),
+					eq(column(completion, "entityId"), workoutParameters.value("workoutId")),
 				),
 				selection: {
 					id: selectedField(column(completion, "id"), EventId),

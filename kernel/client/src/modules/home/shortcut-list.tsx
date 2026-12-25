@@ -58,7 +58,6 @@ const editFailureMessages: Record<HomeEditFailure, Message> = {
 	unavailable: kernelMessage("client.home.add.action-unavailable"),
 };
 
-/** Home's shortcuts, and the dialog that adds one, which Home opens while there is none to show. */
 export function ShortcutList(props: {
 	readonly adding: boolean;
 	readonly readOnly: boolean;

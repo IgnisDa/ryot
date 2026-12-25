@@ -1,4 +1,3 @@
-/** The saved view that lists each kind of title. */
 export const mediaListViewSlugs = {
 	book: "all-books",
 	show: "all-shows",

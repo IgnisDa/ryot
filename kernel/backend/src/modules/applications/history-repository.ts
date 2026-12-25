@@ -18,7 +18,6 @@ import { displayAnswers } from "./tracker-repository";
 import type { HistoryWeeks } from "./weeks";
 import { groupWeeks } from "./weeks";
 
-/** A record for Home, or several counted under one heading. */
 export type RecentMoment = {
 	readonly icon: string;
 	readonly row: HistoryRow;

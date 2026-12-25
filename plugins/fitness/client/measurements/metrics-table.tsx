@@ -51,7 +51,6 @@ const sortOptions = (text: FitnessText) =>
 		readonly value: MetricSort;
 	}[];
 
-/** Renames or deletes a metric. */
 export function MetricMenu(props: {
 	readonly metric: MeasurementSummary;
 	readonly metrics: readonly MeasurementSummary[];

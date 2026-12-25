@@ -17,7 +17,6 @@ const { manifest } = definition;
 const submittedAt = "2026-10-27T09:00:00.000Z";
 const submissionId = "submission-1";
 
-/** The parts each title or season holds, by the ID a read asks for. */
 const run = (
 	input: MediaUserDataAction,
 	parts: Readonly<

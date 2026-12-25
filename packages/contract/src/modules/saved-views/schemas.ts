@@ -82,7 +82,6 @@ const authoredColumnTexts = (path: string, columns: readonly AuthoredColumnTexts
 		})),
 	]);
 
-/** A column's labels as `text` renders them. */
 export const mapColumnTexts = (
 	column: AuthoredSavedViewTableColumn,
 	text: (value: ManifestText) => DisplayText,

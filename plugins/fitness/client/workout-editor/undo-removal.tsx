@@ -9,7 +9,6 @@ const undoMilliseconds = 8000;
 export type RemovedExercise = {
 	readonly name: string;
 	readonly occurrenceId: string;
-	/** The draft as it was just before the removal. */
 	readonly before: WorkoutEditorDraft;
 };
 

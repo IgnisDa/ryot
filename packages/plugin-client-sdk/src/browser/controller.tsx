@@ -70,7 +70,6 @@ export type BrowserQueryInput = BrowserSelectionInput & {
 	readonly cursor: null | string;
 };
 
-/** What the list is sorted by, and how a table's headers change it. */
 export type BrowserSorting = {
 	readonly choices: readonly BrowseSortChoice[];
 	readonly toggle: (choice: BrowseSortChoice) => void;
@@ -782,7 +781,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	);
 }
 
-/** Counts a long list in the background once its first page shows. */
 function BrowserCount({
 	input,
 	count,

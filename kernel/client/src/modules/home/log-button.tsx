@@ -11,7 +11,6 @@ import { DailyActions, dailyActions } from "./daily-actions";
 import { useHomeProfile } from "./profile";
 import { homeQuery } from "./service";
 
-/** Home's title-bar way to log: the actions of the person's pages, and the numbers they keep. */
 export function HomeLogButton(props: {
 	readonly readOnly: boolean;
 	readonly onAddShortcut: () => void;

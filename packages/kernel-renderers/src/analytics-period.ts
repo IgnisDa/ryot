@@ -4,7 +4,6 @@ import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import { useFormatters, useRyotSchedule, useT } from "@ryot-io/plugin-client-sdk/react";
 import { type ReportingSelection, resolveReportingSelection } from "@ryot-io/plugin-kit/schema";
 
-/** What a report covers, in words: its period, the one it is compared with, and its time zone. */
 export const useReportedPeriod = (
 	selection: ReportingSelection,
 	{ timeZone, weekStart }: Pick<PluginUserPreferences, "timeZone" | "weekStart">,

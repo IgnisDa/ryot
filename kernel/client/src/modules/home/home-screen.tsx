@@ -95,7 +95,6 @@ function HomeLoading() {
 	);
 }
 
-/** Everything around the sections: a note, the daily actions and the week. */
 function AsideLoading() {
 	const t = useT();
 	return (

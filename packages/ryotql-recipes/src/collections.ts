@@ -386,7 +386,6 @@ export const collectionPickerRecipe = (() => {
 				...collections,
 				items: collections.items.map(({ membershipFields, ...item }) => ({
 					...item,
-					/** Whether adding an item asks for details first. */
 					hasFields:
 						collectionHeaderFields(membershipFields ?? undefined).membershipPropertiesSchema !==
 						null,
@@ -899,7 +898,6 @@ export type CollectionMembersAggregateResult = Recipe.Success<
 	typeof collectionMembersAggregateRecipe
 >;
 
-/** How many members' pictures make up a collection's cover. */
 export const COLLECTION_COVER_IMAGES = 4;
 
 /** The pictures of each collection's first members that have one. */

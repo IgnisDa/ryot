@@ -22,7 +22,6 @@ import { mediaContainmentSlugs } from "../../shared/media-entity-editors";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaUserDataContract } from "../../shared/operation-contracts";
 
-/** Titles, seasons and episodes one change set can delete. */
 const MAX_DELETED = 100;
 
 const ownPartsRecipe = (() => {

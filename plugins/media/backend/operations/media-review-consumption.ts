@@ -110,7 +110,6 @@ const reviewsOfConsumptionRecipe = (() => {
 		},
 	});
 })();
-/** The ratings and reviews that name any of `eventIds`. */
 export const reviewsNamingConsumption = (
 	host: Pick<ScriptHost, "executeRyotql">,
 	eventIds: readonly string[],

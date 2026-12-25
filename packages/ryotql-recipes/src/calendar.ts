@@ -107,7 +107,6 @@ export type CalendarOccurrence = {
 	readonly key: string;
 	readonly done: boolean;
 	readonly startAt: string;
-	/** The entity its row opens. */
 	readonly opensId: string;
 	readonly sourceKey: string;
 	readonly caption: null | Message;

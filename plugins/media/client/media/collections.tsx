@@ -8,7 +8,6 @@ const manageCollections = createRyotMutation<{ readonly entityId: string }, void
 	({ input, client }) => client.screens.addToCollection(input).pipe(Effect.asVoid),
 );
 
-/** Opens the collections a title is in, for a button or a menu item. */
 export function useMediaCollections(props: {
 	readonly entityId: string;
 	readonly collections: MediaCollectionList;

@@ -130,7 +130,6 @@ const prepareMediaPresentationRows = <Data extends MediaSavedViewPresentationSub
 	return Object.fromEntries(rows.map((row) => [row.id, { ...row, batchAssets }]));
 };
 
-/** Where the title is in the library; an untracked one says so quietly. */
 type MediaTitleStatus = { readonly label: string; readonly tracked: boolean };
 
 type MediaMarks = { readonly title: MarkableTitle; readonly logger: MediaActivityLogger };
@@ -435,7 +434,6 @@ const mediaAmountLabel = (copy: MediaCopy, schemaSlug: string, amount: number) =
 	}
 };
 
-/** What a card says about an entity that anyone may see. */
 export const mediaEntityFacts = (
 	copy: MediaCopy,
 	data: Pick<MediaPresentationData, "year" | "note" | "amount" | "birthDate" | "schemaSlug">,
