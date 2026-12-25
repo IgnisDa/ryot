@@ -38,12 +38,7 @@ const renderDetails = (
 		{
 			catalogs: fitnessCatalogs,
 			location: routeLocation("/"),
-			page: fitnessSavedViewPage({
-				settings: {},
-				savedViewId: "workout",
-				rendererName: "workout",
-				dataSources: { queries: {} },
-			}),
+			page: fitnessSavedViewPage({ settings: {}, savedViewId: "workout", rendererName: "workout" }),
 		},
 	);
 
@@ -86,7 +81,6 @@ describe("workout details view", () => {
 							settings: {},
 							savedViewId: "workout",
 							rendererName: "workout",
-							dataSources: { queries: {} },
 						}),
 					},
 				);
