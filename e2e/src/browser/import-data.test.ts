@@ -97,7 +97,7 @@ const startOpenScaleImport = (page: Playwright.Page) =>
 
 		yield* attachExport(page);
 		yield* wizard(page).getByRole("button", { name: "Continue" }).click();
-		yield* wizard(page).getByText("CSV file").waitFor({ state: "visible" });
+		yield* wizard(page).getByText("Attached", { exact: true }).waitFor({ state: "visible" });
 		yield* wizard(page).getByRole("button", { name: "Start import" }).click();
 		yield* wizard(page).waitFor({ state: "hidden" });
 	});
