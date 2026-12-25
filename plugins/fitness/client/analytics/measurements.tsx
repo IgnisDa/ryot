@@ -299,7 +299,7 @@ function ReadingsTable(props: {
 						{
 							id: "comment",
 							cellClassName: "break-words",
-							header: text("property.comment"),
+							header: text("property.note"),
 							cell: (reading) =>
 								reading.comment === null || reading.comment.trim() === "" ? "—" : reading.comment,
 						},

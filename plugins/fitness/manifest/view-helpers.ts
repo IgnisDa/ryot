@@ -50,7 +50,7 @@ const tableColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 		},
 		{
 			field: "comment",
-			label: catalogMessage("property.comment"),
+			label: catalogMessage("property.note"),
 			...text(property(entity, "comment")),
 		},
 	];

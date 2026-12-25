@@ -193,7 +193,7 @@ export function MeasurementDialog(props: {
 							}}
 						</form.Field>
 						<form.Field name="comment">
-							{(field) => <field.TextArea optional rows={2} label={text("property.comment")} />}
+							{(field) => <field.TextArea optional rows={2} label={text("property.note")} />}
 						</form.Field>
 					</fieldset>
 					<form.Subscribe selector={(state) => state.errors.at(0)?.message}>

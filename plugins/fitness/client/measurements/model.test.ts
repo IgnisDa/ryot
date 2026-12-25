@@ -227,16 +227,22 @@ describe("groupReadings", () => {
 	});
 
 	it("groups consecutive readings into month sections in the given time zone", () => {
-		const sections = groupByMonth(testFormatters, groupReadings(readings), TimeZone.make("UTC"));
-		expect(sections.map(({ label, groups }) => [label, groups.length])).toEqual([
-			["October 2026", 1],
-			["September 2026", 2],
+		const sections = groupByMonth(
+			testFormatters,
+			groupReadings(readings),
+			TimeZone.make("UTC"),
+			true,
+		);
+		expect(sections.map(({ label, groups, partial }) => [label, groups.length, partial])).toEqual([
+			["October 2026", 1, false],
+			["September 2026", 2, true],
 		]);
 		expect(
 			groupByMonth(
 				testFormatters,
 				groupReadings([reading("x", "weight", 1, "2026-09-30T20:00:00.000Z")]),
 				TimeZone.make("Asia/Kolkata"),
+				false,
 			)[0]?.label,
 		).toBe("October 2026");
 	});

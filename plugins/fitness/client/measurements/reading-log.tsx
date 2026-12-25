@@ -69,8 +69,8 @@ export function ReadingLog(props: {
 	);
 	const groups = useMemo(() => groupReadings(readings), [readings]);
 	const sections = useMemo(
-		() => groupByMonth(formatters, groups, timeZone),
-		[formatters, groups, timeZone],
+		() => groupByMonth(formatters, groups, timeZone, result.hasNextPage),
+		[formatters, groups, result.hasNextPage, timeZone],
 	);
 	return (
 		<section
@@ -129,6 +129,11 @@ export function ReadingLog(props: {
 		</section>
 	);
 }
+
+const sectionCount = (text: FitnessText, section: MonthSection) =>
+	text(section.partial ? "client.measurements.log-count-more" : "client.measurements.log-count", {
+		count: section.groups.length,
+	});
 
 function LogPlaceholder(props: { readonly failed: boolean; readonly onRetry: () => void }) {
 	const text = useFitnessMessages();
@@ -342,7 +347,7 @@ function ReadingLogList(props: {
 					<h3 className="flex items-baseline gap-2 text-body font-semibold text-text">
 						{section.label}
 						<span className="text-label font-normal text-text-muted">
-							{text("client.measurements.log-count", { count: section.groups.length })}
+							{sectionCount(text, section)}
 						</span>
 					</h3>
 					<RowGroup>
@@ -444,7 +449,7 @@ function ReadingLogTable(props: {
 						>
 							{section.label}
 							<span className="ml-2 text-label font-normal text-text-muted">
-								{text("client.measurements.log-count", { count: section.groups.length })}
+								{sectionCount(text, section)}
 							</span>
 						</th>
 					</tr>

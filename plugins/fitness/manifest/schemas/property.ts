@@ -218,15 +218,15 @@ export const workoutPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		images: imagesField("Images attached to this workout"),
 		videos: videosField("Videos attached to this workout"),
+		comment: {
+			type: "string",
+			label: catalogMessage("property.note"),
+			description: "Optional notes or comments about this workout",
+		},
 		endedAt: {
 			type: "datetime",
 			label: catalogMessage("property.ended-at"),
 			description: "Date and time this workout session ended",
-		},
-		comment: {
-			type: "string",
-			label: catalogMessage("property.comment"),
-			description: "Optional notes or comments about this workout",
 		},
 		startedAt: {
 			type: "datetime",
@@ -415,7 +415,7 @@ export const workoutTemplatePropertiesSchema: AuthoredPropertySchema = {
 		videos: videosField("Videos attached to this template"),
 		comment: {
 			type: "string",
-			label: catalogMessage("property.comment"),
+			label: catalogMessage("property.note"),
 			description: "Optional notes about this workout template",
 		},
 		exercises: {
@@ -466,7 +466,7 @@ export const measurementEntryPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		comment: {
 			type: "string",
-			label: catalogMessage("property.comment"),
+			label: catalogMessage("property.note"),
 			description: "Optional notes about this entry",
 		},
 		occurredAt: {

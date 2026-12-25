@@ -1033,7 +1033,7 @@ describe("measurements page", () => {
 				fireEvent.change(dialog.getByLabelText("Date and time"), {
 					target: { value: "2026-05-01T07:30" },
 				});
-				fireEvent.change(dialog.getByLabelText("Comment (optional)"), {
+				fireEvent.change(dialog.getByLabelText("Note (optional)"), {
 					target: { value: " Fasted " },
 				});
 				expect(requests()).toEqual([]);
