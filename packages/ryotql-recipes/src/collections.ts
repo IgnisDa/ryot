@@ -1,3 +1,4 @@
+import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import {
 	collectionFieldsToPropertySchema,
 	decodeCollectionFields,
@@ -31,6 +32,7 @@ import type { Recipe } from "@ryot-io/ryotql";
 import {
 	and,
 	ascending,
+	castNumber,
 	castText,
 	coalesce,
 	column,
@@ -55,6 +57,7 @@ import {
 	rows,
 	selectedAggregate,
 	selectedField,
+	selectedInclude,
 	selectedMeasure,
 	selectedOptionalRow,
 	selectedRows,
@@ -895,6 +898,75 @@ export const collectionMembersAggregateRecipe = (() => {
 export type CollectionMembersAggregateResult = Recipe.Success<
 	typeof collectionMembersAggregateRecipe
 >;
+
+/** How many members' pictures make up a collection's cover. */
+export const COLLECTION_COVER_IMAGES = 4;
+
+/** The pictures of each collection's first members that have one. */
+export const collectionCoversRecipe = (() => {
+	const recipeParameters = parameters({
+		fields: {
+			collectionIds: {
+				type: "array",
+				validation: { required: true },
+				description: "Collections to show covers for",
+				label: kernelMessage("recipe.parameter.collection"),
+				items: {
+					type: "string",
+					description: "Collection",
+					validation: { required: true },
+					label: kernelMessage("recipe.parameter.value"),
+				},
+			},
+		},
+	});
+
+	const collection = table("entity", "coveredCollection");
+	const membership = table("relationship", "coverMembership");
+	const member = table("entity", "coverMember");
+	const image = coalesce(
+		jsonPath(column(member, "providerAssetPreview"), "first"),
+		jsonPath(column(member, "properties"), "images", 0),
+	);
+	return defineRecipe({
+		parameters: recipeParameters.schema,
+		map: ({ collections }) =>
+			Result.succeed(new Map(collections.items.map(({ id, members }) => [id, members.items]))),
+		queries: {
+			collections: selectedRows(collection, {
+				limit: 100,
+				orderBy: [ascending(column(collection, "id"))],
+				selection: { id: selectedField(column(collection, "id"), Schema.String) },
+				where: and(
+					entitySchemaPredicate(collection, "collection", { kind: "kernel" }),
+					inArray(column(collection, "id"), recipeParameters.list("collectionIds")),
+				),
+				include: {
+					members: selectedInclude(membership, {
+						limit: COLLECTION_COVER_IMAGES,
+						joins: [
+							join("inner", member, eq(column(membership, "sourceEntityId"), column(member, "id"))),
+						],
+						where: and(
+							isNotNull(image),
+							collectionMembershipPredicate(membership, { collection: column(collection, "id") }),
+						),
+						selection: {
+							image: selectedField(image, AssetLocator),
+							id: selectedField(column(membership, "id"), Schema.String),
+						},
+						orderBy: [
+							ascending(castNumber(jsonPath(column(membership, "properties"), "rank"))),
+							ascending(column(membership, "id")),
+						],
+					}),
+				},
+			}),
+		},
+	});
+})();
+
+export type CollectionCover = { readonly id: string; readonly image: AssetLocator };
 
 export const collectionPluginPagesRecipe = (() => {
 	const recipeParameters = parameters({

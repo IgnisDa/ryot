@@ -23,7 +23,7 @@ type ArtFit = "logo" | "cover" | "contain";
 export const artworkFit = (shape: null | string | undefined): ArtFit =>
 	shape === "logo" ? "logo" : "cover";
 
-type ArtShape = "circle" | "rounded";
+type ArtShape = "circle" | "square" | "rounded";
 
 const reasonBackground = (reason: SyncReason) =>
 	reason === "translating" ? "bg-translate" : "bg-info";
@@ -34,12 +34,14 @@ const fitClassNames: Record<ArtFit, string> = {
 	logo: "object-contain p-[8%]",
 };
 
-const shapeClassName = (shape: ArtShape | undefined) => {
-	if (shape === undefined) {
-		return undefined;
-	}
-	return shape === "circle" ? "rounded-full" : "rounded-lg";
+const shapeClassNames: Record<ArtShape, string> = {
+	rounded: "rounded-lg",
+	circle: "rounded-full",
+	square: "rounded-none",
 };
+
+const shapeClassName = (shape: ArtShape | undefined) =>
+	shape === undefined ? undefined : shapeClassNames[shape];
 
 export function SyncPip(props: {
 	readonly reason: SyncReason;

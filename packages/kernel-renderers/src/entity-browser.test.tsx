@@ -144,6 +144,17 @@ const answerBrowser = (
 		}
 	});
 
+const covers = (count: number) => ({
+	type: "rows",
+	pageInfo: { limit: 4, hasMore: false, nextCursor: null },
+	items: Array.from({ length: count }, (_, index) => ({
+		id: `member-${index}`,
+		image: { type: "remote", url: `https://example.com/${index}.jpg` },
+	})),
+});
+
+const pictures = (id: string) => document.querySelectorAll(`[data-entity-id="${id}"] img`).length;
+
 describe("entity browser", () => {
 	afterEach(() => {
 		disposePluginBridges();
@@ -203,6 +214,44 @@ describe("entity browser", () => {
 						),
 					),
 				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"covers a collection with its first four pictures, or with one when it has fewer",
+		() =>
+			Effect.gen(function* () {
+				const page = openCollectionBrowser();
+				yield* Effect.promise(() =>
+					answerBrowser(page, new Set(), [
+						browserRow("full", "Full"),
+						browserRow("short", "Short"),
+						browserRow("empty", "Empty"),
+					]),
+				);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(page.queryRequests("collections")).toHaveLength(1)),
+				);
+				page.replyQuery(page.queryRequests("collections")[0]?.requestId ?? "", {
+					outcome: "success",
+					response: {
+						data: {
+							collections: {
+								type: "rows",
+								pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+								items: [
+									{ id: "full", members: covers(4) },
+									{ id: "short", members: covers(2) },
+									{ id: "empty", members: covers(0) },
+								],
+							},
+						},
+					},
+				});
+				yield* Effect.promise(() => waitFor(() => expect(pictures("full")).toBe(4)));
+				expect(pictures("short")).toBe(1);
+				expect(pictures("empty")).toBe(0);
 			}),
 		testTimeout,
 	);

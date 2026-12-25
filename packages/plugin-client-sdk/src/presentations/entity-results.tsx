@@ -237,6 +237,7 @@ const BasicEntityLink = ({ reference }: { readonly reference: EntityReference })
 };
 
 export const EntityCard = ({
+	art,
 	title,
 	layout,
 	detail,
@@ -244,6 +245,8 @@ export const EntityCard = ({
 	reference,
 }: {
 	readonly title: string;
+	/** Shown in place of the title's initial. */
+	readonly art?: ReactNode;
 	readonly detail?: ReactNode;
 	readonly typeName?: ReactNode;
 	readonly reference: EntityReference;
@@ -263,12 +266,14 @@ export const EntityCard = ({
 				className={layout === "grid" ? "block min-w-0" : "block shrink-0"}
 				aria-label={t(kernelMessage("sdk.entity-results.open-item", { name: title }))}
 			>
-				<EntityArtWell
-					url={undefined}
-					monogram={title}
-					state={fieldSyncState(null, reference)}
-					className={entityArtworkClassName(layout)}
-				/>
+				{art ?? (
+					<EntityArtWell
+						url={undefined}
+						monogram={title}
+						state={fieldSyncState(null, reference)}
+						className={entityArtworkClassName(layout)}
+					/>
+				)}
 			</PluginLink>
 			<div className="grid min-w-0 flex-1 gap-1">
 				<span className="flex min-w-0 items-baseline gap-1.5">
