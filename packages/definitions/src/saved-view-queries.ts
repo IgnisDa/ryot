@@ -96,15 +96,19 @@ export const prepareSavedViewDocument = (
 		...document.queries,
 		[config.sourceName]: selected.success,
 	};
-	if (document.queries["librarySearch"] !== undefined) {
-		if (!entity) {
-			return Result.fail(new Error("librarySearch requires an entity browser"));
+	for (const name of ["librarySearch", "librarySimilar"]) {
+		const query = document.queries[name];
+		if (query === undefined) {
+			continue;
 		}
-		const search = prepare(document.queries["librarySearch"]);
+		if (!entity) {
+			return Result.fail(new Error(`${name} requires an entity browser`));
+		}
+		const search = prepare(query);
 		if (Result.isFailure(search)) {
 			return Result.fail(search.failure);
 		}
-		queries["librarySearch"] = search.success;
+		queries[name] = search.success;
 	}
 	if (subject !== undefined) {
 		for (const [name, query] of Object.entries(queries)) {

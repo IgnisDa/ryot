@@ -4,7 +4,7 @@
 export * from "@ryot-io/ryotql";
 export { withinPeriod } from "@ryot-io/ryotql-recipes/periods";
 export { rollupSource } from "@ryot-io/ryotql-recipes/rollups";
-export { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
+export { librarySearchQueries } from "@ryot-io/ryotql-recipes/library-search";
 export { RowOwnership, IsoDateString } from "@ryot-io/ryotql-recipes/codecs";
 export { entityIdentitySelection } from "@ryot-io/ryotql-recipes/entity-identity";
 export { entityEventScopeRevisionRecipe } from "@ryot-io/ryotql-recipes/event-scope";

@@ -13,6 +13,7 @@ import {
 	contains,
 	literal,
 	or,
+	resembles,
 	selectedField,
 	selectedRows,
 	startsWith,
@@ -20,7 +21,11 @@ import {
 import type { RowsQuery } from "@ryot-io/ryotql/filters";
 import { Result, Schema } from "effect";
 
-export const librarySearchQuery = (input: {
+/**
+ * The `librarySearch` query of exact matches, best first, and the `librarySimilar` query global search
+ * falls back to when nothing matches exactly.
+ */
+export const librarySearchQueries = (input: {
 	readonly source: RowsQuery;
 	readonly entity: TableReference;
 	readonly search: ScalarExpression;
@@ -31,6 +36,7 @@ export const librarySearchQuery = (input: {
 		readonly displayKind: SavedViewDisplayKind;
 	};
 }) => {
+	const { orderBy } = input.source.output;
 	const matching = (predicate: typeof contains, text: ScalarExpression) =>
 		or(...input.searchExpressions.map((expression) => predicate(castText(expression), text)));
 	const rank = conditional(
@@ -38,29 +44,27 @@ export const librarySearchQuery = (input: {
 		literal(0),
 		conditional(matching(contains, concat(literal(" "), input.search)), literal(1), literal(2)),
 	);
-	if ("type" in input.source.output.orderBy) {
+	if ("type" in orderBy) {
 		throw new Error("Library search requires fixed source ordering");
 	}
-	return selectedRows(input.source.from, {
-		limit: 5,
-		joins: input.source.joins,
-		where: and(
-			...(input.source.where ? [input.source.where] : []),
-			matching(contains, input.search),
-		),
-		orderBy: [
-			ascending(rank),
-			...input.source.output.orderBy,
-			ascending(column(input.entity, "id")),
-		],
-		selection: {
-			rank: selectedField(rank, Schema.Finite),
-			name: selectedField(column(input.entity, "name"), Schema.String),
-			entityId: selectedField(column(input.entity, "id"), Schema.String),
-			image: selectedField(input.image ?? literal(null), Schema.NullOr(AssetLocator)),
-			subtitle: selectedField(input.subtitle?.expression ?? literal(null), JsonValue),
-		},
-	});
+	const query = (match: typeof contains) =>
+		selectedRows(input.source.from, {
+			limit: 5,
+			joins: input.source.joins,
+			orderBy: [ascending(rank), ...orderBy, ascending(column(input.entity, "id"))],
+			where: and(
+				...(input.source.where ? [input.source.where] : []),
+				matching(match, input.search),
+			),
+			selection: {
+				rank: selectedField(rank, Schema.Finite),
+				name: selectedField(column(input.entity, "name"), Schema.String),
+				entityId: selectedField(column(input.entity, "id"), Schema.String),
+				image: selectedField(input.image ?? literal(null), Schema.NullOr(AssetLocator)),
+				subtitle: selectedField(input.subtitle?.expression ?? literal(null), JsonValue),
+			},
+		}).document;
+	return { librarySearch: query(contains), librarySimilar: query(resembles) };
 };
 
 const hit = Schema.Struct({
@@ -77,26 +81,18 @@ const countResult = Schema.Struct({
 	items: Schema.Array(Schema.Struct({ count: Schema.Finite })),
 });
 
-export const decodeLibrarySearch = (
+const decodeHits = (
 	hits: unknown,
-	count: unknown,
+	query: "librarySearch" | "librarySimilar",
 	subtitleKind: null | SavedViewDisplayKind,
 ) =>
 	Result.gen(function* () {
-		const hitEnvelope = yield* Schema.decodeUnknownResult(envelope)(hits);
-		const countEnvelope = yield* Schema.decodeUnknownResult(envelope)(count);
-		const page = yield* Schema.decodeUnknownResult(hitsResult)(hitEnvelope.data["librarySearch"]);
-		const totals = yield* Schema.decodeUnknownResult(countResult)(
-			countEnvelope.data["librarySearch"],
-		);
-		const total = totals.items[0];
-		if (totals.items.length !== 1 || total === undefined) {
-			return yield* Result.fail(new Error("Library search count must contain one row"));
-		}
+		const { data } = yield* Schema.decodeUnknownResult(envelope)(hits);
+		const page = yield* Schema.decodeUnknownResult(hitsResult)(data[query]);
 		if (new Set(page.items.map((item) => item.entityId)).size !== page.items.length) {
 			return yield* Result.fail(new Error("Library search contains duplicate entities"));
 		}
-		const decoded = yield* Result.all(
+		return yield* Result.all(
 			page.items.map((item) =>
 				Result.map(
 					Schema.decodeUnknownResult(Schema.NullOr(SavedViewDisplayValue))(
@@ -106,5 +102,28 @@ export const decodeLibrarySearch = (
 				),
 			),
 		);
+	});
+
+export const decodeLibrarySimilar = (hits: unknown, subtitleKind: null | SavedViewDisplayKind) =>
+	Result.map(decodeHits(hits, "librarySimilar", subtitleKind), (items) => ({
+		hits: items,
+		total: items.length,
+	}));
+
+export const decodeLibrarySearch = (
+	hits: unknown,
+	count: unknown,
+	subtitleKind: null | SavedViewDisplayKind,
+) =>
+	Result.gen(function* () {
+		const decoded = yield* decodeHits(hits, "librarySearch", subtitleKind);
+		const countEnvelope = yield* Schema.decodeUnknownResult(envelope)(count);
+		const totals = yield* Schema.decodeUnknownResult(countResult)(
+			countEnvelope.data["librarySearch"],
+		);
+		const total = totals.items[0];
+		if (totals.items.length !== 1 || total === undefined) {
+			return yield* Result.fail(new Error("Library search count must contain one row"));
+		}
 		return { hits: decoded, total: total.count };
 	});
