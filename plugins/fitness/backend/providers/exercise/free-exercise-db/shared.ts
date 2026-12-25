@@ -16,7 +16,6 @@ import type { EntityId, JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../../../shared/exercise-kinds";
 import { exerciseEquipmentCatalog, exerciseTargetCatalog } from "../../../../shared/taxonomy";
-import type { LibraryLinks } from "../../../exercise-library";
 
 type ExerciseSourceHost = Pick<ScriptHost, "httpCall" | "getCachedValue" | "setCachedValue">;
 
@@ -352,7 +351,7 @@ export const loadExercises = (host: ExerciseSourceHost, execution: ExecutionMeta
 export const exerciseLinks = (
 	exercises: readonly NormalizedExercise[],
 	ids: Readonly<Record<"targets" | "equipment" | "exercises", ReadonlyMap<string, EntityId>>>,
-): readonly LibraryLinks[] => {
+) => {
 	const known = exercises.flatMap((exercise) => {
 		const sourceId = ids.exercises.get(exercise.externalId);
 		return sourceId === undefined ? [] : [{ exercise, sourceId }];
