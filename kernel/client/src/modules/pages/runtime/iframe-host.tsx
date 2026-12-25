@@ -58,7 +58,8 @@ import { useSafeAreaInsets } from "#/modules/shell/safe-area";
 import type { ThemeStore } from "#/modules/theme/store";
 
 const PLUGIN_BACK_SETTLE_MS = 500;
-const BOOTSTRAP_TIMEOUT_MS = 15_000;
+/** Past this a slow connection is likelier than anything else, so the wait is explained but goes on. */
+const SLOW_START_MS = 15_000;
 /** Long enough for a closing overlay to finish its transition before its frame shrinks. */
 const OVERLAY_EXIT_MS = 200;
 const decodeBootstrapProof = Schema.decodeUnknownResult(PluginBridgeBootstrapProof);
@@ -169,6 +170,7 @@ export function PageIframeHost(
 	const [contentHeight, setContentHeight] = useState(0);
 	const [updateAvailable, setUpdateAvailable] = useState(false);
 	const updatePending = useRef(false);
+	const [slow, setSlow] = useState(false);
 	const [persistenceFailed, setPersistenceFailed] = useState(false);
 	const [frameStatus, setFrameStatus] = useState<"ready" | "loading" | "handshake-failure">(
 		"loading",
@@ -637,7 +639,7 @@ export function PageIframeHost(
 			port.addEventListener("message", onProof, once);
 			port.start();
 		};
-		const timeout = window.setTimeout(fail, BOOTSTRAP_TIMEOUT_MS);
+		const timeout = window.setTimeout(() => setSlow(true), SLOW_START_MS);
 		window.addEventListener("message", onOffer);
 		Effect.runFork(
 			latest.current
@@ -736,10 +738,11 @@ export function PageIframeHost(
 					{props.embedded === undefined ? (
 						<ClientPageLoading
 							{...chrome}
+							onRetry={slow ? retryDocument : undefined}
 							title={t(kernelMessage("client.pages.host.opening", { title: props.title }))}
 						/>
 					) : (
-						<EmbeddedFrameLoading inline={inline} />
+						<EmbeddedFrameLoading inline={inline} onRetry={slow ? retryDocument : undefined} />
 					)}
 				</div>
 			)}
@@ -799,8 +802,21 @@ function PageShortcut(props: { readonly onPress: () => void; readonly shortcut: 
 	return null;
 }
 
-function EmbeddedFrameLoading(props: { readonly inline: boolean }) {
+function EmbeddedFrameLoading(props: {
+	readonly inline: boolean;
+	readonly onRetry: undefined | (() => void);
+}) {
 	const t = useT();
+	if (props.onRetry) {
+		return (
+			<StatusMessage
+				tone="pending"
+				action={{ onClick: props.onRetry, label: t(kernelMessage("common.action.try-again")) }}
+			>
+				{t(kernelMessage("client.pages.loading.slow"))}
+			</StatusMessage>
+		);
+	}
 	return props.inline ? (
 		<div role="status">
 			<span className="sr-only">{t(kernelMessage("client.pages.host.inline-loading"))}</span>
@@ -831,12 +847,12 @@ function PluginNotice(props: {
 					tone="danger"
 					description={t(kernelMessage("client.pages.host.unavailable-detail"))}
 					action={
-						<>
+						<div className="grid justify-items-center gap-6">
 							<Button type="button" variant="secondary" onClick={props.onRetry}>
 								{t(kernelMessage("common.action.try-again"))}
 							</Button>
 							{props.recovery}
-						</>
+						</div>
 					}
 				/>
 			</PluginChromeFrame>

@@ -1696,6 +1696,7 @@
 	"client.pages.host.unavailable-title": "插件不可用",
 	"client.pages.host.update-detail": "重新加载以获取最新版本。未保存的更改将会丢失。",
 	"client.pages.host.update-title": "有可用更新",
+	"client.pages.loading.slow": "仍在加载，所需时间比平时长。",
 	"client.pages.loading.title": "正在打开你的页面",
 	"client.pages.capture.action": "截图",
 	"client.pages.capture.load-failed": "无法加载截图。请重试。",

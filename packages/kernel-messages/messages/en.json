@@ -1776,6 +1776,7 @@
 	"client.pages.host.unavailable-title": "Plugin unavailable",
 	"client.pages.host.update-detail": "Reload to get the latest version. Unsaved changes will be lost.",
 	"client.pages.host.update-title": "Update available",
+	"client.pages.loading.slow": "Still loading. This is taking longer than usual.",
 	"client.pages.loading.title": "Opening your page",
 	"client.pages.capture.action": "Capture",
 	"client.pages.capture.load-failed": "Couldn't load the capture. Try again.",

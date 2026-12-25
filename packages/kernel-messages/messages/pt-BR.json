@@ -1712,6 +1712,7 @@
 	"client.pages.host.unavailable-title": "Plugin indisponível",
 	"client.pages.host.update-detail": "Recarregue para obter a versão mais recente. As alterações não salvas serão perdidas.",
 	"client.pages.host.update-title": "Atualização disponível",
+	"client.pages.loading.slow": "Ainda carregando. Está demorando mais que o normal.",
 	"client.pages.loading.title": "Abrindo sua página",
 	"client.pages.capture.action": "Capturar",
 	"client.pages.capture.load-failed": "Não foi possível carregar a captura. Tente novamente.",

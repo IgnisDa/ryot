@@ -1137,6 +1137,7 @@
 	"client.pages.host.unavailable-title": "Plugin indisponible",
 	"client.pages.host.update-detail": "Rechargez pour obtenir la dernière version. Les modifications non enregistrées seront perdues.",
 	"client.pages.host.update-title": "Mise à jour disponible",
+	"client.pages.loading.slow": "Chargement toujours en cours. C'est plus long que d'habitude.",
 	"client.pages.loading.title": "Ouverture de votre page",
 	"client.pages.capture.action": "Capturer",
 	"client.pages.capture.load-failed": "Impossible de charger la capture. Réessayez.",

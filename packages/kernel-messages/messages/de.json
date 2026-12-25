@@ -1137,6 +1137,7 @@
 	"client.pages.host.unavailable-title": "Plugin nicht verfügbar",
 	"client.pages.host.update-detail": "Lade neu, um die neueste Version zu erhalten. Nicht gespeicherte Änderungen gehen verloren.",
 	"client.pages.host.update-title": "Update verfügbar",
+	"client.pages.loading.slow": "Wird noch geladen. Das dauert länger als sonst.",
 	"client.pages.loading.title": "Deine Seite wird geöffnet",
 	"client.pages.capture.action": "Aufnehmen",
 	"client.pages.capture.load-failed": "Die Aufnahme konnte nicht geladen werden. Versuche es erneut.",

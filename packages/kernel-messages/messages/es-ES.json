@@ -1137,6 +1137,7 @@
 	"client.pages.host.unavailable-title": "Complemento no disponible",
 	"client.pages.host.update-detail": "Vuelve a cargar para obtener la versión más reciente. Se perderán los cambios sin guardar.",
 	"client.pages.host.update-title": "Actualización disponible",
+	"client.pages.loading.slow": "Sigue cargando. Está tardando más de lo habitual.",
 	"client.pages.loading.title": "Abriendo tu página",
 	"client.pages.capture.action": "Capturar",
 	"client.pages.capture.load-failed": "No se ha podido cargar la captura. Inténtalo de nuevo.",
