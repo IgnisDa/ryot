@@ -45,9 +45,9 @@ import {
 	measureDescending,
 	neq,
 	not,
+	resembles,
 	rows,
 	star,
-	resembles,
 	startsWith,
 	sum,
 	table,
@@ -2462,9 +2462,9 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							],
 						},
 					];
-					expect(
-						yield* matchingIds("plain", resembles(name, literal("pet semetary"))),
-					).toEqual(ids(["k"]));
+					expect(yield* matchingIds("plain", resembles(name, literal("pet semetary")))).toEqual(
+						ids(["k"]),
+					);
 					expect(yield* matchingIds("plain", resembles(name, literal("sea monster")))).toEqual([]);
 					for (const { match, columns, literals, nullNeedle } of cases) {
 						for (const [needle, expected] of literals) {
