@@ -114,7 +114,7 @@ function Preview({ content }: { readonly content: undefined | PublishedContent }
 	return (
 		<section
 			aria-label={t(kernelMessage("client.shared-pages.preview"))}
-			className="max-h-[45dvh] min-w-0 overflow-y-auto border-b border-border bg-bg p-5 md:max-h-none md:border-r md:border-b-0 md:p-8"
+			className="max-h-[45dvh] min-w-0 shrink-0 overflow-y-auto border-b border-border bg-bg p-5 md:max-h-none md:border-r md:border-b-0 md:p-8"
 		>
 			{content ? <PageContent content={content} compact={compact} /> : <Loading />}
 		</section>
