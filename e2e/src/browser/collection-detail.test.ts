@@ -142,13 +142,8 @@ it.live("manages collection memberships without closing after each change", () =
 		yield* confirmation
 			.getByRole("button", { exact: true, name: "Remove from collection" })
 			.click();
-		yield* manager.waitFor({ state: "visible" });
-		yield* manager
-			.getByRole("button", { exact: true, name: collection.name })
-			.waitFor({ state: "visible" });
-		yield* manager.getByRole("button", { exact: true, name: "Done" }).click();
 		yield* detail
-			.getByRole("heading", { level: 2, name: `${collection.name} is empty` })
+			.getByRole("heading", { level: 2, name: "Nothing here yet" })
 			.waitFor({ state: "visible" });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
@@ -207,7 +202,7 @@ it.live("browses collection members with membership properties", () =>
 		yield* detail
 			.getByRole("heading", { level: 1, exact: true, name: collectionName })
 			.waitFor({ state: "visible" });
-		yield* detail.getByText("2 results", { exact: true }).waitFor({ state: "visible" });
+		yield* detail.getByText("2 items", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* detail.getByRole("button", { name: "Add", exact: true }).count).toBe(0);
 
 		yield* detail.getByRole("radio", { name: "Table view" }).click();

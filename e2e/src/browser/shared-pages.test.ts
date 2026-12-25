@@ -32,7 +32,7 @@ import {
 	findMediaEntitySchema,
 } from "~/fixtures/plugins/media";
 import { assertCompleted, assertPresent, requirePresent } from "~/support/assertions";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { chooseMenuItem, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
@@ -60,11 +60,7 @@ it.live("shares a collection with a link, edits the page, makes it public and ta
 		const owner = yield* browser.newPage({ permissions: ["clipboard-write"] });
 		yield* signInThroughHostedOAuth(owner, email, password);
 		yield* owner.goto(`${getFrontendUrl()}/e/${collection.id}`);
-		yield* owner
-			.locator("iframe")
-			.contentFrame()
-			.getByRole("button", { exact: true, name: "Share" })
-			.click();
+		yield* chooseMenuItem(owner.locator("iframe").contentFrame(), "More actions", "Share");
 		const share = owner.getByRole("dialog");
 		yield* share.getByText("Piranesi", { exact: true }).waitFor({ state: "visible" });
 		yield* share.getByRole("button", { name: "Create link" }).click();

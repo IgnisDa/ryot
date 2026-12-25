@@ -29,11 +29,7 @@ import {
 	findFitnessEntitySchema,
 	findFitnessRelationshipSchema,
 } from "~/fixtures/plugins/fitness";
-import {
-	activePluginIframe,
-	signInThroughHostedOAuth,
-	waitForSearchParam,
-} from "~/support/browser";
+import { signInThroughHostedOAuth, waitForSearchParam } from "~/support/browser";
 import { afterAll, beforeAll, expect, it, runPromise } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 import { runFileOnIsolatedServer } from "~/support/isolated-harness";
@@ -311,7 +307,6 @@ it.live("chooses an item type from global search and keeps the query when switch
 		yield* signInThroughHostedOAuth(page, email, password);
 		yield* page.goto(`${getFrontendUrl()}/home`);
 		yield* page.getByRole("link", { exact: true, name: "Books" }).first().waitFor();
-		yield* activePluginIframe(page).first().waitFor();
 		yield* page.keyboard.press("ControlOrMeta+K");
 		const center = page.getByRole("dialog", { name: "Command center" });
 		const query = "roadside picnic";
@@ -350,7 +345,7 @@ it.live("imports through the configured renderer provider search and refreshes m
 		const frame = page.locator("iframe");
 		const runtime = frame.contentFrame();
 		yield* runtime.getByRole("heading", { level: 1, name: VIEW_NAME }).waitFor();
-		yield* runtime.getByRole("button", { name: "Add", exact: true }).click();
+		yield* runtime.getByRole("button", { exact: true, name: "Search online" }).click();
 		yield* dialog(page).waitFor({ state: "visible" });
 		yield* page.waitForURL((url) => url.searchParams.get("add") === "true");
 		expect(new URL(page.url()).searchParams.get("keep")).toBe("1");
