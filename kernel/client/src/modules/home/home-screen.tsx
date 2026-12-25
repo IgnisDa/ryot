@@ -4,6 +4,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import { readAppId } from "#/api/application-id";
@@ -122,6 +123,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const home = useRyotQuery(homeQuery);
 	const steps = useGettingStarted(props.catalog);
 	const data = arrangement.data;
+	const undecided = steps.isPending || (steps.rows.length > 0 && props.journal?.pending === true);
 	if (
 		arrangement.isPending ||
 		home.isPending ||
@@ -132,7 +134,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 			<div className={homeClassName}>
 				<div key="columns" className={columnsClassName}>
 					<div key="sections" className={sectionsClassName}>
-						{props.sections}
+						{undecided ? <HomeSectionsSkeleton /> : props.sections}
 					</div>
 					<AsideLoading />
 				</div>
@@ -201,7 +203,12 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 				)}
 				{pins.length > 0 ? null : tools}
 				{journal !== undefined && !props.readOnly ? (
-					<div className="min-w-0 @4xl:col-start-2 @4xl:row-start-1">
+					<div
+						className={clsx(
+							"min-w-0 @4xl:row-start-1",
+							untouched ? "@4xl:col-span-2" : "@4xl:col-start-2",
+						)}
+					>
 						<Composer />
 					</div>
 				) : null}

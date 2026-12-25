@@ -17,12 +17,12 @@ import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-
 import type { UserSettingsResult } from "@ryot-io/ryotql-recipes/user-settings";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Layer } from "effect";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { Deferred, Effect, Layer } from "effect";
+import { type ComponentProps, type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
-import { mountHostedTestScreen } from "#/host-screen.test-support";
+import { type HostedTestQueryRequest, mountHostedTestScreen } from "#/host-screen.test-support";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 import { fakeClientStorageLayer } from "#/persistence/storage.test-layer";
@@ -106,10 +106,10 @@ const mountHome = (
 		readonly sections?: ReactNode;
 		readonly plugins?: PluginClientCatalog;
 		readonly application?: Partial<Application>;
-		readonly query?: () => Effect.Effect<unknown>;
 		readonly dismissSteps?: () => Effect.Effect<void>;
 		readonly updateIntegration?: (id: string) => Effect.Effect<void>;
 		readonly journal?: () => Effect.Effect<Journal, AuthenticatedApiError>;
+		readonly query?: (request: HostedTestQueryRequest) => Effect.Effect<unknown>;
 		readonly arrangement?: () => Effect.Effect<Arrangement, AuthenticatedApiError>;
 		readonly savePreferences?: (patch: UserPreferencesPatch) => Effect.Effect<void>;
 		readonly unpinned?: (attempt: number) => Effect.Effect<void, AuthenticatedApiError>;
@@ -398,14 +398,25 @@ const accountRows = (account: Partial<UserSettingsResult>) =>
 		},
 	]);
 
+function Upcoming(props: { readonly onMount: () => void }) {
+	const onMount = useEffectEvent(props.onMount);
+	useEffect(() => {
+		onMount();
+	}, []);
+	return <p>Upcoming</p>;
+}
+
 it.live("lists the first steps in order until each is done or the list is dismissed", () =>
 	Effect.gen(function* () {
 		let plant: null | string = null;
 		let dismissed = false;
+		const mounts: string[] = [];
+		const asked = yield* Deferred.make<void>();
+		const answered = yield* Deferred.make<void>();
 		const home = mountHome({
 			personal: true,
 			plugins: [gardenPlugin],
-			sections: <p>Upcoming</p>,
+			sections: <Upcoming onMount={() => mounts.push("sections")} />,
 			dismissSteps: () =>
 				Effect.sync(() => {
 					dismissed = true;
@@ -416,17 +427,26 @@ it.live("lists the first steps in order until each is done or the list is dismis
 					active: ["books"],
 					catalog: [movies, { ...books, packageId: PluginPackageId.make("test/other") }],
 				}),
-			query: () =>
-				Effect.sync(() => ({
-					data: {
-						imports: rowsOf([]),
-						"garden:rate": rowsOf([]),
-						user: accountRows({ gettingStartedDismissed: dismissed }),
-						"garden:add": rowsOf(plant === null ? [] : [{ itemId: plant }]),
-					},
-				})),
+			query: ({ source }) =>
+				Effect.gen(function* () {
+					if (source.kind === "inline" && "garden:add" in source.document.queries) {
+						yield* Deferred.succeed(asked, undefined);
+						yield* Deferred.await(answered);
+					}
+					return {
+						data: {
+							imports: rowsOf([]),
+							"garden:rate": rowsOf([]),
+							user: accountRows({ gettingStartedDismissed: dismissed }),
+							"garden:add": rowsOf(plant === null ? [] : [{ itemId: plant }]),
+						},
+					};
+				}),
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Deferred.await(asked);
+		yield* Effect.promise(() => screen.findByRole("status", { name: "Loading Home…" }));
+		yield* Deferred.succeed(answered, undefined);
 		const list = within(
 			yield* Effect.promise(() => screen.findByRole("region", { name: "Get started" })),
 		);
@@ -436,7 +456,7 @@ it.live("lists the first steps in order until each is done or the list is dismis
 			"Bring your history from another appImport",
 		]);
 		expect(screen.queryByText("What would you like to track?")).toBeNull();
-		expect(screen.queryByText("Upcoming")).toBeNull();
+		expect(mounts).toEqual([]);
 
 		fireEvent.click(list.getByRole("button", { name: "Add" }));
 		const log = within(
