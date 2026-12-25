@@ -11,7 +11,6 @@ import {
 	isMediaChildEntitySchemaSlug,
 	mediaEntityCreateRoute,
 	mediaEntityEditorRoutes,
-	mediaEntityEditors,
 } from "../shared/media-entity-editors";
 import {
 	builtinMediaEntitySchemaSlugs,
@@ -33,6 +32,7 @@ import {
 import { mediaBrowse } from "./browse";
 import { mediaCalendarSources } from "./calendar-sources";
 import { mediaConfigSchema } from "./config";
+import { mediaEntityEditor } from "./entity-editors";
 import { mediaDeclaredQueries } from "./queries";
 import { mediaSavedViews, mediaTrackers } from "./saved-views";
 import {
@@ -54,9 +54,7 @@ const entitySchemas = mediaEntitySchemas().map(
 		readonly editor?: PluginEntityEditor;
 		readonly browse?: AuthoredEntitySchemaBrowse;
 	} => {
-		const editor = Object.hasOwn(mediaEntityEditors, schema.slug)
-			? mediaEntityEditors[schema.slug]
-			: undefined;
+		const editor = mediaEntityEditor(schema);
 		const browse = mediaBrowse(schema);
 		const browsed = Object.assign(
 			{},

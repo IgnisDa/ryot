@@ -1,17 +1,37 @@
+import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+
 import {
 	builtinMediaEntitySchemaSlugs,
 	creatorGroupTargetSlugs,
 	mediaGroupMemberSlugs,
 	mediaGroupSlugs,
 } from "./media-schema-slugs";
+import { catalogMessage } from "./messages.generated";
 
 const outgoing = (slug: string) => ({ slug, direction: "outgoing" as const });
 
-const credits = (target: string) =>
-	(["person", "company"] as const).map((source) => ({
-		slug: `${source}-to-${target}`,
-		direction: "incoming" as const,
-	}));
+const writtenKinds = new Set(["book", "manga", "audiobook", "comic-book"]);
+const musicKinds = new Set(["music", "music-group"]);
+
+const peopleLinks = (target: string) => {
+	if (writtenKinds.has(target)) {
+		return { leading: true, name: catalogMessage("editor.credits.authors") };
+	}
+	return musicKinds.has(target)
+		? { leading: true, name: catalogMessage("editor.credits.artists") }
+		: { name: catalogMessage("editor.credits.people") };
+};
+
+const credits = (target: string): MediaEditorRelationships => [
+	{ direction: "incoming", slug: `person-to-${target}`, ...peopleLinks(target) },
+	{
+		direction: "incoming",
+		slug: `company-to-${target}`,
+		name: writtenKinds.has(target)
+			? catalogMessage("editor.credits.publishers")
+			: catalogMessage("editor.credits.companies"),
+	},
+];
 
 const mediaChildEntityParents = {
 	"show-season": { parentSchemaSlug: "show", relationshipSlug: "show-to-show-season" },
@@ -32,13 +52,18 @@ export const isMediaChildEntitySchemaSlug = (slug: string): slug is MediaChildEn
 
 type MediaEntityEditor = {
 	readonly deletable?: boolean;
-	readonly relationships: ReadonlyArray<{
-		readonly slug: string;
-		readonly direction: "parent" | "outgoing" | "incoming";
-	}>;
+	readonly createTitle: LocalMessage;
+	readonly relationships: MediaEditorRelationships;
 };
 
-export const mediaEntityEditors: Readonly<Record<string, MediaEntityEditor>> = {
+type MediaEditorRelationships = ReadonlyArray<{
+	readonly slug: string;
+	readonly leading?: boolean;
+	readonly name?: LocalMessage;
+	readonly direction: "parent" | "outgoing" | "incoming";
+}>;
+
+const editorRelationships: Readonly<Record<string, Omit<MediaEntityEditor, "createTitle">>> = {
 	...Object.fromEntries(
 		builtinMediaEntitySchemaSlugs.map((slug) => [
 			slug,
@@ -76,6 +101,40 @@ export const mediaEntityEditors: Readonly<Record<string, MediaEntityEditor>> = {
 	person: { relationships: [] },
 	company: { relationships: [] },
 };
+
+const createTitles = {
+	book: catalogMessage("editor.create.book"),
+	show: catalogMessage("editor.create.show"),
+	anime: catalogMessage("editor.create.anime"),
+	genre: catalogMessage("editor.create.genre"),
+	manga: catalogMessage("editor.create.manga"),
+	movie: catalogMessage("editor.create.movie"),
+	music: catalogMessage("editor.create.music"),
+	video: catalogMessage("editor.create.video"),
+	person: catalogMessage("editor.create.person"),
+	company: catalogMessage("editor.create.company"),
+	podcast: catalogMessage("editor.create.podcast"),
+	audiobook: catalogMessage("editor.create.audiobook"),
+	"book-group": catalogMessage("editor.create.series"),
+	"music-group": catalogMessage("editor.create.album"),
+	"movie-group": catalogMessage("editor.create.series"),
+	"show-season": catalogMessage("editor.create.season"),
+	"show-episode": catalogMessage("editor.create.episode"),
+	"comic-book": catalogMessage("editor.create.comic-book"),
+	"video-game": catalogMessage("editor.create.video-game"),
+	"audiobook-group": catalogMessage("editor.create.series"),
+	"comic-book-group": catalogMessage("editor.create.series"),
+	"podcast-episode": catalogMessage("editor.create.episode"),
+	"visual-novel": catalogMessage("editor.create.visual-novel"),
+	"video-game-group": catalogMessage("editor.create.franchise"),
+} satisfies Record<string, LocalMessage>;
+
+export const mediaEntityEditors: Readonly<Record<string, MediaEntityEditor>> = Object.fromEntries(
+	Object.entries(createTitles).flatMap(([slug, createTitle]) => {
+		const editor = editorRelationships[slug];
+		return editor === undefined ? [] : [[slug, { createTitle, ...editor }]];
+	}),
+);
 
 export const mediaEntityCreateRoute = (entitySchemaSlug: string) => `/${entitySchemaSlug}/new`;
 

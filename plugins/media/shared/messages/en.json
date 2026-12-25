@@ -3046,5 +3046,48 @@
 	"search.pages": {
 		"message": "{count, plural, one {# page} other {# pages}}",
 		"description": "Length of a book in a list of search results. {count} is the number of pages."
+	},
+	"editor.create.album": "New album",
+	"editor.create.anime": "New anime",
+	"editor.create.audiobook": "New audiobook",
+	"editor.create.book": "New book",
+	"editor.create.comic-book": "New comic book",
+	"editor.create.company": "New company",
+	"editor.create.episode": "New episode",
+	"editor.create.franchise": "New game franchise",
+	"editor.create.genre": "New genre",
+	"editor.create.manga": "New manga",
+	"editor.create.movie": "New movie",
+	"editor.create.music": "New song",
+	"editor.create.person": "New person",
+	"editor.create.podcast": "New podcast",
+	"editor.create.season": "New season",
+	"editor.create.series": {
+		"message": "New series",
+		"description": "Title of the form for a new series of books, movies, audiobooks or comics."
+	},
+	"editor.create.show": "New show",
+	"editor.create.video": "New video",
+	"editor.create.video-game": "New video game",
+	"editor.create.visual-novel": "New visual novel",
+	"editor.credits.artists": {
+		"message": "Artists",
+		"description": "Section of a form where someone links the artists of a song or album."
+	},
+	"editor.credits.authors": {
+		"message": "Authors and contributors",
+		"description": "Section of a form where someone links the people who made a book, comic or manga."
+	},
+	"editor.credits.companies": {
+		"message": "Companies",
+		"description": "Section of a form where someone links the companies that made a title."
+	},
+	"editor.credits.people": {
+		"message": "People",
+		"description": "Section of a form where someone links the people who made a title."
+	},
+	"editor.credits.publishers": {
+		"message": "Publishers",
+		"description": "Section of a form where someone links the companies that published a book."
 	}
 }
