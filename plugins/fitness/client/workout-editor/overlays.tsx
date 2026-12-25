@@ -41,6 +41,7 @@ import type {
 import { useAccountTimeZone } from "../account-time-zone";
 import { supersetColorVariable } from "../group-colors";
 import { type FitnessText, useFitnessMessages } from "../messages";
+import { setTitles } from "../set-lots";
 import { type FitnessT, formatMeasure, joinMeta } from "../workout/format";
 import { removeWorkoutItems } from "./actions";
 import { type DraftChange, groupSuperset, supersetOf } from "./draft-ops";
@@ -403,16 +404,12 @@ const toggleSelection = (values: readonly string[], id: string) =>
 	values.includes(id) ? values.filter((value) => value !== id) : [...values, id];
 
 export function BulkDeleteOverlay(
-	props: DraftOverlayProps & { readonly onDeletedSets: () => void },
+	props: Omit<DraftOverlayProps, "initialOccurrenceId"> & { readonly onDeletedSets: () => void },
 ) {
 	const text = useFitnessMessages();
-	const [occurrences, setOccurrences] = useState<readonly string[]>(() =>
-		props.initialOccurrenceId === undefined ? [] : [props.initialOccurrenceId],
-	);
+	const [occurrences, setOccurrences] = useState<readonly string[]>([]);
 	const [sets, setSets] = useState<readonly string[]>([]);
-	const initialOccurrenceRef = useRef<HTMLFieldSetElement>(null);
 	const [confirming, setConfirming] = useState(false);
-	useRevealInitial(initialOccurrenceRef, props.initialOccurrenceId);
 	const selectedExercises = props.draft.occurrences.filter(({ clientId }) =>
 		occurrences.includes(clientId),
 	);
@@ -444,14 +441,12 @@ export function BulkDeleteOverlay(
 					const name =
 						props.names.get(occurrence.exerciseId) ?? text("client.overlays.exercise-unavailable");
 					const whole = occurrences.includes(occurrence.clientId);
+					const titles = setTitles(
+						text,
+						occurrence.sets.map(({ setLot }) => setLot),
+					);
 					return (
-						<fieldset
-							key={occurrence.clientId}
-							className="grid min-w-0 gap-1 px-3 py-2"
-							ref={
-								occurrence.clientId === props.initialOccurrenceId ? initialOccurrenceRef : undefined
-							}
-						>
+						<fieldset key={occurrence.clientId} className="grid min-w-0 gap-1 px-3 py-2">
 							<legend className="sr-only">{name}</legend>
 							<Checkbox
 								checked={whole}
@@ -471,8 +466,8 @@ export function BulkDeleteOverlay(
 										<Checkbox
 											disabled={whole}
 											key={set.clientId}
+											label={titles[setIndex]}
 											checked={whole || sets.includes(set.clientId)}
-											label={text("client.bulk.set", { index: setIndex + 1 })}
 											onChange={() => setSets(toggleSelection(sets, set.clientId))}
 										/>
 									))}

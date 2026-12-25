@@ -67,7 +67,6 @@ export function EditorOverlays(props: {
 	readonly onReloaded: () => void;
 	readonly requestBlocked: boolean;
 	readonly requestHandled: boolean;
-	readonly onDiscarded: () => void;
 	readonly onCloseMedia: () => void;
 	readonly onFinishRequest: () => void;
 	readonly onDiscardAndLeave: () => void;
@@ -215,6 +214,7 @@ export function EditorOverlays(props: {
 						: {
 								replacement: {
 									kind: replacing.exerciseKind,
+									excludeIds: [replacing.exerciseId],
 									name: currentExercise?.name ?? text("client.overlays.exercise-fallback"),
 								},
 							})}
@@ -266,7 +266,6 @@ export function EditorOverlays(props: {
 					onClose={onClose}
 					names={props.names}
 					onChange={actions.change}
-					initialOccurrenceId={occurrenceId}
 					onDeletedSets={() => actions.feedback("delete-set")}
 				/>
 			) : null}
@@ -388,7 +387,7 @@ export function EditorOverlays(props: {
 			{kind === "discard" ? (
 				<DestructiveConfirmation
 					onClose={onClose}
-					onConfirm={props.onDiscarded}
+					onConfirm={props.onDiscardAndLeave}
 					detail={text("client.overlays.discard-description")}
 					cancelLabel={
 						live ? text("client.overlays.keep-logging") : text("client.overlays.keep-editing")

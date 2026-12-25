@@ -62,8 +62,8 @@ export function ExerciseCard(props: {
 	readonly onConfirm: (set: WorkoutEditorSet) => void;
 	readonly onPrevious: (set: WorkoutEditorSet) => void;
 	readonly onStartExecution: (set: WorkoutEditorSet) => void;
+	readonly onManage: (kind: "reorder" | "supersets") => void;
 	readonly onChange: (transform: Parameters<DraftChange>[0]) => boolean;
-	readonly onManage: (kind: "reorder" | "supersets" | "bulk-delete") => void;
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
@@ -238,14 +238,6 @@ export function ExerciseCard(props: {
 							onSelect: () => props.onSheet("replace"),
 						},
 						{
-							key: "collapse",
-							disabled: props.disabled,
-							onSelect: toggleCollapsed,
-							label: occurrence.isCollapsed
-								? text("client.card.expand")
-								: text("client.card.collapse"),
-						},
-						{
 							key: "reorder",
 							disabled: props.disabled,
 							label: text("client.card.reorder"),
@@ -258,12 +250,6 @@ export function ExerciseCard(props: {
 							label: props.grouped
 								? text("client.card.edit-superset")
 								: text("client.supersets.create"),
-						},
-						{
-							key: "bulk-delete",
-							disabled: props.disabled,
-							label: text("client.editor.delete-sets"),
-							onSelect: () => props.onManage("bulk-delete"),
 						},
 						{
 							key: "remove",
