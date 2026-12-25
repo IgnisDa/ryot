@@ -100,6 +100,7 @@ export default function WorkoutEditorPage() {
 			requiresPro={templateCreate}
 			target={workoutEditorResumeTarget}
 			pendingAddExerciseId={pendingAddExerciseId}
+			editingId={path.endsWith("/edit") ? entityId : undefined}
 			{...(path === "/workout-editor" ? {} : { prepareDraft: prepare })}
 			onStarted={started}
 			onSaved={(savedId) => client.navigation.replace({ kind: "entity", entityId: savedId })}

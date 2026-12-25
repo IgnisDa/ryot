@@ -34,6 +34,7 @@ export type EditorOverlay =
 	OverlayKind | { readonly kind: OverlayKind; readonly occurrenceId: string };
 
 type OverlayKind =
+	| "leave"
 	| "finish"
 	| "picker"
 	| "reload"
@@ -61,6 +62,7 @@ export function EditorOverlays(props: {
 	readonly mediaLabel: Text;
 	readonly disabled: boolean;
 	readonly onClose: () => void;
+	readonly saveBlocked: boolean;
 	readonly existingGuard: boolean;
 	readonly onReloaded: () => void;
 	readonly requestBlocked: boolean;
@@ -68,6 +70,7 @@ export function EditorOverlays(props: {
 	readonly onDiscarded: () => void;
 	readonly onCloseMedia: () => void;
 	readonly onFinishRequest: () => void;
+	readonly onDiscardAndLeave: () => void;
 	readonly scrollTo: (id: string) => void;
 	readonly names: ReadonlyMap<string, string>;
 	readonly overlay: undefined | EditorOverlay;
@@ -164,15 +167,14 @@ export function EditorOverlays(props: {
 					closeButton={false}
 					key="existing-draft"
 					onClose={props.onFinishRequest}
-					title={text("client.overlays.existing-title")}
-					closeLabel={text("client.overlays.existing-close")}
-					description={text("client.overlays.existing-description", {
-						name: draft.name,
-						pending: props.disabled ? "yes" : "no",
-						total: draft.occurrences.flatMap(({ sets }) => sets).length,
-						done: draft.occurrences.flatMap(({ sets }) => sets).filter(({ included }) => included)
-							.length,
-					})}
+					closeLabel={
+						live ? text("client.overlays.existing-close") : text("client.home.draft-edit-resume")
+					}
+					title={
+						live
+							? text("client.overlays.existing-title")
+							: text("client.overlays.existing-edit-title")
+					}
 					footer={
 						<>
 							<Button
@@ -183,9 +185,23 @@ export function EditorOverlays(props: {
 								{text("client.overlays.discard-start")}
 							</Button>
 							<Button onClick={props.onFinishRequest}>
-								{text("client.home.draft-live-resume")}
+								{live
+									? text("client.home.draft-live-resume")
+									: text("client.home.draft-edit-resume")}
 							</Button>
 						</>
+					}
+					description={
+						live
+							? text("client.overlays.existing-description", {
+									name: draft.name,
+									pending: props.disabled ? "yes" : "no",
+									total: draft.occurrences.flatMap(({ sets }) => sets).length,
+									done: draft.occurrences
+										.flatMap(({ sets }) => sets)
+										.filter(({ included }) => included).length,
+								})
+							: text("client.overlays.existing-edit-description", { name: draft.name })
 					}
 				/>
 			) : null}
@@ -336,6 +352,36 @@ export function EditorOverlays(props: {
 							setSheet({ ...sheet, savedId });
 							onClose();
 						})
+					}
+				/>
+			) : null}
+			{kind === "leave" && draft !== undefined ? (
+				<Dialog
+					size="sm"
+					key="leave"
+					onClose={onClose}
+					title={text("client.wsheets.save-changes-title")}
+					closeLabel={text("client.overlays.keep-editing")}
+					description={text("client.overlays.leave-description", { name: draft.name })}
+					footer={
+						<>
+							<Button
+								variant="dangerGhost"
+								disabled={props.disabled}
+								onClick={props.onDiscardAndLeave}
+							>
+								{text("client.overlays.discard-changes")}
+							</Button>
+							<Button
+								disabled={props.saveBlocked}
+								onClick={() => {
+									onClose();
+									actions.save();
+								}}
+							>
+								{text("client.editor.save-changes")}
+							</Button>
+						</>
 					}
 				/>
 			) : null}

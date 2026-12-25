@@ -63,6 +63,24 @@ export const dismissTopOverlay = () => {
 	return true;
 };
 
+/** Runs `onBack` in place of a Back press while `enabled`; an open overlay still closes first. */
+export function useBackGuard(enabled: boolean, onBack: () => void) {
+	const adapter = useContext(OverlayBackContext);
+	const handleBack = useEffectEvent(onBack);
+	useLayoutEffect(
+		() =>
+			enabled
+				? adapter?.register(() => {
+						if (!dismissTopOverlay()) {
+							handleBack();
+						}
+						return true;
+					})
+				: undefined,
+		[adapter, enabled],
+	);
+}
+
 export function useShortcut(
 	key: RegisterableHotkey,
 	handler: () => void,
