@@ -11,11 +11,11 @@ import { HOME_HREF, type NavigationItem } from "#/modules/shell/destinations";
 /** What the bar takes above the safe area, for content that floats over the page. */
 export const PHONE_BAR_HEIGHT = 56;
 
-const cell = "flex min-w-0 flex-1 basis-0";
+const cell = "flex min-w-0 flex-auto";
 
 const control = "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5";
 
-const label = "max-w-20 truncate px-1 text-micro font-medium @sm:max-w-22";
+const label = "max-w-24 truncate px-1 text-micro font-medium";
 
 export function PhoneBar(props: {
 	readonly homeActive: boolean;
@@ -31,11 +31,10 @@ export function PhoneBar(props: {
 			data-surface="pine"
 			data-testid="phone-bar"
 			aria-label={t(kernelMessage("client.shell.phone-bar"))}
-			className="ui-chrome @container shrink-0 pb-[env(safe-area-inset-bottom)] md:hidden"
+			className="ui-chrome shrink-0 pb-[env(safe-area-inset-bottom)] md:hidden"
 		>
 			<ul className="flex h-14 items-stretch">
 				<PhoneBarLink
-					fit={false}
 					icon="house"
 					href={HOME_HREF}
 					active={props.homeActive}
@@ -44,7 +43,6 @@ export function PhoneBar(props: {
 				/>
 				{props.destinations.map((destination) => (
 					<PhoneBarLink
-						fit
 						key={destination.key}
 						href={destination.href}
 						icon={destination.icon}
@@ -87,14 +85,13 @@ function PhoneBarButton(props: {
 function PhoneBarLink(props: {
 	readonly href: string;
 	readonly icon: string;
-	readonly fit: boolean;
 	readonly active: boolean;
 	readonly name: DisplayText;
 	readonly onNavigate: (href: string) => void;
 }) {
 	const t = useT();
 	return (
-		<li className={clsx(cell, props.fit && "min-w-fit")}>
+		<li className={cell}>
 			<a
 				href={props.href}
 				aria-current={props.active ? "page" : undefined}
