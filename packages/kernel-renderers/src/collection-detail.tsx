@@ -221,6 +221,12 @@ const CollectionBrowser = ({
 			defaultSortLabel={t(kernelMessage("renderer.collection-order.label"))}
 			errorTitle={t(kernelMessage("renderer.collection-detail.load-failed"))}
 			name={header?.name ?? t(kernelMessage("definition.entity-schema.collection"))}
+			add={{
+				searchesOnline: false,
+				label: t(kernelMessage("renderer.collection-detail.add-titles")),
+				open: () =>
+					openScreen(ryot.screens.changeCollectionMembers({ collectionId, kind: "fill" })),
+			}}
 			count={(client, { filter, searchText }) =>
 				client.data.query(
 					collectionMembersCountRecipe({ fields }),

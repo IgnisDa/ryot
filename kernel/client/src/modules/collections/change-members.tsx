@@ -31,6 +31,7 @@ import {
 	type MembershipRun,
 	useMembershipRun,
 } from "#/modules/collections/membership-run";
+import { LibraryPicker } from "#/modules/library-search/library-picker";
 
 type Complete = (outcome: ChangeCollectionMembersOutcome) => void;
 
@@ -41,18 +42,31 @@ export function ChangeCollectionMembers(props: {
 	const t = useT();
 	const { request } = props;
 	const [collectionId, setCollectionId] = useState(
-		request.kind === "remove" ? request.collectionId : undefined,
+		request.kind === "add" ? undefined : request.collectionId,
+	);
+	const [entityIds, setEntityIds] = useState(
+		request.kind === "fill" ? undefined : request.entityIds,
 	);
 	const cancel = () => props.complete({ kind: "cancelled" });
+	if (entityIds === undefined) {
+		return (
+			<LibraryPicker
+				onClose={cancel}
+				onChosen={setEntityIds}
+				title={t(kernelMessage("client.collections.fill.title"))}
+				several={{
+					submit: (count) => t(kernelMessage("client.collections.fill.submit", { count })),
+				}}
+			/>
+		);
+	}
 	if (collectionId === undefined) {
 		return (
 			<CollectionPicker
 				onClose={cancel}
 				onChosen={setCollectionId}
 				closeLabel={t(kernelMessage("client.collections.picker.close"))}
-				title={t(
-					kernelMessage("client.collections.change.add-title", { count: request.entityIds.length }),
-				)}
+				title={t(kernelMessage("client.collections.change.add-title", { count: entityIds.length }))}
 				footer={
 					<Button variant="ghost" onClick={cancel}>
 						{t(kernelMessage("common.action.cancel"))}
@@ -61,13 +75,18 @@ export function ChangeCollectionMembers(props: {
 			/>
 		);
 	}
+	const backFrom = {
+		remove: undefined,
+		fill: () => setEntityIds(undefined),
+		add: () => setCollectionId(undefined),
+	};
 	return (
 		<ChosenCollection
-			kind={request.kind}
+			entityIds={entityIds}
 			complete={props.complete}
 			collectionId={collectionId}
-			entityIds={request.entityIds}
-			onBack={request.kind === "add" ? () => setCollectionId(undefined) : undefined}
+			onBack={backFrom[request.kind]}
+			kind={request.kind === "remove" ? "remove" : "add"}
 		/>
 	);
 }
