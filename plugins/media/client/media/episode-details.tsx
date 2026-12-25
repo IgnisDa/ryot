@@ -4,9 +4,9 @@ import { Button, DetailHeader, MenuButton, StatusMessage } from "@ryot-io/plugin
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import type { RefObject } from "react";
+import { type RefObject, useRef } from "react";
 
-import { MediaEntityEditAction } from "../entity-editor/edit-action";
+import { useMediaEditItem } from "../entity-editor/edit-action";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import { MediaDetailModal } from "./detail-modal";
 import { mediaAspectClass } from "./entity-presentation";
@@ -20,7 +20,7 @@ import {
 	mediaEpisodeSynopsis,
 } from "./episodes-state";
 import { useMediaChildGallery } from "./image-gallery";
-import { MediaOwnershipControl } from "./ownership";
+import { useMediaCopies } from "./ownership";
 import { MediaDescription, MediaExternalLink } from "./primitives";
 import { useMediaProviderRefresh } from "./provider-refresh";
 import { useMediaReminders } from "./reminders";
@@ -61,6 +61,20 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 		? episode.airingSourceUrl
 		: undefined;
 	const refresh = useMediaProviderRefresh(episode);
+	const menuRef = useRef<null | HTMLButtonElement>(null);
+	const copies = useMediaCopies({
+		compact,
+		triggerRef: menuRef,
+		entityId: episode.id,
+		entityName: episode.name,
+		entitySchemaSlug: render.entitySchemaSlug,
+	});
+	const edit = useMediaEditItem({
+		entityId: episode.id,
+		isCustom: props.editable,
+		label: text("episode.edit"),
+		entitySchemaSlug: render.entitySchemaSlug,
+	});
 	const images = useMediaChildGallery({ compact, entity: episode, safeAreaTop: props.safeAreaTop });
 	const artwork = images.artwork(
 		<AssetArtWell
@@ -132,30 +146,18 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 							onLog={props.onLog}
 							verb={props.log.logger.copy.verb}
 						/>
-						<MediaOwnershipControl
-							owned={null}
-							compact={compact}
-							entityId={episode.id}
-							entityName={episode.name}
-							entitySchemaSlug={render.entitySchemaSlug}
-						/>
 						<Button variant="secondary" onClick={props.onReview}>
 							<AppIcon name="star" />
-							{text("review.button")}
+							{text("review.rate-or-review")}
 						</Button>
 						{images.button}
-						{props.editable ? (
-							<MediaEntityEditAction
-								isCustom
-								entityId={episode.id}
-								label={text("episode.edit")}
-								entitySchemaSlug={render.entitySchemaSlug}
-							/>
-						) : null}
 						<MenuButton
+							triggerRef={menuRef}
 							label={text("episode.more-actions")}
 							items={[
 								...(mark.done && !mark.busy ? [mark.edit, mark.again] : []),
+								copies.item,
+								...(edit === undefined ? [] : [edit]),
 								reminders.item,
 								...(refresh.item === undefined ? [] : [refresh.item]),
 							]}
@@ -181,6 +183,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 					/>
 				</div>
 			)}
+			{copies.dialogs}
 			{images.gallery}
 		</MediaDetailModal>
 	);

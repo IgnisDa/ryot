@@ -37,7 +37,7 @@ import {
 	showSeasonEpisodesRecipe,
 	showSeasonsRecipe,
 } from "../../shared/show-recipes";
-import { MediaChildCreateAction, MediaEntityEditAction } from "../entity-editor/edit-action";
+import { MediaChildCreateAction, MediaChildEditAction } from "../entity-editor/edit-action";
 import { logActivitySubmission } from "../media/activity-log/queries";
 import { isSubmitting, type MediaActivityLogger } from "../media/activity-log/state";
 import { type MediaCursorPage, mediaCursorPageError } from "../media/cursor-page-state";
@@ -678,10 +678,9 @@ function ShowSeasonHeader(props: {
 				{button}
 				{props.editable ? (
 					<>
-						<MediaEntityEditAction
-							isCustom
+						<MediaChildEditAction
 							entityId={season.id}
-							entitySchemaSlug="show-season"
+							childSchemaSlug="show-season"
 							label={text("show.edit-season")}
 						/>
 						<MediaChildCreateAction

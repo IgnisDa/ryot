@@ -8,20 +8,31 @@ import {
 	usePluginUserSettings,
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, DetailHeader, ProgressBar, RatingValue, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import {
+	Badge,
+	Button,
+	DetailHeader,
+	type MenuItem,
+	ProgressBar,
+	RatingValue,
+	Skeleton,
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { fieldSyncState, isTitleProvisional, TranslationChip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { useRef } from "react";
 
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { MediaEntityEditAction } from "../entity-editor/edit-action";
-import { useMediaMessages } from "../messages";
+import { useMediaEditItem } from "../entity-editor/edit-action";
+import { useMediaCopy, useMediaMessages } from "../messages";
 import { mediaProgressLabel } from "./activity-copy";
-import { MediaCollectionsControl } from "./collections";
+import type { MediaActivityLogger } from "./activity-log/state";
+import { type MarkableTitle, titleLead } from "./activity-log/title-mark";
+import { useMediaCollections } from "./collections";
 import { mediaArtworkClass } from "./entity-presentation";
 import { useMediaMonitoring } from "./monitoring";
-import { MediaOwnershipControl } from "./ownership";
+import { useMediaCopies } from "./ownership";
 import {
 	MediaDescription,
 	MediaExternalLink,
@@ -29,16 +40,22 @@ import {
 	type MediaLabelledFact,
 } from "./primitives";
 import { useMediaProviderRefresh } from "./provider-refresh";
-import { MediaReviewButton } from "./review";
+import { useMediaReviewForm } from "./review";
 import {
 	awaitsLocalizedArtwork,
+	mediaCollectionsLabel,
 	type MediaEntitySummaryValue,
 	type MediaStatusRailConfig,
 	type MediaSummaryArtwork,
 	mediaSummaryArtworkAsset,
 	type MediaSummaryHeaderDetail,
 } from "./summary-state";
-import { TitleBacklogButton, TitleLeadActions, useTitleLogForm } from "./title-mark";
+import {
+	TitleBacklogButton,
+	TitleLeadActions,
+	useTitleBacklogItem,
+	useTitleLogForm,
+} from "./title-mark";
 import { MediaUserDataControl } from "./user-data";
 
 type MediaSummaryHeaderProps = {
@@ -85,7 +102,9 @@ export function MediaSummarySkeleton(props: {
 
 export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	const { media, detail, compact, artwork } = props;
-	const text = useMediaMessages();
+	const copy = useMediaCopy();
+	const { text } = copy;
+	const inCollections = mediaCollectionsLabel(copy, media.collections);
 	const poster = mediaSummaryArtworkAsset(media);
 	const art = (
 		<AssetArtWell
@@ -122,6 +141,7 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	const meta = [
 		...(detail.identityDetail === undefined ? [] : [detail.identityDetail]),
 		...inlineFacts.map((fact) => fact.value),
+		...(inCollections === undefined ? [] : [inCollections]),
 	];
 	const display = useDisplayText();
 	const entityName = useEntityName();
@@ -211,83 +231,118 @@ function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig
 	);
 }
 
+/** Leads that are one button leave room for a second: the backlog before tracking, a rating after. */
+const secondAction = (
+	logger: undefined | MediaActivityLogger,
+	title: undefined | MarkableTitle,
+) => {
+	if (logger === undefined || title === undefined) {
+		return "review";
+	}
+	const { kind } = titleLead(logger, title);
+	if (kind !== "log" && kind !== "mark") {
+		return undefined;
+	}
+	return title.state === "untracked" ? "backlog" : "review";
+};
+
+/** Two main buttons; everything else a title offers is in its menu. */
 function MediaActions(props: {
 	readonly compact: boolean;
 	readonly config: MediaStatusRailConfig;
 	readonly media: MediaEntitySummaryValue;
 }) {
-	const { media, config } = props;
-	const monitoring = useMediaMonitoring({ entityId: media.id, monitored: media.isMonitored });
-	const refresh = useMediaProviderRefresh(media);
-	const monitorable = media.providerName !== null && isMediaMonitorable(media.schemaSlug);
+	const { media, config, compact } = props;
+	const { logActivity } = config;
 	const entityName = useEntityName();
 	const text = useMediaMessages();
-	const { markable, logActivity } = config;
 	const menuRef = useRef<null | HTMLButtonElement>(null);
-	const { form, openLog } = useTitleLogForm({
+	const title =
+		config.markable === undefined || logActivity === undefined
+			? undefined
+			: { ...config.markable, name: entityName(media) };
+	const second = secondAction(logActivity, title);
+	const monitoring = useMediaMonitoring({ entityId: media.id, monitored: media.isMonitored });
+	const refresh = useMediaProviderRefresh(media);
+	const review = useMediaReviewForm({ entityId: media.id, logger: logActivity });
+	const backlog = useTitleBacklogItem(title);
+	const collections = useMediaCollections({ entityId: media.id, collections: media.collections });
+	const copies = useMediaCopies({
+		compact,
 		entityId: media.id,
-		logger: logActivity,
-		compact: props.compact,
+		triggerRef: menuRef,
+		entityName: entityName(media),
+		entitySchemaSlug: media.schemaSlug,
 	});
+	const edit = useMediaEditItem({
+		entityId: media.id,
+		entitySchemaSlug: media.schemaSlug,
+		isCustom: media.isCustom && media.restriction === null,
+	});
+	const { form, openLog } = useTitleLogForm({ compact, entityId: media.id, logger: logActivity });
 	usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
+	const monitorable = media.providerName !== null && isMediaMonitorable(media.schemaSlug);
+	const reviewButton = (
+		<Button size="lg" variant="secondary" onClick={(event) => review.openForm(event.currentTarget)}>
+			<AppIcon name="star" />
+			{review.label}
+		</Button>
+	);
+	const items: readonly (MenuItem | undefined)[] = [
+		logActivity === undefined
+			? undefined
+			: { key: "log", label: text("log.title"), onSelect: () => openLog(menuRef.current) },
+		second === "review"
+			? undefined
+			: { key: "review", label: review.label, onSelect: () => review.openForm(menuRef.current) },
+		second === "backlog" ? undefined : backlog.item,
+		title === undefined
+			? undefined
+			: {
+					key: "collections",
+					label: collections.label,
+					onSelect: collections.open,
+					disabled: collections.disabled,
+				},
+		config.ownable === true ? copies.item : undefined,
+		edit,
+		monitorable ? monitoring.item : undefined,
+		refresh.item,
+	];
 	return (
 		<>
-			{markable === undefined || logActivity === undefined ? null : (
+			{title === undefined || logActivity === undefined ? (
 				<>
-					<TitleLeadActions
-						onLog={openLog}
-						logger={logActivity}
-						title={{ ...markable, name: entityName(media) }}
-					/>
-					<TitleBacklogButton title={markable} />
+					{reviewButton}
+					<Button
+						size="lg"
+						variant="secondary"
+						onClick={collections.open}
+						disabled={collections.disabled}
+					>
+						<AppIcon name="layers-3" />
+						{collections.label}
+					</Button>
 				</>
+			) : (
+				<TitleLeadActions title={title} onLog={openLog} logger={logActivity}>
+					{second === "backlog" ? <TitleBacklogButton title={title} /> : null}
+					{second === "review" ? reviewButton : null}
+				</TitleLeadActions>
 			)}
-			<MediaReviewButton entityId={media.id} logger={config.logActivity} />
-			{media.restriction === null ? (
-				<MediaEntityEditAction
-					entityId={media.id}
-					isCustom={media.isCustom}
-					entitySchemaSlug={media.schemaSlug}
-				/>
-			) : null}
-			{config.ownership === undefined ? null : (
-				<MediaOwnershipControl
-					entityId={media.id}
-					compact={props.compact}
-					key={`ownership:${media.id}`}
-					entityName={entityName(media)}
-					owned={config.ownership.owned}
-					entitySchemaSlug={media.schemaSlug}
-				/>
-			)}
-			<div className="flex items-center gap-2">
-				<MediaCollectionsControl
-					entityId={media.id}
-					key={`collections:${media.id}`}
-					collections={media.collections}
-				/>
-				<MediaUserDataControl
-					media={media}
-					triggerRef={menuRef}
-					key={`user-data:${media.id}`}
-					items={[
-						...(logActivity === undefined
-							? []
-							: [
-									{
-										key: "log",
-										label: text("log.title"),
-										onSelect: () => openLog(menuRef.current),
-									},
-								]),
-						...(monitorable ? [monitoring.item] : []),
-						...(refresh.item === undefined ? [] : [refresh.item]),
-					]}
-				/>
-			</div>
+			<MediaUserDataControl
+				media={media}
+				items={items}
+				triggerRef={menuRef}
+				key={`user-data:${media.id}`}
+			/>
 			{form}
-			{monitoring.error}
+			{review.form}
+			{copies.dialogs}
+			{backlog.error}
 			{refresh.error}
+			{monitoring.error}
+			{collections.error}
 		</>
 	);
 }

@@ -8,7 +8,20 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred } from "effect";
 
 import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
-import { MediaCollectionsControl } from "./collections";
+import { useMediaCollections } from "./collections";
+import type { MediaCollectionList } from "./summary-state";
+
+function Collections(props: { readonly collections: MediaCollectionList }) {
+	const { open, error, label, disabled } = useMediaCollections({ ...props, entityId: "media-1" });
+	return (
+		<>
+			<button type="button" onClick={open} disabled={disabled}>
+				{label}
+			</button>
+			{error}
+		</>
+	);
+}
 
 for (const kind of ["saved", "removed", "cancelled"] as const) {
 	it.live(
@@ -26,9 +39,7 @@ for (const kind of ["saved", "removed", "cancelled"] as const) {
 				);
 				function View() {
 					const result = useRyotQuery(query);
-					return result.data === undefined ? null : (
-						<MediaCollectionsControl entityId="media-1" collections={result.data} />
-					);
+					return result.data === undefined ? null : <Collections collections={result.data} />;
 				}
 				const mounted = mountRyotClient(
 					{
@@ -44,7 +55,7 @@ for (const kind of ["saved", "removed", "cancelled"] as const) {
 				);
 				try {
 					yield* Effect.promise(() => mounted.advance(0));
-					const button = getByRole(mounted.container, "button", { name: "1 collection" });
+					const button = getByRole(mounted.container, "button", { name: "Change collections" });
 					clickRyotElement(button);
 					yield* Effect.promise(() =>
 						waitFor(() => expect(button.hasAttribute("disabled")).toBe(true)),
@@ -57,7 +68,7 @@ for (const kind of ["saved", "removed", "cancelled"] as const) {
 					);
 					yield* Effect.promise(() => mounted.advance(250));
 					expect(button.textContent).toBe(
-						kind === "cancelled" ? "1 collection" : "Add to collection",
+						kind === "cancelled" ? "Change collections" : "Add to collection",
 					);
 				} finally {
 					mounted.unmount();

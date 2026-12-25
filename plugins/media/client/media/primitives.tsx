@@ -40,6 +40,25 @@ export function MediaLoadError(props: { readonly message: Text; readonly onRetry
 	);
 }
 
+export function useMediaOpenLink() {
+	const client = useRyot();
+	const text = useMediaMessages();
+	const [error, setError] = useState<null | string>(null);
+	return {
+		error,
+		openLink: (url: string) => {
+			setError(null);
+			Effect.runFork(
+				client.links
+					.open({ url })
+					.pipe(
+						Effect.catchCause(() => Effect.sync(() => setError(text("primitives.link-failed")))),
+					),
+			);
+		},
+	};
+}
+
 export function MediaRefreshStatus(props: { readonly result: RyotQueryResult<unknown> }) {
 	const text = useMediaMessages();
 	if (props.result.status !== "error" || props.result.data === undefined) {
@@ -214,25 +233,6 @@ function MediaMarkdown(props: { readonly text: string }) {
 			)}
 		</>
 	);
-}
-
-function useMediaOpenLink() {
-	const client = useRyot();
-	const text = useMediaMessages();
-	const [error, setError] = useState<null | string>(null);
-	return {
-		error,
-		openLink: (url: string) => {
-			setError(null);
-			Effect.runFork(
-				client.links
-					.open({ url })
-					.pipe(
-						Effect.catchCause(() => Effect.sync(() => setError(text("primitives.link-failed")))),
-					),
-			);
-		},
-	};
 }
 
 function MediaFact(props: {

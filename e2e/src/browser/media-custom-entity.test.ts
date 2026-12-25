@@ -17,6 +17,12 @@ const PIXEL_PNG = Buffer.from(
 	"base64",
 );
 
+const openEditor = (detail: Playwright.FrameLocator) =>
+	Effect.gen(function* () {
+		yield* detail.getByRole("button", { exact: true, name: "More actions" }).click();
+		yield* detail.getByRole("menuitem", { exact: true, name: "Edit" }).click();
+	});
+
 it.live("creates a private genre inline and shows it on a custom movie", () =>
 	Effect.gen(function* () {
 		const { email, password } = yield* createAuthenticatedClient();
@@ -60,7 +66,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 			.locator("body")
 			.getByText(genreName, { exact: true })
 			.waitFor({ state: "visible" });
-		yield* detail.getByRole("button", { exact: true, name: "Edit" }).click();
+		yield* openEditor(detail);
 		const editForm = mediaPluginFrame(page, { visible: true })
 			.contentFrame()
 			.getByRole("form", { exact: true, name: "Movie" });
@@ -75,7 +81,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 			.getByRole("heading", { level: 1, exact: true, name: `${movieName} edited` })
 			.waitFor({ state: "visible" });
 		yield* editedDetail.getByText(genreName, { exact: true }).waitFor({ state: "visible" });
-		yield* editedDetail.getByRole("button", { exact: true, name: "Edit" }).click();
+		yield* openEditor(mediaPluginFrame(page, { visible: true }).contentFrame());
 		const clearForm = mediaPluginFrame(page, { visible: true })
 			.contentFrame()
 			.getByRole("form", { exact: true, name: "Movie" });
@@ -145,7 +151,7 @@ it.live("creates and edits a custom show without losing image metadata", () =>
 		const original = yield* getEntity(client, entityId);
 		expect(original.properties).toMatchObject({ images: [{ purpose: "cover" }] });
 		const detail = mediaPluginFrame(page, { visible: true }).contentFrame();
-		yield* detail.getByRole("button", { exact: true, name: "Edit" }).click();
+		yield* openEditor(detail);
 		const editForm = mediaPluginFrame(page, { visible: true })
 			.contentFrame()
 			.getByRole("form", { exact: true, name: "Show" });
@@ -160,10 +166,7 @@ it.live("creates and edits a custom show without losing image metadata", () =>
 			.waitFor({ state: "visible" });
 		expect((yield* getEntity(client, entityId)).properties).toEqual(original.properties);
 
-		yield* mediaPluginFrame(page, { visible: true })
-			.contentFrame()
-			.getByRole("button", { exact: true, name: "Edit" })
-			.click();
+		yield* openEditor(mediaPluginFrame(page, { visible: true }).contentFrame());
 		const datedForm = mediaPluginFrame(page, { visible: true })
 			.contentFrame()
 			.getByRole("form", { exact: true, name: "Show" });
@@ -203,10 +206,7 @@ for (const [slug, label, hidden] of [
 			});
 			yield* signInThroughHostedOAuth(page, email, password);
 			yield* page.goto(`${getFrontendUrl()}/e/${entity.id}`);
-			yield* mediaPluginFrame(page, { visible: true })
-				.contentFrame()
-				.getByRole("button", { exact: true, name: "Edit" })
-				.click();
+			yield* openEditor(mediaPluginFrame(page, { visible: true }).contentFrame());
 			const form = mediaPluginFrame(page, { visible: true })
 				.contentFrame()
 				.getByRole("form", { exact: true, name: label });

@@ -23,7 +23,7 @@ import {
 } from "../../tests/client/flat-media/summary-fixture";
 import { clickRyotElement, mountRyotClient, pressRyotKey } from "../../tests/client/test-support";
 import { mediaActivityLogger } from "./activity-log/state";
-import { MediaReviewButton } from "./review";
+import { MediaReviewLink } from "./review";
 import { MediaSummaryHeader } from "./summary-header";
 
 const input = (element: HTMLElement, value: string) =>
@@ -123,7 +123,7 @@ it.live(
 							return "submission-1";
 						}),
 				},
-				<MediaReviewButton entityId="media-1" />,
+				<MediaReviewLink entityId="media-1" />,
 			);
 			try {
 				clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));
@@ -166,7 +166,7 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const background = createTestBackgroundSubmissions();
-			const mounted = mountRyotClient(background.adapter, <MediaReviewButton entityId="media-1" />);
+			const mounted = mountRyotClient(background.adapter, <MediaReviewLink entityId="media-1" />);
 			try {
 				clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));
 				const dialog = yield* Effect.promise(() =>
@@ -207,7 +207,7 @@ for (const invalidRating of ["not a number", "1e", "-1", "101", "82.5"]) {
 								return "submission-1";
 							}),
 					},
-					<MediaReviewButton entityId="media-1" />,
+					<MediaReviewLink entityId="media-1" />,
 				);
 				try {
 					clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));
@@ -272,7 +272,7 @@ it.live(
 							return "submission-2";
 						}),
 				},
-				<MediaReviewButton link entityId="creator-1" />,
+				<MediaReviewLink entityId="creator-1" />,
 			);
 			try {
 				clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));

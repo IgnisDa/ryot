@@ -589,8 +589,11 @@ Imports populate media at the `base` level, without credits or other relationshi
 association notifications for imported media therefore arrive when the media is first opened in the
 foreground (which populates its `full` level) or at the next monitoring sweep, not at import time.
 
-The detail header's More menu holds monitoring, **Refresh details**, reminders, and the user-data
-actions, which use the protected `media-user-data` operation. **Remove your data** is a confirmed
+The detail header leads with two buttons: the title's own actions, with **Add to backlog** or **Rate or
+review** as the second when it has only one. Everything else is in the More menu, including
+collections, owned copies, monitoring, **Refresh details**, reminders, and the user-data actions,
+which use the protected `media-user-data` operation. **Delete title** deletes a title its owner
+created with its seasons and episodes, up to 100 in one change set. **Delete your data** is a confirmed
 destructive clear, not a membership-only toggle: it removes the caller's
 history, reviews, ownership, monitoring, and collection memberships. Shows,
 seasons and podcasts include their child data, including sessionless specials and retained historical

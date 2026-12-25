@@ -6,10 +6,10 @@ import {
 	useRyotSubmission,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
-import { Button, ChipButton, Dialog, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, MenuButton, type MenuItem, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type RefObject, useState } from "react";
 
 import {
 	hasMediaCopySpecifications,
@@ -60,15 +60,16 @@ type CopyAction = { action: "add" } | { row: MediaCopyRow; action: "edit" | "rem
 
 type CopyDialog = Pick<
 	ComponentProps<typeof Dialog>,
-	"size" | "onClose" | "placement" | "closeLabel" | "description" | "dismissible"
+	"size" | "onClose" | "placement" | "closeLabel" | "triggerRef" | "description" | "dismissible"
 >;
 
-export function MediaOwnershipControl(props: {
+/** The menu item for the copies of a title someone owns, and the dialogs it opens. */
+export function useMediaCopies(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly entityName: string;
-	readonly owned: null | boolean;
 	readonly entitySchemaSlug: string;
+	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const { text, display } = useMediaCopy();
 	const [open, setOpen] = useState(false);
@@ -91,6 +92,7 @@ export function MediaOwnershipControl(props: {
 	}
 	const dialog: CopyDialog = {
 		size: "lg",
+		triggerRef: props.triggerRef,
 		dismissible: !submission.isPending,
 		closeLabel: text("ownership.close"),
 		description: display(props.entityName),
@@ -120,15 +122,13 @@ export function MediaOwnershipControl(props: {
 			submission.submit({ details, action: "update", copyId: action.row.id });
 		}
 	};
-	return (
+	const item: MenuItem = {
+		key: "copies",
+		onSelect: () => setOpen(true),
+		label: text("ownership.copies"),
+	};
+	const dialogs = (
 		<>
-			<ChipButton
-				onClick={() => setOpen(true)}
-				icon={<AppIcon name="box" />}
-				pressed={props.owned === true}
-			>
-				{text(props.owned === true ? "property.owned" : "ownership.copies")}
-			</ChipButton>
 			{open && action === undefined && (
 				<Dialog
 					{...dialog}
@@ -188,6 +188,7 @@ export function MediaOwnershipControl(props: {
 			)}
 		</>
 	);
+	return { item, dialogs };
 }
 
 function TitleCopies(props: {

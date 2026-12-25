@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { type ReviewContent, reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
-import { Button, ChipButton, ReviewComposer } from "@ryot-io/plugin-ui-sdk";
+import { Button, ReviewComposer } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from "react";
 
@@ -116,59 +116,49 @@ export function MediaReviewEditForm(props: MediaReviewEditFormProps) {
 	);
 }
 
-export function MediaChildReviewButton(props: FixedReviewSubject) {
-	const ratingOnly = useContext(RatingOnlyContext);
-	const text = useMediaMessages();
-	const [open, setOpen] = useState(false);
-	const triggerRef = useRef<HTMLButtonElement>(null);
+export function MediaReviewLink(props: { readonly entityId: string }) {
+	const review = useMediaReviewForm(props);
 	return (
 		<>
-			<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
-				<AppIcon name="star" />
-				{text(ratingOnly ? "review.rate" : "review.button")}
+			<Button variant="link" onClick={(event) => review.openForm(event.currentTarget)}>
+				{review.label}
 			</Button>
-			{open ? (
-				<MediaReviewForm
-					fixed={props}
-					triggerRef={triggerRef}
-					entityId={props.entityId}
-					onClose={() => setOpen(false)}
-				/>
-			) : null}
+			{review.form}
 		</>
 	);
 }
 
-export function MediaReviewButton(props: {
-	readonly link?: boolean;
-	readonly entityId: string;
-	readonly logger?: undefined | MediaActivityLogger;
-}) {
+export function MediaChildReviewButton(props: FixedReviewSubject) {
+	const review = useMediaReviewForm({ fixed: props, entityId: props.entityId });
+	return (
+		<>
+			<Button variant="secondary" onClick={(event) => review.openForm(event.currentTarget)}>
+				<AppIcon name="star" />
+				{review.label}
+			</Button>
+			{review.form}
+		</>
+	);
+}
+
+/** The review form of one title, with the button or menu that opened it taking focus back. */
+export function useMediaReviewForm(
+	props: Pick<MediaReviewFormProps, "fixed" | "logger" | "entityId">,
+) {
 	const ratingOnly = useContext(RatingOnlyContext);
 	const text = useMediaMessages();
 	const [open, setOpen] = useState(false);
-	const triggerRef = useRef<HTMLButtonElement>(null);
-	return (
-		<>
-			{props.link ? (
-				<Button variant="link" ref={triggerRef} onClick={() => setOpen(true)}>
-					{text(ratingOnly ? "review.rate" : "review.rate-or-review")}
-				</Button>
-			) : (
-				<ChipButton ref={triggerRef} onClick={() => setOpen(true)} icon={<AppIcon name="star" />}>
-					{text(ratingOnly ? "review.rate" : "review.rate-or-review")}
-				</ChipButton>
-			)}
-			{open ? (
-				<MediaReviewForm
-					logger={props.logger}
-					triggerRef={triggerRef}
-					entityId={props.entityId}
-					onClose={() => setOpen(false)}
-				/>
-			) : null}
-		</>
-	);
+	const openerRef = useRef<null | HTMLButtonElement>(null);
+	return {
+		label: text(ratingOnly ? "review.rate" : "review.rate-or-review"),
+		openForm: (opener: null | HTMLButtonElement) => {
+			openerRef.current = opener;
+			setOpen(true);
+		},
+		form: open ? (
+			<MediaReviewForm {...props} triggerRef={openerRef} onClose={() => setOpen(false)} />
+		) : null,
+	};
 }
 
 function ReviewSubjectAndAbout(props: {

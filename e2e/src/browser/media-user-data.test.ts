@@ -96,7 +96,14 @@ it.live("deletes media data and preserves metadata after reload", () =>
 		const confirmation = media.getByRole("alertdialog", { exact: true, name: "Delete your data?" });
 		yield* confirmation.getByRole("button", { exact: true, name: "Delete data" }).click();
 		yield* confirmation.waitFor({ state: "hidden" });
-		yield* status.waitFor({ state: "hidden" });
+		yield* page.getByText(`Your data for ${name} was deleted.`).waitFor({ state: "visible" });
+		yield* page.waitForURL((url) => url.pathname.includes("all-movies"));
+		yield* page.goto(`${getFrontendUrl()}/e/${seeded.movie.id}`);
+		yield* media
+			.locator("header")
+			.getByText("Not tracked", { exact: true })
+			.waitFor({ state: "visible" });
+		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
 		yield* media.getByText("Finished the movie", { exact: true }).waitFor({ state: "hidden" });
 		yield* media
 			.getByRole("list", { name: "Watch record" })

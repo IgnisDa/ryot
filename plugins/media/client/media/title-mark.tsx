@@ -11,6 +11,7 @@ import {
 	CheckButton,
 	formatDuration,
 	MenuButton,
+	type MenuItem,
 	SettleOnDone,
 	StatusMessage,
 	TextField,
@@ -152,13 +153,30 @@ export function TitleBacklogButton(props: { readonly title: MarkableTitle }) {
 	}
 	return (
 		<>
-			<Button disabled={pending} variant="secondary" onClick={() => save(mark)}>
+			<Button size="lg" disabled={pending} variant="secondary" onClick={() => save(mark)}>
 				<AppIcon name="bookmark" />
 				{local(mark.action)}
 			</Button>
 			{failed ? <SaveFailed /> : null}
 		</>
 	);
+}
+
+/** The backlog action of an untracked title, for a menu. */
+export function useTitleBacklogItem(title: undefined | MarkableTitle) {
+	const { local } = useMediaCopy();
+	const { save, failed, pending } = useTitleMark();
+	const mark = title?.state === "untracked" ? backlogMark(title.id) : undefined;
+	const item: MenuItem | undefined =
+		mark === undefined
+			? undefined
+			: {
+					key: "backlog",
+					disabled: pending,
+					label: local(mark.action),
+					onSelect: () => save(mark),
+				};
+	return { item, error: failed ? <SaveFailed /> : null };
 }
 
 /** The detailed log form, returning focus to whichever button opened it. */

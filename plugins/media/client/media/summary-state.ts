@@ -95,10 +95,10 @@ export type MediaSummaryHeaderDetail = {
 };
 
 export type MediaStatusRailConfig = {
+	readonly ownable?: boolean | undefined;
 	/** What the title's marks are worked out from; set with `logActivity`. */
 	readonly markable?: undefined | MarkableTitle;
 	readonly logActivity: undefined | MediaActivityLogger;
-	readonly ownership?: undefined | { readonly owned: boolean };
 	readonly status?:
 		| undefined
 		| {
@@ -343,12 +343,18 @@ export const mediaCollectionsLabel = (
 	{ items, pageInfo }: MediaCollectionList,
 ) => {
 	if (items.length === 0) {
-		return text("collections.add");
+		return undefined;
 	}
 	return pageInfo.hasMore
 		? text("collections.more", { count: items.length })
 		: text("collections.count", { count: items.length });
 };
+
+const mediaOwnedFact = ({ text }: MediaCopy): MediaSummaryFact => ({
+	inline: true,
+	label: text("property.owned"),
+	value: text("property.owned"),
+});
 
 /** The media header: rating first and production status last around the descriptor's facts, genres as tags. */
 export const mediaSummaryHeaderDetail =
@@ -369,11 +375,12 @@ export const mediaSummaryHeaderDetail =
 			mediaRatingFact(copy, summary),
 			...input.facts(summary, copy),
 			mediaProductionStatusFact(copy.text, summary),
+			summary.owned ? mediaOwnedFact(copy) : undefined,
 		].filter((fact) => fact !== undefined),
 		rail: {
+			ownable: true,
 			markable: summary,
 			logActivity: input.logActivity,
-			ownership: { owned: summary.owned },
 			status: {
 				progress: input.progress?.(summary),
 				tone: MEDIA_LIFECYCLE_TONES[summary.state],

@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
 import { ChangesConflict, OperationRejected, RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { anyOf, objectContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -93,49 +94,92 @@ it.live(
 	testTimeout,
 );
 
-it.live(
-	"removes data once and refreshes active queries after success",
-	() =>
+it.live.each([
+	{
+		kind: "movie",
+		action: "remove",
+		view: "all-movies",
+		confirm: "Delete data",
+		menu: "Delete your data…",
+		label: "user-data.deleted",
+	},
+	{
+		kind: "show",
+		action: "delete",
+		view: "all-shows",
+		menu: "Delete title…",
+		label: "title.deleted",
+		confirm: "Delete title",
+	},
+])(
+	"goes back to the list once $menu is confirmed",
+	({ kind, menu, view, label, action, confirm }) =>
 		Effect.gen(function* () {
-			const requests: unknown[] = [];
+			const navigation: unknown[] = [];
+			const background = createTestBackgroundSubmissions();
 			const mounted = mountRyotClient(
-				{
-					invokeOperation: (request) =>
-						Effect.sync(() => {
-							requests.push(request);
-							return { value: {}, committed: { events: [] } };
-						}),
-				},
-				<MediaUserDataControl media={summary("movie", false)} />,
+				{ ...background.adapter, navigate: (mode, target) => navigation.push({ mode, target }) },
+				<MediaUserDataControl media={{ ...summary(kind), isCustom: true }} />,
 			);
-			let hints = 0;
-			const unsubscribe = mounted.client.mutationCompleted.subscribe({
-				hint: () => undefined,
-				refresh: () =>
-					Effect.sync(() => {
-						hints++;
-					}),
-			});
 			try {
-				yield* Effect.promise(() => mounted.setTime(Date.parse(submittedAt)));
-				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
-				yield* Effect.promise(() => waitFor(() => expect(requests).toHaveLength(1)));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(queryByRole(document.body, "alertdialog")).toBeNull()),
-				);
-				expect(requests[0]).toMatchObject({
-					packageId: "ryot/media",
+				clickRyotElement(yield* Effect.promise(() => chooseMenuItem(mounted.container, menu)));
+				clickRyotElement(getByRole(document.body, "button", { name: confirm }));
+				yield* Effect.promise(() => waitFor(() => expect(background.requests).toHaveLength(1)));
+				expect(background.requests[0]).toMatchObject({
 					slug: "media-user-data",
-					input: { submittedAt, action: "remove", entityId: "media-1", entitySchemaSlug: "movie" },
+					label: { key: label, params: { name: "Source Film" } },
+					input: { action, entityId: "media-1", entitySchemaSlug: kind },
 				});
-				expect(hints).toBe(1);
+				yield* Effect.promise(() => waitFor(() => expect(navigation).toHaveLength(1)));
+				expect(navigation).toEqual([
+					{
+						mode: "replace",
+						target: {
+							kind: "saved-view",
+							reference: { slug: view, kind: "plugin", pluginId: "media-owner" },
+						},
+					},
+				]);
+				expect(queryByRole(document.body, "alertdialog")).toBeNull();
 			} finally {
-				unsubscribe();
 				mounted.unmount();
 			}
 		}),
-	testTimeout,
+);
+
+it.live("offers to delete a title only to the person who created it", () =>
+	Effect.gen(function* () {
+		const mounted = mountRyotClient(
+			{},
+			<MediaUserDataControl media={{ ...summary(), isCustom: false }} />,
+		);
+		try {
+			yield* Effect.promise(() => chooseMenuItem(mounted.container, "Delete your data…"));
+			expect(queryByRole(document.body, "menuitem", { name: "Delete title…" })).toBeNull();
+		} finally {
+			mounted.unmount();
+		}
+	}),
+);
+
+it.live("searches the web for the title", () =>
+	Effect.gen(function* () {
+		const opened: string[] = [];
+		const mounted = mountRyotClient(
+			{ openExternalLink: ({ url }) => Effect.sync(() => void opened.push(url)) },
+			<MediaUserDataControl media={summary()} />,
+		);
+		try {
+			clickRyotElement(
+				yield* Effect.promise(() => chooseMenuItem(mounted.container, "Search the web")),
+			);
+			yield* Effect.promise(() =>
+				waitFor(() => expect(opened).toEqual(["https://www.google.com/search?q=Source%20Film"])),
+			);
+		} finally {
+			mounted.unmount();
+		}
+	}),
 );
 
 it.live(
@@ -329,6 +373,9 @@ it.live(
 			const requests: unknown[] = [];
 			const mounted = mountRyotClient(
 				{
+					navigate: () => undefined,
+					query: () => entityQuery(),
+					pickEntity: () => Effect.succeed({ kind: "selected", entityIds: ["target-1"] }),
 					invokeOperation: (request) =>
 						Effect.suspend(() => {
 							requests.push(request);
@@ -340,8 +387,13 @@ it.live(
 				<MediaUserDataControl media={summary()} />,
 			);
 			try {
-				clickRyotElement(yield* Effect.promise(() => chooseRemove(mounted.container)));
-				clickRyotElement(getByRole(document.body, "button", { name: "Delete data" }));
+				clickRyotElement(
+					yield* Effect.promise(() => chooseMenuItem(mounted.container, "Merge your data into…")),
+				);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(queryByRole(document.body, "alertdialog")).not.toBeNull()),
+				);
+				clickRyotElement(getByRole(document.body, "button", { name: "Merge data" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(getByRole(document.body, "alert").textContent).toBe(

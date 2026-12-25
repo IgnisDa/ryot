@@ -27,7 +27,7 @@ import {
 } from "./activity-timeline";
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaLoadError, MediaRefreshStatus } from "./primitives";
-import { MediaReviewButton } from "./review";
+import { MediaReviewLink } from "./review";
 
 type MediaActivityEmptyAction = "write-review" | MediaActivityLogger;
 
@@ -96,7 +96,7 @@ function MediaActivityEmpty(props: {
 			title={text("activity.empty-title")}
 			action={
 				props.action === "write-review" ? (
-					<MediaReviewButton link entityId={props.entityId} />
+					<MediaReviewLink entityId={props.entityId} />
 				) : (
 					<MediaLogActivityButton
 						logger={props.action}

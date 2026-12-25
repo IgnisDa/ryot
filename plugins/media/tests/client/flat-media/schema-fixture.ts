@@ -16,7 +16,7 @@ type UngroupedProgressPosition = Pick<
 	"fixtureChapter"
 >;
 
-const fixtureLogger = mediaActivityLogger("music", { verb: "watch", kind: "movie" });
+export const fixtureLogger = mediaActivityLogger("music", { verb: "watch", kind: "movie" });
 
 const fixtureActivityCopy = {
 	segment: "watch",

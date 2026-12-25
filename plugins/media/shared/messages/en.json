@@ -529,6 +529,10 @@
 		"description": "Label of a collection page listing recommended media; plural noun."
 	},
 	"collections.add": "Add to collection",
+	"collections.change": {
+		"message": "Change collections",
+		"description": "Button or menu item for a title that is in at least one collection; it opens the person's collections."
+	},
 	"collections.count": {
 		"message": "{count, plural, one {# collection} other {# collections}}",
 		"description": "{count} is the number of collections an item is in."
@@ -2433,6 +2437,7 @@
 	"rejection.review.consumption-other-entity": "A review can only be about a record of what it reviews.",
 	"rejection.review.not-found": "This review no longer exists.",
 	"rejection.review.target-not-found": "This review target no longer exists.",
+	"rejection.title.too-many-parts": "This title has too many episodes to delete at once. Delete some episodes first.",
 	"relationship-schema.anime-credits.name": {
 		"message": "Anime credits",
 		"description": "Name of the links between Anime and the people or companies credited on it."
@@ -2562,10 +2567,6 @@
 	},
 	"review.about-none": "No particular time",
 	"review.about-pending": "Saving your activity…",
-	"review.button": {
-		"message": "Rate or review",
-		"description": "Button that opens the review form."
-	},
 	"review.edit": "Edit review",
 	"review.episodes-none": "There are no episodes to review yet.",
 	"review.mode": {
@@ -2866,7 +2867,10 @@
 		"description": "{name} is the title whose data is deleted."
 	},
 	"user-data.delete-title": "Delete your data?",
-	"user-data.deleting": "Deleting…",
+	"user-data.deleted": {
+		"message": "Your data for {name} was deleted.",
+		"description": "Notice after deleting the person's history, reviews and collections of a title. {name} is the title."
+	},
 	"user-data.merge-into": {
 		"message": "Merge “{name}” into",
 		"description": "Title of the picker that chooses which title receives the data of {name}."
@@ -3138,5 +3142,23 @@
 	"music.artists-more": {
 		"message": "{names} and more",
 		"description": "A song's first artists when it has others too. {names} is a list of names."
+	},
+	"title.delete": {
+		"message": "Delete title…",
+		"description": "Menu item that deletes a movie, book or other title the person created."
+	},
+	"title.delete-action": "Delete title",
+	"title.delete-detail": {
+		"message": "{parts, select, seasons {“{name}”, its seasons and episodes, and your history and reviews of them will be deleted for good.} episodes {“{name}”, its episodes, and your history and reviews of them will be deleted for good.} none {“{name}” and your history and reviews of it will be deleted for good.} other {“{name}” and your history and reviews of it will be deleted for good.}}",
+		"description": "{name} is the title being deleted; {parts} says what it contains."
+	},
+	"title.delete-title": "Delete this title?",
+	"title.deleted": {
+		"message": "{name} was deleted.",
+		"description": "Notice after deleting a title the person created. {name} is the title."
+	},
+	"title.search-web": {
+		"message": "Search the web",
+		"description": "Menu item that searches the web for a title."
 	}
 }

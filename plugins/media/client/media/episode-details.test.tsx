@@ -316,10 +316,11 @@ describe("episode details", () => {
 					);
 					clickRyotElement(getByRole(view.container, "button", { name: "Open Pilot" }));
 					const dialog = getByRole(document.body, "dialog", { name: "Pilot" });
-					const edit = queryByRole(dialog, "button", { name: "Edit episode" });
+					clickRyotElement(getByRole(dialog, "button", { name: "More episode actions" }));
+					const edit = queryByRole(document.body, "menuitem", { name: "Edit episode" });
 					if (editable) {
 						expect(edit).not.toBeNull();
-						clickRyotElement(getByRole(dialog, "button", { name: "Edit episode" }));
+						clickRyotElement(getByRole(document.body, "menuitem", { name: "Edit episode" }));
 						expect(navigations).toEqual([
 							{
 								search: {},
