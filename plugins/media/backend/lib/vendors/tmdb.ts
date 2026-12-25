@@ -13,7 +13,7 @@ import type { MediaTrendingProviderOutput } from "../../contracts/workflows";
 import { mediaFailureMessage } from "../error-message";
 import { MediaSandboxError } from "../failures";
 import { searchesAdultTitles } from "../host";
-import { parsePublishYear } from "../parse-publish-year";
+import { parsePublishYear } from "../publish-date";
 import { recordsValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { searchItem } from "../search-item";

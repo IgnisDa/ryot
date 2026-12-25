@@ -7,8 +7,8 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
+import { parsePublishYear } from "../../../lib/publish-date";
 import type { UnknownRecord } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { mediaTranslationResult } from "../../../lib/translation-result";

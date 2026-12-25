@@ -4,6 +4,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { parsePublishDate, parsePublishYear } from "../../../lib/publish-date";
 import { trimmedString } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
@@ -11,7 +12,6 @@ import { searchItem, searchNames } from "../../../lib/search-item";
 import {
 	buildLuceneQuery,
 	findCoverArtFromReleases,
-	getPublishYear,
 	mbGet,
 } from "../../../lib/vendors/music-brainz";
 
@@ -38,7 +38,7 @@ export const search = defineProviderOperation("search", (input, host) => {
 					return [];
 				}
 				const title = stringValue(record?.["title"]) ?? id;
-				const publishYear = getPublishYear(record?.["first-release-date"]);
+				const publishYear = parsePublishYear(record?.["first-release-date"]);
 				return [
 					searchItem({
 						title,
@@ -75,7 +75,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 			return yield* new MediaSandboxError({ message: "MusicBrainz recording is missing title" });
 		}
 
-		const publishYear = getPublishYear(data["first-release-date"]);
+		const publishYear = parsePublishYear(data["first-release-date"]);
 		const artistCredit = asArray(data["artist-credit"]);
 		const byVariousArtists = artistCredit.length === 0 ? null : artistCredit.length > 1;
 
@@ -121,6 +121,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 				publishYear,
 				byVariousArtists,
 				images: remoteImages([coverUrl, "cover"]),
+				publishDate: parsePublishDate(data["first-release-date"]),
 				sourceUrl: `https://musicbrainz.org/recording/${input.externalId}`,
 			},
 			relatedEntityGroups: [

@@ -510,6 +510,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 						providerRating: numberValue(game?.["rating"]),
 						sourceUrl: `https://www.igdb.com/games/${gameSlug}`,
 						publishYear: extractYear(game?.["first_release_date"]),
+						publishDate: unixToIsoDate(game?.["first_release_date"]),
 						description: normalizePlainDescription(game?.["summary"]),
 						platformReleases: buildPlatformReleases(game?.["release_dates"]),
 					},

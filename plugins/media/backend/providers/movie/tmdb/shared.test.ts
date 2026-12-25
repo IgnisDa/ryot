@@ -286,6 +286,20 @@ describe("movie.tmdb sandbox script", () => {
 		);
 	});
 
+	it.each([
+		{ released: "2026-10-05", properties: { publishYear: 2026, publishDate: "2026-10-05" } },
+		{ released: "", properties: { publishYear: null, publishDate: null } },
+	])("dates a movie released on '$released'", ({ released, properties }) => {
+		const host = makeMovieHost({ movie: { id: 1, title: "Source", release_date: released } });
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.map((result) => {
+					expect(result.properties).toMatchObject(properties);
+				}),
+			),
+		);
+	});
+
 	it("lists a movie's YouTube trailers, official ones first", () => {
 		const host = makeMovieHost({
 			movie: { id: 1, title: "Source" },

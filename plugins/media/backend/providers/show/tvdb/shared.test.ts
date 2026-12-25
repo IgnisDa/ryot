@@ -213,6 +213,7 @@ describe("show.tvdb sandbox script", () => {
 					expect(result.name).toBe("Localized Name");
 					expect(result.properties).toMatchObject({
 						publishYear: 2015,
+						publishDate: "2015-06-01",
 						description: "Localized Desc",
 						sourceUrl: "https://thetvdb.com/series/123",
 					});

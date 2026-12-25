@@ -4,6 +4,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { parsePublishDate } from "../../../lib/publish-date";
 import { positiveInt } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
@@ -21,14 +22,6 @@ import {
 } from "../../../lib/vendors/metron";
 
 type SuggestionEntity = { name: string; externalId: string; providerSlug: string };
-
-const parsePublishDate = (value: unknown) => {
-	const date = stringValue(value);
-	if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-		return null;
-	}
-	return date;
-};
 
 const buildPeople = (credits: unknown): RoleRelatedEntity[] => {
 	if (!Array.isArray(credits)) {

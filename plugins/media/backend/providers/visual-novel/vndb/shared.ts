@@ -5,10 +5,10 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { parsePublishDate } from "../../../lib/publish-date";
 import { searchItem, searchMinutes, searchNames } from "../../../lib/search-item";
 import { searchWithYear } from "../../../lib/search-year";
 import {
-	extractDate,
 	extractYear,
 	readNextPage,
 	readResults,
@@ -189,9 +189,9 @@ export const details = defineProviderOperation("details", (input, host) => {
 			properties: {
 				images,
 				lengthMinutes,
-				publishDate: extractDate(vn["released"]),
 				publishYear: extractYear(vn["released"]),
 				providerRating: numberValue(vn["rating"]),
+				publishDate: parsePublishDate(vn["released"]),
 				sourceUrl: `https://vndb.org/${input.externalId}`,
 				productionStatus: devstatusToString(vn["devstatus"]),
 				description: yield* normalizeVndbDescription(vn["description"], "https://vndb.org"),

@@ -6,12 +6,13 @@ import type {
 	ProviderTranslateInput,
 } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { searchesAdultTitles } from "../host";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../media-genres";
 import { normalizePlainDescription } from "../plain-description";
+import { parsePublishDate, parsePublishYear } from "../publish-date";
 import { scaledRating, type UnknownRecord } from "../records";
 import { remoteImages } from "../remote-images";
 import { searchItem } from "../search-item";
@@ -55,23 +56,6 @@ const malGet = (
 		`${MAL_API_BASE_URL}${path}?${params.toString()}`,
 		{ headers: { "X-MAL-CLIENT-ID": clientId } },
 	);
-
-const parsePublishYear = (startDate: unknown) => {
-	const value = stringValue(startDate);
-	if (!value) {
-		return null;
-	}
-	const parsed = DateTime.make(value);
-	if (Option.isNone(parsed)) {
-		return null;
-	}
-	return DateTime.getPartUtc(parsed.value, "year");
-};
-
-export const parsePublishDate = (startDate: unknown) => {
-	const value = stringValue(startDate);
-	return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
-};
 
 /** `black` marks sexually explicit titles; `gray` marks suggestive ones, which stay unrestricted. */
 const parseSexualContent = (nsfw: unknown) => {

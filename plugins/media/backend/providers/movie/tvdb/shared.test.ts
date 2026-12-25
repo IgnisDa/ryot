@@ -226,6 +226,7 @@ describe("movie.tvdb sandbox script", () => {
 						sourceUrl: null,
 						publishYear: 2019,
 						description: null,
+						publishDate: "2019-05-01",
 					});
 					return undefined;
 				}),
