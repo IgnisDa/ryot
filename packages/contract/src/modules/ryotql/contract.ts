@@ -6,7 +6,12 @@ import { AuthMiddleware } from "../../auth-middleware";
 import { MutationPolicy } from "../../http-annotations";
 import { PluginIdentityReference } from "../plugins/references";
 import { RyotQLResponse } from "./language";
-import { DescribeRequest, DescribeResponse, ExecutionRequest } from "./request";
+import {
+	DescribeRequest,
+	DescribeResponse,
+	ExecutionRequest,
+	FrameExecutionRequest,
+} from "./request";
 
 const RyotQLBadRequestReason = Schema.Union([
 	Schema.Struct({
@@ -26,6 +31,7 @@ const RyotQLBadRequestReason = Schema.Union([
 		]),
 	}),
 	Schema.Struct({ code: Schema.Literal("invalid-cursor") }),
+	Schema.Struct({ code: Schema.Literal("document-not-remembered") }),
 	Schema.Struct({ limitMs: Schema.Finite, code: Schema.Literal("query-timeout") }),
 	Schema.Struct({
 		query: Schema.String,
@@ -70,7 +76,10 @@ export const RyotQLGroup = HttpApiGroup.make("ryotql")
 			.annotate(OpenApi.Description, "Execute a RyotQL document and return its named results."),
 	)
 	.add(
-		HttpApiEndpoint.post("executePlugin", "/ryotql/plugin/execute", execution)
+		HttpApiEndpoint.post("executePlugin", "/ryotql/plugin/execute", {
+			...execution,
+			payload: FrameExecutionRequest,
+		})
 			.annotate(MutationPolicy, "read")
 			.annotate(
 				OpenApi.Description,

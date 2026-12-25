@@ -24,6 +24,13 @@ with the run's catalog namespace (`principalMessageNamespace`); other scripts se
 query identified by scoped package ID and declaration name. A document declaration executes its
 whole named document; a script declaration is a computed query (see below).
 
+A plugin frame's documents are large and seldom change, so `/ryotql/plugin/execute` also takes a
+`FrameExecutionRequest`. `remember` gives an inline document a fingerprint, and a later request
+sends `{ kind: "remembered", fingerprint, query? }` instead of the document.
+`remembered-documents.ts` keeps them in memory per account, least recently used out first; a client
+that gets `document-not-remembered`, for example after a restart, sends the document again. The
+request is authorized and run exactly as if it had carried the document.
+
 `RyotQLService` is the single entry point for HTTP, agent and kernel reads. It authorizes a request,
 then hands it to `RyotQLEngine`, which resolves the source and executes documents. The sandbox
 `executeRyotql` host reads through `RyotQLEngine` directly, so a script reaching a computed query
