@@ -95,7 +95,7 @@ export const planClientDocumentPreloads = (
 				}
 			} else if (contentType.startsWith("text/css")) {
 				stylesheets.add(url);
-			} else {
+			} else if (key !== "public") {
 				const as = otherPreload(contentType);
 				preloads.set(url, { as, href: url, type: contentType });
 			}

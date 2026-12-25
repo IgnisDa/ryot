@@ -61,7 +61,8 @@ Eager code is preloaded in the document. The public runtime preloads the bootstr
 statically imported by eager artifacts, and their static dependencies. The compiler records these
 imports on the immutable artifact files. Public automatic-presentation-only artifacts load on
 demand. Authorized automatic-presentation artifacts are warmed while the grants are valid, but their
-presentations are evaluated only on demand. The client retains up to three iframe runtimes keyed by
+presentations are evaluated only on demand. Fonts, pictures and sounds are warmed for the same reason,
+so only those of capability-protected artifacts are; public ones load when the page uses them. The client retains up to three iframe runtimes keyed by
 `compositionHash`. When a prepared page uses an existing composition, a document message replaces
 its page context and remounts the page tree without recreating the iframe, bridge, or SDK runtime.
 
