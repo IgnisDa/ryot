@@ -14,7 +14,10 @@ import { ASSISTANT_NAME, assistantStarters } from "./presentation";
 import { providerQuery } from "./service";
 import { AssistantSprite } from "./sprite";
 
-export function AssistantStartScreen(props: { readonly disabled: boolean }) {
+export function AssistantStartScreen(props: {
+	readonly disabled: boolean;
+	readonly backFallbackHref?: string;
+}) {
 	const t = useT();
 	const navigate = useNavigate();
 	const submit = useAssistantSubmit({
@@ -24,7 +27,7 @@ export function AssistantStartScreen(props: { readonly disabled: boolean }) {
 	return (
 		<AppScreen
 			width="readable"
-			backFallbackHref="/assistant"
+			backFallbackHref={props.backFallbackHref}
 			title={t(kernelMessage("client.assistant.new-chat"))}
 		>
 			<AssistantStart submit={submit} disabled={props.disabled} />

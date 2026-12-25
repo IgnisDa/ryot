@@ -37,14 +37,7 @@ const statuses = {
 	{ readonly label: Message; readonly className: string }
 >;
 
-export function AssistantConversationList(props: {
-	readonly compact: boolean;
-	readonly activeId: null | string;
-}) {
-	const t = useT();
-	const richText = useRichText(kernelMessage);
-	const formatters = useFormatters();
-	const nowMs = useNow(RELATIVE_TIME_REFRESH_MS);
+export function useAssistantConversations() {
 	const conversations = useRyotInfiniteQuery(
 		conversationsQuery,
 		{},
@@ -59,6 +52,22 @@ export function AssistantConversationList(props: {
 		(page) => page.items,
 		(item) => item.id,
 	);
+	return {
+		items,
+		conversations,
+		isEmpty: items.length === 0 && !conversations.isPending && !conversations.isError,
+	};
+}
+
+export function AssistantConversationList(props: {
+	readonly compact: boolean;
+	readonly activeId: null | string;
+}) {
+	const t = useT();
+	const richText = useRichText(kernelMessage);
+	const formatters = useFormatters();
+	const nowMs = useNow(RELATIVE_TIME_REFRESH_MS);
+	const { items, isEmpty, conversations } = useAssistantConversations();
 	return (
 		<nav
 			className="grid content-start gap-0.5"
@@ -75,7 +84,7 @@ export function AssistantConversationList(props: {
 					{t(kernelMessage("client.assistant.conversations.load-failed"))}
 				</StatusMessage>
 			) : null}
-			{items.length === 0 && !conversations.isPending && !conversations.isError ? (
+			{isEmpty ? (
 				<p className="px-2.5 py-4 text-label text-text-muted">
 					{t(kernelMessage("client.assistant.conversations.empty", { name: ASSISTANT_NAME }))}
 				</p>
