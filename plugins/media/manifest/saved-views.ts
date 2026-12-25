@@ -85,6 +85,8 @@ const mediaViews: Record<
 	},
 };
 
+const suggestedSchemaSlugs = ["show", "book", "movie"] as const;
+
 export const mediaTrackers = {
 	"all-people": { search: ["person"] },
 	"all-companies": { search: ["company"] },
@@ -97,8 +99,7 @@ export const mediaTrackers = {
 				...(builtinMediaEntitySchemaSlugs.some((kind) => kind === slug)
 					? { providerSearch: true, name: mediaViews[slug].name }
 					: {}),
-				...(slug === "book" ? { suggested: true } : {}),
-				...(slug === "movie" ? { suggested: true } : {}),
+				...(suggestedSchemaSlugs.some((kind) => kind === slug) ? { suggested: true } : {}),
 			},
 		]),
 	),
