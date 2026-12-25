@@ -32,6 +32,7 @@ carries it out.
 
 - Write errors as "Couldn't _verb_ _thing_. Try again." Retry buttons say **Try again**. Never write
   "Could not", "Unable to" or "Please".
+- Contract "not": "can't", "isn't" and "won't", with a straight apostrophe.
 - Leave out exclamation marks, emoji, slogans and the words "simply", "just" and "easily". Don't use
   hype verbs or adjectives ("unlock", "supercharge", "seamless", "powerful") or "not just X, it's Y"
   phrasing. Say what happens.
@@ -77,6 +78,9 @@ such as a plugin's revision in a collapsed **Technical details** section.
   words.
 - A disabled button keeps its normal label, such as **Import**, never "Choose a file first". If the
   reason isn't obvious, say it in text next to the button.
+- A confirmation before deleting names the thing and says what goes with it: "This deletes the entry
+  for Dune from 3 Mar 2026." Mention photos, reviews or links only when this one has them, and say
+  "This can't be undone" only when nothing brings it back.
 - Don't reassure people that nothing changed ("Your selection is unchanged.") unless a draft could be
   lost.
 

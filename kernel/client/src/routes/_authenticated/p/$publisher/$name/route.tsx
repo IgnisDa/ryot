@@ -25,7 +25,7 @@ function PluginNotFound() {
 	const t = useT();
 	return (
 		<AppScreen title={t(kernelMessage("client.route.plugin.not-found"))}>
-			<EmptyState description={t(kernelMessage("client.route.page-not-found.detail"))} />
+			<EmptyState description={t(kernelMessage("client.route.page-not-found.help"))} />
 		</AppScreen>
 	);
 }

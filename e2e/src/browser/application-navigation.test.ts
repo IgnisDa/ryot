@@ -215,9 +215,9 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
-		yield* page.getByRole("textbox", { name: "Today’s note" }).fill("First light");
+		yield* page.getByRole("textbox", { name: "Today's note" }).fill("First light");
 		yield* page.reload();
-		expect(yield* page.getByRole("textbox", { name: "Today’s note" }).inputValue()).toBe(
+		expect(yield* page.getByRole("textbox", { name: "Today's note" }).inputValue()).toBe(
 			"First light",
 		);
 		yield* page.getByRole("button", { name: "Save note" }).click();

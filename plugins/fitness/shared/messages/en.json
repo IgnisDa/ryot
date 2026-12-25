@@ -1885,9 +1885,9 @@
 		"message": "Only {limit, plural, one {# metric} other {# metrics}} can be pinned. Unpin one first.",
 		"description": "{limit} is the maximum number of pinned metrics."
 	},
-	"rejection.workout-exercise.context-missing": "This exercise is not part of a workout.",
-	"rejection.workout-set.confirmed-at-invalid": "This set's completion time is not valid.",
-	"rejection.workout-set.context-missing": "This set is not part of a workout exercise.",
+	"rejection.workout-exercise.context-missing": "This exercise isn't part of a workout.",
+	"rejection.workout-set.confirmed-at-invalid": "This set's completion time isn't valid.",
+	"rejection.workout-set.context-missing": "This set isn't part of a workout exercise.",
 	"rejection.workout-set.exercise-kind-invalid": "This set's exercise is tracked in a way that isn't supported.",
 	"rejection.workout-set.measurements-invalid": "This set's measurements don't fit how its exercise is tracked.",
 	"relationship-schema.exercise-targets.name": "Muscles",

@@ -149,8 +149,9 @@ build.
   message, a missing English file, keys absent from English, and argument names or kinds (including
   select codes) that differ from English. A key missing from a translation is a warning.
 - **Copy rules** (`/compiler/copy`) check the literal text of English messages, never ICU syntax or
-  argument names: "Could not", "Unable to", "Please", `...`, "timezone", "login" or "log in",
-  "entity", all-caps "PRO", emoji, "!" and the filler in `/compiler/phrases` are `copy-rule` errors.
+  argument names: "Could not", "Unable to", "Please", an uncontracted "not"
+  such as "cannot", curly apostrophes, `...`, "timezone", "login" or "log in", "entity", all-caps
+  "PRO", emoji, "!" and the filler in `/compiler/phrases` are `copy-rule` errors.
   A hint, description or similar key that adds no word to the label or title it belongs to
   (`repeats-label`) is a warning. A key's `copyExceptions` lists the
   rules it may break, for a real exception such as quoted third-party text, and naming a rule the

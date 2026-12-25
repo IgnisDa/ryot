@@ -1064,7 +1064,7 @@
 		"message": "S{season, number} · E{episode, number}",
 		"description": "Short season and episode label. {season} is the season number and {episode} is the episode number."
 	},
-	"home.first-run.description": "Bring in what you have watched, read, and played, or add your first title.",
+	"home.first-run.description": "Bring in what you've watched, read and played, or add your first title.",
 	"home.first-run.import": "Import your history",
 	"home.first-run.title": "Start your media library",
 	"home.library-processing.failed": "Some titles couldn't be added.",
@@ -1079,7 +1079,7 @@
 		"description": "{caption} is a date label and {count} is the number of further releases of the same title."
 	},
 	"home.not-started": {
-		"message": "You added these and have not started them yet.",
+		"message": "You added these and haven't started them yet.",
 		"description": "Line above titles in the Continue section of Home when nothing is in progress."
 	},
 	"home.resume-since": {
@@ -1414,7 +1414,7 @@
 		"message": "{status, select, backlog {Backlog} on_hold {On hold} dropped {Dropped} other {Backlog}}",
 		"description": "Name of a status. {status} is the status."
 	},
-	"log.status.note-episodes": "Episodes you have already marked stay as they are.",
+	"log.status.note-episodes": "Episodes you've already marked stay as they are.",
 	"log.status.note-position": {
 		"message": "{unit, select, pages {Keeps your place at page {position, number}.} minutes {Keeps your place at {position, plural, one {# minute} other {# minutes}}.} episodes {Keeps your place at episode {position, number}.} chapters {Keeps your place at chapter {position, number}.} volumes {Keeps your place at volume {position, number}.} other {Keeps your place at {position, number}.}}",
 		"description": "{unit} is the unit of position and {position} is the current position."
@@ -2395,7 +2395,7 @@
 	"refresh.running": "Refreshing…",
 	"rejection.activity.cannot-complete-directly": "Mark its episodes instead.",
 	"rejection.activity.detail-unsupported": {
-		"message": "This record can't hold {field, select, platform {a platform} completionExtent {how much was finished} timeSpent {time spent} consumedOn {where it was consumed} other {that detail}}.",
+		"message": "This record can't hold {field, select, platform {a platform} completionExtent {how much was finished} timeSpent {time spent} consumedOn {where you watched, read or played it} other {that detail}}.",
 		"description": "Shown when a log or edit records a detail this kind of record does not hold. {field} names the detail: the platform, how much of a game was finished, time spent, or where it was consumed."
 	},
 	"rejection.activity.entity-not-found": "This title no longer exists.",
@@ -2408,7 +2408,7 @@
 	"rejection.activity.episode-unavailable": "That episode isn't available.",
 	"rejection.activity.episodes-unsupported": "Episodes can only be logged on shows and podcasts.",
 	"rejection.activity.field-locked": {
-		"message": "{field, select, timeSpent {Time spent} startedOn {A start date} dateUnknown {An unknown date} consumedOn {Where it was consumed} platform {The platform} completionExtent {How much was finished} progress {Progress} other {Progress}} can't be changed on this record.",
+		"message": "{field, select, timeSpent {Time spent} startedOn {A start date} dateUnknown {An unknown date} consumedOn {Where you watched, read or played it} platform {The platform} completionExtent {How much was finished} progress {Progress} other {Progress}} can't be changed on this record.",
 		"description": "Shown when an edit changes a field this kind of record does not allow changing. {field} names the field: time spent, a start date, an unknown date, the place the item was consumed, the platform, how much of a game was finished, or progress. Each choice begins the sentence."
 	},
 	"rejection.activity.no-progress": "This media type has no progress.",
@@ -2957,7 +2957,7 @@
 	"import-failure.trakt-private": "This Trakt profile or list is private. Make it public on Trakt, then try again.",
 	"import-failure.trakt-refused": "Trakt didn't let Ryot read this. Import a Trakt export file instead.",
 	"import-failure.unsupported-type": {
-		"message": "{type} is not a supported type.",
+		"message": "{type} isn't a supported type.",
 		"description": "{type} is the item type exactly as the imported data names it."
 	},
 	"import-failure.malformed-item": "Couldn't read this entry.",
@@ -2969,7 +2969,7 @@
 	"import-failure.unresolved-episode": "Couldn't find S{season, number} · E{episode, number} of the show.",
 	"import-failure.unresolved-podcast-episode": {
 		"message": "Couldn't find the podcast episode {episode}.",
-		"description": "{episode} is the episode’s title or number from the imported data."
+		"description": "{episode} is the episode's title or number from the imported data."
 	},
 	"integration.webhook.invalid-payload": {
 		"message": "{provider} sent a request Ryot couldn't read.",
@@ -3002,7 +3002,7 @@
 	"import-failure.empty-file": "The file is empty or has no header row.",
 	"import-failure.unreadable-file": "Couldn't read the file. Export it again and try again.",
 	"import-failure.unrecognized-file": {
-		"message": "{file} is not a file this source can import.",
+		"message": "{file} isn't a file this source can import.",
 		"description": "{file} is the name of a file inside the uploaded archive."
 	},
 	"import-failure.no-recognized-files": "The archive contains no files this source can import.",
