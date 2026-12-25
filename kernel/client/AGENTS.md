@@ -10,7 +10,7 @@
 - Keep navigation and hardware Back router-owned; OAuth connection returns are claimed by their live attempt. Read the README before changing this exception or the `/oauth/login` contract.
 - The shell owns viewport values and active-entry title authority.
 - Render kernel routes through `AppScreen`, mobile headers through `ScreenFrame`, and icons through the UI SDK. Each branch has one `mainContentProps` element and one `usePageTitle` owner; root owns skip-link/announcer behavior.
-- Use UI SDK overlay/focus/shortcut primitives and shared focused-field visibility. React-state overlays use `BackInterceptor`; URL-state overlays push history and close by pop.
+- Use UI SDK overlay/focus/shortcut primitives and shared focused-field visibility. React-state overlays register with `BackInterceptors`; URL-state overlays push history and close by pop.
 - Preserve selected uploads as `Blob`/`File` through the SDK capability. Only backup downloads may obtain bearer headers directly.
 - Keep native identity in platform configuration and regenerate assets through `bun run generate-assets`, never by editing generated files.
 - Render saved views through the shell client-page document host, never a parallel kernel-DOM path. The iframe renderer owns view title and icon.

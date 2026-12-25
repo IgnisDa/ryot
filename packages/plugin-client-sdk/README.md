@@ -156,7 +156,7 @@ server and user past 1 MiB, or when the browser store is full. Writes from sever
 pass the bound by one value. Draft preview frames use the same
 values as the active plugin. Plugins in
 one frame share a realm and cannot be isolated from each other, so the ID check is only against the
-frame's own contributors. Device keys encode `[server, user, localPluginId, key]` as a canonical tuple.
+frame's own contributors. Device keys encode `[server, user, pluginId, key]` as a canonical tuple.
 `useDeviceStorage({ pluginId, key, schema })` holds per-device preferences, not a data cache. It
 reads once per local ID and key and treats an undecodable or unreadable value as `null`. Its `set`
 and `remove` return nothing: each updates `value` at once and persists on a forked Effect. A write
@@ -452,7 +452,7 @@ edited body starts a new submission.
 `@ryot-io/plugin-client-sdk/filters` is the shared filter UI and URL state for saved-view
 screens. `useViewFilter(fields)` reads and replaces the `filters` page-search parameter,
 `FilterRules`, `FilterChips`, and `ViewFiltersSheet` render the panel, chips, and dialog, and
-`filtersLabel` names the trigger. Fields are `QueryFilterField`s, so a plugin declares relationship
+`activeFiltersMessage` names the trigger. Fields are `QueryFilterField`s, so a plugin declares relationship
 fields with `client.pluginIdentity(...)` owners.
 
 ## Sections

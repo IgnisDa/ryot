@@ -84,7 +84,7 @@ submission reason may still have been applied (`transport`, `protocol`, `dispose
 
 A successful `operation-result` carries the operation's `value` and `committed`, the kernel's
 `CommittedChanges` for the changes the operation returned (empty `events` when nothing was
-committed). `pluginOperationFailures(fields, plainReason)` defines the failure variants that
+committed). `pluginOperationFailures(fields, plain)` defines the failure variants that
 `operation-result`, `PluginOperationOutcome` and `background-operation-settled` share. Their plain
 reasons are `PluginOperationPlainFailureReason`. `operation-result` failures carry `transport`, `operation-failed`, `changes-conflict`
 with its `CommitConflictCode` as `conflict` (the kernel's commit of the operation's changes found a

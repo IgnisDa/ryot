@@ -136,7 +136,7 @@ from its active revision; executable declarations need an executable installatio
 gets the kernel `data-json` import source and integration provider. The views embed kernel constants
 and depend on table columns, so schema migrations run without them and the triggers above, and boot
 recreates them afterwards. `DefinitionCatalog` resolves the same definition rules in memory for
-TypeScript readers; `definitions/catalog.test.ts` keeps the two equal. Import sources, integration
+TypeScript readers; `definitions/catalog.integration.test.ts` keeps the two equal. Import sources, integration
 providers, and sandbox providers have no in-memory rule, and only the view computes built-in saved-view
 identities and revisions: readers of those query the views. `SourceCatalog` (`catalog/sources.ts`)
 reads both ingestion views into one entry type, a source with the capability it declares: `upload`
@@ -374,7 +374,7 @@ always answers `build-unavailable` and activation retirements that always fail.
 
 The built packages share one candidate validation: manifest policy, script entries, effective
 definitions, references, schema evolution against an update target (refusing only what
-`diffSchemaEvolution` refuses), and executable scripts. Updates and pushes repeat the schema
+`validateAdditiveSchemaEvolution` refuses), and executable scripts. Updates and pushes repeat the schema
 evolution check against the active revision inside their transaction. Every activation path checks
 dependencies: each is available with the exports the candidate imports, and none leads back to it
 (`findDependencyCycle`, which `validateSystemPluginDeployment`, page composition and backup restore

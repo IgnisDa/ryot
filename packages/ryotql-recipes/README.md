@@ -115,7 +115,7 @@ and `AssistantConversationDetail`.
 ## Entity presentation data
 
 `presentations` owns the identity and batched projection recipes. A rows output requests
-`presentation: { entityId: "selectedIdField", scope: "entity" | "owner" }`. The executor resolves
+`presentation: { entityId: "id", scope: "entity" | "owner" }`. The executor resolves
 stored entity ownership and the plugin's declared source in the same transaction and clock.
 `entity` reads public subject fields; `owner` may include owner events, relationships, and explicitly
 requested plugin settings. The response envelope contains plugin/schema identity, scope, data, and

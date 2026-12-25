@@ -215,7 +215,7 @@ shared recipes:
 | `measurementPageReadingsRecipe`  | Cursor-paged children of every entry on a loaded page, loaded in one query                                                                                          |
 
 The metric list, latest values, pins, and the reading log take no reporting range, so they are free.
-Charts follow the reporting range entitlements through `client/entitled-range.ts`, shared with the
+Charts follow the reporting range entitlements through the client SDK's `useEntitledRange`, shared with the
 Workouts summary: without Pro, All Measurements opens on 1M and marks 3M, 1Y, and All as Pro;
 with Pro it opens on 1Y. A query refused for a missing entitlement refetches the account, so a lapsed
 subscription falls back to the free range. Home sparklines use 1M and are hidden for a pinned metric
@@ -230,8 +230,8 @@ return no changes; the limit of three is checked before the change set is built,
 requests, and a pin past it is refused with `rejection.measurement-metric.pin-limit`. Metric creation returns the metric as the root entity and, while the caller has fewer than two metrics, the pin
 relationship from it to the Fitness Library in the same change set; imports do not pin.
 
-`MeasurementComposer` is shared by the page and live workout editor. It accepts one timestamp,
-per-metric finite values (zero included), and an optional comment. Empty values are skipped; at least
+`MeasurementDialog` is shared by the page and live workout editor. It accepts one timestamp,
+per-metric finite values (zero included), and an optional note. Empty values are skipped; at least
 one is required. An unchanged timestamp retains seconds. Forms retain input on validation failure
 or a refused submission and close once the kernel accepts the write. Live readings save independently and survive workout discard;
 historical/template editors do not offer logging.
@@ -277,7 +277,7 @@ The `workouts` page uses page-context name/icon, URL-backed layout/search, and s
   and filters.
 - `workoutSummaryRecipe` compares selected rolling periods and supplies personal bests and daily
   consistency totals. 7D and 1M are free; 3M and 1Y follow the reporting range entitlements through
-  `client/entitled-range.ts`. `workoutCountRecipe` counts all matches on demand.
+  `useEntitledRange`. `workoutCountRecipe` counts all matches on demand.
 
 Cards, rows, and tables share the same model and entity presentations. They prefer recorded active
 duration, otherwise explicitly labeled elapsed duration, and apply display units. No origin means no

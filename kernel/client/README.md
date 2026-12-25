@@ -286,22 +286,26 @@ inline form for a server-declared `editor` saved through the kernel editor endpo
 
 The command center (`modules/command-center`, opened by Mod+K, the sidebar Search row, or the
 forwarded iframe shortcut) is a combobox dialog over the shell's overlay arbitration; Escape and
-hardware Back close it through the shell back interceptor. Groups:
+Back close it through the shell back interceptor. Before anything is typed it lists the last
+destinations opened from it, stored per server/user scope on a best-effort basis, what the person
+logged last, and the trackers to log in; a new account sees its pages instead. While searching:
 
-- **Go to** shows active destinations in order and fixed kernel pages.
-- **Library** searches the selected views and the entity schemas contributed by selected
-  trackers. Everywhere widens the search to all authorized views that declare search
-  fields. The view list comes from `savedViewRecordsRecipe`; each view is queried with its own
-  `dataSources` and settings through `entityBrowserRecipe` (`searchText`, `pageSize` capped at 5), and
-  up to three rows are shown. Searches run on the SDK schedule: a 250ms debounce, interruption of
-  every superseded search, and a pending or error-with-retry row per group.
-- **Actions** opens Add to library with the current query. The destination list comes from
-  `libraryDestinationsRecipe`, grouped by plugin. Only an explicit single-type filter or a single
-  available destination skips the chooser. Source options stay with their source for the session.
-- **Recent**: with an empty input, the last eight destinations opened from the command center,
-  stored per server/user scope. Storage access is best-effort and the dialog renders without it.
-- **Ask**: while searching, a final row asks the assistant the typed text. It never takes the default
-  selection, so Enter still opens the top result.
+- **Top results** ranks the hits of every view searched: the pages in the sidebar, or every view
+  that declares a `librarySearch` query once Everywhere is chosen. The views come from
+  `librarySearchViewsRecipe`. When nothing matches, their `librarySimilar` queries look for names
+  spelled much like the text.
+- **Trackers** lists matching items and entries of personal trackers.
+- **Pages** matches destinations, collections and settings by name.
+- **Actions** opens Add to library with the current query, and widens the search to Everywhere. The
+  destination list comes from `libraryDestinationsRecipe`, grouped by plugin. Only an explicit
+  single-type filter or a single available destination skips the chooser. Source options stay with
+  their source for the session.
+- **Ask** asks the assistant the typed text. It never takes the default selection, so Enter still
+  opens the top result.
+
+Searches are debounced and a new one interrupts the last. Rows never belong to an older text than the
+one typed: results show together once all have answered or a short budget has passed, and later
+answers join them. A failed source is named above the rest.
 
 Home, the sidebar, the drawer and the phone bar consume the account arrangement. Navigation is the
 active destinations in order, with no grouping; the client never interprets destination keys. The
