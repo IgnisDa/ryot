@@ -257,7 +257,7 @@ export function CommandCenter(props: CommandCenterProps) {
 				onClose={close}
 				initialQuery={trimmed}
 				destinations={addTypes.data}
-				onCreate={(href) => {
+				onOpen={(href) => {
 					close();
 					props.onNavigate(href);
 				}}

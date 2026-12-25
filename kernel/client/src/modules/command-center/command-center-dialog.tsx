@@ -1,8 +1,6 @@
-import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import { HttpUrl } from "@ryot-io/contract/schema/utils";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { ManagedAssetProvider, useAssetUrl } from "@ryot-io/plugin-client-sdk/react";
+import { ManagedAssetProvider } from "@ryot-io/plugin-client-sdk/react";
 import {
 	ActionSearch,
 	ActionSearchInput,
@@ -14,9 +12,7 @@ import {
 	ModalClose,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import { Schema } from "effect";
 import { useMemo, useRef } from "react";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
@@ -26,6 +22,7 @@ import {
 	type CommandResults,
 	selectableOptions,
 } from "#/modules/command-center/model";
+import { LibraryArt, managedImages } from "#/modules/library-search/library-art";
 
 type CommandCenterDialogProps = {
 	readonly query: string;
@@ -50,59 +47,13 @@ const ASK_ID = "ask";
 const EVERYWHERE_ID = "everywhere";
 const ACTIONS_KEY = "actions";
 
-const isHttpUrl = Schema.is(HttpUrl);
-
-const displayableImage = (image: null | AssetLocator) =>
-	image === null || (image.type === "remote" && !isHttpUrl(image.url)) ? undefined : image;
-
-function OptionArt(props: { readonly label: string; readonly image: null | AssetLocator }) {
-	const url = useAssetUrl(displayableImage(props.image));
-	return (
-		<EntityArtWell
-			url={url}
-			state="absent"
-			monogram={props.label}
-			referrerPolicy="no-referrer"
-			className="h-9 w-6.5 shrink-0 rounded-sm text-label"
-		/>
-	);
-}
-
-function OptionContent(props: { readonly option: CommandOption }) {
-	return (
-		<>
-			{props.option.art === undefined ? (
-				<AppIcon name={props.option.icon} className="shrink-0 text-text-muted" />
-			) : (
-				<OptionArt label={props.option.label} image={props.option.art.image} />
-			)}
-			<span className="min-w-0 flex-1 truncate text-body text-text">{props.option.label}</span>
-			{props.option.description !== undefined && (
-				<span className="max-w-1/2 shrink-0 truncate text-micro text-text-muted">
-					{props.option.description}
-				</span>
-			)}
-			{props.option.tag !== undefined && (
-				<span className="max-w-32 shrink-0 truncate rounded-pill border border-border px-1.5 text-micro text-text-muted">
-					{props.option.tag}
-				</span>
-			)}
-		</>
-	);
-}
-
-const managedImages = (options: readonly CommandOption[]) =>
-	options.flatMap(({ art }): readonly ManagedAssetLocator[] =>
-		art?.image === null || art === undefined || art.image.type === "remote" ? [] : [art.image],
-	);
-
 export function CommandCenterDialog(props: CommandCenterDialogProps) {
 	const t = useT();
 	const formatters = useFormatters();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const { empty, filter, groups, filters } = props.results;
 	const options = selectableOptions(groups);
-	const assets = useMemo(() => managedImages(options), [options]);
+	const assets = useMemo(() => managedImages(options.map(({ art }) => art?.image)), [options]);
 	const trimmed = props.query.trim();
 	const actionGroups = groups.map((group) => ({
 		key: group.key,
@@ -294,5 +245,28 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 				</ManagedAssetProvider>
 			</ActionSearch>
 		</Modal>
+	);
+}
+
+function OptionContent(props: { readonly option: CommandOption }) {
+	return (
+		<>
+			{props.option.art === undefined ? (
+				<AppIcon name={props.option.icon} className="shrink-0 text-text-muted" />
+			) : (
+				<LibraryArt label={props.option.label} image={props.option.art.image} />
+			)}
+			<span className="min-w-0 flex-1 truncate text-body text-text">{props.option.label}</span>
+			{props.option.description !== undefined && (
+				<span className="max-w-1/2 shrink-0 truncate text-micro text-text-muted">
+					{props.option.description}
+				</span>
+			)}
+			{props.option.tag !== undefined && (
+				<span className="max-w-32 shrink-0 truncate rounded-pill border border-border px-1.5 text-micro text-text-muted">
+					{props.option.tag}
+				</span>
+			)}
+		</>
 	);
 }

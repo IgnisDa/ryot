@@ -15,7 +15,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
-import { decodeLibrarySearch } from "@ryot-io/ryotql-recipes/library-search";
+import { decodeLibrarySearch, decodeLibrarySimilar } from "@ryot-io/ryotql-recipes/library-search";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import type { SavedViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
 import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
@@ -29,6 +29,8 @@ import { settingsGroups } from "#/modules/settings/sections";
 export const SEARCH_DEBOUNCE_MS = 120;
 export const COMMIT_BUDGET_MS = 450;
 const LIBRARY_HITS_PER_VIEW = 8;
+/** Shorter queries share too few letter groups with a name to tell a misspelling from another word. */
+const SIMILAR_QUERY_MIN = 4;
 const TOP_RESULT_LIMIT = 5;
 const PAGE_PREVIEW_LIMIT = 3;
 const RECORD_PREVIEW_LIMIT = 3;
@@ -70,16 +72,6 @@ export type LibraryCommit = {
 	readonly outcomes: readonly { readonly view: LibraryView; readonly outcome: ViewOutcome }[];
 };
 
-export type LibraryView = {
-	readonly id: string;
-	readonly href: string;
-	readonly icon: string;
-	readonly name: string;
-	readonly scope: readonly string[];
-	readonly reference: SavedViewReference;
-	readonly settings: EntityBrowserSavedViewSettings;
-};
-
 export type CommandOption = {
 	readonly id: string;
 	readonly href: string;
@@ -90,6 +82,18 @@ export type CommandOption = {
 	readonly tag?: string | undefined;
 	readonly description?: string | undefined;
 	readonly art?: undefined | { readonly image: null | AssetLocator };
+};
+
+export type LibraryView = {
+	readonly id: string;
+	readonly href: string;
+	readonly icon: string;
+	readonly name: string;
+	/** Whether the view can also look for titles spelled much like a query. */
+	readonly similar: boolean;
+	readonly scope: readonly string[];
+	readonly reference: SavedViewReference;
+	readonly settings: EntityBrowserSavedViewSettings;
 };
 
 type SearchScope = null | readonly string[];
@@ -247,6 +251,7 @@ export const libraryViews = (
 				settings: settings.success,
 				reference: record.reference,
 				name: formatDisplayText(t, record.name),
+				similar: "librarySimilar" in dataSources.queries,
 				scope: libraryViewScope(sources, href, settings.success),
 			},
 		];
@@ -293,6 +298,37 @@ const searchLibraryView = <Failure>(
 			: decoded.success;
 	});
 
+/** Titles spelled much like the query, for when nothing matches it exactly. */
+const searchSimilar = <Failure>(
+	view: LibraryView,
+	query: string,
+	execute: LibraryExecute<Failure>,
+): Effect.Effect<LibrarySearchResult, Failure | RyotClientError> =>
+	Effect.gen(function* () {
+		const search = view.settings.controls?.search;
+		if (search === undefined || !view.similar) {
+			return { hits: [], total: 0 };
+		}
+		const hits = yield* execute({
+			arguments: { [search]: query },
+			pages: { librarySimilar: { limit: LIBRARY_HITS_PER_VIEW } },
+			source: { kind: "savedView", query: "librarySimilar", reference: view.reference },
+		});
+		const decoded = decodeLibrarySimilar(hits, view.settings.summary.subtitle?.displayKind ?? null);
+		return Result.isFailure(decoded)
+			? yield* new RyotClientError({ reason: "malformed-result" })
+			: decoded.success;
+	});
+
+const foundNothing = (
+	outcomes: Iterable<ViewOutcome>,
+	records: undefined | RecordsOutcome,
+): boolean =>
+	records !== undefined &&
+	Result.isSuccess(records) &&
+	records.success.length === 0 &&
+	[...outcomes].every((outcome) => Result.isSuccess(outcome) && outcome.success.total === 0);
+
 export const runLibrarySearch = <Failure>(input: {
 	readonly query: string;
 	readonly views: readonly LibraryView[];
@@ -306,11 +342,17 @@ export const runLibrarySearch = <Failure>(input: {
 		const shown: LibraryView[] = [];
 		let records: undefined | RecordsOutcome;
 		let committed = false;
+		let finished = false;
+		const needsSimilar = () =>
+			input.query.length >= SIMILAR_QUERY_MIN && foundNothing(settled.values(), records);
 		const commit = () =>
 			input.onCommit({
 				records,
 				query: input.query,
-				complete: settled.size === input.views.length && records !== undefined,
+				complete:
+					settled.size === input.views.length &&
+					records !== undefined &&
+					(finished || !needsSimilar()),
 				outcomes: shown.flatMap((view) => {
 					const outcome = settled.get(view.id);
 					return outcome === undefined ? [] : [{ view, outcome }];
@@ -362,6 +404,19 @@ export const runLibrarySearch = <Failure>(input: {
 		shown.push(...input.views.filter(({ id }) => settled.has(id)));
 		commit();
 		yield* Fiber.join(searches);
+		if (needsSimilar()) {
+			yield* Effect.forEach(
+				input.views,
+				(view) =>
+					searchSimilar(view, input.query, input.execute).pipe(
+						Effect.map((result) => settled.set(view.id, Result.succeed(result))),
+						Effect.ignore,
+					),
+				{ discard: true, concurrency: "unbounded" },
+			);
+			finished = true;
+			commit();
+		}
 	});
 
 const recordOption = (group: string, match: RecordMatch): CommandOption => {
@@ -403,7 +458,7 @@ const hitOption = (
 
 type FoundView = { readonly view: LibraryView; readonly result: LibrarySearchResult };
 
-const rankedHits = (found: readonly FoundView[], query: string) => {
+export const rankedHits = (found: readonly FoundView[], query: string) => {
 	const exact = query.toLocaleLowerCase();
 	return sortBy(
 		found.flatMap(({ view, result }) => result.hits.map((hit) => ({ hit, view }))),

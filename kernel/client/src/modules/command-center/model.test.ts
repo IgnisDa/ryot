@@ -13,7 +13,7 @@ import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing
 import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
 import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
-import { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
+import { librarySearchQueries } from "@ryot-io/ryotql-recipes/library-search";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import type { SavedViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
 import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
@@ -66,25 +66,28 @@ const source = rows(entity, {
 const dataSources = {
 	...document({
 		selection: source,
-		librarySearch: librarySearchQuery({
+		...librarySearchQueries({
 			source,
 			entity,
 			search: search.value("search"),
 			searchExpressions: [column(entity, "name")],
-		}).document,
+		}),
 	}),
 	parameters: search.schema,
 };
 const libraryTransport =
-	<Failure>(read: () => Effect.Effect<LibrarySearchResult, Failure>) =>
+	<Failure>(read: () => Effect.Effect<LibrarySearchResult, Failure>, similar = searchResult()) =>
 	(request: PluginExecutionRequest) =>
-		read().pipe(
+		(request.source.kind === "savedView" && request.source.query === "librarySimilar"
+			? Effect.succeed(similar)
+			: read()
+		).pipe(
 			Effect.map((result) =>
 				request.source.kind === "savedView" && request.source.result === "count"
 					? { data: { librarySearch: { type: "aggregate", items: [{ count: result.total }] } } }
 					: {
 							data: {
-								librarySearch: {
+								[request.source.kind === "savedView" ? request.source.query : ""]: {
 									type: "rows",
 									items: result.hits.map((item) => ({
 										...item,
@@ -451,6 +454,35 @@ describe("command center library search", () => {
 				yield* Fiber.interrupt(fiber);
 
 				expect(interrupted).toBe(4);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"looks for similar names only when nothing matches exactly",
+		() =>
+			Effect.gen(function* () {
+				const found = Effect.fnUntraced(function* (exact: LibrarySearchResult) {
+					const commits: LibraryCommit[] = [];
+					const fiber = yield* Effect.forkChild(
+						runLibrarySearch({
+							query: "Dsuk",
+							views: views(),
+							searchRecords: Effect.succeed([]),
+							onCommit: (commit) => commits.push(commit),
+							execute: libraryTransport(() => Effect.succeed(exact), searchResult(hit("Dusk"))),
+						}),
+					);
+					yield* TestClock.adjust(SEARCH_DEBOUNCE_MS);
+					yield* Fiber.join(fiber);
+					const last = commits.at(-1);
+					expect(last?.complete).toBe(true);
+					return last?.outcomes.flatMap(({ outcome }) =>
+						Result.isSuccess(outcome) ? outcome.success.hits.map(({ name }) => name) : [],
+					);
+				});
+				expect(yield* found(searchResult())).toEqual(["Dusk", "Dusk"]);
+				expect(yield* found(searchResult(hit("Dsuk")))).toEqual(["Dsuk", "Dsuk"]);
 			}),
 		testTimeout,
 	);
