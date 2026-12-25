@@ -124,6 +124,13 @@ export const entityArtworkClassName = (layout: "grid" | "list", compact = false)
 	return compact ? "h-24 w-16 rounded-sm" : "h-16 w-11 rounded-sm";
 };
 
+type ArtPlaceholderProps = {
+	readonly monogram: string;
+	readonly state: FieldSyncState;
+	/** Shown instead of the monogram, such as for an entity whose identity is withheld. */
+	readonly icon?: string | undefined;
+};
+
 type ArtImageProps = {
 	readonly fit?: ArtFit | undefined;
 	readonly sizes?: ImgHTMLAttributes<HTMLImageElement>["sizes"];
@@ -133,15 +140,12 @@ type ArtImageProps = {
 };
 
 export function EntityArtWell(
-	props: ArtImageProps & {
-		readonly monogram: string;
-		readonly className: string;
-		readonly state: FieldSyncState;
-		readonly url: string | undefined;
-		/** Shown instead of the monogram, for an entity whose identity is withheld. */
-		readonly icon?: string | undefined;
-		readonly shape?: ArtShape | undefined;
-	},
+	props: ArtImageProps &
+		ArtPlaceholderProps & {
+			readonly className: string;
+			readonly url: string | undefined;
+			readonly shape?: ArtShape | undefined;
+		},
 ) {
 	const [failedUrl, setFailedUrl] = useState<string>();
 	if (props.url !== undefined && failedUrl !== props.url) {
@@ -149,7 +153,7 @@ export function EntityArtWell(
 			<div
 				className={clsx(
 					props.className,
-					"overflow-hidden",
+					"grid place-items-center overflow-hidden *:col-start-1 *:row-start-1",
 					props.fit === "logo" ? "border border-border-card bg-logo-tile" : "bg-surface-2",
 					shapeClassName(props.shape),
 				)}
@@ -158,7 +162,6 @@ export function EntityArtWell(
 			</div>
 		);
 	}
-	const pending = props.state === "pending";
 	return (
 		<div
 			className={clsx(
@@ -167,50 +170,60 @@ export function EntityArtWell(
 				shapeClassName(props.shape),
 			)}
 		>
-			{props.icon === undefined ? (
-				<span
-					aria-hidden="true"
-					className={clsx(
-						"font-semibold text-heading",
-						pending ? "text-text-muted/40" : "text-text-muted",
-					)}
-				>
-					{entityMonogram(props.monogram)}
-				</span>
-			) : (
-				<AppIcon size="lg" name={props.icon} className="text-text-muted" />
+			<ArtPlaceholder {...props} />
+			{props.state === "pending" && (
+				<SyncPip reason="populating" className="absolute top-1 right-1" />
 			)}
-			{pending && <SyncPip reason="populating" className="absolute top-1 right-1" />}
 		</div>
 	);
 }
 
-/** Fades a picture in as it arrives; one the browser already holds is simply there. */
+function ArtPlaceholder(props: ArtPlaceholderProps) {
+	return props.icon === undefined ? (
+		<span
+			aria-hidden="true"
+			className={clsx(
+				"font-semibold text-heading",
+				props.state === "pending" ? "text-text-muted/40" : "text-text-muted",
+			)}
+		>
+			{entityMonogram(props.monogram)}
+		</span>
+	) : (
+		<AppIcon size="lg" name={props.icon} className="text-text-muted" />
+	);
+}
+
+/** Fades a picture in over its placeholder; one the browser already holds is simply there. */
 function ArtImage(
-	props: ArtImageProps & { readonly url: string; readonly onError: (url: string) => void },
+	props: ArtImageProps &
+		ArtPlaceholderProps & { readonly url: string; readonly onError: (url: string) => void },
 ) {
 	const [state, setState] = useState<"held" | "arrived" | "waiting">("waiting");
 	return (
-		<img
-			alt=""
-			src={props.url}
-			sizes={props.sizes}
-			srcSet={props.srcSet}
-			loading={props.loading ?? "lazy"}
-			referrerPolicy={props.referrerPolicy}
-			onError={() => props.onError(props.url)}
-			onLoad={() => setState((current) => (current === "held" ? current : "arrived"))}
-			ref={(node) => {
-				if (node?.complete === true) {
-					setState((current) => (current === "waiting" ? "held" : current));
-				}
-			}}
-			className={clsx(
-				"size-full",
-				fitClassNames[props.fit ?? "cover"],
-				state === "waiting" && "opacity-0",
-				state === "arrived" && "animate-appear",
-			)}
-		/>
+		<>
+			{state === "waiting" && <ArtPlaceholder {...props} />}
+			<img
+				alt=""
+				src={props.url}
+				sizes={props.sizes}
+				srcSet={props.srcSet}
+				loading={props.loading ?? "lazy"}
+				referrerPolicy={props.referrerPolicy}
+				onError={() => props.onError(props.url)}
+				onLoad={() => setState((current) => (current === "held" ? current : "arrived"))}
+				ref={(node) => {
+					if (node?.complete === true) {
+						setState((current) => (current === "waiting" ? "held" : current));
+					}
+				}}
+				className={clsx(
+					"size-full",
+					fitClassNames[props.fit ?? "cover"],
+					state === "waiting" && "opacity-0",
+					state === "arrived" && "animate-appear",
+				)}
+			/>
+		</>
 	);
 }
