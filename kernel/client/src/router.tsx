@@ -6,6 +6,7 @@ import {
 
 import { clientLoginFor } from "#/api/login";
 import { mainViewRouterOptions } from "#/modules/navigation/main-view";
+import { PageNotFound } from "#/modules/navigation/not-found";
 import type { RouterContext } from "#/routes/__root";
 import { routeTree } from "#/routeTree.gen";
 
@@ -22,6 +23,7 @@ export function getRouter(
 		...mainViewRouterOptions,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 30_000,
+		defaultNotFoundComponent: PageNotFound,
 		context: {
 			...context,
 			// Parsed router locations reserialize search parameters; OAuth signatures require the raw query.
