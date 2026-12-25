@@ -388,6 +388,7 @@ it.live("lists the first steps in order until each is done or the list is dismis
 		const home = mountHome({
 			personal: true,
 			plugins: [gardenPlugin],
+			sections: <p>Upcoming</p>,
 			dismissSteps: () =>
 				Effect.sync(() => {
 					dismissed = true;
@@ -418,6 +419,7 @@ it.live("lists the first steps in order until each is done or the list is dismis
 			"Bring your history from another appImport",
 		]);
 		expect(screen.queryByText("What would you like to track?")).toBeNull();
+		expect(screen.queryByText("Upcoming")).toBeNull();
 
 		fireEvent.click(list.getByRole("button", { name: "Add" }));
 		const log = within(
@@ -435,6 +437,7 @@ it.live("lists the first steps in order until each is done or the list is dismis
 		const rate = yield* Effect.promise(() => screen.findByRole("link", { name: "Rate" }));
 		expect(rate.getAttribute("href")).toBe("/e/plant-1");
 		expect(screen.getByText("Add a plant").textContent).toBe("Add a plant Done");
+		expect(screen.getByText("Upcoming")).toBeDefined();
 
 		fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
 		yield* Effect.promise(() =>

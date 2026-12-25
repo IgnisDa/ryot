@@ -163,6 +163,8 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const empty = journal !== undefined && !hasActivity(journal);
 	const welcoming = empty && !offersSteps(props.catalog);
 	const starting = journal !== undefined && !props.readOnly && steps.rows.length > 0;
+	/** Sections have nothing to show anyone who has yet to do a first thing. */
+	const untouched = starting && empty && !steps.rows.some(({ done }) => done);
 	const canLog = !props.readOnly && (actions.length > 0 || numeric.length > 0);
 	let quick: ReactNode = null;
 	if (data === undefined) {
@@ -250,9 +252,11 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 			) : null}
 			<div key="columns" className={columnsClassName}>
 				{pins.length > 0 ? tools : null}
-				<div key="sections" className={sectionsClassName}>
-					{props.sections}
-				</div>
+				{untouched ? null : (
+					<div key="sections" className={sectionsClassName}>
+						{props.sections}
+					</div>
+				)}
 				{pins.length > 0 ? null : tools}
 				{journal !== undefined && !props.readOnly ? (
 					<div className="min-w-0 @4xl:col-start-2 @4xl:row-start-1">
