@@ -125,7 +125,7 @@ export function Modal({
 		initialFocus: props.initialFocusRef,
 	};
 	const viewportClassName = clsx(
-		"pointer-events-none fixed inset-0 z-50 flex",
+		"pointer-events-none fixed inset-x-0 top-0 bottom-[var(--keyboard-inset,0px)] z-50 flex",
 		props.containerClassName,
 	);
 	const children = (

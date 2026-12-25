@@ -727,7 +727,7 @@ export function PageIframeHost(
 					className={clsx(
 						"border-0",
 						expanded
-							? "fixed inset-0 m-0 block h-dvh w-screen max-w-none bg-transparent p-0"
+							? "fixed inset-0 m-0 block h-[calc(100dvh-var(--keyboard-inset,0px))] w-screen max-w-none bg-transparent p-0"
 							: ["w-full", inline ? "block" : "h-full"],
 						frameStatus === "ready" ? "animate-appear" : "invisible",
 					)}

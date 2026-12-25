@@ -33,7 +33,7 @@ export function PhoneBar(props: {
 			data-surface="pine"
 			data-testid="phone-bar"
 			aria-label={t(kernelMessage("client.shell.phone-bar"))}
-			className="ui-chrome shrink-0 pb-[env(safe-area-inset-bottom)] md:hidden"
+			className="ui-chrome shrink-0 pb-[env(safe-area-inset-bottom)] in-data-keyboard-open:hidden md:hidden"
 		>
 			<ul className="flex h-14 items-stretch">
 				<PhoneBarLink

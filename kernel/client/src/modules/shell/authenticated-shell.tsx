@@ -287,7 +287,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 		// ancestor would escape their scrollers and make the document scroll.
 		<div
 			data-testid="authenticated-shell"
-			className="relative flex h-dvh min-h-0 flex-col overflow-clip md:flex-row"
+			className="relative flex h-[calc(100dvh-var(--keyboard-inset,0px))] min-h-0 flex-col overflow-clip md:flex-row"
 		>
 			<DesktopSidebar
 				{...navigation}

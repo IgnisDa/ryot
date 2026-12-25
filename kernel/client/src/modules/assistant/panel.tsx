@@ -101,7 +101,7 @@ export function AssistantPanel(props: {
 				onClose={panel.close}
 				label={ASSISTANT_NAME}
 				containerClassName="items-end"
-				className="flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-raised"
+				className="flex h-[88dvh] max-h-full w-full flex-col overflow-hidden rounded-t-xl bg-surface pb-[env(safe-area-inset-bottom)] shadow-raised"
 			>
 				{content}
 			</Modal>

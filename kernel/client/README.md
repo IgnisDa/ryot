@@ -424,7 +424,9 @@ other schemes are ignored. Native launch URLs replace the current entry. Android
 the global router history and exits only when no entry remains.
 
 On iOS, the bridge controller sizes the WebView with UIKit's keyboard layout guide. The shell and
-its iframes receive the same reduced layout height when the docked keyboard opens.
+its iframes receive the same reduced layout height when the docked keyboard opens. In a browser the
+keyboard covers the page instead, so `useKeyboardInset` publishes its height and the shell, expanded
+frames and modals shrink by it; the phone bar hides meanwhile.
 
 OAuth connection returns are the routing exception: the live attempt's `DeepLinkClaims` claim
 receives them instead of the router. `/oauth/login`, its signed `oauth_query`, and its independence

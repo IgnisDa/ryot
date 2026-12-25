@@ -156,7 +156,7 @@ export function CommandCenterDialog(props: CommandCenterDialogProps) {
 			initialFocusRef={inputRef}
 			label={t(kernelMessage("client.command-center.label"))}
 			containerClassName="items-start justify-center p-4 pt-[12vh]"
-			className="flex h-[min(30rem,76vh)] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-raised"
+			className="flex h-[min(30rem,76vh)] max-h-full w-full max-w-xl flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-raised"
 		>
 			<ActionSearch
 				query={props.query}

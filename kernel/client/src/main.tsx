@@ -19,6 +19,7 @@ import {
 import { DeepLinkClaims } from "#/modules/navigation/deep-link";
 import { startNativeNavigation } from "#/modules/navigation/native-navigation";
 import { ServerService } from "#/modules/server/service";
+import { useKeyboardInset } from "#/modules/shell/keyboard-inset";
 import { createThemeStore, type ThemeStore } from "#/modules/theme/store";
 import { ClientStorage } from "#/persistence/storage";
 import { getRouter } from "#/router";
@@ -50,6 +51,7 @@ function ClientApplication(props: {
 			),
 		[runtime],
 	);
+	useKeyboardInset();
 	useFocusedFieldVisibility();
 	useEffect(
 		() => () => {
