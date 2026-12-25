@@ -34,8 +34,8 @@ const prepareWorkoutPresentations: EntityPresentationPrepare<WorkoutCard> = ({
 			weekStart: context.weekStart,
 			imperial: settings.unitSystem === "imperial",
 			comparisons: rows.flatMap((row) => row.comparisons.items),
-			items: rows.map(({ sets, template, ...item }) =>
-				Object.assign(item, { sets: sets.items, template: template.items[0] ?? null }),
+			items: rows.map(({ template, exercises, ...item }) =>
+				Object.assign(item, { exercises: exercises.items, template: template.items[0] ?? null }),
 			),
 		});
 		return Object.fromEntries(cards.map((card) => [card.id, card]));

@@ -65,13 +65,12 @@ import { personalBestAwardCount, workoutSetVolume } from "./fitness-metrics";
 import { catalogMessage } from "./messages.generated";
 import { workoutTemplateInclude } from "./query-recipes";
 import { exerciseTargetInclude } from "./taxonomy-recipes";
-import { fitnessFolds, PersonalBestSchema } from "./workout-records";
+import { fitnessFolds } from "./workout-records";
 import {
 	muscleRoleSetWeight,
 	occurrenceHasTaxonomy,
 	occurrenceSets,
 	recordedTargetRole,
-	workoutSetOccurrenceJoin,
 } from "./workout-taxonomy-recipes";
 
 type Reference = PluginIdentityReference;
@@ -166,43 +165,67 @@ const previousTemplateWorkoutId = (workout: Table, reference: Reference) => {
 	});
 };
 
-const workoutSetsInclude = (workout: Table) => {
-	const set = table("event", "listWorkoutSet");
+const highest = (value: ScalarExpression) => descending(coalesce(value, literal(-1)));
+
+const workoutExercisesInclude = (workout: Table) => {
 	const exercise = table("entity", "listWorkoutExercise");
 	const occurrence = table("event", "listWorkoutOccurrence");
-	return selectedInclude(set, {
+	const sets = (alias: string) => {
+		const set = table("event", alias);
+		return { set, where: occurrenceSets(set, occurrence) };
+	};
+	const best = sets("listBestSet");
+	const counted = sets("listCountedSet");
+	const recorded = sets("listRecordSet");
+	return selectedInclude(occurrence, {
 		limit: 100,
+		joins: [join("inner", exercise, eq(column(occurrence, "entityId"), column(exercise, "id")))],
 		orderBy: [
 			ascending(propertyNumber(occurrence, "exerciseOrder")),
-			ascending(propertyNumber(set, "setOrder")),
+			ascending(column(occurrence, "id")),
 		],
-		joins: [
-			join("inner", exercise, eq(column(set, "entityId"), column(exercise, "id"))),
-			workoutSetOccurrenceJoin(set, occurrence),
-		],
-		where: and(
-			eq(column(set, "sessionEntityId"), column(workout, "id")),
-			eq(column(set, "eventSchemaPluginId"), column(workout, "entitySchemaPluginId")),
-			eq(column(exercise, "entitySchemaPluginId"), column(workout, "entitySchemaPluginId")),
-			eq(column(set, "eventSchemaSlug"), literal("workout-set")),
-			eq(column(exercise, "entitySchemaSlug"), literal("exercise")),
-		),
 		selection: {
-			id: selectedField(column(set, "id"), Schema.String),
-			reps: selectedField(propertyNumber(set, "reps"), NullableNumber),
-			exerciseId: selectedField(column(exercise, "id"), Schema.String),
-			oneRm: selectedField(projectionNumber(set, "oneRm"), NullableNumber),
-			weight: selectedField(propertyNumber(set, "weight"), NullableNumber),
-			exerciseName: selectedField(column(exercise, "name"), Schema.String),
-			setOrder: selectedField(propertyNumber(set, "setOrder"), NullableNumber),
-			duration: selectedField(propertyNumber(set, "duration"), NullableNumber),
-			distance: selectedField(propertyNumber(set, "distance"), NullableNumber),
-			exerciseKind: selectedField(propertyText(set, "exerciseKind"), exerciseKindSchema),
-			exerciseOrder: selectedField(propertyNumber(occurrence, "exerciseOrder"), NullableNumber),
-			personalBests: selectedField(
-				projectionProperty(set, "personalBests"),
-				Schema.NullOr(Schema.Array(PersonalBestSchema)),
+			id: selectedField(column(occurrence, "id"), Schema.String),
+			name: selectedField(column(exercise, "name"), Schema.String),
+			setCount: selectedField(count(counted.set, { where: counted.where }), Schema.Finite),
+			recordSets: selectedField(
+				count(recorded.set, {
+					where: and(
+						recorded.where,
+						jsonArrayExists(projectionProperty(recorded.set, "personalBests")),
+					),
+				}),
+				Schema.Finite,
 			),
+		},
+		where: and(
+			eq(column(occurrence, "sessionEntityId"), column(workout, "id")),
+			eq(column(occurrence, "eventSchemaPluginId"), column(workout, "entitySchemaPluginId")),
+			eq(column(exercise, "entitySchemaPluginId"), column(workout, "entitySchemaPluginId")),
+			eq(column(occurrence, "eventSchemaSlug"), literal("workout-exercise")),
+			eq(column(exercise, "entitySchemaSlug"), literal("exercise")),
+			exists(counted.set, { where: counted.where }),
+		),
+		include: {
+			best: selectedInclude(best.set, {
+				limit: 1,
+				where: best.where,
+				orderBy: [
+					highest(projectionNumber(best.set, "oneRm")),
+					highest(propertyNumber(best.set, "weight")),
+					highest(propertyNumber(best.set, "distance")),
+					highest(propertyNumber(best.set, "duration")),
+					highest(propertyNumber(best.set, "reps")),
+					ascending(propertyNumber(best.set, "setOrder")),
+				],
+				selection: {
+					reps: selectedField(propertyNumber(best.set, "reps"), NullableNumber),
+					weight: selectedField(propertyNumber(best.set, "weight"), NullableNumber),
+					duration: selectedField(propertyNumber(best.set, "duration"), NullableNumber),
+					distance: selectedField(propertyNumber(best.set, "distance"), NullableNumber),
+					exerciseKind: selectedField(propertyText(best.set, "exerciseKind"), exerciseKindSchema),
+				},
+			}),
 		},
 	});
 };
@@ -257,7 +280,7 @@ const workoutCardSource = (workout: Table, reference: Reference) => {
 	return selectedRowsSource(workout, {
 		include: {
 			muscles: muscles.include,
-			sets: workoutSetsInclude(workout),
+			exercises: workoutExercisesInclude(workout),
 			template: workoutTemplateInclude(workout, 1),
 			comparisons: selectedInclude(table("entity", "presentationComparison"), {
 				limit: 1,
@@ -332,9 +355,9 @@ export const workoutCardsRecipe = (structural: { readonly reference: Reference }
 		map: ({ workouts }) =>
 			Result.succeed({
 				...workouts,
-				items: workouts.items.map(({ template, sets: included, ...item }) => ({
+				items: workouts.items.map(({ template, exercises, ...item }) => ({
 					...item,
-					sets: included.items,
+					exercises: exercises.items,
 					template: template.items[0] ?? null,
 				})),
 			}),

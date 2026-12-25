@@ -149,6 +149,8 @@ const updateImportedWorkoutData = (input: {
 	});
 };
 
+const lift = (weight: number, reps: number) => workoutSet({ measurements: { reps, weight } });
+
 describe("Workout editor E2E", () => {
 	it.live("retries a confirmed zero-value workout save without duplicate entities or events", () =>
 		Effect.gen(function* () {
@@ -193,6 +195,43 @@ describe("Workout editor E2E", () => {
 			expect(
 				completedEvents.filter(({ eventSchemaSlug }) => eventSchemaSlug === "workout-completed"),
 			).toHaveLength(1);
+		}),
+	);
+
+	it.live("summarizes each exercise of a listed workout with its best set", () =>
+		Effect.gen(function* () {
+			const { client } = yield* createAuthenticatedClient(target);
+			const squat = yield* createExerciseEntityFixture(client);
+			const press = yield* createExerciseEntityFixture(client);
+			const name = `Workout Summary ${yield* randomUuid}`;
+			yield* saveWorkoutEditor(
+				client,
+				operationInput(
+					workoutData({
+						name,
+						occurrences: [
+							workoutOccurrence(squat.exerciseId, [lift(100, 5), lift(110, 5), lift(60, 5)]),
+							workoutOccurrence(press.exerciseId, [lift(40, 8)]),
+						],
+					}),
+					yield* randomUuid,
+				),
+			);
+
+			const { items } = yield* fitnessRecipes.execute(
+				client,
+				workoutCardsRecipe({ reference: yield* workoutReference(client) }),
+				{ search: name },
+			);
+			expect(
+				items[0]?.exercises.map(({ best, setCount }) => ({
+					setCount,
+					best: best.items.map(({ reps, weight }) => ({ reps, weight })),
+				})),
+			).toEqual([
+				{ setCount: 3, best: [{ reps: 5, weight: 110 }] },
+				{ setCount: 1, best: [{ reps: 8, weight: 40 }] },
+			]);
 		}),
 	);
 
