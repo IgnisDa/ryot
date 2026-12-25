@@ -102,8 +102,8 @@ const rankingColumns = (
 	metricColumn(
 		format,
 		"titles",
-		text("analytics.metric.titles-completed"),
-		units.titleUnit,
+		text("analytics.metric.times-completed"),
+		units.completionUnit,
 		(row) => row.titleCompletions,
 	),
 	metricColumn(

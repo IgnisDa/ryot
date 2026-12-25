@@ -23,7 +23,7 @@ import type {
 } from "../../shared/analytics-recipes";
 import type { ConsumptionMeasureUnit } from "../../shared/consumption-allocation";
 import { mediaPositionLabel } from "../media/activity-copy";
-import { type MediaText, useMediaMessages } from "../messages";
+import { type MediaCopy, type MediaText, useMediaMessages } from "../messages";
 
 export type SummaryChartsProps = RankingsRecordsProps;
 export type MediaAnalyticsRecord = MediaAnalyticsRecords["items"][number];
@@ -72,7 +72,7 @@ export const useAnalyticsUnits = () => {
 			titleUnit: countUnit((count) => text("analytics.unit.title", { count })),
 			entryUnit: countUnit((count) => text("analytics.unit.entry", { count })),
 			episodeUnit: countUnit((count) => text("analytics.unit.episode", { count })),
-			uniqueTitleUnit: countUnit((count) => text("analytics.unit.unique-title", { count })),
+			completionUnit: countUnit((count) => text("analytics.unit.completion", { count })),
 			measureUnits: {
 				minutes: durationUnit("minutes"),
 				pages: countUnit((count) => text("analytics.unit.page", { count })),
@@ -201,15 +201,18 @@ export const hourlyModel = (hours: MediaAnalyticsHours, metric: MediaAnalyticsMe
 		),
 	}));
 
-export const recordModel = (text: MediaText, row: MediaAnalyticsRecord) => ({
+export const recordModel = (
+	copy: Pick<MediaCopy, "text" | "formatters">,
+	row: MediaAnalyticsRecord,
+) => ({
 	source: row,
 	manualMinutes: row.facts.timeSpent ?? null,
-	position: row.facts.position === undefined ? null : mediaPositionLabel(text, row.facts.position),
+	position: row.facts.position === undefined ? null : mediaPositionLabel(copy, row.facts.position),
 	sourceProgress:
 		row.facts.sourceProgress === undefined
 			? null
-			: text("analytics.record.source-progress", {
+			: copy.text("analytics.record.source-progress", {
 					percent: row.facts.sourceProgress.percent / 100,
-					position: mediaPositionLabel(text, row.facts.sourceProgress),
+					position: mediaPositionLabel(copy, row.facts.sourceProgress),
 				}),
 });

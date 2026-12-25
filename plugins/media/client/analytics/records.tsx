@@ -279,13 +279,14 @@ const recordColumns = (
 function RecordTable(props: RecordTableProps) {
 	const t = useT();
 	const text = useMediaMessages();
+	const formatters = useFormatters();
 	return (
 		<DataTable
 			minWidth="xl"
 			getRowId={({ source }) => source.id}
 			columns={recordColumns(props, t, text)}
 			aria-label={text("analytics.records.table-label")}
-			data={props.items.map((row) => recordModel(text, row))}
+			data={props.items.map((row) => recordModel({ text, formatters }, row))}
 		/>
 	);
 }

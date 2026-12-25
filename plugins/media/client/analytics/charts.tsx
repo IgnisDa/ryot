@@ -71,7 +71,7 @@ const analyticsMetrics: readonly MediaAnalyticsMetric[] = [
 
 const metricLabel = (text: MediaText, metric: MediaAnalyticsMetric) => {
 	if (metric === "titleCompletions") {
-		return text("analytics.metric.titles-completed");
+		return text("analytics.metric.times-completed");
 	}
 	if (metric === "episodeCompletions") {
 		return text("analytics.metric.episodes-finished");
@@ -85,7 +85,7 @@ type AnalyticsUnits = ReturnType<typeof useAnalyticsUnits>;
 
 const metricUnit = (units: AnalyticsUnits, metric: MediaAnalyticsMetric): MetricUnit => {
 	if (metric === "titleCompletions") {
-		return units.titleUnit;
+		return units.completionUnit;
 	}
 	if (metric === "episodeCompletions") {
 		return units.episodeUnit;

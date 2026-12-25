@@ -64,7 +64,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 	const text = useMediaMessages();
 	const units = useAnalyticsUnits();
 	const { undatedUnit } = useReviewUnits();
-	const { dayUnit, titleUnit, entryUnit, episodeUnit, measureUnits, uniqueTitleUnit } = units;
+	const { dayUnit, titleUnit, entryUnit, episodeUnit, measureUnits, completionUnit } = units;
 	const ratingScale = useUserPreferences().data?.ratingScale;
 	const model = summaryModel(props.summary);
 	const { current, previous } = model;
@@ -75,10 +75,10 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 		{
 			unit: titleUnit,
 			key: "title-completions",
-			value: current.titleCompletions,
+			value: current.distinctTitles,
 			label: text("analytics.metric.titles-completed"),
-			hint: formatMetric(current.distinctTitles, uniqueTitleUnit),
-			delta: delta(current.titleCompletions, previous?.titleCompletions),
+			hint: formatMetric(current.titleCompletions, completionUnit),
+			delta: delta(current.distinctTitles, previous?.distinctTitles),
 		},
 		{
 			unit: episodeUnit,
