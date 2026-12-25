@@ -221,7 +221,10 @@ export function EntityEditor(props: EntityEditorProps) {
 }
 
 export function EntityEditorScreen(
-	props: Omit<EntityEditorProps, "onSaved" | "onCancel" | "onDeleted">,
+	props: Omit<EntityEditorProps, "onSaved" | "onCancel" | "onDeleted"> & {
+		/** Where to go with a new entity, in place of its page. */
+		readonly onCreated?: undefined | ((entityId: string) => void);
+	},
 ) {
 	const { packageId, entitySchemaSlug } = props;
 	const client = useRyot();
@@ -233,11 +236,15 @@ export function EntityEditorScreen(
 				{...props}
 				onCancel={() => navigation.back()}
 				onDeleted={() => navigation.back()}
-				onSaved={(entityId, parentEntityId) =>
-					parentEntityId === undefined
-						? client.navigation.replace({ entityId, kind: "entity" })
-						: navigation.back()
-				}
+				onSaved={(entityId, parentEntityId) => {
+					if (props.onCreated !== undefined && props.mode.kind === "create") {
+						props.onCreated(entityId);
+					} else if (parentEntityId === undefined) {
+						client.navigation.replace({ entityId, kind: "entity" });
+					} else {
+						navigation.back();
+					}
+				}}
 			/>
 		</PluginScreenFrame>
 	);
