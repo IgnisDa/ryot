@@ -1,9 +1,11 @@
-import { useRichText, useT } from "@ryot-io/i18n/react";
+import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Notice, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { Link, useNavigate } from "@tanstack/react-router";
 
+import { hasActivity } from "#/modules/home/journal";
+import { journalQuery } from "#/modules/home/journal-service";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { AppScreen } from "#/modules/shell/app-screen";
 
@@ -36,9 +38,9 @@ export function AssistantStart(props: {
 }) {
 	const { submit } = props;
 	const t = useT();
-	const richText = useRichText(kernelMessage);
 	const { catalog } = usePluginCatalog();
 	const provider = useRyotQuery(providerQuery, {});
+	const journal = useRyotQuery(journalQuery, undefined);
 	const ready = provider.data != null;
 	return (
 		<div className="grid gap-6 pt-4">
@@ -79,43 +81,36 @@ export function AssistantStart(props: {
 				disabled={!ready}
 				placeholder={t(kernelMessage("client.assistant.composer.label", { name: ASSISTANT_NAME }))}
 				footer={
-					provider.data == null
-						? undefined
-						: richText("client.assistant.start.provider-summary", {
-								model: provider.data.model,
-								source: provider.data.source,
-								change: (
-									<Link className="underline" to="/settings/assistant">
-										{t(kernelMessage("client.assistant.start.change"))}
-									</Link>
-								),
-							})
+					provider.data == null ? undefined : (
+						<Link className="underline" to="/settings/assistant">
+							{t(kernelMessage("client.assistant.settings-link", { name: ASSISTANT_NAME }))}
+						</Link>
+					)
 				}
 			/>
-			<ul
-				className="grid gap-0.5"
-				aria-label={t(kernelMessage("client.assistant.start.suggestions"))}
-			>
-				{assistantStarters(catalog, t).map((starter) => (
-					<li key={`${starter.source}:${starter.text}`}>
-						<Button
-							width="full"
-							type="button"
-							variant="ghost"
-							disabled={!ready || submit.locked}
-							className="justify-start text-left"
-							onClick={() => submit.setText(starter.text)}
-						>
-							<span>
-								{richText("client.assistant.start.suggestion", {
-									text: starter.text,
-									source: <span className="text-text-muted">{starter.source}</span>,
-								})}
-							</span>
-						</Button>
-					</li>
-				))}
-			</ul>
+			{journal.isPending ? null : (
+				<ul
+					className="grid gap-0.5"
+					aria-label={t(kernelMessage("client.assistant.start.suggestions"))}
+				>
+					{assistantStarters(catalog, journal.data === undefined || hasActivity(journal.data)).map(
+						(starter) => (
+							<li key={JSON.stringify(starter)}>
+								<Button
+									width="full"
+									type="button"
+									variant="ghost"
+									disabled={!ready || submit.locked}
+									className="justify-start text-left"
+									onClick={() => submit.setText(t(starter))}
+								>
+									{t(starter)}
+								</Button>
+							</li>
+						),
+					)}
+				</ul>
+			)}
 		</div>
 	);
 }
