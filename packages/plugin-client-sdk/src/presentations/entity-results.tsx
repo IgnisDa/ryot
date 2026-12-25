@@ -8,6 +8,7 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
+	captionedFrameClass,
 	type ItemSelection,
 	resultCardClass,
 	resultFrameClass,
@@ -499,8 +500,31 @@ const PendingPresentation = ({
 	);
 };
 
+const CaptionedItem = (props: {
+	readonly caption: ReactNode;
+	readonly captioned: boolean;
+	readonly children: ReactNode;
+	readonly layout: EntityResultsLayout;
+}) => {
+	if (!props.captioned) {
+		return props.children;
+	}
+	return props.layout === "grid" ? (
+		<div className={captionedFrameClass}>
+			{props.children}
+			<div className="min-w-0">{props.caption}</div>
+		</div>
+	) : (
+		<div className="flex min-w-0 items-center gap-3 *:first:flex-1">
+			{props.children}
+			<div className="max-w-2/5 min-w-0 shrink-0">{props.caption}</div>
+		</div>
+	);
+};
+
 export const EntityResults = ({
 	layout,
+	captions,
 	selection,
 	references,
 	viewContext,
@@ -513,6 +537,8 @@ export const EntityResults = ({
 	readonly layout: EntityResultsLayout;
 	readonly selection?: undefined | ItemSelection;
 	readonly references: readonly EntityReference[];
+	/** A line under an item, by entity ID, such as the value a list is sorted by. */
+	readonly captions?: undefined | ReadonlyMap<string, ReactNode>;
 	readonly presentations: ReadonlyMap<string, EntityPresentationPayload>;
 	readonly renderItemActions?: undefined | ((reference: EntityReference) => ReactNode);
 }) => {
@@ -721,53 +747,59 @@ export const EntityResults = ({
 			<div className="@container">
 				<div className={resultsLayoutClasses[layout]}>
 					{items.map((item) => (
-						<SettleHighlight
+						<CaptionedItem
+							layout={layout}
 							key={item.reference.entityId}
-							className={`rounded-lg ${frameClass}`}
-							reason={settled.get(item.reference.entityId)}
+							caption={captions?.get(item.reference.entityId)}
+							captioned={captions !== undefined && captions.size > 0}
 						>
-							<ObservedEntity
-								register={register}
-								className={frameClass}
-								entityId={item.reference.entityId}
+							<SettleHighlight
+								className={`rounded-lg ${frameClass}`}
+								reason={settled.get(item.reference.entityId)}
 							>
-								<SelectableItem
-									selection={selection}
+								<ObservedEntity
+									register={register}
 									className={frameClass}
-									id={item.reference.entityId}
-									label={
-										item.reference.name === null
-											? t(untitled)
-											: formatDisplayText(t, item.reference.name)
-									}
+									entityId={item.reference.entityId}
 								>
-									{renderItemActions === undefined || selection !== undefined ? (
-										<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
-									) : (
-										<div
-											className={
-												layout === "grid"
-													? `relative ${frameClass}`
-													: "flex min-w-0 items-center gap-2"
-											}
-										>
-											<div className={`flex-1 ${frameClass}`}>
-												<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
-											</div>
+									<SelectableItem
+										selection={selection}
+										className={frameClass}
+										id={item.reference.entityId}
+										label={
+											item.reference.name === null
+												? t(untitled)
+												: formatDisplayText(t, item.reference.name)
+										}
+									>
+										{renderItemActions === undefined || selection !== undefined ? (
+											<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
+										) : (
 											<div
 												className={
 													layout === "grid"
-														? "absolute top-2 right-2 rounded-sm bg-raised/90 shadow-small backdrop-blur-sm"
-														: undefined
+														? `relative ${frameClass}`
+														: "flex min-w-0 items-center gap-2"
 												}
 											>
-												{renderItemActions(item.reference)}
+												<div className={`flex-1 ${frameClass}`}>
+													<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
+												</div>
+												<div
+													className={
+														layout === "grid"
+															? "absolute top-2 right-2 rounded-sm bg-raised/90 shadow-small backdrop-blur-sm"
+															: undefined
+													}
+												>
+													{renderItemActions(item.reference)}
+												</div>
 											</div>
-										</div>
-									)}
-								</SelectableItem>
-							</ObservedEntity>
-						</SettleHighlight>
+										)}
+									</SelectableItem>
+								</ObservedEntity>
+							</SettleHighlight>
+						</CaptionedItem>
 					))}
 				</div>
 			</div>

@@ -10,15 +10,17 @@ import {
 	SyncPip,
 } from "@ryot-io/plugin-ui-sdk/sync";
 import { DataTable, type DataTableColumn, displayValueText } from "@ryot-io/plugin-ui-sdk/table";
-import type {
-	EntityBrowserPageInput,
-	EntityBrowserResult,
+import {
+	type EntityBrowserPageInput,
+	type EntityBrowserResult,
+	sortDisplayValue,
 } from "@ryot-io/ryotql-recipes/saved-views";
 import type { ReactNode } from "react";
 
 import { useDisplayText } from "../i18n/messages";
 import { NavigationEnabledContext, PluginLink } from "../navigation/routing";
 import type { EntitySettle } from "../refresh/settle";
+import type { BrowserSorting } from "./controller";
 import { CellThumbnail, CellValue, isAssetCell } from "./display-value";
 
 export type BrowserColumns = readonly DeclaredBrowserColumns[number][];
@@ -39,11 +41,13 @@ const browserColumns = (
 	declared: null | BrowserColumns,
 	settled: EntitySettle,
 	selection: undefined | ItemSelection,
+	sorting: undefined | BrowserSorting,
 ): readonly DataTableColumn<BrowserItem>[] =>
 	(declared ?? [])
 		.filter(({ displayKind }) => displayKind !== "managed-asset")
 		.map((column, index) => ({
 			id: column.field,
+			sort: columnSort(sorting, column.sort),
 			header: <ServedText text={column.label} />,
 			align: index === 0 || column.displayKind === "text" ? undefined : ("end" as const),
 			cellClassName:
@@ -100,6 +104,46 @@ const browserColumns = (
 			},
 		}));
 
+const columnSort = (sorting: undefined | BrowserSorting, key: string | undefined) => {
+	const choice = sorting?.choices.find((candidate) => candidate.key === key);
+	return sorting === undefined || choice === undefined
+		? undefined
+		: {
+				toggle: () => sorting.toggle(choice),
+				direction:
+					sorting.current?.choice.key === choice.key ? sorting.current.direction : undefined,
+			};
+};
+
+/** The value the rows are sorted by, when no column of the view shows it. */
+const sortColumn = (
+	sorting: undefined | BrowserSorting,
+	declared: null | BrowserColumns,
+): readonly DataTableColumn<BrowserItem>[] => {
+	const current = sorting?.current;
+	if (
+		current === undefined ||
+		current.choice.type === null ||
+		declared?.some(({ sort }) => sort === current.choice.key)
+	) {
+		return [];
+	}
+	return [
+		{
+			align: "end",
+			id: "sort-value",
+			cellClassName: VALUE_COLUMN.compact.cell,
+			headerClassName: VALUE_COLUMN.compact.header,
+			sort: columnSort(sorting, current.choice.key),
+			header: <ServedText text={current.choice.label} />,
+			cell: (item) => {
+				const value = sortDisplayValue(current.choice.type, item.sortValue);
+				return value === null ? null : <CellValue value={value} />;
+			},
+		},
+	];
+};
+
 export type BrowserItemActions = (item: {
 	readonly entityId: string;
 	readonly name: null | string;
@@ -130,6 +174,7 @@ export function BrowserTable({
 	items,
 	settled,
 	columns,
+	sorting,
 	selection,
 	renderItemActions,
 	navigationEnabled = true,
@@ -138,12 +183,16 @@ export function BrowserTable({
 	readonly navigationEnabled?: boolean;
 	readonly items: readonly BrowserItem[];
 	readonly columns: null | BrowserColumns;
+	readonly sorting?: undefined | BrowserSorting;
 	readonly selection: undefined | ItemSelection;
 	readonly renderItemActions?: undefined | BrowserItemActions;
 }) {
 	const t = useT();
 	const displayText = useDisplayText();
-	const declared = browserColumns(displayText, columns, settled, selection);
+	const declared = [
+		...browserColumns(displayText, columns, settled, selection, sorting),
+		...sortColumn(sorting, columns),
+	];
 	return (
 		<NavigationEnabledContext.Provider value={navigationEnabled}>
 			<div className="w-full max-w-6xl">
