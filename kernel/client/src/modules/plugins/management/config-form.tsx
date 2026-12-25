@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
+import { UnsavedChanges } from "#/modules/ui/unsaved-changes";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 export function PluginConfigForm(props: {
@@ -39,6 +40,9 @@ export function PluginConfigForm(props: {
 			className="flex flex-col gap-4"
 			onSubmit={() => void form.handleSubmit()}
 		>
+			<form.Subscribe selector={(state) => state.isDirty}>
+				{(isDirty) => <UnsavedChanges dirty={isDirty} />}
+			</form.Subscribe>
 			<fieldset disabled={props.pending}>
 				<SchemaForm
 					mode={mode}

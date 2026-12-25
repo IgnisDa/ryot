@@ -27,6 +27,7 @@ import { useState } from "react";
 import { resolveDeviceLocale } from "#/modules/i18n/device-locale";
 import { makePreferenceDraft, preferencePayload } from "#/modules/settings/preference-draft";
 import { SettingsSection } from "#/modules/settings/settings-section";
+import { UnsavedChanges } from "#/modules/ui/unsaved-changes";
 
 const CUSTOM_LANGUAGE = "custom";
 const DEFAULT_LANGUAGE = "default";
@@ -113,6 +114,9 @@ export function PreferencesForm(props: {
 			className="flex flex-col gap-8"
 			label={t(kernelMessage("client.settings.section.preferences"))}
 		>
+			<form.Subscribe selector={(state) => state.isDirty}>
+				{(isDirty) => <UnsavedChanges dirty={isDirty} />}
+			</form.Subscribe>
 			<form.Subscribe selector={(state) => state.isSubmitting}>
 				{(isSubmitting) => (
 					<div className="flex flex-col gap-8">
