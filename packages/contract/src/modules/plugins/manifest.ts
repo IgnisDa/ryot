@@ -531,9 +531,13 @@ const HistoryAmount = Schema.Literals([
 ]);
 export type HistoryAmount = typeof HistoryAmount.Type;
 
-/** A property of the record, or of the item it is on, by its dotted path; or fixed text. */
+/**
+ * A property of the record, or of the item it is on, by its dotted path; or fixed text; or the name
+ * of what the item is part of, reached by following these relationships to their source in turn.
+ */
 const HistoryParam = Schema.Union([
 	strictStruct({ text: Schema.NonEmptyString }),
+	strictStruct({ partOf: Schema.NonEmptyArray(Schema.NonEmptyString) }),
 	strictStruct({ event: Schema.NonEmptyString, amount: Schema.optionalKey(HistoryAmount) }),
 	strictStruct({ entity: Schema.NonEmptyString, amount: Schema.optionalKey(HistoryAmount) }),
 ]);

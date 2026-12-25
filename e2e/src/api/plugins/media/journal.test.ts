@@ -12,9 +12,8 @@ import { nowIso } from "~/support/time";
 it.live("counts watched episodes under a plural name in the week's totals", () =>
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
-		const { episodeId } = yield* seedGlobalShowEpisodeTree(client, {
-			showName: `Weekly show ${yield* randomUuid}`,
-		});
+		const show = `Weekly show ${yield* randomUuid}`;
+		const { episodeId } = yield* seedGlobalShowEpisodeTree(client, { showName: show });
 		yield* createEventFixture(client, {
 			entityId: episodeId,
 			occurredAt: nowIso(),
@@ -29,7 +28,10 @@ it.live("counts watched episodes under a plural name in the week's totals", () =
 		expect(recent).toMatchObject([
 			{
 				href: `/e/${episodeId}`,
-				label: { params: { season: 1, episode: 2 }, key: "event-schema.complete.sentence-episode" },
+				label: {
+					params: { show, season: 1, episode: 2 },
+					key: "event-schema.complete.sentence-show",
+				},
 			},
 		]);
 	}),

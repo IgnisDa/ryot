@@ -13,7 +13,7 @@ import { Effect } from "effect";
 
 import type { DatabaseSession } from "#platform/db/session";
 
-import { type HistoryFacts, historySentence } from "./history-sentences";
+import { type HistoryFacts, historySentence, partOfKey, partOfPaths } from "./history-sentences";
 import { displayAnswers } from "./tracker-repository";
 import type { HistoryWeeks } from "./weeks";
 import { groupWeeks } from "./weeks";
@@ -98,15 +98,18 @@ to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 from personal_entry e join personal_item x on x.user_id=e.user_id and x.id=e.item_id
 join personal_tracker t on t.user_id=e.user_id and t.id=e.tracker_id where e.user_id=${userId}`;
 
-const recordSentence = (row: Occurrence) =>
+type PartOfNames = ReadonlyMap<string, HistoryFacts["partOf"]>;
+
+const recordSentence = (row: Occurrence, partOf: PartOfNames) =>
 	row.ownerId === null || row.sentences === null
 		? undefined
 		: historySentence(row.ownerId, row.sentences, {
 				event: row.recorded ?? {},
 				entity: row.described ?? {},
+				partOf: partOf.get(row.key) ?? new Map(),
 			});
 
-const toHistoryRow = (row: Occurrence) =>
+const toHistoryRow = (row: Occurrence, partOf: PartOfNames) =>
 	({
 		key: row.key,
 		href: row.href,
@@ -117,10 +120,43 @@ const toHistoryRow = (row: Occurrence) =>
 		details: row.details ?? [],
 		photoIds: row.photoIds ?? undefined,
 		localDate: row.localDate ?? undefined,
-		label: recordSentence(row) ?? row.label ?? kernelMessage("client.home.history"),
+		label: recordSentence(row, partOf) ?? row.label ?? kernelMessage("client.home.history"),
 	}) satisfies HistoryRow;
 
 export const historyRepository = (session: DatabaseSession["Service"]) => {
+	/** What the items of these rows are part of, for the sentences that name it. */
+	const partOfNames = Effect.fnUntraced(function* (userId: UserId, rows: readonly Occurrence[]) {
+		const wanted = rows.flatMap(({ key, itemId, ownerId, sentences }) =>
+			itemId === null || ownerId === null || sentences === null
+				? []
+				: partOfPaths(sentences).map((path) => ({ key, path, itemId, ownerId })),
+		);
+		const names = new Map<string, Map<string, string>>();
+		if (wanted.length === 0) {
+			return names;
+		}
+		const found = yield* session.run((db) =>
+			db.execute<{ key: string; name: string; path: string[] }>(
+				sql`
+with recursive steps as (
+select w.key,w.path,w."ownerId",w."itemId" as at,0 as depth
+from jsonb_to_recordset(${stableStringify(wanted)}::jsonb) as w(key text,path jsonb,"ownerId" text,"itemId" text)
+union all
+select s.key,s.path,s."ownerId",r.source_entity_id,s.depth+1 from steps s
+join relationship r on r.target_entity_id=s.at and r.relationship_schema_plugin_id=s."ownerId"
+and r.relationship_schema_slug=s.path->>s.depth and (r.user_id is null or r.user_id=${userId})
+)
+select s.key,s.path,min(x.name) as name from steps s join entity x on x.id=s.at
+where s.depth=jsonb_array_length(s.path) and (x.user_id is null or x.user_id=${userId})
+group by s.key,s.path`,
+				"objects",
+			),
+		);
+		for (const { key, name, path } of found) {
+			names.set(key, (names.get(key) ?? new Map<string, string>()).set(partOfKey(path), name));
+		}
+		return names;
+	});
 	const validLinks = Effect.fnUntraced(function* (
 		userId: UserId,
 		id: string,
@@ -172,6 +208,7 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 				"objects",
 			),
 		);
+		const partOf = yield* partOfNames(userId, rows);
 		const moments: Moment[] = [];
 		const counts = new Map<string, number>();
 		const overflow: Moment[] = [];
@@ -190,7 +227,7 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 				icon: row.icon,
 				itemIds: [row.itemId],
 				itemScope: row.itemScope,
-				row: { ...toHistoryRow(row), localDate },
+				row: { ...toHistoryRow(row, partOf), localDate },
 			};
 			if (row.together !== null && row.ownerId !== null) {
 				const day = `${localDate}|${row.itemScope}`;
@@ -276,7 +313,9 @@ order by ("sortTime"||key) collate "C" desc limit 31`,
 				"objects",
 			),
 		);
-		const entries = rows.slice(0, 30).map(toHistoryRow);
+		const shown = rows.slice(0, 30);
+		const partOf = yield* partOfNames(userId, shown);
+		const entries = shown.map((row) => toHistoryRow(row, partOf));
 		const last = rows[29];
 		return { entries, nextCursor: rows.length > 30 && last ? last.sortTime + last.key : null };
 	});

@@ -421,6 +421,8 @@
 	"event-schema.complete.name": "已完成",
 	"event-schema.complete.sentence": "{verb, select, read {已读} play {已玩} watch {已看} listen {已听} other {已读}}",
 	"event-schema.complete.sentence-episode": "已看第 {season, number} 季第 {episode, number} 集",
+	"event-schema.complete.sentence-podcast": "听了一集《{podcast}》",
+	"event-schema.complete.sentence-show": "已看《{show}》第 {season, number} 季第 {episode, number} 集",
 	"event-schema.complete.together-songs": "听了 {count, number} 首歌",
 	"event-schema.dropped.name": "已弃",
 	"event-schema.item-complete.name": "已完成部分",

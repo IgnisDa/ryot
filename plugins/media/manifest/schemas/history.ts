@@ -43,13 +43,25 @@ export const progressSentences = (
 export const completionSentences = (
 	entitySchemaSlug: string | undefined,
 ): readonly HistorySentence[] => {
-	const verb = { text: mediaActivityVerb(entitySchemaSlug) };
+	const sentence = catalogRowText("event-schema.complete.sentence", {
+		verb: { text: mediaActivityVerb(entitySchemaSlug) },
+	});
+	if (entitySchemaSlug === "podcast-episode") {
+		return [
+			catalogRowText("event-schema.complete.sentence-podcast", {
+				podcast: { partOf: ["podcast-to-podcast-episode"] },
+			}),
+			sentence,
+		];
+	}
+	const numbers = { season: { entity: "seasonNumber" }, episode: { entity: "episodeNumber" } };
 	return entitySchemaSlug === "show-episode"
 		? [
-				catalogRowText("event-schema.complete.sentence-episode", {
-					season: { entity: "seasonNumber" },
-					episode: { entity: "episodeNumber" },
+				catalogRowText("event-schema.complete.sentence-show", {
+					...numbers,
+					show: { partOf: ["show-season-to-show-episode", "show-to-show-season"] },
 				}),
+				catalogRowText("event-schema.complete.sentence-episode", numbers),
 			]
-		: [catalogRowText("event-schema.complete.sentence", { verb })];
+		: [sentence];
 };

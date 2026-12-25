@@ -335,6 +335,8 @@
 	"event-schema.complete.name": "Abgeschlossen",
 	"event-schema.complete.sentence": "{verb, select, read {Gelesen} play {Durchgespielt} watch {Gesehen} listen {Gehört} other {Gelesen}}",
 	"event-schema.complete.sentence-episode": "Staffel {season, number}, Folge {episode, number} gesehen",
+	"event-schema.complete.sentence-podcast": "Eine Folge von {podcast} gehört",
+	"event-schema.complete.sentence-show": "Staffel {season, number}, Folge {episode, number} von {show} gesehen",
 	"event-schema.complete.together-songs": "{count, plural, one {# Song} other {# Songs}} gehört",
 	"event-schema.dropped.name": "Abgebrochen",
 	"event-schema.item-complete.name": "Teil abgeschlossen",

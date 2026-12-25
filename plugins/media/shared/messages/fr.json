@@ -335,6 +335,8 @@
 	"event-schema.complete.name": "Terminé",
 	"event-schema.complete.sentence": "{verb, select, read {Lu} play {Joué} watch {Vu} listen {Écouté} other {Lu}}",
 	"event-schema.complete.sentence-episode": "Vu : saison {season, number}, épisode {episode, number}",
+	"event-schema.complete.sentence-podcast": "Écouté : un épisode de {podcast}",
+	"event-schema.complete.sentence-show": "Vu : saison {season, number}, épisode {episode, number} de {show}",
 	"event-schema.complete.together-songs": "{count, plural, one {# chanson écoutée} many {# de chansons écoutées} other {# chansons écoutées}}",
 	"event-schema.dropped.name": "Abandonné",
 	"event-schema.item-complete.name": "Partie terminée",

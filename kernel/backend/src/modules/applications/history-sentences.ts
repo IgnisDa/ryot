@@ -6,9 +6,19 @@ import type {
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 
 export type HistoryFacts = {
+	/** Names of what the item is part of, by `partOfKey`. */
+	readonly partOf: ReadonlyMap<string, string>;
 	readonly event: Readonly<Record<string, unknown>>;
 	readonly entity: Readonly<Record<string, unknown>>;
 };
+
+export const partOfKey = (relationships: readonly string[]) => relationships.join(" ");
+
+/** Every way the sentences reach what an item is part of. */
+export const partOfPaths = (sentences: EventHistory["sentences"]) =>
+	(sentences ?? []).flatMap(({ params }) =>
+		Object.values(params).flatMap((param) => ("partOf" in param ? [param.partOf] : [])),
+	);
 
 const MINUTES_PER_HOUR = 60;
 
@@ -39,6 +49,9 @@ const amountValue = (amount: HistoryAmount, value: number) => {
 const paramValue = (param: HistoryParam, facts: HistoryFacts) => {
 	if ("text" in param) {
 		return param.text;
+	}
+	if ("partOf" in param) {
+		return facts.partOf.get(partOfKey(param.partOf));
 	}
 	const value =
 		"event" in param ? atPath(facts.event, param.event) : atPath(facts.entity, param.entity);

@@ -414,6 +414,8 @@
 	"event-schema.complete.name": "Concluído",
 	"event-schema.complete.sentence": "{verb, select, read {Lido} play {Jogado} watch {Visto} listen {Ouvido} other {Lido}}",
 	"event-schema.complete.sentence-episode": "Viu a temporada {season, number}, episódio {episode, number}",
+	"event-schema.complete.sentence-podcast": "Ouviu um episódio de {podcast}",
+	"event-schema.complete.sentence-show": "Viu a temporada {season, number}, episódio {episode, number} de {show}",
 	"event-schema.complete.together-songs": "Ouviu {count, plural, one {# música} many {# de músicas} other {# músicas}}",
 	"event-schema.dropped.name": "Abandonado",
 	"event-schema.item-complete.name": "Parte concluída",

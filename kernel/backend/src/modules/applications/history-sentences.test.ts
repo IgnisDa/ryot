@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { historySentence } from "./history-sentences";
+import { historySentence, partOfKey } from "./history-sentences";
 
 const position = { event: "position.position" } as const;
 const sentences = [
@@ -17,7 +17,9 @@ const sentences = [
 		text: { key: "read.percent" },
 		params: { percent: { amount: "percent", event: "progressPercent" } },
 	},
+	{ text: { key: "read.series" }, params: { series: { partOf: ["volume", "series"] } } },
 ] as const;
+const nothing = { event: {}, entity: {}, partOf: new Map<string, string>() };
 
 test.each([
 	[
@@ -35,10 +37,18 @@ test.each([
 		{ entity: {}, event: { progressPercent: 40, position: { position: 0.2 } } },
 		{ key: "read.percent", params: { percent: 0.4 } },
 	],
+	[
+		"names what the item is part of",
+		{ partOf: new Map([[partOfKey(["volume", "series"]), "Dune"]]) },
+		{ key: "read.series", params: { series: "Dune" } },
+	],
 ])("%s", (_, facts, expected) => {
-	expect(historySentence("plugin", sentences, facts)).toEqual({ namespace: "plugin", ...expected });
+	expect(historySentence("plugin", sentences, { ...nothing, ...facts })).toEqual({
+		namespace: "plugin",
+		...expected,
+	});
 });
 
 test("leaves a record none of them describe to its event's name", () => {
-	expect(historySentence("plugin", sentences, { event: {}, entity: {} })).toBeUndefined();
+	expect(historySentence("plugin", sentences, nothing)).toBeUndefined();
 });

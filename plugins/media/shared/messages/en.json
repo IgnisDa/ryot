@@ -872,6 +872,14 @@
 		"message": "Watched season {season, number}, episode {episode, number}",
 		"description": "Shown under the name of an episode the user finished."
 	},
+	"event-schema.complete.sentence-podcast": {
+		"message": "Listened to an episode of {podcast}",
+		"description": "Shown under the name of a podcast episode the user finished. {podcast} is the podcast's name."
+	},
+	"event-schema.complete.sentence-show": {
+		"message": "Watched season {season, number}, episode {episode, number} of {show}",
+		"description": "Shown under the name of an episode the user finished. {show} is the show's name."
+	},
 	"event-schema.complete.together-songs": {
 		"message": "Listened to {count, plural, one {# song} other {# songs}}",
 		"description": "Heading for the songs the user listened to in one day."
