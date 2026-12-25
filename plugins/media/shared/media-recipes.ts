@@ -177,6 +177,16 @@ const requestedSchemaQuery = (id: ScalarExpression) => {
 	});
 };
 
+export const mediaIsCustom = (entity: Table) =>
+	selectedField(
+		conditional(
+			and(eq(column(entity, "ownership"), literal("own")), isNull(column(entity, "providerId"))),
+			literal(true),
+			literal(false),
+		),
+		Schema.Boolean,
+	);
+
 export const mediaEntitySummarySelection = (
 	entity: Table,
 	provider: Table,
@@ -195,14 +205,7 @@ export const mediaEntitySummarySelection = (
 		Schema.Boolean,
 	),
 	...mediaLibrarySelection(entity),
-	isCustom: selectedField(
-		conditional(
-			and(eq(column(entity, "ownership"), literal("own")), isNull(column(entity, "providerId"))),
-			literal(true),
-			literal(false),
-		),
-		Schema.Boolean,
-	),
+	isCustom: mediaIsCustom(entity),
 });
 
 export type MediaEntitySummarySelection = ReturnType<typeof mediaEntitySummarySelection>;

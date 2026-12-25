@@ -20,7 +20,7 @@ type PodcastSummary = MediaSummaryOf<typeof podcastRecipes>;
 export const podcastEpisodeOriginLabel = (episode: { readonly episodeNumber: number }) =>
 	catalogMessage("home.episode-position", { episode: episode.episodeNumber });
 
-const PODCAST_EPISODE_RENDER: MediaEpisodeRender<PodcastEpisode> = {
+export const PODCAST_EPISODE_RENDER: MediaEpisodeRender<PodcastEpisode> = {
 	aspect: "square",
 	entitySchemaSlug: "podcast-episode",
 	numberLabel: mediaEpisodeNumberLabel,

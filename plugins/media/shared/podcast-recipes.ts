@@ -1,4 +1,5 @@
 import {
+	episodicEpisodeRecipe,
 	episodicEpisodesRecipe,
 	episodicParentCoverageQuery,
 	mediaEpisodicRecipes,
@@ -35,10 +36,16 @@ export const podcastRecipes = mediaEpisodicRecipes({
 	}),
 });
 
-export const podcastEpisodesRecipe = episodicEpisodesRecipe({
-	order: "desc",
+const podcastEpisodeRows = {
 	alias: "podcastEpisode",
 	extraFields: () => ({}),
 	episodeSchemaSlug: "podcast-episode",
 	relationshipSlug: PODCAST_EPISODE_RELATIONSHIP,
+};
+
+export const podcastEpisodeRecipe = episodicEpisodeRecipe(podcastEpisodeRows);
+
+export const podcastEpisodesRecipe = episodicEpisodesRecipe({
+	...podcastEpisodeRows,
+	order: "desc",
 });

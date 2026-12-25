@@ -311,7 +311,13 @@ const creatorClients = ["person", "company"].map((slug) => ({
 	},
 }));
 
-const entityClients = [...schemaClients, ...creatorClients];
+const childClients = ["show-season", "show-episode", "podcast-episode"].map((slug) => ({
+	slug,
+	exports: detailPageExport(slug),
+	entity: { detailPage: `${slug}-detail` },
+}));
+
+const entityClients = [...schemaClients, ...creatorClients, ...childClients];
 
 export const mediaPlugin = definePlugin({
 	entitySchemas,

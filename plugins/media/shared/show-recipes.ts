@@ -33,6 +33,7 @@ import {
 import {
 	episodicCoverageSelection,
 	episodicEpisodeMembership,
+	episodicEpisodeRecipe,
 	episodicEpisodeSelection,
 	episodicEpisodesRecipe,
 	episodicScopedCoverageSelection,
@@ -54,6 +55,7 @@ import {
 } from "./media-recipes";
 import { catalogMessage } from "./messages.generated";
 import { originalLanguageSelection } from "./original-language";
+import { mediaEntityParameters } from "./query-parameters";
 import { ShowEpisodeOrderListSchema } from "./show-episode-order";
 
 const SHOW_SEASON_RELATIONSHIP = "show-to-show-season";
@@ -166,14 +168,53 @@ export const showEpisodeCreditRecipes = {
 	peopleRecipe: mediaPeopleRecipe({ slug: "show-episode", personFields: creditCharacterSelection }),
 };
 
-export const showSeasonEpisodesRecipe = episodicEpisodesRecipe({
-	order: "asc",
+const showEpisodeRows = {
 	alias: "showEpisode",
 	extraFields: showSeasonNumber,
 	episodeSchemaSlug: "show-episode",
 	relationshipSlug: SHOW_EPISODE_RELATIONSHIP,
 	parentRelationshipSlug: SHOW_SEASON_RELATIONSHIP,
+};
+
+export const showEpisodeRecipe = episodicEpisodeRecipe(showEpisodeRows);
+
+export const showSeasonEpisodesRecipe = episodicEpisodesRecipe({
+	...showEpisodeRows,
+	order: "asc",
 });
+
+/** The show a season belongs to, in the shape a page about something inside a title opens with. */
+export const showOfSeasonRecipe = (structural: { readonly reference: PluginIdentityReference }) => {
+	const args = mediaEntityParameters;
+	const season = table("entity", "openedSeason");
+	const show = table("entity", "openedSeasonShow");
+	const relationship = table("relationship", "openedSeasonRelationship");
+	return defineRecipe({
+		parameters: args.schema,
+		map: ({ show: row }) => Result.succeed(row ?? null),
+		queries: {
+			show: selectedOptionalRow(show, {
+				orderBy: [ascending(column(show, "id"))],
+				selection: {
+					parentId: selectedField(column(show, "id"), EntityId),
+					containerId: selectedField(column(season, "id"), EntityId),
+				},
+				where: and(
+					entitySchemaPredicate(show, "show", structural.reference),
+					entitySchemaPredicate(season, "show-season", structural.reference),
+				),
+				joins: [
+					join("inner", season, entityId(season, args.value("entityId"))),
+					join(
+						"inner",
+						relationship,
+						relationshipConnects(relationship, show, season, SHOW_SEASON_RELATIONSHIP),
+					),
+				],
+			}),
+		},
+	});
+};
 
 const showSeasonRows = (input: {
 	readonly seasonLimit: number;

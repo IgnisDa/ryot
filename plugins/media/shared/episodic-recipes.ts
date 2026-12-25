@@ -111,6 +111,7 @@ import {
 	mediaEventSnapshotSelection,
 	type MediaExtraQueries,
 	mediaGenresInclude,
+	mediaIsCustom,
 	mediaOverviewQueries,
 	mediaParentHistory,
 	mediaPeopleRecipe,
@@ -773,98 +774,138 @@ export const episodicWatchRecordsRecipe = (structural: {
 	});
 };
 
+type EpisodicEpisodeRows<ExtraFields extends SelectedSelection> = {
+	readonly alias: string;
+	readonly relationshipSlug: string;
+	readonly episodeSchemaSlug: string;
+	/** Set when the container is not the episodic parent itself but hangs off it, like a season. */
+	readonly parentRelationshipSlug?: string;
+	readonly extraFields: (episode: Table) => ExtraFields;
+};
+
+const episodicEpisodeRows = <const ExtraFields extends SelectedSelection>(
+	input: EpisodicEpisodeRows<ExtraFields>,
+	reference: PluginIdentityReference,
+) => {
+	const episode = table("entity", `${input.alias}Episode`);
+	const parent = table("entity", `${input.alias}Parent`);
+	const relationship = table("relationship", `${input.alias}Relationship`);
+	const parentRelationship = table("relationship", `${input.alias}ParentRelationship`);
+	const containerId = column(relationship, "sourceEntityId");
+	const parentJoins =
+		input.parentRelationshipSlug === undefined
+			? [join("inner", parent, eq(column(parent, "id"), containerId))]
+			: [
+					join(
+						"inner",
+						parentRelationship,
+						and(
+							schemaOwnerPredicate(parentRelationship, "relationshipSchemaPluginId", reference),
+							eq(column(parentRelationship, "targetEntityId"), containerId),
+							eq(
+								column(parentRelationship, "relationshipSchemaSlug"),
+								literal(input.parentRelationshipSlug),
+							),
+						),
+					),
+					join(
+						"inner",
+						parent,
+						eq(column(parent, "id"), column(parentRelationship, "sourceEntityId")),
+					),
+				];
+	return {
+		parent,
+		episode,
+		containerId,
+		joins: [
+			join(
+				"inner",
+				relationship,
+				eq(column(relationship, "targetEntityId"), column(episode, "id")),
+			),
+			...parentJoins,
+		],
+		selection: {
+			...episodicEpisodeSelection(
+				episode,
+				parent,
+				`${input.alias}State`,
+				input.episodeSchemaSlug === "show-episode" ? "show" : "podcast",
+			),
+			...input.extraFields(episode),
+		},
+		where: (which: ReturnType<typeof and>) =>
+			and(
+				entitySchemaPredicate(episode, input.episodeSchemaSlug, reference),
+				schemaOwnerPredicate(parent, "entitySchemaPluginId", reference),
+				which,
+				relationshipSchemaPredicate(relationship, input.relationshipSlug, reference),
+			),
+	};
+};
+
 /**
  * Episodes of one container as a top-level row query, so the list pages by cursor.
  * A nested include would only expose `hasMore`.
  */
 export const episodicEpisodesRecipe =
-	<const ExtraFields extends SelectedSelection>(input: {
-		readonly alias: string;
-		readonly order: "asc" | "desc";
-		readonly relationshipSlug: string;
-		readonly episodeSchemaSlug: string;
-		/** Set when the container is not the episodic parent itself but hangs off it, like a season. */
-		readonly parentRelationshipSlug?: string;
-		readonly extraFields: (episode: Table) => ExtraFields;
-	}) =>
+	<const ExtraFields extends SelectedSelection>(
+		input: EpisodicEpisodeRows<ExtraFields> & { readonly order: "asc" | "desc" },
+	) =>
 	(structural: { readonly reference: PluginIdentityReference }) => {
 		const args = mediaEpisodeParameters;
-		const query = {
-			limit: 20,
-			reference: structural.reference,
-			containerId: args.value("containerId"),
-		};
-		const episode = table("entity", `${input.alias}Episode`);
-		const parent = table("entity", `${input.alias}Parent`);
-		const relationship = table("relationship", `${input.alias}Relationship`);
-		const parentRelationship = table("relationship", `${input.alias}ParentRelationship`);
+		const { joins, where, episode, selection, containerId } = episodicEpisodeRows(
+			input,
+			structural.reference,
+		);
 		const direction = input.order === "asc" ? ascending : descending;
-		const parentJoins =
-			input.parentRelationshipSlug === undefined
-				? [join("inner", parent, eq(column(parent, "id"), column(relationship, "sourceEntityId")))]
-				: [
-						join(
-							"inner",
-							parentRelationship,
-							and(
-								schemaOwnerPredicate(
-									parentRelationship,
-									"relationshipSchemaPluginId",
-									query.reference,
-								),
-								eq(
-									column(parentRelationship, "targetEntityId"),
-									column(relationship, "sourceEntityId"),
-								),
-								eq(
-									column(parentRelationship, "relationshipSchemaSlug"),
-									literal(input.parentRelationshipSlug),
-								),
-							),
-						),
-						join(
-							"inner",
-							parent,
-							eq(column(parent, "id"), column(parentRelationship, "sourceEntityId")),
-						),
-					];
 		return defineRecipe({
 			parameters: args.schema,
 			map: ({ episodes }) => Result.succeed(episodes),
 			queries: {
 				episodes: selectedRows(episode, {
-					limit: query.limit,
+					joins,
+					selection,
+					limit: 20,
+					where: where(eq(containerId, args.value("containerId"))),
 					orderBy: [
 						direction(propertyNumber(episode, "episodeNumber")),
 						direction(column(episode, "id")),
 					],
-					joins: [
-						join(
-							"inner",
-							relationship,
-							eq(column(relationship, "targetEntityId"), column(episode, "id")),
-						),
-						...parentJoins,
-					],
-					selection: {
-						...episodicEpisodeSelection(
-							episode,
-							parent,
-							`${input.alias}State`,
-							input.episodeSchemaSlug === "show-episode" ? "show" : "podcast",
-						),
-						...input.extraFields(episode),
-					},
-					where: and(
-						entitySchemaPredicate(episode, input.episodeSchemaSlug, query.reference),
-						schemaOwnerPredicate(parent, "entitySchemaPluginId", query.reference),
-						eq(column(relationship, "sourceEntityId"), query.containerId),
-						relationshipSchemaPredicate(relationship, input.relationshipSlug, query.reference),
-					),
 				}),
 			},
 		});
 	};
+
+/** One episode by its id, with the parent that a page about it opens and the container inside it. */
+export const episodicEpisodeRecipe =
+	<const ExtraFields extends SelectedSelection>(input: EpisodicEpisodeRows<ExtraFields>) =>
+	(structural: { readonly reference: PluginIdentityReference }) => {
+		const args = mediaEntityParameters;
+		const { joins, where, parent, episode, selection, containerId } = episodicEpisodeRows(
+			input,
+			structural.reference,
+		);
+		return defineRecipe({
+			parameters: args.schema,
+			map: ({ opened }) => Result.succeed(opened ?? null),
+			queries: {
+				opened: selectedOptionalRow(episode, {
+					joins,
+					where: where(entityId(episode, args.value("entityId"))),
+					orderBy: [ascending(containerId), ascending(column(parent, "id"))],
+					selection: {
+						...selection,
+						isCustom: mediaIsCustom(parent),
+						containerId: selectedField(containerId, EntityId),
+						parentId: selectedField(column(parent, "id"), EntityId),
+					},
+				}),
+			},
+		});
+	};
+
 /** Coverage for a parent that holds its episodes directly, as one row on the parent itself. */
 export const episodicParentCoverageQuery =
 	(config: {

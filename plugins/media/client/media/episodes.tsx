@@ -12,17 +12,15 @@ import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-
 import clsx from "clsx";
 import { useRef, useState } from "react";
 
-import { catalogMessage } from "../../shared/messages.generated";
 import { useMediaCopy } from "../messages";
 import { useActivityLogSubmission } from "./activity-log/queries";
-import { MediaActivityLogSheet } from "./activity-log/sheet";
 import type { ActivityEpisode, MediaActivityLogger } from "./activity-log/state";
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaCursorPages, type MediaCursorPagesCopy } from "./cursor-pages";
 import { mediaAspectClass } from "./entity-presentation";
 import type { MediaEpisodeCredits } from "./episode-credits";
-import { MediaEpisodeDetails } from "./episode-details";
 import { MediaEpisodeCheck } from "./episode-mark";
+import { MediaEpisodeOverlays } from "./episode-overlays";
 import {
 	type MediaEpisode,
 	mediaEpisodeMetadataLabel,
@@ -31,7 +29,6 @@ import {
 	type MediaEpisodeStateLabels,
 	mediaEpisodeSynopsis,
 } from "./episodes-state";
-import { MediaReviewForm } from "./review";
 
 export type MediaEpisodePagesCopy = MediaCursorPagesCopy;
 
@@ -196,7 +193,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 	const { render, episode } = props;
 	const copy = useMediaCopy();
 	const { text } = copy;
-	const [overlay, setOverlay] = useState<"log" | "review" | "details">();
+	const [open, setOpen] = useState(false);
 	const logSubmission = useActivityLogSubmission();
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const asset = episode.image ?? undefined;
@@ -211,7 +208,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 				type="button"
 				ref={triggerRef}
 				aria-haspopup="dialog"
-				onClick={() => setOverlay("details")}
+				onClick={() => setOpen(true)}
 				aria-label={text("common.open-named", { name: episode.name })}
 				className={clsx(
 					"group flex min-w-0 flex-1 items-center text-left focus-visible:outline-2 focus-visible:outline-accent",
@@ -256,43 +253,17 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 				compact={props.compact}
 				code={render.originLabel(episode)}
 			/>
-			{overlay === "details" ? (
-				<MediaEpisodeDetails
+			{open ? (
+				<MediaEpisodeOverlays
 					log={props.log}
 					render={render}
 					episode={episode}
 					compact={props.compact}
 					triggerRef={triggerRef}
 					editable={props.editable}
-					onLog={() => setOverlay("log")}
+					logSubmission={logSubmission}
+					onClose={() => setOpen(false)}
 					safeAreaTop={props.safeAreaTop}
-					onReview={() => setOverlay("review")}
-					onClose={() => setOverlay(undefined)}
-				/>
-			) : null}
-			{overlay === "review" ? (
-				<MediaReviewForm
-					entityId={episode.id}
-					triggerRef={triggerRef}
-					onClose={() => setOverlay(undefined)}
-					fixed={{
-						entityId: episode.id,
-						label: catalogMessage("activity.episode-name", {
-							name: episode.name,
-							origin: render.originLabel(episode),
-						}),
-					}}
-				/>
-			) : null}
-			{overlay === "log" ? (
-				<MediaActivityLogSheet
-					log={logSubmission}
-					triggerRef={triggerRef}
-					compact={props.compact}
-					logger={props.log.logger}
-					entityId={props.log.parentEntityId}
-					onClose={() => setOverlay(undefined)}
-					initialEpisode={render.activityEpisode(episode)}
 				/>
 			) : null}
 		</div>

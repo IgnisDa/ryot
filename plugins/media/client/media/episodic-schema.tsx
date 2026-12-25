@@ -338,6 +338,7 @@ export const defineEpisodicMediaSchema = <
 		overviewIsEmpty,
 		overviewRelations,
 		defaultTab: "overview",
+		containerTab: "episodes",
 		summaryRecipe: recipes.summaryRecipe,
 		artwork: { aspect: descriptor.aspect },
 		overviewLeading: descriptor.overviewLeading,

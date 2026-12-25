@@ -51,6 +51,7 @@ import {
 } from "../media/episodes";
 import { mediaEpisodeNumberLabel } from "../media/episodes-state";
 import { useMediaChildGallery } from "../media/image-gallery";
+import { useOpenedContainer } from "../media/opened-container";
 import { MediaLoadError, MediaProgressBar, MediaRefreshStatus } from "../media/primitives";
 import { MediaChildReviewButton } from "../media/review";
 import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
@@ -178,7 +179,7 @@ const showActivityEpisode = (episode: ShowEpisode | ShowOrderEpisode) => ({
 	progressPercent: episode.progressPercent,
 });
 
-const SHOW_EPISODE_RENDER: MediaEpisodeRender<ShowEpisode> = {
+export const SHOW_EPISODE_RENDER: MediaEpisodeRender<ShowEpisode> = {
 	aspect: "wide",
 	entitySchemaSlug: "show-episode",
 	originLabel: showEpisodeOriginLabel,
@@ -556,7 +557,7 @@ function ShowEpisodesWithOrder(props: {
 }) {
 	const { storage } = props;
 	const text = useMediaMessages();
-	const [selectedId, setSelectedId] = useState<null | string>(null);
+	const [selectedId, setSelectedId] = useState(useOpenedContainer());
 	const result = useRyotInfiniteQuery(
 		showSeasonsQuery,
 		{ entityId: props.entityId },
