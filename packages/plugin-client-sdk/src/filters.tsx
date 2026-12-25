@@ -665,7 +665,7 @@ function RuleRow({
 					onClick={onRemove}
 					label={t(kernelMessage("sdk.filters.remove-rule", { position }))}
 				>
-					<AppIcon name="x" />
+					<AppIcon name="trash-2" />
 				</IconButton>
 			</div>
 		</div>
