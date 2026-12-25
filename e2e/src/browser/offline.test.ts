@@ -108,6 +108,9 @@ it.live("finishes a workout offline and receives the saved workout on reconnect"
 		const frame = yield* openFitnessPage(page, "/e/" + workoutId);
 		yield* frame.getByRole("button", { exact: true, name: "Repeat workout" }).click();
 		yield* renameDraft(frame, "Workout details", "Afternoon session");
+		yield* frame
+			.getByRole("button", { exact: true, disabled: false, name: "Complete set 1" })
+			.waitFor();
 		yield* page.use((n) => n.context().setOffline(true));
 		yield* frame.getByRole("button", { exact: true, name: "Complete set 1" }).click();
 		yield* frame.getByRole("button", { exact: true, name: "Finish" }).click();
