@@ -211,20 +211,20 @@ export function CommandCenter(props: CommandCenterProps) {
 		}),
 		[t, recents, arranged, coverage, destinations, journal.data],
 	);
+	const searching = trimmed !== "";
 	const results = useMemo(
 		() =>
-			shown === undefined
-				? idle
-				: commandResults({
+			searching
+				? commandResults({
 						t,
 						filter,
-						commit: shown,
 						destinations: pages,
 						displayValue: (value) => displayValueText(t, formatters, value),
-					}),
-		[filter, pages, shown, idle, t, formatters],
+						commit: shown ?? { outcomes: [], query: trimmed, complete: false, records: undefined },
+					})
+				: idle,
+		[filter, pages, shown, idle, searching, trimmed, t, formatters],
 	);
-	const searching = trimmed !== "";
 
 	const select = (option: CommandOption) => {
 		if (option.action === "sign-out") {
@@ -287,10 +287,10 @@ export function CommandCenter(props: CommandCenterProps) {
 			query={query}
 			onClosed={reset}
 			onSelect={select}
+			results={results}
 			onClose={props.onClose}
 			onFilterChange={setFilter}
 			stale={searching && !fresh}
-			results={searching ? results : idle}
 			pending={searching && (!fresh || !shown.complete)}
 			onAdd={addTypes.data?.length ? () => setAdding(true) : undefined}
 			ask={searching ? { text: trimmed, onAsk: () => props.onAsk(trimmed) } : undefined}
@@ -304,7 +304,7 @@ export function CommandCenter(props: CommandCenterProps) {
 				...(libraryFailed || addTypes.isError
 					? [t(kernelMessage("client.command-center.library"))]
 					: []),
-				...(searching ? results.failed : []),
+				...results.failed,
 			]}
 			everywhere={
 				searching && widens
