@@ -12,7 +12,7 @@ import {
 	seedGlobalMovieWithCollection,
 } from "~/fixtures/plugins/media";
 import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { chooseMenuItem, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 import { nowIso } from "~/support/time";
@@ -36,7 +36,7 @@ it.live("creates, edits and deletes a rating-only review from Movie detail", () 
 		yield* media
 			.getByRole("heading", { exact: true, name: movieName })
 			.waitFor({ state: "visible" });
-		yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
+		yield* chooseMenuItem(media, "More actions", "Rate or review");
 		const create = media.getByRole("dialog", { name: "Rate or review" });
 		yield* create.getByLabel("Rating (out of 100, optional)").fill("0");
 		yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
@@ -116,7 +116,7 @@ it.live("enters and shows Media review ratings in the rating scale chosen in Set
 		yield* media
 			.getByRole("heading", { exact: true, name: movieName })
 			.waitFor({ state: "visible" });
-		yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
+		yield* chooseMenuItem(media, "More actions", "Rate or review");
 		const create = media.getByRole("dialog", { name: "Rate or review" });
 		yield* create.getByLabel("Rating (out of 10, optional)").fill("7.5");
 		yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
@@ -175,7 +175,9 @@ it.live(
 				.waitFor({ state: "visible" });
 			yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
 			const create = media.getByRole("dialog", { name: "Rate or review" });
-			yield* create.getByRole("combobox", { name: "About: Not a specific time" }).click();
+			yield* create
+				.getByRole("combobox", { name: "Which time is this about?: No particular time" })
+				.click();
 			yield* media.getByRole("option", { name: /^Finished · / }).click();
 			yield* create.getByLabel("Rating (out of 100, optional)").fill("70");
 			yield* create.getByRole("button", { exact: true, name: "Save review" }).click();

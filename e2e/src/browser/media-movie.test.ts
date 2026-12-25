@@ -407,7 +407,9 @@ it.live("fits an untracked Movie detail and its Log activity sheet to a phone wi
 		yield* galleryTrigger.scrollIntoViewIfNeeded();
 		yield* media.locator("header img").waitFor({ state: "visible" });
 		expect(imageRequests.length).toBeGreaterThan(0);
-		expect(imageRequests.every((path) => /(?:thumb-[012]|display-0)\.svg$/.test(path))).toBe(true);
+		expect(imageRequests.filter((path) => !/(?:thumb-[012]|display-0)\.svg$/.test(path))).toEqual(
+			[],
+		);
 
 		yield* galleryTrigger.click();
 		const gallery = media.getByRole("dialog", { name: `${movieName} images` });
@@ -415,8 +417,8 @@ it.live("fits an untracked Movie detail and its Log activity sheet to a phone wi
 		yield* firstImage.waitFor({ state: "visible" });
 		expect(yield* gallery.getByRole("button", { name: /^View image / }).count).toBe(12);
 		expect(
-			imageRequests.every((path) => /(?:thumb-(?:[0-9]|1[01])|display-0)\.svg$/.test(path)),
-		).toBe(true);
+			imageRequests.filter((path) => !/(?:thumb-(?:[0-9]|1[01])|display-0)\.svg$/.test(path)),
+		).toEqual([]);
 
 		yield* firstImage.click();
 		const lightbox = media.getByRole("dialog", { exact: true, name: "Image 1 of 100" });

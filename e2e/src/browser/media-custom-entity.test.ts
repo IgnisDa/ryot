@@ -8,7 +8,7 @@ import { createAuthenticatedClient, createEntity, getEntity } from "~/fixtures/k
 import { findMediaEntitySchema } from "~/fixtures/plugins/media";
 import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
 import { requireString } from "~/support/assertions";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { chooseMenuItem, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
@@ -18,10 +18,7 @@ const PIXEL_PNG = Buffer.from(
 );
 
 const openEditor = (detail: Playwright.FrameLocator) =>
-	Effect.gen(function* () {
-		yield* detail.getByRole("button", { exact: true, name: "More actions" }).click();
-		yield* detail.getByRole("menuitem", { exact: true, name: "Edit" }).click();
-	});
+	chooseMenuItem(detail, "More actions", "Edit");
 
 it.live("creates a private genre inline and shows it on a custom movie", () =>
 	Effect.gen(function* () {
@@ -36,7 +33,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 			`${getFrontendUrl()}${savedViewPath({ kind: "plugin", slug: "all-movies", packageId: mediaPlugin.metadata.packageId })}`,
 		);
 		const browser = page.locator("iframe").contentFrame();
-		yield* browser.getByRole("button", { name: "Add", exact: true }).click();
+		yield* browser.getByRole("button", { exact: true, name: "Search online" }).click();
 		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
 		yield* provider.getByLabel("Search sources", { exact: true }).fill(movieName);
 		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();
@@ -114,7 +111,7 @@ it.live("creates and edits a custom show without losing image metadata", () =>
 		yield* page
 			.locator("iframe")
 			.contentFrame()
-			.getByRole("button", { exact: true, name: "Add" })
+			.getByRole("button", { exact: true, name: "Search online" })
 			.click();
 		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
 		yield* provider.getByLabel("Search sources", { exact: true }).fill(showName);
@@ -266,7 +263,8 @@ it.live("authors, tracks, and protects custom seasons and episodes from the Epis
 		const details = media().getByRole("dialog", { name: "Pilot" });
 		yield* details.getByRole("button", { exact: true, name: "Mark watched" }).click();
 		yield* details.getByText("Watched", { exact: true }).waitFor({ state: "visible" });
-		yield* details.getByRole("button", { exact: true, name: "Edit episode" }).click();
+		yield* details.getByRole("button", { exact: true, name: "More episode actions" }).click();
+		yield* media().getByRole("menuitem", { exact: true, name: "Edit episode" }).click();
 
 		const editForm = media().getByRole("form", { exact: true, name: "Show episode" });
 		yield* editForm.getByRole("button", { exact: true, name: "Delete" }).click();
