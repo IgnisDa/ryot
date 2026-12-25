@@ -5,6 +5,7 @@ import type {
 import { column, descending, field, table } from "@ryot-io/plugin-kit/ryotql";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
+import { mediaListViewSlugs } from "../shared/media-list-views";
 import { builtinMediaEntitySchemaSlugs } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { mediaPresentationProjection } from "../shared/presentation-sources";
@@ -34,55 +35,25 @@ const mediaEntitySchemaSlugs = [
 	"video-game-group",
 ] as const;
 
-const mediaViews: Record<
-	(typeof mediaEntitySchemaSlugs)[number],
-	{ readonly slug: string; readonly name: ManifestText }
-> = {
-	book: { slug: "all-books", name: catalogMessage("saved-view.all-books.name") },
-	show: { slug: "all-shows", name: catalogMessage("saved-view.all-shows.name") },
-	anime: { slug: "all-anime", name: catalogMessage("saved-view.all-anime.name") },
-	manga: { slug: "all-manga", name: catalogMessage("saved-view.all-manga.name") },
-	music: { slug: "all-music", name: catalogMessage("saved-view.all-music.name") },
-	movie: { slug: "all-movies", name: catalogMessage("saved-view.all-movies.name") },
-	video: { slug: "all-videos", name: catalogMessage("saved-view.all-videos.name") },
-	podcast: { slug: "all-podcasts", name: catalogMessage("saved-view.all-podcasts.name") },
-	audiobook: { slug: "all-audiobooks", name: catalogMessage("saved-view.all-audiobooks.name") },
-	"book-group": {
-		slug: "all-book-series",
-		name: catalogMessage("saved-view.all-book-series.name"),
-	},
-	"comic-book": {
-		slug: "all-comic-books",
-		name: catalogMessage("saved-view.all-comic-books.name"),
-	},
-	"video-game": {
-		slug: "all-video-games",
-		name: catalogMessage("saved-view.all-video-games.name"),
-	},
-	"movie-group": {
-		slug: "all-movie-series",
-		name: catalogMessage("saved-view.all-movie-series.name"),
-	},
-	"music-group": {
-		slug: "all-music-albums",
-		name: catalogMessage("saved-view.all-music-albums.name"),
-	},
-	"visual-novel": {
-		slug: "all-visual-novels",
-		name: catalogMessage("saved-view.all-visual-novels.name"),
-	},
-	"audiobook-group": {
-		slug: "all-audiobook-series",
-		name: catalogMessage("saved-view.all-audiobook-series.name"),
-	},
-	"comic-book-group": {
-		slug: "all-comic-book-series",
-		name: catalogMessage("saved-view.all-comic-book-series.name"),
-	},
-	"video-game-group": {
-		slug: "all-video-game-franchises",
-		name: catalogMessage("saved-view.all-video-game-franchises.name"),
-	},
+const mediaViewNames: Record<(typeof mediaEntitySchemaSlugs)[number], ManifestText> = {
+	book: catalogMessage("saved-view.all-books.name"),
+	show: catalogMessage("saved-view.all-shows.name"),
+	anime: catalogMessage("saved-view.all-anime.name"),
+	manga: catalogMessage("saved-view.all-manga.name"),
+	music: catalogMessage("saved-view.all-music.name"),
+	movie: catalogMessage("saved-view.all-movies.name"),
+	video: catalogMessage("saved-view.all-videos.name"),
+	podcast: catalogMessage("saved-view.all-podcasts.name"),
+	audiobook: catalogMessage("saved-view.all-audiobooks.name"),
+	"book-group": catalogMessage("saved-view.all-book-series.name"),
+	"comic-book": catalogMessage("saved-view.all-comic-books.name"),
+	"video-game": catalogMessage("saved-view.all-video-games.name"),
+	"movie-group": catalogMessage("saved-view.all-movie-series.name"),
+	"music-group": catalogMessage("saved-view.all-music-albums.name"),
+	"visual-novel": catalogMessage("saved-view.all-visual-novels.name"),
+	"audiobook-group": catalogMessage("saved-view.all-audiobook-series.name"),
+	"comic-book-group": catalogMessage("saved-view.all-comic-book-series.name"),
+	"video-game-group": catalogMessage("saved-view.all-video-game-franchises.name"),
 };
 
 const suggestedSchemaSlugs = ["show", "book", "movie"] as const;
@@ -93,11 +64,11 @@ export const mediaTrackers = {
 	"short-videos": { search: [], name: catalogMessage("saved-view.short-videos.name") },
 	...Object.fromEntries(
 		mediaEntitySchemaSlugs.map((slug) => [
-			mediaViews[slug].slug,
+			mediaListViewSlugs[slug],
 			{
 				search: [slug],
 				...(builtinMediaEntitySchemaSlugs.some((kind) => kind === slug)
-					? { providerSearch: true, name: mediaViews[slug].name }
+					? { providerSearch: true, name: mediaViewNames[slug] }
 					: {}),
 				...(suggestedSchemaSlugs.some((kind) => kind === slug) ? { suggested: true } : {}),
 			},
@@ -121,19 +92,19 @@ export const mediaSavedViews = () => {
 	const entity = table("entity", "entity");
 	const definitions = [
 		{
-			slug: "all-people",
 			entitySchemaSlug: "person",
+			slug: mediaListViewSlugs.person,
 			name: catalogMessage("saved-view.all-people.name"),
 		},
 		{
-			slug: "all-companies",
 			entitySchemaSlug: "company",
+			slug: mediaListViewSlugs.company,
 			name: catalogMessage("saved-view.all-companies.name"),
 		},
 		...mediaEntitySchemaSlugs.map((entitySchemaSlug) => ({
 			entitySchemaSlug,
-			slug: mediaViews[entitySchemaSlug].slug,
-			name: mediaViews[entitySchemaSlug].name,
+			name: mediaViewNames[entitySchemaSlug],
+			slug: mediaListViewSlugs[entitySchemaSlug],
 		})),
 	] as const;
 
