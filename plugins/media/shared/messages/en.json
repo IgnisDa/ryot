@@ -165,8 +165,16 @@
 		"message": "Since the last {kind, select, read {read} play {play} watch {watch} listen {listen} activity {activity} other {activity}}",
 		"description": "Heading of the part of the timeline after the most recent finished run. {kind} is the kind of activity."
 	},
+	"activity.started-on": {
+		"message": "Started {date}",
+		"description": "When the person started, shown under the entry that finished it. {date} is a formatted date."
+	},
 	"activity.synced": "Synced",
 	"activity.synced-from-anilist": "Synced from AniList",
+	"activity.time-of-total": {
+		"message": "{time} of {total}",
+		"description": "How far into a movie, audiobook or episode someone is. {time} and {total} are formatted durations."
+	},
 	"analytics-section.media.name": {
 		"message": "Media",
 		"description": "Title of the analytics section about media consumption."
@@ -230,6 +238,7 @@
 	},
 	"analytics.metric.activity-entries": "Activity entries",
 	"analytics.metric.episodes-finished": "Episodes finished",
+	"analytics.metric.times-completed": "Times completed",
 	"analytics.metric.titles-completed": "Titles completed",
 	"analytics.processing.failed": "Some totals couldn't be updated and may be incomplete.",
 	"analytics.processing.pending": "Totals are updating and may change.",
@@ -380,6 +389,10 @@
 		"message": "{count, plural, one {chapter} other {chapters}}",
 		"description": "Unit label shown after a count of chapters. {count} is the number of chapters."
 	},
+	"analytics.unit.completion": {
+		"message": "{count, plural, one {time completed} other {times completed}}",
+		"description": "Unit label shown after a count of how often titles were finished. {count} is the number of times."
+	},
 	"analytics.unit.day": {
 		"message": "{count, plural, one {day} other {days}}",
 		"description": "Unit label shown after a count of days. {count} is the number of days."
@@ -415,10 +428,6 @@
 	"analytics.unit.undated-entry": {
 		"message": "{count, plural, one {undated entry} other {undated entries}}",
 		"description": "Unit label shown after a count of activity entries without a date. {count} is the number of entries."
-	},
-	"analytics.unit.unique-title": {
-		"message": "{count, plural, one {unique title} other {unique titles}}",
-		"description": "Unit label shown after a count of distinct titles. {count} is the number of titles."
 	},
 	"analytics.unit.volume": {
 		"message": "{count, plural, one {volume} other {volumes}}",
@@ -1231,7 +1240,7 @@
 		"description": "{verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"log.error.amount": {
-		"message": "Enter a number of {field, select, pages {pages} runtime {minutes} other {pages}}.",
+		"message": "{field, select, pages {Enter a number of pages.} runtime {Enter whole hours and minutes.} other {Enter a number of pages.}}",
 		"description": "Shown when the amount entered is not a number. {field} says what is counted."
 	},
 	"log.error.duration": "Enter whole hours and minutes.",
@@ -1252,7 +1261,6 @@
 	"log.error.start-after-finish": "The start can't be after the finish.",
 	"log.error.start-day-after-finish": "The start day can't be after the finish day.",
 	"log.error.start-day-invalid": "Pick a valid start day.",
-	"log.flat.add-amount": "Add an amount",
 	"log.flat.hint-of": {
 		"message": "of {total, number} {field, select, pages {pages} runtime {minutes} other {pages}}",
 		"description": "Hint under the amount field. {total} is the total and {field} says what is counted."
@@ -1260,6 +1268,10 @@
 	"log.flat.hint-listed-total": {
 		"message": "Listed as {total, number} {field, select, pages {pages} runtime {minutes} other {pages}}",
 		"description": "Hint under the amount field when the amount entered is more than the title's listed length. {total} is the listed length and {field} says what is counted."
+	},
+	"log.flat.hint-time": {
+		"message": "{kind, select, of {of {time}} listed {Listed as {time}} total {{time} in total} other {of {time}}}",
+		"description": "Hint beside a field that takes hours and minutes. {time} is the formatted length of the title; {kind} is listed when the entered time is longer than it, and total when a percentage is entered."
 	},
 	"log.flat.hint-total": {
 		"message": "{total, number} {field, select, pages {pages} runtime {minutes} other {pages}} in total",
@@ -1270,15 +1282,14 @@
 		"message": "Percent",
 		"description": "Label of the choice that enters the amount as a percentage."
 	},
-	"log.flat.skip-amount": "Skip amount",
-	"log.flat.started-note": "Marks it as in progress without an amount. You can set one later.",
+	"log.flat.started-note": "Leave this empty to only mark it as started.",
 	"log.flat.unit-label": {
-		"message": "{field, select, pages {Pages} runtime {Minutes} other {Pages}}",
+		"message": "{field, select, pages {Pages} runtime {Time} other {Pages}}",
 		"description": "Label of the choice that enters the amount in its own unit. {field} says what is counted."
 	},
 	"log.flat.unit-plural": {
-		"message": "{field, select, pages {pages} runtime {minutes} other {pages}}",
-		"description": "Plural unit name next to the amount field. {field} says what is counted."
+		"message": "{field, select, pages {pages} runtime {time} other {pages}}",
+		"description": "Unit name next to the amount field. {field} says what is counted."
 	},
 	"log.intent": {
 		"message": "{intent, select, status {Status} episode {Episode} progress {Progress} finished {Finished} other {Status}}",
@@ -1411,6 +1422,16 @@
 		"message": "Mark {count, number} earlier",
 		"description": "Short button shown after marking one episode. It also marks the {count} earlier episodes that are not marked yet."
 	},
+	"log.run-end.earlier": "No, it was an earlier time. Keep my progress",
+	"log.run-end.finishes": "Yes, this finishes it",
+	"log.run-end.label": {
+		"message": "Which run this finishes",
+		"description": "Label of the choice between finishing the run in progress and adding an earlier one."
+	},
+	"log.run-end.question": {
+		"message": "You saved progress on {date}, after this finish date. Is this the same run?",
+		"description": "Asked when someone logs a finish dated before progress they saved later. {date} is a formatted date."
+	},
 	"log.success.episode": {
 		"message": "{code} marked {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
 		"description": "{code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."
@@ -1446,6 +1467,10 @@
 	"log.success.status": {
 		"message": "{status, select, on_hold {Put on hold.} dropped {Marked as dropped.} backlog {Added to your backlog.} other {Added to your backlog.}}",
 		"description": "Confirmation after setting a status. {status} is the status."
+	},
+	"log.success.time": {
+		"message": "{hours, plural, =0 {Progress saved at {minutes, number} min.} other {Progress saved at {hours, number} h {minutes, number} min.}}",
+		"description": "Confirmation after saving how far into a movie, audiobook or episode someone is."
 	},
 	"log.time-cumulative": "Total time so far",
 	"log.time-cumulative-hint": "Include time from earlier updates.",
