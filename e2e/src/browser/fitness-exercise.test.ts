@@ -138,6 +138,7 @@ it.live("saves exercise preferences and focuses the note composer for a review",
 		yield* detail.getByRole("menuitem", { exact: true, name: "Rate or review" }).click();
 		const composer = detail.getByLabel("New note");
 		yield* visible(composer);
+		yield* detail.locator("[role=menu]").waitFor({ state: "detached" });
 		expect(
 			yield* composer.evaluate((element) => element === element.ownerDocument.activeElement),
 		).toBe(true);
