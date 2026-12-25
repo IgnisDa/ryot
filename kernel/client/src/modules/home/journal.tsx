@@ -1,8 +1,9 @@
-import type { HistoryRow, Journal } from "@ryot-io/contract/modules/applications/history";
+import type { Journal, JournalMoment } from "@ryot-io/contract/modules/applications/history";
 import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { useFormatters, useRichText, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { ManagedAssetProvider } from "@ryot-io/plugin-client-sdk/react";
 import { MetricGrid } from "@ryot-io/plugin-ui-sdk";
 import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import clsx from "clsx";
@@ -15,6 +16,7 @@ import {
 	historyTitle,
 	historyValue,
 } from "#/modules/history/presentation";
+import { LibraryArt, managedImages } from "#/modules/library-search/library-art";
 import { PhotoGallery } from "#/modules/trackers/photo-gallery";
 
 import { HomeLink } from "./home-link";
@@ -25,6 +27,7 @@ const LINK =
 const TITLE = "line-clamp-2 text-body font-semibold break-words text-text";
 
 const MAX_DETAILS = 3;
+const MAX_NAMES = 3;
 
 export const hasActivity = (journal: Journal) =>
 	journal.recent.length > 0 || (journal.days ?? []).some((day) => day.count > 0);
@@ -59,26 +62,28 @@ export function Week(props: {
 	);
 }
 
-export function RecentMoments(props: { readonly rows: readonly HistoryRow[] }) {
+export function RecentMoments(props: { readonly rows: readonly JournalMoment[] }) {
 	const formatters = useFormatters();
 	const t = useT();
 	return (
 		<HomeSection title={t(kernelMessage("client.home.journal.recent"))}>
 			{(headingId) => (
-				<ul aria-labelledby={headingId} className="grid min-w-0 gap-4">
-					{historyDays(props.rows, deviceTimeZone()).map(({ day, rows }) => (
-						<li key={rows[0].key} className="grid min-w-0 gap-2">
-							{day ? (
-								<time dateTime={day} className="text-label font-medium text-text-muted">
-									{formatCalendarDate(formatters, "longDate", day)}
-								</time>
-							) : null}
-							{rows.map((row) => (
-								<Moment row={row} key={row.key} />
-							))}
-						</li>
-					))}
-				</ul>
+				<ManagedAssetProvider assets={managedImages(props.rows.map(({ image }) => image))}>
+					<ul aria-labelledby={headingId} className="grid min-w-0 gap-4">
+						{historyDays(props.rows, deviceTimeZone()).map(({ day, rows }) => (
+							<li key={rows[0].key} className="grid min-w-0 gap-2">
+								{day ? (
+									<time dateTime={day} className="text-label font-medium text-text-muted">
+										{formatCalendarDate(formatters, "longDate", day)}
+									</time>
+								) : null}
+								{rows.map((row) => (
+									<Moment row={row} key={row.key} />
+								))}
+							</li>
+						))}
+					</ul>
+				</ManagedAssetProvider>
 			)}
 		</HomeSection>
 	);
@@ -99,7 +104,7 @@ function HomeSection(props: {
 	);
 }
 
-function Moment(props: { readonly row: HistoryRow }) {
+function Moment(props: { readonly row: JournalMoment }) {
 	const formatters = useFormatters();
 	const t = useT();
 	const { row } = props;
@@ -107,39 +112,55 @@ function Moment(props: { readonly row: HistoryRow }) {
 	const time = formatHistoryTime(formatters, row);
 	const details = historyDetails(row).slice(0, MAX_DETAILS);
 	const photos = row.photoIds ?? [];
+	const title = historyTitle(t, row);
 	return (
-		<div className="grid min-w-0 content-start gap-2 border-b border-border py-3">
-			<div className="grid min-w-0 content-start gap-1">
-				{row.href === null ? (
-					<p className={TITLE}>{historyTitle(t, row)}</p>
-				) : (
-					<HomeLink href={row.href} className={clsx(LINK, TITLE)}>
-						{historyTitle(t, row)}
-					</HomeLink>
+		<div className="flex min-w-0 items-start gap-3 border-b border-border py-3">
+			<LibraryArt large label={title} icon={row.icon} image={row.image} />
+			<div className="grid min-w-0 flex-1 content-start gap-2">
+				<div className="grid min-w-0 content-start gap-1">
+					{row.href === null ? (
+						<p className={TITLE}>{title}</p>
+					) : (
+						<HomeLink href={row.href} className={clsx(LINK, TITLE)}>
+							{title}
+						</HomeLink>
+					)}
+					{row.items === undefined ? (
+						<p className="text-label text-text-muted">
+							{time === null
+								? formatDisplayText(t, row.label)
+								: richText("common.format.metadata", {
+										rest: time,
+										first: formatDisplayText(t, row.label),
+									})}
+						</p>
+					) : (
+						<ul className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-label text-text-muted">
+							{row.items.slice(0, MAX_NAMES).map((item) => (
+								<li key={item.href} className="min-w-0 truncate">
+									<HomeLink href={item.href} className={LINK}>
+										{formatDisplayText(t, item.title)}
+									</HomeLink>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
+				{details.length === 0 ? null : (
+					<dl className="flex flex-wrap gap-x-4 gap-y-1 text-label">
+						{details.map((detail) => (
+							<div key={JSON.stringify(detail)} className="flex min-w-0 items-baseline gap-1.5">
+								<dt className="shrink-0 text-text-muted">{formatDisplayText(t, detail.label)}</dt>
+								<dd className="min-w-0 whitespace-pre-wrap break-words font-medium text-text">
+									{historyValue(t, formatters, detail)}
+									{detail.unit ? <> {detail.unit}</> : null}
+								</dd>
+							</div>
+						))}
+					</dl>
 				)}
-				<p className="text-label text-text-muted">
-					{time === null
-						? formatDisplayText(t, row.label)
-						: richText("common.format.metadata", {
-								rest: time,
-								first: formatDisplayText(t, row.label),
-							})}
-				</p>
+				{photos.length === 0 ? null : <PhotoGallery ids={photos} />}
 			</div>
-			{details.length === 0 ? null : (
-				<dl className="flex flex-wrap gap-x-4 gap-y-1 text-label">
-					{details.map((detail) => (
-						<div key={JSON.stringify(detail)} className="flex min-w-0 items-baseline gap-1.5">
-							<dt className="shrink-0 text-text-muted">{formatDisplayText(t, detail.label)}</dt>
-							<dd className="min-w-0 whitespace-pre-wrap break-words font-medium text-text">
-								{historyValue(t, formatters, detail)}
-								{detail.unit ? <> {detail.unit}</> : null}
-							</dd>
-						</div>
-					))}
-				</dl>
-			)}
-			{photos.length === 0 ? null : <PhotoGallery ids={photos} />}
 		</div>
 	);
 }

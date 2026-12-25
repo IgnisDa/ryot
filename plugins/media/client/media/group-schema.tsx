@@ -4,6 +4,7 @@ import type { EntityArtworkShape, PluginIdentityReference } from "@ryot-io/plugi
 import clsx from "clsx";
 import { createElement, type ReactNode } from "react";
 
+import type { ActivityVerb } from "../../shared/media-activity-profiles";
 import type {
 	MediaReviewActivityEvent,
 	MediaReviewActivityResult,
@@ -19,7 +20,6 @@ import {
 	useMediaMessages,
 } from "../messages";
 import type { MediaHistoryRecipe } from "./activity-history";
-import type { ActivityVerb } from "./activity-log/state";
 import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import { type MediaCursorPage, mediaCursorPageError } from "./cursor-page-state";
 import { MediaCursorPages, type MediaCursorPagesCopy } from "./cursor-pages";

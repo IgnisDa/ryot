@@ -1,6 +1,7 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import type { RevertSetupChange } from "@ryot-io/contract/modules/applications/changes";
+import type { JournalMoment } from "@ryot-io/contract/modules/applications/history";
 import type { AppChange, AppSettings } from "@ryot-io/contract/modules/applications/profiles";
 import {
 	APPLICATION_SHORTCUT_LIMIT,
@@ -40,7 +41,9 @@ import type { AuthorizationContext } from "@ryot-io/contract/oauth";
 import { ApiKeyId, PluginId, PluginRevisionId, type UserId } from "@ryot-io/contract/schema/brands";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
+import type { Recipe } from "@ryot-io/ryotql";
 import { navigationData, navigationRecipe } from "@ryot-io/ryotql-recipes/navigation";
+import { entityPreviewsRecipe } from "@ryot-io/ryotql-recipes/presentations";
 import { readAllPages } from "@ryot-io/ryotql/paging";
 import { sha256Base64Url } from "@ryot-io/ts-utils/crypto";
 import { stableStringify } from "@ryot-io/ts-utils/json";
@@ -60,6 +63,7 @@ import { MessageRegistry } from "#platform/messages";
 import { setupChange, type SetupChangeRecord } from "./changes";
 import { destinations, SHARED_PAGES, visibleDestination } from "./destinations";
 import { acceptsPreset, initialPresentation, validPresets } from "./forms";
+import type { RecentMoment } from "./history-repository";
 import { validPhoto } from "./journal-photos";
 import type { PreviewSelection, SelectionProposal } from "./proposal";
 import { ApplicationsRepository } from "./repository";
@@ -77,6 +81,27 @@ const journalLinks = (answers: TrackerAnswers) =>
 	Object.values(answers).flatMap((value) =>
 		typeof value === "object" && "kind" in value && value.kind === "links" ? value.entries : [],
 	);
+
+const journalMoment = (
+	{ row, icon, itemIds, heading }: RecentMoment,
+	previews: Recipe.Success<ReturnType<typeof entityPreviewsRecipe>>,
+): JournalMoment => {
+	const items = itemIds.flatMap((id) => {
+		const preview = id === null ? undefined : previews.get(id);
+		return preview === undefined ? [] : [{ ...preview, href: `/e/${id}` }];
+	});
+	const image = items.find((item) => item.image !== null)?.image ?? null;
+	return heading === undefined
+		? { ...row, icon, image, title: items[0]?.title ?? row.title }
+		: {
+				...row,
+				icon,
+				image,
+				href: null,
+				title: heading,
+				items: items.map(({ href, title }) => ({ href, title })),
+			};
+};
 const conflict = () => new ApplicationConflict({ reason: { code: "application-stale" } });
 const superseded = () => new ApplicationConflict({ reason: { code: "change-superseded" } });
 const unavailable = () =>
@@ -889,14 +914,17 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					}),
 				);
 			});
-			const journal = Effect.fn("ApplicationsService.journal")(function* (user: CurrentUserValue) {
+			const journal = Effect.fn("ApplicationsService.journal")(function* (
+				user: CurrentUserValue,
+				viewer: { readonly restricted: boolean; readonly authorization: AuthorizationContext },
+			) {
 				const { current, applicationId } = yield* state(user);
 				if (applicationId !== user.id) {
 					return yield* unavailable();
 				}
 				const { data, installed, definitions } = yield* catalogFor(user);
 				const { catalog } = destinations(data, installed, current?.selection ?? null, definitions);
-				return yield* repository.journalMoments(
+				const { recent, ...week } = yield* repository.journalMoments(
 					user.id,
 					new Map([
 						...catalog
@@ -909,6 +937,24 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					definitions.filter((row) => !row.retired).map((row) => row.id),
 					user.preferences.reportingTimeZone,
 				);
+				const previewed = entityPreviewsRecipe(
+					recent.flatMap(({ itemIds }) => itemIds.filter((id) => id !== null)),
+				);
+				const previews = yield* Effect.orDie(
+					Effect.fromResult(
+						previewed.decode(
+							yield* queries
+								.execute(
+									user,
+									{ source: { kind: "inline", document: previewed.document } },
+									viewer.authorization,
+									viewer.restricted,
+								)
+								.pipe(Effect.orDie),
+						),
+					),
+				);
+				return { ...week, recent: recent.map((moment) => journalMoment(moment, previews)) };
 			});
 			const get = Effect.fn("ApplicationsService.get")(function* (user: CurrentUserValue) {
 				const { current, ...home } = yield* state(user);

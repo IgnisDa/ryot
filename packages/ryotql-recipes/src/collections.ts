@@ -75,7 +75,7 @@ import {
 } from "./browse";
 import { collectionMembershipPredicate } from "./collection-membership";
 import { membershipFieldPrefix } from "./controls";
-import { decodeRowPresentations } from "./presentations";
+import { decodeRowPresentations, entityImage } from "./presentations";
 import { propertyFilterFields } from "./property-filter-fields";
 
 const MembershipProperties = Schema.Record(Schema.String, JsonValue);
@@ -924,10 +924,7 @@ export const collectionCoversRecipe = (() => {
 	const collection = table("entity", "coveredCollection");
 	const membership = table("relationship", "coverMembership");
 	const member = table("entity", "coverMember");
-	const image = coalesce(
-		jsonPath(column(member, "providerAssetPreview"), "first"),
-		jsonPath(column(member, "properties"), "images", 0),
-	);
+	const image = entityImage(member);
 	return defineRecipe({
 		parameters: recipeParameters.schema,
 		map: ({ collections }) =>

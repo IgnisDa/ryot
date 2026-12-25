@@ -520,31 +520,50 @@ const PluginRelationshipProjection = strictStruct({
 	keys: Schema.optional(PluginProjectionKeys),
 });
 
-/** A property to show, or a value inside an object property labelled by one of its enum choices. */
-const EventHistoryDetail = Schema.Union([
-	Schema.NonEmptyString,
-	strictStruct({
-		field: Schema.NonEmptyString,
-		value: Schema.NonEmptyString,
-		labelledBy: Schema.NonEmptyString,
-	}),
+/** What an amount becomes in a sentence: a share out of 100, or one part of a length of time. */
+const HistoryAmount = Schema.Literals([
+	"percent",
+	"hours-of-minutes",
+	"minutes-of-minutes",
+	"hours-of-seconds",
+	"minutes-of-seconds",
 ]);
+export type HistoryAmount = typeof HistoryAmount.Type;
+
+/** A property of the record, or of the item it is on, by its dotted path; or fixed text. */
+const HistoryParam = Schema.Union([
+	strictStruct({ text: Schema.NonEmptyString }),
+	strictStruct({ event: Schema.NonEmptyString, amount: Schema.optionalKey(HistoryAmount) }),
+	strictStruct({ entity: Schema.NonEmptyString, amount: Schema.optionalKey(HistoryAmount) }),
+]);
+export type HistoryParam = typeof HistoryParam.Type;
+
+/** What a record says happened, such as "Read to page 120". */
+const HistorySentence = strictStruct({
+	text: ManifestText,
+	params: Schema.Record(Schema.String, HistoryParam),
+});
+export type HistorySentence = typeof HistorySentence.Type;
 
 export const EventHistory = strictStruct({
 	/** Plural name for a count of these entities, for schemas no navigation destination names. */
 	totalName: Schema.optionalKey(ManifestText),
 	component: Schema.optionalKey(Schema.Boolean),
-	percentage: Schema.optionalKey(Schema.NonEmptyString),
 	importedBy: Schema.optionalKey(Schema.NonEmptyString),
 	unknownDate: Schema.optionalKey(Schema.NonEmptyString),
-	unitProperty: Schema.optionalKey(Schema.NonEmptyString),
 	sessionStart: Schema.optionalKey(Schema.NonEmptyString),
 	calculatedBy: Schema.optionalKey(Schema.NonEmptyString),
 	calendarDate: Schema.optionalKey(Schema.NonEmptyString),
-	durationProperty: Schema.optionalKey(Schema.NonEmptyString),
-	details: Schema.optionalKey(Schema.Array(EventHistoryDetail)),
+	/** The first sentence whose properties the record has replaces the event's name. */
+	sentences: Schema.optionalKey(Schema.Array(HistorySentence)),
 	role: Schema.optionalKey(Schema.Literals(["completion", "session"])),
+	/** Says how many items a day's records are on, in place of a line for each. */
+	together: Schema.optionalKey(
+		strictStruct({ text: ManifestText, params: strictStruct({ count: Schema.Literal("count") }) }),
+	),
 });
+export type EventHistory = typeof EventHistory.Type;
+
 export const PluginEventSchema = strictStruct({
 	name: ManifestText,
 	slug: pluginManifestSlug,
@@ -2592,6 +2611,20 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 			const path = `entitySchemas.${entitySchema.slug}.eventSchemas.${eventSchema.slug}`;
 			return [
 				{ path: `${path}.name`, text: eventSchema.name },
+				...(eventSchema.history?.together === undefined
+					? []
+					: [
+							{
+								arguments: ["count"],
+								path: `${path}.history.together.text`,
+								text: eventSchema.history.together.text,
+							},
+						]),
+				...(eventSchema.history?.sentences ?? []).map(({ text, params }, index) => ({
+					text,
+					arguments: Object.keys(params),
+					path: `${path}.history.sentences.${index}.text`,
+				})),
 				...schemaTexts(`${path}.propertiesSchema`, eventSchema.propertiesSchema),
 				...schemaTexts(
 					`${path}.projection.propertiesSchema`,

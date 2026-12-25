@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import type { ContractRequest } from "@ryot-io/contract/client";
-import type { HistoryRow, Journal } from "@ryot-io/contract/modules/applications/history";
+import type { Journal, JournalMoment } from "@ryot-io/contract/modules/applications/history";
 import type {
 	ApplicationArrangement,
 	ApplicationDestination,
@@ -266,9 +266,11 @@ it.live("opens a pinned tracker's entry form", () =>
 	}),
 );
 
-const walk: HistoryRow = {
+const walk: JournalMoment = {
 	href: null,
 	details: [],
+	image: null,
+	icon: "list",
 	key: "t:walk",
 	label: "Walks",
 	dateOnly: true,

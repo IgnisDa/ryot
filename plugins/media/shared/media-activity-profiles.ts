@@ -2,11 +2,17 @@ import type { MediaActivityDetailKey } from "./activity-details";
 import type { ConsumptionBasisProperty, ConsumptionUnit, MediaItemUnit } from "./consumption";
 import type { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 
+/** What someone does with a title. */
+export type ActivityVerb = "read" | "play" | "watch" | "listen";
+
 /**
  * How a media type is logged: titles followed episode by episode, positional titles followed by a
  * cumulative episode, chapter or volume, or flat titles followed by percent, or by pages or minutes.
  */
-export type MediaActivityProfile = { readonly details: MediaActivityDetailUses } & (
+export type MediaActivityProfile = {
+	readonly verb: ActivityVerb;
+	readonly details: MediaActivityDetailUses;
+} & (
 	| { readonly family: "show" | "podcast" }
 	| { readonly family: "flat"; readonly progressUnit?: MediaProgressUnit }
 	| { readonly family: "positional"; readonly units: readonly [MediaItemUnit, ...MediaItemUnit[]] }
@@ -56,37 +62,42 @@ const pages = {
 const episodeParent = { totalsUnit: "minutes", basis: { unit: "episodes" } } as const;
 
 export const mediaActivityProfiles = {
-	book: { ...pages, family: "flat", details: commonDetails },
-	movie: { ...timed, family: "flat", details: commonDetails },
-	audiobook: { ...timed, family: "flat", details: commonDetails },
-	show: { ...episodeParent, family: "show", details: commonDetails },
-	"comic-book": { ...pages, family: "flat", details: commonDetails },
-	podcast: { ...episodeParent, family: "podcast", details: commonDetails },
-	music: {
-		...timed,
-		family: "flat",
-		details: commonDetails,
-		basis: { divisor: 60, unit: "minutes", property: "duration" },
-	},
+	book: { verb: "read", ...pages, family: "flat", details: commonDetails },
+	movie: { verb: "watch", ...timed, family: "flat", details: commonDetails },
+	audiobook: { verb: "listen", ...timed, family: "flat", details: commonDetails },
+	"comic-book": { verb: "read", ...pages, family: "flat", details: commonDetails },
+	show: { verb: "watch", ...episodeParent, family: "show", details: commonDetails },
+	podcast: { verb: "listen", ...episodeParent, family: "podcast", details: commonDetails },
 	video: {
+		verb: "watch",
 		...timed,
 		family: "flat",
 		details: commonDetails,
 		basis: { divisor: 60, unit: "minutes", property: "duration" },
 	},
 	"visual-novel": {
+		verb: "play",
 		...timed,
 		family: "flat",
 		details: commonDetails,
 		basis: { unit: "minutes", property: "lengthMinutes" },
 	},
+	music: {
+		verb: "listen",
+		...timed,
+		family: "flat",
+		details: commonDetails,
+		basis: { divisor: 60, unit: "minutes", property: "duration" },
+	},
 	anime: {
+		verb: "watch",
 		units: ["episodes"],
 		family: "positional",
 		details: commonDetails,
 		basis: { unit: "episodes", property: "episodes" },
 	},
 	manga: {
+		verb: "read",
 		family: "positional",
 		details: commonDetails,
 		units: ["chapters", "volumes"],
@@ -94,6 +105,7 @@ export const mediaActivityProfiles = {
 		volumes: { unit: "volumes", property: "volumes" },
 	},
 	"video-game": {
+		verb: "play",
 		family: "flat",
 		basis: { unit: "minutes" },
 		details: {
@@ -120,6 +132,16 @@ export const mediaActivityDetailUses = (
 ): MediaActivityDetailUses =>
 	(entitySchemaSlug === undefined ? undefined : mediaActivityProfile(entitySchemaSlug))?.details ??
 	commonDetails;
+
+export const mediaActivityVerb = (entitySchemaSlug: string | undefined): ActivityVerb => {
+	if (entitySchemaSlug === "podcast-episode") {
+		return "listen";
+	}
+	return (
+		(entitySchemaSlug === undefined ? undefined : mediaActivityProfile(entitySchemaSlug))?.verb ??
+		"watch"
+	);
+};
 
 /** The units of a title's individually numbered items, or `undefined` when it has none. */
 export const mediaItemUnits = (entitySchemaSlug: string) => {

@@ -35,6 +35,7 @@ import {
 	type MediaEventSnapshot,
 } from "../../../shared/media-activity-operations";
 import {
+	type ActivityVerb,
 	episodeProgressUnit,
 	type MediaActivityProfile,
 	mediaActivityProfiles,
@@ -43,8 +44,6 @@ import {
 import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaText, MediaTitleKind } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
-
-export type ActivityVerb = "read" | "play" | "watch" | "listen";
 
 export type ActivityEntryDraft = EntryDraftShape<MediaActivityEntry>;
 

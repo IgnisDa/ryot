@@ -60,8 +60,12 @@ export const ApplicationsRoutesLive = HttpApiBuilder.group(
 			)
 			.handle("journal", () =>
 				Effect.gen(function* () {
+					const user = yield* privateAccess;
 					return yield* (yield* ApplicationsService)
-						.journal(yield* privateAccess)
+						.journal(user, {
+							authorization: yield* AuthorizationContext,
+							restricted: yield* requestContentRestricted,
+						})
 						.pipe(dieOnDbError);
 				}),
 			)

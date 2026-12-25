@@ -1630,7 +1630,19 @@
 	"event-schema.exercise.workout-exercise.name": "Performed exercise",
 	"event-schema.exercise.workout-set.name": "Workout set",
 	"event-schema.measurement-metric.measurement-reading.name": "Measurement reading",
+	"event-schema.measurement-metric.measurement-reading.sentence": {
+		"message": "{value, number, ::.##} {unit}",
+		"description": "A measurement and its unit, such as '72.4 kg', shown under the name of what was measured."
+	},
+	"event-schema.measurement-metric.measurement-reading.sentence-plain": {
+		"message": "{value, number, ::.##}",
+		"description": "A measurement without a unit, shown under the name of what was measured."
+	},
 	"event-schema.workout.workout-completed.name": "Workout completed",
+	"event-schema.workout.workout-completed.sentence": {
+		"message": "Finished in {hours, plural, =0 {{minutes, number} min} other {{hours, number} h {minutes, number} min}}",
+		"description": "Shown under a workout's name: how long it took."
+	},
 	"import-source.hevy.description": "Import workouts from a Hevy CSV export",
 	"import-source.hevy.name": {
 		"message": "Hevy",

@@ -2,8 +2,10 @@ import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import type { HistoryRequest, HistoryRow } from "@ryot-io/contract/modules/applications/history";
 import type { TrackerLinks } from "@ryot-io/contract/modules/applications/trackers";
+import type { EventHistory } from "@ryot-io/contract/modules/plugins/manifest";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
+import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { inArray, sql } from "drizzle-orm";
@@ -11,17 +13,36 @@ import { Effect } from "effect";
 
 import type { DatabaseSession } from "#platform/db/session";
 
+import { type HistoryFacts, historySentence } from "./history-sentences";
 import { displayAnswers } from "./tracker-repository";
 import type { HistoryWeeks } from "./weeks";
 import { groupWeeks } from "./weeks";
 
+/** A record for Home, or several counted under one heading. */
+export type RecentMoment = {
+	readonly icon: string;
+	readonly row: HistoryRow;
+	readonly heading?: Message;
+	readonly itemIds: readonly (null | string)[];
+};
+
+type Moment = {
+	together?: Message;
+	readonly icon: string;
+	readonly row: HistoryRow;
+	readonly itemScope: null | string;
+	readonly itemIds: (null | string)[];
+};
+
 type Occurrence = {
 	key: string;
+	icon: string;
 	title: string;
 	sortTime: string;
 	dateOnly: boolean;
 	href: null | string;
 	itemId: null | string;
+	ownerId: null | string;
 	itemScope: null | string;
 	localDate: null | string;
 	occurredAt: null | string;
@@ -29,7 +50,23 @@ type Occurrence = {
 	source: HistoryRow["source"];
 	label: null | HistoryRow["label"];
 	details: null | HistoryRow["details"];
+	recorded: null | HistoryFacts["event"];
+	described: null | HistoryFacts["entity"];
+	together: null | NonNullable<EventHistory["together"]>;
+	sentences: null | NonNullable<EventHistory["sentences"]>;
 };
+
+const recentMoment = (
+	{ row, icon, itemIds, together, itemScope }: Moment,
+	itemsOn: ReadonlyMap<string, number>,
+): RecentMoment => {
+	if (together === undefined) {
+		return { row, icon, itemIds };
+	}
+	const count = Math.max(itemsOn.get(`${row.localDate}|${itemScope}`) ?? 0, itemIds.length);
+	return { row, icon, itemIds, heading: { ...together, params: { count } } };
+};
+
 const occurrences = (userId: UserId, evidence = false) => sql`
 select ${evidence ? sql`e.created_at as created, p.id as owner, d.history->>'role' as role,x.properties->>(d.history->>'sessionStart') as start,` : sql``} 'e:'||e.id as key,x.name as title,d.name as label,
 case when e.properties ? (d.history->>'calculatedBy') then 'calculated'
@@ -41,23 +78,9 @@ else to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') e
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as "sortTime",
 case when p.id is null or (p.status='active' and i.is_hidden=false and i.health_reason is null and i.uninstalled_at is null) then '/e/'||x.id end as href,
 x.id as "itemId",coalesce(p.package_id,'')||':'||x.entity_schema_slug as "itemScope",
-(select jsonb_agg(detail) from (
-select jsonb_strip_nulls(jsonb_build_object('label',label,'value',value#>>'{}',
-'unit',case when jsonb_typeof(value)='number' then x.properties->>(d.history->>'unitProperty') end,
-'format',case when jsonb_typeof(value)='boolean' then 'boolean' when jsonb_typeof(value)='number' then case when k=d.history->>'percentage' then 'percent' else 'number' end end)) as detail
-from jsonb_array_elements(d.history->'details') t(declared)
-cross join lateral (select coalesce(declared->>'field',declared#>>'{}') as k) detail_key
-cross join lateral (select e.properties->k as recorded,d.properties_schema->'fields'->k as field) detail_source
-cross join lateral (select case when jsonb_typeof(declared)='string' then recorded else recorded->(declared->>'value') end as value,
-case when jsonb_typeof(declared)='string' then field->'label' else (
-select choice->'label' from jsonb_array_elements(field->'properties'->(declared->>'labelledBy')->'choices'->'values') choice
-where choice->>'value'=recorded->>(declared->>'labelledBy')) end as label) detail_field
-where value#>>'{}' is not null and label is not null
-union all
-select jsonb_build_object('label',de.properties_schema->'fields'->k->'label','value',x.properties->>k,'format','seconds')
-from (select d.history->>'durationProperty' as k) duration
-where jsonb_typeof(x.properties->k)='number' and de.properties_schema->'fields'->k->'label' is not null
-) details) as details,null::text as "localDate",null::jsonb as "photoIds"
+d.history->'sentences' as sentences,d.history->'together' as together,p.id as "ownerId",coalesce(de.icon,'') as icon,e.properties as recorded,
+(select jsonb_object_agg(k#>>'{}',x.properties->(k#>>'{}')) from jsonb_path_query(d.history,'$.sentences[*].params.*.entity') k) as described,
+null::jsonb as details,null::text as "localDate",null::jsonb as "photoIds"
 from event e inner join entity x on e.entity_id=x.id
 left join plugin p on p.id=e.event_schema_plugin_id
 left join plugin_installation i on i.plugin_id=p.id and i.user_id=e.user_id
@@ -69,11 +92,19 @@ const personal = (userId: UserId) => sql`
 select 't:'||e.id,x.name,to_jsonb(t.definition->>'entryName'),'personal',false,
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 to_char(e.occurred_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-'/trackers/'||t.id||'?entry='||e.id,null,null,
+'/trackers/'||t.id||'?entry='||e.id,null,'t:'||t.id,null,null,null,'list',null,null,
 (select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('label',label,'value',value,'format',format))) from (${displayAnswers}) answers), e.local_date,
 (select jsonb_agg(id) from jsonb_each(e.answers) a cross join lateral jsonb_array_elements_text(a.value->'ids') ids(id) where a.value->>'kind'='photos')
 from personal_entry e join personal_item x on x.user_id=e.user_id and x.id=e.item_id
 join personal_tracker t on t.user_id=e.user_id and t.id=e.tracker_id where e.user_id=${userId}`;
+
+const recordSentence = (row: Occurrence) =>
+	row.ownerId === null || row.sentences === null
+		? undefined
+		: historySentence(row.ownerId, row.sentences, {
+				event: row.recorded ?? {},
+				entity: row.described ?? {},
+			});
 
 const toHistoryRow = (row: Occurrence) =>
 	({
@@ -86,7 +117,7 @@ const toHistoryRow = (row: Occurrence) =>
 		details: row.details ?? [],
 		photoIds: row.photoIds ?? undefined,
 		localDate: row.localDate ?? undefined,
-		label: row.label ?? kernelMessage("client.home.history"),
+		label: recordSentence(row) ?? row.label ?? kernelMessage("client.home.history"),
 	}) satisfies HistoryRow;
 
 export const historyRepository = (session: DatabaseSession["Service"]) => {
@@ -129,7 +160,7 @@ from plugin p join plugin_installation i on i.plugin_id=p.id and i.user_id=${use
 join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id
 join definition_event_schema d on d.entity_schema_id=de.id
 where d.history is not null and (d.history->>'component') is distinct from 'true'
-group by p.id,d.slug
+group by p.id,d.slug,d.history ? 'together'
 ), candidates as materialized (
 select recent.id from sources s cross join lateral (
 select e.id from event e where e.user_id=${userId} and e.event_schema_plugin_id=s.id and e.event_schema_slug=s.slug
@@ -141,9 +172,10 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 				"objects",
 			),
 		);
-		const moments: HistoryRow[] = [];
+		const moments: Moment[] = [];
 		const counts = new Map<string, number>();
-		const overflow: HistoryRow[] = [];
+		const overflow: Moment[] = [];
+		const together = new Map<string, Moment>();
 		for (const row of rows) {
 			const key = row.itemId ?? row.key;
 			if (seen.has(key)) {
@@ -154,8 +186,22 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 			if (!localDate && row.occurredAt) {
 				localDate = row.dateOnly ? row.occurredAt.slice(0, 10) : localDateOf(row.occurredAt, zone);
 			}
-			const moment = { ...toHistoryRow(row), localDate };
-			if (row.itemScope) {
+			const moment: Moment = {
+				icon: row.icon,
+				itemIds: [row.itemId],
+				itemScope: row.itemScope,
+				row: { ...toHistoryRow(row), localDate },
+			};
+			if (row.together !== null && row.ownerId !== null) {
+				const day = `${localDate}|${row.itemScope}`;
+				const first = together.get(day);
+				if (first !== undefined) {
+					first.itemIds.push(row.itemId);
+					first.together ??= stampNamespace(row.ownerId, row.together.text);
+					continue;
+				}
+				together.set(day, moment);
+			} else if (row.itemScope && row.itemId !== null) {
 				const count = counts.get(row.itemScope) ?? 0;
 				if (count >= 2) {
 					overflow.push(moment);
@@ -163,9 +209,8 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 				}
 				counts.set(row.itemScope, count + 1);
 			}
-			moments.push(moment);
-			if (moments.length === limit) {
-				break;
+			if (moments.length < limit) {
+				moments.push(moment);
 			}
 		}
 		const recent = moments.concat(overflow.slice(0, limit - moments.length));
@@ -173,13 +218,14 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 			db.execute<{
 				date: string;
 				count: number;
+				items: number;
 				scope: null | string;
 				name: null | HistoryRow["label"];
 			}>(
 				sql`
  with dates as (select (now() at time zone ${zone})::date-i as day from generate_series(0,6) i),
  moments as (
- select case when e.properties->>(d.history->>'calendarDate') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (e.properties->>(d.history->>'calendarDate'))::date else (e.occurred_at at time zone ${zone})::date end as day,p.package_id||':'||de.slug as scope,de.name||coalesce(d.history->'totalName','{}'::jsonb) as name
+ select case when e.properties->>(d.history->>'calendarDate') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (e.properties->>(d.history->>'calendarDate'))::date else (e.occurred_at at time zone ${zone})::date end as day,p.package_id||':'||de.slug as scope,de.name||coalesce(d.history->'totalName','{}'::jsonb) as name,case when d.history ? 'together' then e.entity_id end as item
  from event e join entity x on x.id=e.entity_id join plugin p on p.id=e.event_schema_plugin_id
  join plugin_installation i on i.plugin_id=p.id and i.user_id=e.user_id
  join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id and de.slug=x.entity_schema_slug
@@ -188,16 +234,18 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
  and (e.properties->>(d.history->>'unknownDate')) is distinct from 'true'
  and e.user_id=${userId} and e.occurred_at>=now()-interval '8 days' and e.occurred_at<=now()
  and (x.user_id is null or x.user_id=${userId}) and d.history is not null and (d.history->>'component') is distinct from 'true'
- union all select coalesce(local_date::date,(occurred_at at time zone ${zone})::date), 't:'||e.tracker_id,null::jsonb from personal_entry e
+ union all select coalesce(local_date::date,(occurred_at at time zone ${zone})::date), 't:'||e.tracker_id,null::jsonb,null from personal_entry e
  where e.user_id=${userId} and occurred_at<=now() and ${inArray(sql`e.tracker_id`, trackerIds)}
  )
- select to_char(d.day,'YYYY-MM-DD') as date,m.scope,m.name,count(m.day)::int as count from dates d left join moments m on m.day=d.day group by d.day,m.scope,m.name order by d.day,m.scope`,
+ select to_char(d.day,'YYYY-MM-DD') as date,m.scope,m.name,count(m.day)::int as count,count(distinct m.item)::int as items from dates d left join moments m on m.day=d.day group by d.day,m.scope,m.name order by d.day,m.scope`,
 				"objects",
 			),
 		);
 		const days = new Map<string, { date: string; count: number }>();
 		const totals = new Map<string, { count: number; label: HistoryRow["label"] }>();
-		for (const { date, name, scope, count } of groups) {
+		const itemsOn = new Map<string, number>();
+		for (const { date, name, items, scope, count } of groups) {
+			itemsOn.set(`${date}|${scope}`, items);
 			const label = scope ? (names.get(scope) ?? name) : undefined;
 			days.set(date, { date, count: (days.get(date)?.count ?? 0) + count });
 			if (label && count) {
@@ -212,7 +260,7 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 						totals: [...totals.values()].sort((a, b) => b.count - a.count),
 					}
 				: {}),
-			recent,
+			recent: recent.map((moment) => recentMoment(moment, itemsOn)),
 		};
 	});
 	const history = Effect.fnUntraced(function* (userId: UserId, query: typeof HistoryRequest.Type) {

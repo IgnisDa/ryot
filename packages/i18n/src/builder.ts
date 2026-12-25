@@ -77,7 +77,7 @@ export type SelectCodes<
 type EncodedParam<Nested> = Nested | MessageValueParam;
 
 /** Each argument of a message bound by name to the source of its value, such as a row field. */
-type ArgumentBindings<Arguments> = { readonly [Name in keyof Arguments]: string };
+type ArgumentBindings<Arguments> = { readonly [Name in keyof Arguments]: unknown };
 
 type MessageArguments<Arguments, Nested> = {
 	readonly [Name in keyof Arguments]: ArgumentValue<Arguments[Name], Nested>;
@@ -100,10 +100,13 @@ type BuildMessage<Catalog extends CatalogShape> = <const Key extends string & ke
  * Builds a key whose argument values are bound later, per value source: `params` names the
  * source of every argument the message declares.
  */
-type LocalBindingBuilder<Catalog extends CatalogShape> = <const Key extends string & keyof Catalog>(
+type LocalBindingBuilder<Catalog extends CatalogShape> = <
+	const Key extends string & keyof Catalog,
+	const Params extends ArgumentBindings<Catalog[Key]>,
+>(
 	key: Key,
-	params: ArgumentBindings<Catalog[Key]>,
-) => { readonly text: { readonly key: Key }; readonly params: ArgumentBindings<Catalog[Key]> };
+	params: Params & { readonly [Name in Exclude<keyof Params, keyof Catalog[Key]>]: never },
+) => { readonly params: Params; readonly text: { readonly key: Key } };
 
 type ArgumentValue<Spec, Nested> = Spec extends TextArgument
 	? string | Nested | EntityReferenceParam

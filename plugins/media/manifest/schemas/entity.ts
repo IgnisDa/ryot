@@ -10,10 +10,11 @@ import {
 	mediaProgressUnits,
 } from "../../shared/media-activity-profiles";
 import type { MediaGroupSlug } from "../../shared/media-schema-slugs";
-import { catalogMessage } from "../../shared/messages.generated";
+import { catalogMessage, catalogRowText } from "../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../shared/schema-aspects";
 import { shortVideosEventSchemaSlug } from "../../shared/short-videos";
 import { calendarDateField, mediaPositionField, withConsumptionFacts } from "./consumption";
+import { completionSentences, progressSentences } from "./history";
 import {
 	animePropertiesSchema,
 	audiobookPropertiesSchema,
@@ -270,14 +271,6 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 		{
 			slug: "progress",
 			name: catalogMessage("event-schema.progress.name"),
-			history: {
-				...totals,
-				importedBy: "sourceRun",
-				unknownDate: "dateUnknown",
-				calendarDate: "calendarDate",
-				percentage: "progressPercent",
-				details: ["progressPercent", { field: "position", value: "position", labelledBy: "unit" }],
-			},
 			propertiesSchema: withConsumptionFacts(
 				withStartedOn(
 					withActivityDetails(entitySchemaSlug, "progress", {
@@ -288,6 +281,16 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 					}),
 				),
 			),
+			history: {
+				...totals,
+				importedBy: "sourceRun",
+				unknownDate: "dateUnknown",
+				calendarDate: "calendarDate",
+				sentences: progressSentences(
+					entitySchemaSlug,
+					entitySchemaSlug === undefined ? undefined : mediaProgressUnits(entitySchemaSlug),
+				),
+			},
 		},
 		{
 			slug: "review",
@@ -326,6 +329,10 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 				role: "completion" as const,
 				calendarDate: "calendarDate",
 				calculatedBy: "completionKey",
+				sentences: completionSentences(entitySchemaSlug),
+				...(entitySchemaSlug === "music"
+					? { together: catalogRowText("event-schema.complete.together-songs", { count: "count" }) }
+					: {}),
 			},
 			propertiesSchema: withConsumptionFacts(
 				withActivityDetails(entitySchemaSlug, "complete", {

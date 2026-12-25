@@ -3,6 +3,7 @@ import type { HistoryRow } from "@ryot-io/contract/modules/applications/history"
 import { type TimeZone, UTC } from "@ryot-io/contract/schema/time-zone";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Formatters } from "@ryot-io/i18n/formatters";
+import type { DisplayText } from "@ryot-io/i18n/message";
 import type { useT } from "@ryot-io/i18n/react";
 import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -11,7 +12,7 @@ import { formatCalendarDate, formatDate } from "@ryot-io/plugin-ui-sdk/datetime"
 
 import type { HistorySource } from "./service";
 
-type HistoryDay = { readonly day: null | string; readonly rows: readonly HistoryRow[] };
+type HistoryDay<Row> = { readonly day: null | string; readonly rows: readonly Row[] };
 
 const markers: Record<HistorySource, TimelineMarker> = {
 	imported: { tone: "info" },
@@ -22,7 +23,10 @@ const markers: Record<HistorySource, TimelineMarker> = {
 
 export const historyMarker = (source: HistorySource) => markers[source];
 
-export const historyDay = (row: HistoryRow, timeZone: TimeZone) => {
+export const historyDay = (
+	row: Pick<HistoryRow, "dateOnly" | "localDate" | "occurredAt">,
+	timeZone: TimeZone,
+) => {
 	if (row.localDate !== undefined) {
 		return row.localDate;
 	}
@@ -31,11 +35,11 @@ export const historyDay = (row: HistoryRow, timeZone: TimeZone) => {
 		: localDateOf(row.occurredAt, row.dateOnly ? UTC : timeZone);
 };
 
-export const historyDays = (
-	rows: readonly HistoryRow[],
+export const historyDays = <Row extends Pick<HistoryRow, "dateOnly" | "localDate" | "occurredAt">>(
+	rows: readonly Row[],
 	timeZone: TimeZone,
-): readonly HistoryDay[] => {
-	const days: { day: null | string; rows: HistoryRow[] }[] = [];
+): readonly HistoryDay<Row>[] => {
+	const days: { rows: Row[]; day: null | string }[] = [];
 	for (const row of rows) {
 		const day = historyDay(row, timeZone);
 		const last = days.at(-1);
@@ -48,7 +52,10 @@ export const historyDays = (
 	return days;
 };
 
-export const formatHistoryTime = (formatters: Formatters, row: HistoryRow) =>
+export const formatHistoryTime = (
+	formatters: Formatters,
+	row: Pick<HistoryRow, "dateOnly" | "occurredAt">,
+) =>
 	row.occurredAt === null || row.dateOnly ? null : formatDate(formatters, "time", row.occurredAt);
 
 export const formatHistoryWhen = (formatters: Formatters, row: HistoryRow) => {
@@ -63,13 +70,16 @@ export const formatHistoryWhen = (formatters: Formatters, row: HistoryRow) => {
 		: formatDate(formatters, "longDateTime", row.occurredAt);
 };
 
-export const historyTitle = (t: ReturnType<typeof useT>, row: HistoryRow) =>
+export const historyTitle = (
+	t: ReturnType<typeof useT>,
+	row: Pick<HistoryRow, "details"> & { readonly title: DisplayText },
+) =>
 	Text(
 		row.details.find((detail) => detail.format === "note")?.value ??
 			formatDisplayText(t, row.title),
 	);
 
-export const historyDetails = (row: HistoryRow) =>
+export const historyDetails = (row: Pick<HistoryRow, "details">) =>
 	row.details.filter((detail) => detail.format !== "note");
 
 export function historyValue(

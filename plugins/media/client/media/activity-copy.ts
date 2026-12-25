@@ -4,6 +4,7 @@ import { formatCalendarDate, formatDate } from "@ryot-io/plugin-ui-sdk/datetime"
 
 import type { MediaPosition, MediaProgress } from "../../shared/consumption";
 import type { ListStateProperties } from "../../shared/list-state";
+import type { ActivityVerb } from "../../shared/media-activity-profiles";
 import type { MediaReviewOccurrence } from "../../shared/review-link-recipes";
 import {
 	type MediaCopy,
@@ -12,7 +13,6 @@ import {
 	type MediaText,
 	type MediaTitleKind,
 } from "../messages";
-import type { ActivityVerb } from "./activity-log/state";
 import type { MediaActivityProgressRun } from "./activity-timeline";
 
 export type MediaActivitySegment = "activity" | ActivityVerb;

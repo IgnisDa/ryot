@@ -882,6 +882,18 @@
 		"message": "Completed",
 		"description": "Name of a record that the user finished a media item; adjective used as a label."
 	},
+	"event-schema.complete.sentence": {
+		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened} other {Read}}",
+		"description": "Past-tense verb under a title's name, saying the user finished it. {verb} is read, play, watch or listen."
+	},
+	"event-schema.complete.sentence-episode": {
+		"message": "Watched season {season, number}, episode {episode, number}",
+		"description": "Shown under the name of an episode the user finished."
+	},
+	"event-schema.complete.together-songs": {
+		"message": "Listened to {count, plural, one {# song} other {# songs}}",
+		"description": "Heading for the songs the user listened to in one day."
+	},
 	"event-schema.dropped.name": {
 		"message": "Dropped",
 		"description": "Status of a media item the user stopped consuming and does not plan to continue."
@@ -901,6 +913,18 @@
 	"event-schema.progress.name": {
 		"message": "Progress",
 		"description": "Name of a record of partial progress through a media item; noun."
+	},
+	"event-schema.progress.sentence-percent": {
+		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened to} other {Read}} {percent, number, ::percent .##}",
+		"description": "Says how much of a title the user got through, under its name, such as 'Watched 40%'. {verb} is read, play, watch or listen."
+	},
+	"event-schema.progress.sentence-position": {
+		"message": "{unit, select, pages {Read to page {position, number}} episodes {Watched to episode {position, number}} chapters {Read to chapter {position, number}} volumes {Read to volume {position, number}} other {Read to page {position, number}}}",
+		"description": "Says how far the user got, under a title's name. {unit} is pages, episodes, chapters or volumes."
+	},
+	"event-schema.progress.sentence-time": {
+		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened to} other {Read}} {hours, plural, =0 {{minutes, number} min} other {{hours, number} h {minutes, number} min}}",
+		"description": "Says how much of a title the user got through, under its name, such as 'Watched 1 h 20 min'. {verb} is read, play, watch or listen; {hours} and {minutes} are the time reached."
 	},
 	"event-schema.review.name": {
 		"message": "Review",

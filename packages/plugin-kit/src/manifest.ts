@@ -26,6 +26,7 @@ export {
 	PluginEntitySchema,
 	PluginEntityEditor,
 	PluginStartingPoint,
+	type HistorySentence,
 	PluginCalendarSource,
 	PluginSignalSchedule,
 	PluginQueryPublishing,

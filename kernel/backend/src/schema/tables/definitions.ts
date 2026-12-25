@@ -100,9 +100,9 @@ export const definitionEventSchema = snakeCase.table(
 	"definition_event_schema",
 	{
 		...definitionColumns(),
+		history: jsonb().$type<EventHistory>(),
 		eventGroup: jsonb().$type<PluginEventGroup>(),
 		projection: jsonb().$type<DefinitionProjection>(),
-		history: jsonb().$type<typeof EventHistory.Type>(),
 		propertiesSchema: jsonb().$type<PropertySchema>().notNull(),
 		entitySchemaId: text()
 			.notNull()
