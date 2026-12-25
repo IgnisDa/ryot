@@ -26,7 +26,6 @@ import {
 	formatSetMain,
 	formatShortDate,
 	formatUnitValue,
-	formatWeightedVolume,
 } from "../workout/format";
 import {
 	bestWeightByReps,
@@ -54,9 +53,6 @@ const formatMetric = (
 	value: number,
 	unit: Metric["unit"],
 ) => {
-	if (unit === "kg-reps") {
-		return formatWeightedVolume(formatters, text, value, false);
-	}
 	if (unit === "kmh") {
 		return formatUnitValue(formatters, Math.round(value * 10) / 10, "km/h");
 	}
@@ -236,10 +232,10 @@ const personalBestValues = (
 	time: (row) => (row.duration === null ? null : formatDuration(formatters, row.duration)),
 	one_rm: (row) =>
 		row.oneRm === null ? null : formatMeasure(formatters, text, row.oneRm, "weight"),
+	volume: (row) =>
+		row.volume === null ? null : formatMetric(formatters, text, row.volume, "volume"),
 	weight: (row) =>
 		row.weight === null ? null : formatMeasure(formatters, text, row.weight, "weight"),
-	volume: (row) =>
-		row.volume === null ? null : formatMetric(formatters, text, row.volume, "kg-reps"),
 	distance: (row) =>
 		row.distance === null ? null : formatMeasure(formatters, text, row.distance, "distance"),
 	pace: (row) =>
@@ -276,7 +272,7 @@ export function RecentSessions(props: {
 						<div className="flex min-w-0 flex-col">
 							<PluginLink
 								to={{ kind: "entity", entityId: session.id }}
-								className="truncate text-body font-semibold text-accent-text"
+								className="text-body font-semibold text-accent-text [overflow-wrap:anywhere]"
 							>
 								{session.name}
 							</PluginLink>
@@ -419,7 +415,7 @@ function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] 
 						<div className="flex min-w-0 flex-col">
 							<span className="text-body text-text">{personalBestTitle(text, entry.type)}</span>
 							<PluginLink
-								className="truncate text-label text-accent-text"
+								className="text-label text-accent-text"
 								to={{ kind: "entity", entityId: entry.row.workoutId }}
 							>
 								{text("client.exercise.history.best-detail", {

@@ -160,7 +160,7 @@ const workoutTableColumns = (
 		id: "volume",
 		align: "end",
 		header: text("property.volume"),
-		cell: (card) => cardVolume(formatters, text, card) ?? "—",
+		cell: (card) => cardVolume(formatters, card) ?? "—",
 	},
 	{
 		align: "end",
@@ -443,13 +443,13 @@ function useCardText(card: WorkoutCard) {
 	return {
 		text,
 		formatters,
-		volume: cardVolume(formatters, text, card),
+		volume: cardVolume(formatters, card),
 		duration: card.duration === null ? null : describeDuration(formatters, text, card.duration),
 		best: (line: WorkoutCard["lines"][number]) =>
 			formatSetMain(t, formatters, text, line.best.exerciseKind, line.best, card.imperial),
 		muscles:
 			card.moreMuscles > 0
-				? [...card.muscles, text("client.format.more-count", { count: card.moreMuscles })]
+				? [...card.muscles, text("client.format.more-in-list", { count: card.moreMuscles })]
 				: card.muscles,
 	};
 }
