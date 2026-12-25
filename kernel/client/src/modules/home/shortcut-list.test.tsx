@@ -12,6 +12,7 @@ import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
+import { useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
@@ -37,6 +38,13 @@ const shortcut: ApplicationShortcut = {
 	id: "6f1c3c1e-8a52-4d47-9d1f-4b8f6f0f6d11",
 };
 
+function Shortcuts() {
+	const [adding, setAdding] = useState(false);
+	return (
+		<ShortcutList adding={adding} compact={false} readOnly={false} onAddingChange={setAdding} />
+	);
+}
+
 const mountHome = (
 	options_: {
 		readonly pin?: typeof pin;
@@ -53,7 +61,7 @@ const mountHome = (
 	const invoked: Array<ContractRequest<"applications", "invokeAction">> = [];
 	const snapshot = () => ({ ...state, applicationId: "application-1" });
 	const stored = options_.stored ?? new Map<string, string>();
-	const view = mountHostedTestScreen(<ShortcutList compact={false} readOnly={false} />, {
+	const view = mountHostedTestScreen(<Shortcuts />, {
 		query: () => Effect.succeed({ data: {} }),
 		catalogs: [testMessageCatalog("Record a reading")],
 		layer: Layer.merge(

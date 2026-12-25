@@ -58,7 +58,13 @@ const editFailureMessages: Record<HomeEditFailure, Message> = {
 	unavailable: kernelMessage("client.home.add.action-unavailable"),
 };
 
-export function ShortcutList(props: { readonly compact: boolean; readonly readOnly: boolean }) {
+/** Home's shortcuts, and the dialog that adds one, which Home opens while there is none to show. */
+export function ShortcutList(props: {
+	readonly adding: boolean;
+	readonly compact: boolean;
+	readonly readOnly: boolean;
+	readonly onAddingChange: (adding: boolean) => void;
+}) {
 	const t = useT();
 	const headingId = useId();
 	const schedule = useRyotSchedule();
@@ -70,7 +76,7 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 		edit: null | typeof ReplaceApplicationHome.Type;
 	}>(null);
 	const triggerRef = useRef<HTMLElement>(null);
-	const [adding, setAdding] = useState(false);
+	const { adding, onAddingChange: setAdding } = props;
 	const [logging, setLogging] = useState<null | ApplicationShortcut>(null);
 	const [feedback, setFeedback] = useState<null | Feedback>(null);
 	const [failure, setFailure] = useState<null | HomeEditFailure>(null);
@@ -158,15 +164,6 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 		);
 	}
 
-	if (
-		data.home.length === 0 &&
-		data.actions.length === 0 &&
-		(pending.data ?? []).length === 0 &&
-		feedback === null
-	) {
-		return null;
-	}
-
 	const actionFor = (action: ApplicationActionReference) =>
 		data.actions.find((candidate) => sameAction(candidate.action, action));
 	const writable = !props.readOnly && !mutation.isPending;
@@ -240,6 +237,14 @@ export function ShortcutList(props: { readonly compact: boolean; readonly readOn
 			)}
 		</>
 	);
+	if (
+		data.home.length === 0 &&
+		(pending.data ?? []).length === 0 &&
+		feedback === null &&
+		failure === null
+	) {
+		return dialogs;
+	}
 	return (
 		<section className="grid gap-3" aria-labelledby={headingId}>
 			<div className="flex min-h-8 items-center justify-between gap-3">

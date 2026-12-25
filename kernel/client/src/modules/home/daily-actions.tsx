@@ -77,7 +77,6 @@ export function ActionTarget(props: {
 }
 
 export function DailyActions(props: {
-	readonly compact: boolean;
 	readonly numeric: readonly HomeAction[];
 	readonly actions: readonly PinnedAction[];
 }) {
@@ -91,19 +90,10 @@ export function DailyActions(props: {
 		t(kernelMessage("client.home.pinned.log", { name: formatDisplayText(t, action.name) }));
 	return (
 		<section aria-labelledby={headingId} className="@container grid gap-3">
-			<h2
-				id={headingId}
-				className={props.compact ? "sr-only" : "text-label font-semibold text-text-muted"}
-			>
+			<h2 id={headingId} className="sr-only">
 				{t(kernelMessage("client.home.journal.log"))}
 			</h2>
-			<ul
-				aria-labelledby={headingId}
-				className={clsx(
-					"grid min-w-0 gap-x-5",
-					props.compact ? "@xs:grid-cols-2" : "sm:grid-cols-2",
-				)}
-			>
+			<ul aria-labelledby={headingId} className="grid min-w-0 gap-x-5 @xs:grid-cols-2">
 				{actions.map((action) => (
 					<li key={action.key} className="min-w-0 border-b border-border">
 						<ActionTarget
@@ -114,9 +104,6 @@ export function DailyActions(props: {
 						>
 							<AppIcon name={action.icon} className="shrink-0 text-text-muted" />
 							<span className="min-w-0 flex-1">{formatDisplayText(t, action.name)}</span>
-							{props.compact ? null : (
-								<AppIcon size="sm" name="plus" className="shrink-0 text-accent-text" />
-							)}
 						</ActionTarget>
 					</li>
 				))}

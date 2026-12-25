@@ -194,7 +194,6 @@ export function GettingStarted(props: {
 					closeLabel={t(kernelMessage("common.action.close"))}
 				>
 					<DailyActions
-						compact
 						numeric={props.numeric}
 						actions={pluginActions(props.arrangement, trackersOf.packageId)}
 					/>

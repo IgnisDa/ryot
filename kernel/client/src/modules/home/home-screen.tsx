@@ -136,6 +136,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const home = useRyotQuery(homeQuery);
 	const steps = useGettingStarted(props.catalog);
 	const [logging, setLogging] = useState(false);
+	const [addingShortcut, setAddingShortcut] = useState(false);
 	const data = arrangement.data;
 	if (
 		arrangement.isPending ||
@@ -162,7 +163,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const empty = journal !== undefined && !hasActivity(journal);
 	const welcoming = empty && !offersSteps(props.catalog);
 	const starting = journal !== undefined && !props.readOnly && steps.rows.length > 0;
-	const canLog = !props.readOnly && actions.length > 0;
+	const canLog = !props.readOnly && (actions.length > 0 || numeric.length > 0);
 	let quick: ReactNode = null;
 	if (data === undefined) {
 		quick = (
@@ -186,13 +187,16 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 				reload={arrangement.refetch}
 			/>
 		);
-	} else if (!empty) {
-		quick = <DailyActions compact={false} numeric={numeric} actions={actions.slice(0, 4)} />;
 	}
 	const tools = (
 		<div className="grid min-w-0 gap-6 empty:hidden @4xl:col-start-2 @4xl:row-start-2">
 			{quick}
-			<ShortcutList compact={props.compact} readOnly={props.readOnly} />
+			<ShortcutList
+				compact={props.compact}
+				adding={addingShortcut}
+				readOnly={props.readOnly}
+				onAddingChange={setAddingShortcut}
+			/>
 		</div>
 	);
 	return (
@@ -212,7 +216,23 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 					title={t(kernelMessage("client.home.journal.log"))}
 					closeLabel={t(kernelMessage("common.action.close"))}
 				>
-					<DailyActions compact numeric={numeric} actions={actions} />
+					<div className="grid gap-3">
+						<DailyActions numeric={numeric} actions={actions} />
+						{numeric.length === 0 ? null : (
+							<Button
+								size="sm"
+								variant="ghost"
+								className="justify-self-start"
+								onClick={() => {
+									setLogging(false);
+									setAddingShortcut(true);
+								}}
+							>
+								<AppIcon size="sm" name="plus" />
+								{t(kernelMessage("client.home.add.title"))}
+							</Button>
+						)}
+					</div>
 				</Dialog>
 			) : null}
 			{journal === undefined || props.readOnly ? null : <TimeZoneNotice />}

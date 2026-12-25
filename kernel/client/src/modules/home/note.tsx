@@ -3,6 +3,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Card, StatusMessage, TextArea } from "@ryot-io/plugin-ui-sdk";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
+import clsx from "clsx";
 import { Effect } from "effect";
 import { useState } from "react";
 
@@ -24,6 +25,8 @@ function NoteForm({ storageKey }: { readonly storageKey: string }) {
 		typeof initial === "string" ? undefined : initial,
 	);
 	const [saved, setSaved] = useState(false);
+	const [focused, setFocused] = useState(false);
+	const writing = focused || text !== "" || retry !== undefined;
 	const save = () => {
 		if (!text.trim() || mutation.isPending) {
 			return;
@@ -56,10 +59,12 @@ function NoteForm({ storageKey }: { readonly storageKey: string }) {
 			<label className="grid gap-3 text-body font-semibold">
 				{t(kernelMessage("client.home.journal.note"))}
 				<TextArea
-					rows={3}
 					value={text}
 					maxLength={4096}
+					rows={writing ? 3 : 1}
 					className="w-full font-normal"
+					onFocus={() => setFocused(true)}
+					onBlur={() => setFocused(false)}
 					disabled={mutation.isPending || !!retry}
 					placeholder={t(kernelMessage("client.home.journal.prompt"))}
 					onChange={(event) => {
@@ -72,7 +77,9 @@ function NoteForm({ storageKey }: { readonly storageKey: string }) {
 			{retry ? (
 				<StatusMessage tone="error">{t(kernelMessage("client.home.journal.failed"))}</StatusMessage>
 			) : null}
-			<div className="flex items-center justify-between gap-2">
+			<div
+				className={clsx("flex items-center justify-between gap-2", !writing && !saved && "sr-only")}
+			>
 				<span role="status" className="text-label">
 					{saved ? t(kernelMessage("client.home.journal.saved")) : null}
 				</span>
