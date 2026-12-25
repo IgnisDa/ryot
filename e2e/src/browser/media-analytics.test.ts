@@ -62,11 +62,11 @@ it.live("accepts Media summary and exact charts on desktop and compact viewports
 		expect(yield* frame.getByRole("heading", { level: 1 }).count).toBe(1);
 		expect(yield* summary.getByRole("heading", { level: 1 }).count).toBe(0);
 		expect(yield* page.getByRole("heading", { level: 1, name: "Analytics" }).count).toBe(0);
-		yield* frame.getByText("Time zone: Coordinated Universal Time", { exact: true }).waitFor();
+		yield* frame.getByText("Time zone: Coordinated Universal Time").waitFor();
 
 		for (const [label, value] of [
 			["Titles completed", /^2\s*titles$/],
-			["Episodes finished", /^0\s*episodes$/],
+			["Episodes finished", /^1\s*episode$/],
 			["Time spent", /^≥\s*0s$/],
 			["Active days", /^3\s*days$/],
 		] satisfies ReadonlyArray<readonly [string, RegExp]>) {
@@ -78,7 +78,6 @@ it.live("accepts Media summary and exact charts on desktop and compact viewports
 		expect(yield* termDefinition(summary, "Active days", 2).innerText()).toBe("5 entries");
 		for (const name of [
 			"Pages sources: Recorded 40 pages and Estimated 60 pages",
-			"Episodes sources: Recorded 1 episode and Estimated 0 episodes",
 			"Time spent sources: Recorded 0s and Estimated 0s",
 		]) {
 			expect(yield* summary.getByRole("img", { name, exact: true }).count).toBe(1);

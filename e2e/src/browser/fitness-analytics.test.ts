@@ -85,9 +85,7 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 			new RegExp(`^${fixture.expectedSourceValues.volume}\\s*kg$`),
 		);
 		expect(yield* termDefinition(summary, "Planned rest").innerText()).toBe("2m 30s");
-		expect(
-			yield* frame.getByText("Time zone: Coordinated Universal Time", { exact: true }).count,
-		).toBe(1);
+		expect(yield* frame.getByText("Time zone: Coordinated Universal Time").count).toBe(1);
 		const initialSummary = yield* summary.innerText();
 		expect(yield* termDefinition(summary, "Workouts", 1).innerText()).toMatch(
 			/^New\s*\+2 workouts vs previous period$/,

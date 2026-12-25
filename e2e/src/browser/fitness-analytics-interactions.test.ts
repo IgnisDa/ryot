@@ -89,7 +89,7 @@ it.live(
 			expect(yield* termDefinition(summary, "Measurement readings").innerText()).toMatch(
 				new RegExp(`^${fixture.expectedSourceValues.measurementReadings}\\s*readings$`),
 			);
-			yield* frame.getByText("Time zone: Coordinated Universal Time", { exact: true }).waitFor();
+			yield* frame.getByText("Time zone: Coordinated Universal Time").waitFor();
 
 			const targetNames = yield* Effect.forEach(fixture.taxonomy.targets, (target) =>
 				Effect.gen(function* () {

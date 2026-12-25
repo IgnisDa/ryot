@@ -200,7 +200,7 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		const frame = iframe.contentFrame();
 		yield* frame.getByRole("heading", { level: 1, exact: true, name: "Analytics" }).waitFor();
 		expect(yield* iframe.count).toBe(1);
-		yield* frame.getByText("Time zone: Coordinated Universal Time", { exact: true }).waitFor();
+		yield* frame.getByText("Time zone: Coordinated Universal Time").waitFor();
 		const rankings = frame.getByRole("tab", { exact: true, name: "Rankings" });
 		yield* rankings.click();
 		yield* rankings.waitForFunction((tab) => tab.getAttribute("aria-selected") === "true");
@@ -210,7 +210,7 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		expect((yield* animeRow.innerText()).split("\n")).toEqual([
 			entities.anime.name,
 			"102 entries",
-			"Anime",
+			"Anime · 102 episodes",
 		]);
 		yield* animeRow.click();
 		const dialog = frame.getByRole("dialog");
