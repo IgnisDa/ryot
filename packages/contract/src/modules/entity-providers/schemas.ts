@@ -116,6 +116,8 @@ const providerSearchResultMetadataValueSchema = Schema.Union([
 export const ProviderSearchResultItem = strictStruct({
 	title: trimmedNonEmptyString,
 	imageUrl: Schema.optional(trimmedNonEmptyString),
+	/** What the item is about, in plain text, shown when a person looks closer before adding it. */
+	description: Schema.optional(trimmedNonEmptyString),
 	externalId: ProviderEntityReference.fields.externalId,
 	metadata: Schema.optional(Schema.NonEmptyArray(providerSearchResultMetadataValueSchema)),
 });

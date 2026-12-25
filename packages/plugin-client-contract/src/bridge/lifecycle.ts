@@ -210,6 +210,8 @@ export const PickEntityRequest = strictStruct({
 	schema: EntitySchemaReference,
 	initialQuery: Schema.optional(Schema.String),
 	library: Schema.optional(ProviderLibraryMembership),
+	/** Chooses only among the person's own items of the schema, under this title. */
+	own: Schema.optional(strictStruct({ title: Message, excluding: Schema.Array(EntityId) })),
 });
 
 export type PickEntityRequest = Schema.Schema.Type<typeof PickEntityRequest>;
@@ -506,6 +508,11 @@ const AddCollectionMembersRequest = strictStruct({
 	entityIds: Schema.NonEmptyArray(EntityId),
 });
 
+const FillCollectionRequest = strictStruct({
+	collectionId: EntityId,
+	kind: Schema.Literal("fill"),
+});
+
 const RemoveCollectionMembersRequest = strictStruct({
 	collectionId: EntityId,
 	kind: Schema.Literal("remove"),
@@ -514,6 +521,7 @@ const RemoveCollectionMembersRequest = strictStruct({
 
 export const ChangeCollectionMembersRequest = Schema.Union([
 	AddCollectionMembersRequest,
+	FillCollectionRequest,
 	RemoveCollectionMembersRequest,
 ]);
 
@@ -528,6 +536,7 @@ const changeCollectionMembersScreenFields = {
 
 export const PluginBridgeChangeCollectionMembersScreen = Schema.Union([
 	strictStruct({ ...AddCollectionMembersRequest.fields, ...changeCollectionMembersScreenFields }),
+	strictStruct({ ...FillCollectionRequest.fields, ...changeCollectionMembersScreenFields }),
 	strictStruct({
 		...RemoveCollectionMembersRequest.fields,
 		...changeCollectionMembersScreenFields,

@@ -1,10 +1,7 @@
 import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import { MAX_INTEREST_ENTITY_IDS } from "@ryot-io/contract/modules/live-updates/messages";
-import {
-	EntitySchemaReference,
-	SavedViewReference,
-} from "@ryot-io/contract/modules/plugins/references";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	PluginDescribeRequest,
 	PluginExecutionRequest,
@@ -27,6 +24,7 @@ import {
 	type EntityWatch,
 	entityWatchLevels,
 	type KernelShortcut,
+	PickEntityRequest,
 	PLUGIN_HEADER_TITLE_MAX,
 	type PluginBridgeBackgroundOperationSettled,
 	type PluginBridgeCaptureResult,
@@ -479,9 +477,9 @@ export const createPluginRuntime = (
 		}
 	};
 	const pickEntity = (request: RyotPickEntityRequest) =>
-		Schema.decodeEffect(EntitySchemaReference)(request.schema).pipe(
+		Schema.decodeEffect(PickEntityRequest)(request).pipe(
 			Effect.mapError(() => new RyotClientError({ reason: "invalid-request" })),
-			Effect.flatMap((schema) => sendRequest({ ...request, schema, type: "pick-entity-screen" })),
+			Effect.flatMap((decoded) => sendRequest({ ...decoded, type: "pick-entity-screen" })),
 		);
 	const editCollection = (request: EditCollectionRequest) =>
 		sendRequest({ ...request, type: "edit-collection-screen" });
