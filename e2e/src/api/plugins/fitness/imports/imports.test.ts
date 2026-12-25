@@ -5,7 +5,6 @@ import { Effect } from "effect";
 
 import {
 	createAuthenticatedClient,
-	createEntity,
 	getImportRun,
 	listManualImportRuns,
 	pollImportRunUntilTerminal,
@@ -18,6 +17,7 @@ import {
 	readMeasurementLogReadings,
 	runOpenScaleImportFixture,
 	startOpenScaleImport,
+	weightMetricId,
 } from "~/fixtures/plugins/fitness";
 import { assertCompleted, assertTaggedError } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
@@ -53,18 +53,11 @@ describe("OpenScale Import E2E", () => {
 		}),
 	);
 
-	it.live("reuses a manually created weight metric", () =>
+	it.live("reuses the Weight metric a new account starts with", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const { pluginId, schema: metricSchema } = yield* findFitnessEntitySchema(
-				client,
-				"measurement-metric",
-			);
-			const weight = yield* createEntity(client, {
-				name: "Weight",
-				entitySchema: metricSchema.reference,
-				properties: { unit: "kg", key: "weight" },
-			});
+			const { pluginId } = yield* findFitnessEntitySchema(client, "measurement-metric");
+			const weightId = yield* weightMetricId(client);
 			yield* runOpenScaleImportFixture(client);
 
 			const readings = yield* readMeasurementLogReadings(
@@ -75,9 +68,9 @@ describe("OpenScale Import E2E", () => {
 			const weightReadings = readings.items.filter(({ metricKey }) => metricKey === "weight");
 			expect(weightReadings).toHaveLength(3);
 			expect(weightReadings.map(({ metricId }) => metricId)).toEqual([
-				weight.id,
-				weight.id,
-				weight.id,
+				weightId,
+				weightId,
+				weightId,
 			]);
 			expect(weightReadings.map(({ unit }) => unit)).toEqual(["kg", "kg", "kg"]);
 
@@ -87,7 +80,7 @@ describe("OpenScale Import E2E", () => {
 				{},
 			);
 			expect(summary.items.filter(({ key }) => key === "weight").map(({ id }) => id)).toEqual([
-				weight.id,
+				weightId,
 			]);
 		}),
 	);
@@ -152,7 +145,7 @@ describe("OpenScale Import E2E", () => {
 				Object.fromEntries(result.items.map(({ unit, metricKey }) => [metricKey, unit])),
 			).toEqual({ fat: "%", water: "%", muscle: "%", bmi: "kg/m²", weight: "kg" });
 			expect(new Set(result.items.map(({ metricName }) => metricName))).toEqual(
-				new Set(["bmi", "fat", "water", "weight", "muscle"]),
+				new Set(["bmi", "fat", "water", "Weight", "muscle"]),
 			);
 
 			const runs = yield* listManualImportRuns(client, undefined, 20);
