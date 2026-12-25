@@ -2587,13 +2587,11 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					);
 					expect(rowsOf(privateResult).items).toHaveLength(2);
 					expect(rowsOf(privateResult).items[0]).toMatchObject({
-						__entityPresentation: {
-							scope: "owner",
-							schemaSlug: "card",
-							pluginId: "presentation-plugin",
-							data: { ownership: "own", title: "Visible" },
-						},
+						__entityPresentation: { source: 0, data: { ownership: "own", title: "Visible" } },
 					});
+					expect(rowsOf(privateResult).presentations).toMatchObject([
+						{ scope: "owner", schemaSlug: "card", pluginId: "presentation-plugin" },
+					]);
 					const screen = (after?: string) =>
 						service
 							.executeForUser(
