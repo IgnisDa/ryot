@@ -266,6 +266,7 @@ export const makeOAuthRouteStubs = (
 			openHostedManagement: () => Effect.die("not used"),
 			regenerateBackupCodes: () => Effect.die("not used"),
 			signInDemo: Effect.succeed({ mode: "demo" } as const),
+			freshOAuthQuery: (oauthQuery) => Effect.succeed(oauthQuery),
 			initializationStatus: Effect.succeed({ status: "ready" } as const),
 			submitCredentials: () => Effect.succeed({ _tag: "Authenticated" } as const),
 			...hostedOverrides,
