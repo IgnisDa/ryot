@@ -5,7 +5,7 @@ import { type ReactElement, type ReactNode, useRef, useState } from "react";
 
 import { AppIcon } from "./icon";
 import { popupFadeClass } from "./popup-motion";
-import { returnFocusTo } from "./return-focus";
+import { focusLeft, returnFocusTo } from "./return-focus";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
 export type MenuItem = {
@@ -30,6 +30,7 @@ export function Menu(props: {
 	readonly matchTriggerWidth?: boolean | undefined;
 }) {
 	const [open, setOpen] = useState(false);
+	const popup = useRef<HTMLDivElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
 	const actions = useRef<BaseMenu.Root.Actions>(null);
 	const overlay = useOverlayScope(open, () => actions.current?.close(), { popover: true });
@@ -83,8 +84,9 @@ export function Menu(props: {
 						align={props.align ?? "end"}
 					>
 						<BaseMenu.Popup
+							ref={popup}
 							aria-label={props.label}
-							finalFocus={() => returnFocusTo(trigger)}
+							finalFocus={() => (focusLeft(popup) ? false : returnFocusTo(trigger))}
 							className={clsx(
 								popupFadeClass,
 								"flex max-h-(--available-height) max-w-(--available-width) flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-raised p-1 shadow-raised outline-none",
