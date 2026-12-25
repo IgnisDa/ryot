@@ -55,7 +55,13 @@ it.live("saves an edited copy's details without its provenance", () =>
 					},
 				]),
 			},
-			<MediaOwnershipControl owned compact={false} entityId="title" entityName="Title" />,
+			<MediaOwnershipControl
+				owned
+				compact={false}
+				entityId="title"
+				entityName="Title"
+				entitySchemaSlug="movie"
+			/>,
 		);
 		try {
 			yield* editFirstCopy(mounted);

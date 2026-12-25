@@ -137,6 +137,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 							compact={compact}
 							entityId={episode.id}
 							entityName={episode.name}
+							entitySchemaSlug={render.entitySchemaSlug}
 						/>
 						<Button variant="secondary" onClick={props.onReview}>
 							<AppIcon name="star" />

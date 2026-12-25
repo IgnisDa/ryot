@@ -270,6 +270,7 @@ function MediaActions(props: {
 					key={`ownership:${media.id}`}
 					entityName={entityName(media)}
 					owned={config.ownership.owned}
+					entitySchemaSlug={media.schemaSlug}
 				/>
 			)}
 			<div className="flex items-center gap-2">
