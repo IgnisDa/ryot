@@ -267,6 +267,13 @@ export const contains = (left: ScalarExpression, right: ScalarExpression): Predi
 	type: "contains",
 });
 
+/** Text that is probably `right` with a few letters wrong; for names, after exact matching found none. */
+export const resembles = (left: ScalarExpression, right: ScalarExpression): Predicate => ({
+	left,
+	right,
+	type: "resembles",
+});
+
 export const startsWith = (left: ScalarExpression, right: ScalarExpression): Predicate => ({
 	left,
 	right,

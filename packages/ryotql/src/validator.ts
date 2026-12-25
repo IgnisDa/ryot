@@ -404,7 +404,7 @@ const validatePredicate = (
 			? null
 			: "Containment operands must both be text or JSON";
 	}
-	if (predicate.type === "startsWith") {
+	if (predicate.type === "resembles" || predicate.type === "startsWith") {
 		const expressionError =
 			validateExpression(predicate.left, scope, correlatedDepth, executionScope, elementDepth) ??
 			validateExpression(predicate.right, scope, correlatedDepth, executionScope, elementDepth);
@@ -414,7 +414,7 @@ const validatePredicate = (
 		return expressionKind(predicate.left, scope, executionScope) === "text" &&
 			expressionKind(predicate.right, scope, executionScope) === "text"
 			? null
-			: "Prefix operands must both be text";
+			: "Text match operands must both be text";
 	}
 	const membership = predicate satisfies Extract<Predicate, { type: "in" }>;
 	const expressionError =

@@ -145,6 +145,11 @@ export type PredicateOf<D extends LanguageDialect> =
 			readonly right: ScalarExpressionOf<D>;
 	  }
 	| {
+			readonly type: "resembles";
+			readonly left: ScalarExpressionOf<D>;
+			readonly right: ScalarExpressionOf<D>;
+	  }
+	| {
 			readonly type: "startsWith";
 			readonly left: ScalarExpressionOf<D>;
 			readonly right: ScalarExpressionOf<D>;
@@ -387,6 +392,7 @@ export const languageCodecs = <
 			input.exists,
 			input.jsonExists,
 			binary("contains"),
+			binary("resembles"),
 			binary("startsWith"),
 			unary("isNotNull"),
 			strictStruct({
@@ -762,6 +768,7 @@ export const languageMapper = (input: Partial<LanguageMapping>) => {
 			case "exists":
 				return { ...value, query: querySet(value.query) };
 			case "contains":
+			case "resembles":
 			case "comparison":
 			case "startsWith":
 				return { ...value, left: expression(value.left), right: expression(value.right) };

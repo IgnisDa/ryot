@@ -67,6 +67,7 @@ export const operands = (node: Node): Operands => {
 		case "coalesce":
 			return { element: [], row: node.values };
 		case "contains":
+		case "resembles":
 		case "arithmetic":
 		case "comparison":
 		case "startsWith":
