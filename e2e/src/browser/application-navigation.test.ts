@@ -234,7 +234,7 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		expect(page.url()).toBe(home);
 
 		yield* bar.getByRole("button", { name: "Search" }).click();
-		const search = page.getByRole("dialog", { name: "Search" });
+		const search = page.getByRole("dialog", { name: "Command center" });
 		yield* search.waitFor();
 		yield* page.goBack();
 		yield* search.waitFor({ state: "hidden" });
