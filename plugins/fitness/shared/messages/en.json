@@ -1884,5 +1884,6 @@
 	"publishing.period.previous-year": "Last year",
 	"publishing.period.all-time": "All time",
 	"publishing.routine.title": "A workout routine",
-	"publishing.routine.description": "The exercises in one of your workout templates, in order"
+	"publishing.routine.description": "The exercises in one of your workout templates, in order",
+	"editor.create.exercise": "New exercise"
 }

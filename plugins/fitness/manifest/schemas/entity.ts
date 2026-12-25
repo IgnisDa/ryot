@@ -42,6 +42,8 @@ export const fitnessEntitySchemas = [
 		propertiesSchema: exercisePropertiesSchema,
 		name: catalogMessage("entity-schema.exercise.name"),
 		editor: {
+			leadingFields: ["kind", "images", "instructions"],
+			createTitle: catalogMessage("editor.create.exercise"),
 			relationships: [
 				{ slug: "exercise-targets", direction: "outgoing" as const },
 				{ direction: "outgoing" as const, slug: "exercise-uses-equipment" },

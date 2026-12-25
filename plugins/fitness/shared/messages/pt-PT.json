@@ -1083,5 +1083,6 @@
 	"publishing.period.previous-year": "Ano passado",
 	"publishing.period.all-time": "Todo o período",
 	"publishing.routine.title": "Uma rotina de treino",
-	"publishing.routine.description": "Os exercícios de um dos seus modelos de treino, por ordem"
+	"publishing.routine.description": "Os exercícios de um dos seus modelos de treino, por ordem",
+	"editor.create.exercise": "Novo exercício"
 }

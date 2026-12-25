@@ -1083,5 +1083,6 @@
 	"publishing.period.previous-year": "去年",
 	"publishing.period.all-time": "全部时间",
 	"publishing.routine.title": "一套训练计划",
-	"publishing.routine.description": "你的一个训练模板中的动作，按顺序排列"
+	"publishing.routine.description": "你的一个训练模板中的动作，按顺序排列",
+	"editor.create.exercise": "新动作"
 }

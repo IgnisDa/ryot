@@ -9,6 +9,12 @@ import {
 	exerciseLevels,
 	exerciseMechanics,
 } from "../../shared/exercise-kinds";
+import {
+	exerciseForceLabels,
+	exerciseKindLabels,
+	exerciseLevelLabels,
+	exerciseMechanicLabels,
+} from "../../shared/exercise-labels";
 import { catalogMessage } from "../../shared/messages.generated";
 import { personalBestTypes, workoutSetScales } from "../../shared/workout-records";
 import {
@@ -55,30 +61,30 @@ export const exercisePropertiesSchema: AuthoredPropertySchema = {
 			type: "enum",
 			immutable: true,
 			validation: { required: true },
-			choices: staticChoices(exerciseKinds),
 			label: catalogMessage("property.exercise-kind"),
 			description: "Which measurements are used to track sets of this exercise",
+			choices: staticChoices(exerciseKinds, (value) => exerciseKindLabels[value]),
 		},
 
 		force: {
 			type: "enum",
-			choices: staticChoices(exerciseForces),
 			label: catalogMessage("property.force"),
 			description: "Direction of force applied: pull, push, or static hold",
+			choices: staticChoices(exerciseForces, (value) => exerciseForceLabels[value]),
 		},
 
 		mechanic: {
 			type: "enum",
-			choices: staticChoices(exerciseMechanics),
 			label: catalogMessage("property.mechanic"),
+			choices: staticChoices(exerciseMechanics, (value) => exerciseMechanicLabels[value]),
 			description:
 				"Whether the exercise uses multiple joints (compound) or a single joint (isolation)",
 		},
 
 		level: {
 			type: "enum",
-			choices: staticChoices(exerciseLevels),
 			label: catalogMessage("property.level"),
+			choices: staticChoices(exerciseLevels, (value) => exerciseLevelLabels[value]),
 			description: "Recommended experience level: beginner, intermediate, or expert",
 		},
 	},
@@ -131,13 +137,6 @@ const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSc
 		validation: { minimum: 0, maximum: 10 },
 		description: "Rate of perceived exertion from 0 (no effort) to 10 (maximal effort)",
 	},
-	exerciseKind: {
-		type: "enum",
-		validation: { required: true },
-		choices: staticChoices(exerciseKinds),
-		label: catalogMessage("property.exercise-kind"),
-		description: "Exercise kind this set was logged under",
-	},
 	duration: {
 		type: "number",
 		validation: { minimum: 0 },
@@ -179,6 +178,13 @@ const workoutSetFields: Record<WorkoutSetField, AppPropertyDefinition<AuthoredSc
 		label: catalogMessage("property.pace"),
 		normalize: { round: { scale: workoutSetScales.pace } },
 		description: "Speed calculated as kilometers per second from canonical metric measurements",
+	},
+	exerciseKind: {
+		type: "enum",
+		validation: { required: true },
+		label: catalogMessage("property.exercise-kind"),
+		description: "Exercise kind this set was logged under",
+		choices: staticChoices(exerciseKinds, (value) => exerciseKindLabels[value]),
 	},
 	personalBests: {
 		type: "array",

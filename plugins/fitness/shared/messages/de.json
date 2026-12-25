@@ -1083,5 +1083,6 @@
 	"publishing.period.previous-year": "Letztes Jahr",
 	"publishing.period.all-time": "Gesamter Zeitraum",
 	"publishing.routine.title": "Ein Trainingsplan",
-	"publishing.routine.description": "Die Übungen aus einer deiner Trainingsvorlagen in der richtigen Reihenfolge"
+	"publishing.routine.description": "Die Übungen aus einer deiner Trainingsvorlagen in der richtigen Reihenfolge",
+	"editor.create.exercise": "Neue Übung"
 }
