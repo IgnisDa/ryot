@@ -28,6 +28,7 @@ import {
 import {
 	type IntegrationSaveFailure,
 	integrationSaveFailure,
+	progressRangeFailure,
 } from "#/modules/integrations/save-failure";
 import { SelectedIntegrationReadiness } from "#/modules/integrations/selected-readiness";
 import type { IntegrationProviderItem } from "#/modules/integrations/service";
@@ -114,9 +115,12 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 		);
 	};
 
-	const requestReview = () => {
-		setFailure(undefined);
-		dispatch({ type: "review-requested" });
+	const requestReview = (values: SchemaFormValues) => {
+		const rangeFailure = progressRangeFailure(values);
+		setFailure(rangeFailure);
+		if (rangeFailure === undefined) {
+			dispatch({ type: "review-requested" });
+		}
 	};
 
 	const form = useSchemaForm({
