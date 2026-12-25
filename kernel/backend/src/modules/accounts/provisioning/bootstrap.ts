@@ -1,9 +1,10 @@
 import { DbError } from "@ryot-io/contract/errors";
+import { avatarPath } from "@ryot-io/contract/modules/account/contract";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { Context, Effect, Layer } from "effect";
+import { SecureRandom } from "effect/crypto";
 
 import { AuthRepository } from "#modules/accounts/auth/repository";
-import { generateUserAvatar } from "#modules/accounts/auth/user-avatar";
 import { makeAccountAdmission } from "#modules/mutations/account-admission";
 import { PluginInstallationService } from "#modules/plugins/installations/service";
 import { DatabaseSession } from "#platform/db/session";
@@ -15,6 +16,7 @@ export class UserBootstrap extends Context.Service<UserBootstrap>()(
 	{
 		make: Effect.gen(function* () {
 			const session = yield* DatabaseSession;
+			const random = yield* SecureRandom.SecureRandom;
 			const accounts = yield* AuthRepository;
 			const pluginBootstrap = yield* PluginUserBootstrapDispatcher;
 			const pluginInstallations = yield* PluginInstallationService;
@@ -51,7 +53,9 @@ export class UserBootstrap extends Context.Service<UserBootstrap>()(
 							return;
 						}
 						const avatar =
-							state.image === null || state.image === "" ? generateUserAvatar(userId) : null;
+							state.image === null || state.image === ""
+								? avatarPath(yield* random.uuidV4())
+								: null;
 						yield* accounts.markBootstrapComplete(userId, avatar);
 					}),
 				);

@@ -253,7 +253,7 @@ describe("user settings", () => {
 			yield* refreshUserAvatar(client);
 			const image = (yield* getUserSettings(client)).image;
 
-			expect(image?.startsWith("data:image/svg+xml;base64,")).toBe(true);
+			expect(image).toStartWith("/api/avatars/");
 			expect(image).not.toBe(before);
 		}),
 	);

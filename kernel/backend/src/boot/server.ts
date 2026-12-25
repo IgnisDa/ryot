@@ -20,6 +20,7 @@ import {
 	AuthService,
 	BrowserAccessLive,
 } from "#modules/accounts/auth/service";
+import { AvatarsRoutesLive } from "#modules/accounts/auth/user-avatar";
 import {
 	AccountDeletionRoutesLive,
 	UserSettingsRoutesLive,
@@ -114,7 +115,12 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(EntitiesRoutesLive),
 	Layer.provide(EntityProvidersRoutesLive),
 	Layer.provide(
-		Layer.mergeAll(AccountDeletionRoutesLive, UserSettingsRoutesLive, ReleaseNotesRoutesLive),
+		Layer.mergeAll(
+			AvatarsRoutesLive,
+			AccountDeletionRoutesLive,
+			UserSettingsRoutesLive,
+			ReleaseNotesRoutesLive,
+		),
 	),
 	Layer.provide(EventsRoutesLive),
 	Layer.provide(UploadsRoutesLive),
