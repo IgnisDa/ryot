@@ -10,12 +10,13 @@ import {
 	type Text,
 	useDisplayText,
 	useNow,
+	usePluginNavigation,
 	useRyotQuery,
 	useRyotSchedule,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { MotionList } from "@ryot-io/plugin-ui-sdk";
+import { MotionList, useBackGuard } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { WorkoutEditorOccurrence } from "../../shared/workout-editor-draft";
@@ -29,13 +30,14 @@ import {
 	workoutProgressTarget,
 } from "./actions";
 import { toIso } from "./clock";
-import { focusOccurrence, isTemplateDraft } from "./draft-ops";
+import { draftContent, focusOccurrence, isTemplateDraft } from "./draft-ops";
 import { CompactBarActions, CompactDock, CompactEditor, WideEditor } from "./editor-layouts";
 import { EditorNotices } from "./editor-notices";
 import { type EditorOverlay, EditorOverlays } from "./editor-overlays";
 import { EditorStates } from "./editor-states";
 import { ExerciseCard } from "./exercise-card";
 import type { WorkoutMediaTarget } from "./media-state";
+import type { PickerExercise } from "./picker-model";
 import { editorExercisesQuery } from "./queries";
 import { useEditorScroll } from "./scroll";
 import { occurrenceSegments, SupersetGroup } from "./superset-group";
@@ -49,6 +51,8 @@ export function WorkoutEditorScreen(props: {
 	readonly requiresPro?: boolean;
 	readonly onStarted?: () => void;
 	readonly prepareDraft?: PrepareDraft;
+	/** The saved workout or template to edit, whose open edit is resumed without asking. */
+	readonly editingId?: string | undefined;
 	readonly target: PluginNavigationTarget;
 	readonly pendingAddExerciseId?: string | undefined;
 	readonly onSaved?: (entityId: SavedEntityId) => void;
@@ -58,6 +62,7 @@ export function WorkoutEditorScreen(props: {
 	const stamped = useFitnessMessageBuilder();
 	const { prepareDraft } = props;
 	const schedule = useRyotSchedule();
+	const navigation = usePluginNavigation();
 	const { compact, safeAreaBottom } = useRyotViewport();
 	const { isActive, floatingRoot, scrollRootRef } = usePluginScreenSurface();
 	const { saved, sounds, saving, snapshot, controller } = useWorkoutEditor(props.target);
@@ -77,6 +82,7 @@ export function WorkoutEditorScreen(props: {
 		].sort(),
 	});
 	const context = snapshot.context;
+	const [picked, setPicked] = useState<readonly PickerExercise[]>([]);
 	useEffect(() => {
 		if (exercises.data !== undefined) {
 			controller.setExerciseNames(exercises.data);
@@ -105,8 +111,13 @@ export function WorkoutEditorScreen(props: {
 		scrollTo: scrollToEditorTarget,
 		closeMedia: () => setMediaTarget(undefined),
 		pendingAddExerciseId: props.pendingAddExerciseId,
+		onPicked: (chosen) => setPicked((current) => [...current, ...chosen]),
 	});
 	const { local, change, invalid, message, setInvalid, setMessage } = actions;
+	const [prepared, setPrepared] = useState<{
+		readonly draftId: string;
+		readonly content: string;
+	}>();
 	const request = useInitialDraft({
 		saving,
 		context,
@@ -116,9 +127,11 @@ export function WorkoutEditorScreen(props: {
 		setMessage,
 		prepareDraft,
 		draft: editorDraft,
+		editingId: props.editingId,
 		onStarted: props.onStarted,
 		requiresPro: props.requiresPro,
 		snapshotStatus: snapshot.status,
+		onPrepared: (draft) => setPrepared({ draftId: draft.draftId, content: draftContent(draft) }),
 	});
 	useEffect(() => {
 		if (editorDraft?.activeOccurrenceId === undefined || !isActive) {
@@ -133,8 +146,8 @@ export function WorkoutEditorScreen(props: {
 	}, [editorDraft?.activeOccurrenceId, editorDraft?.activeSetId, isActive, scrollToEditorTarget]);
 
 	const names = useMemo(
-		() => new Map(exercises.data?.map(({ id, name }) => [id, name])),
-		[exercises.data],
+		() => new Map([...picked, ...(exercises.data ?? [])].map(({ id, name }) => [id, name])),
+		[exercises.data, picked],
 	);
 	const disabled = snapshot.status !== "ready" || saving || editorDraft?.submission !== undefined;
 	const uploading = snapshot.status === "ready" && snapshot.uploading;
@@ -150,6 +163,7 @@ export function WorkoutEditorScreen(props: {
 		uploading ||
 		exercises.isPending ||
 		exercises.isError ||
+		exercises.isFetching ||
 		editorDraft?.occurrences.some((occurrence) => !names.has(occurrence.exerciseId)) === true;
 	const workoutAttachments =
 		editorDraft === undefined ? 0 : editorDraft.images.length + editorDraft.videos.length;
@@ -220,6 +234,27 @@ export function WorkoutEditorScreen(props: {
 			),
 		);
 
+	const discardAndLeave = () =>
+		actions.run(
+			controller.discard().pipe(
+				Effect.tap((removed) =>
+					Effect.sync(() => {
+						if (removed) {
+							navigation.back();
+						}
+					}),
+				),
+			),
+		);
+	const untouched =
+		editorDraft !== undefined &&
+		prepared?.draftId === editorDraft.draftId &&
+		prepared.content === draftContent(editorDraft);
+	useBackGuard(
+		isActive && ready && !live && !disabled && !uploading && !request.existingGuard,
+		untouched ? discardAndLeave : () => setOverlay("leave"),
+	);
+
 	const timerProps = {
 		now,
 		names,
@@ -247,6 +282,7 @@ export function WorkoutEditorScreen(props: {
 				onDeletedSet={() => actions.feedback("delete-set")}
 				onPrevious={(set) => actions.copyPrevious(occurrence, set)}
 				onConfirm={(set) => actions.confirm(occurrence, set, true)}
+				picked={picked.find(({ id }) => id === occurrence.exerciseId)}
 				countdownEnabled={local?.startTimerForDurationExercises ?? false}
 				onStartExecution={(set) => actions.confirm(occurrence, set, false)}
 				exercise={exercises.data?.find(({ id }) => id === occurrence.exerciseId)}
@@ -260,6 +296,7 @@ export function WorkoutEditorScreen(props: {
 				}
 				unavailable={
 					exercises.data !== undefined &&
+					!exercises.isFetching &&
 					!exercises.data.some(({ id }) => id === occurrence.exerciseId)
 				}
 				onSheet={(sheet) =>
@@ -468,10 +505,12 @@ export function WorkoutEditorScreen(props: {
 					controller={controller}
 					measurement={measurement}
 					mediaTarget={mediaTarget}
+					saveBlocked={saveBlocked}
 					exercises={exercises.data}
 					onDiscarded={discardDraft}
 					scrollTo={scrollToEditorTarget}
 					onReloaded={request.markStarted}
+					onDiscardAndLeave={discardAndLeave}
 					detailsTriggerRef={detailsTriggerRef}
 					existingGuard={request.existingGuard}
 					requestBlocked={request.requestBlocked}

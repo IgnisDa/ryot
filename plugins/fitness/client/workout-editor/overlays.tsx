@@ -43,7 +43,7 @@ import { supersetColorVariable } from "../group-colors";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import { type FitnessT, formatMeasure, joinMeta } from "../workout/format";
 import { removeWorkoutItems } from "./actions";
-import { type DraftChange, pruneSupersets, supersetOf } from "./draft-ops";
+import { type DraftChange, groupSuperset, supersetOf } from "./draft-ops";
 import { EditorSheet } from "./editor-sheet";
 import { editorHistoryQuery, readHistorySets } from "./queries";
 import { supersetNames } from "./superset-group";
@@ -544,16 +544,13 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 					<Button
 						disabled={selected.length < 2}
 						onClick={() => {
-							props.onChange((draft) => ({
-								...draft,
-								supersets: [
-									...pruneSupersets(
-										draft.supersets.filter(({ clientId }) => clientId !== editing),
-										(id) => !selected.includes(id),
-									),
-									{ color, occurrenceIds: selected, clientId: editing ?? createUuid() },
-								],
-							}));
+							props.onChange((draft) =>
+								groupSuperset(draft, {
+									color,
+									occurrenceIds: selected,
+									clientId: editing ?? createUuid(),
+								}),
+							);
 							setEditing(undefined);
 							setSelected([]);
 						}}

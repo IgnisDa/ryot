@@ -82,6 +82,35 @@ export const supersetOrderedIds = (draft: WorkoutEditorDraft, group: Superset) =
 		.filter(({ clientId }) => group.occurrenceIds.includes(clientId))
 		.map(({ clientId }) => clientId);
 
+/** Makes `occurrenceIds` a superset, next to each other where the first of them stands. */
+export const groupSuperset = (draft: WorkoutEditorDraft, group: Superset): WorkoutEditorDraft => {
+	const isMember = ({ clientId }: { readonly clientId: string }) =>
+		group.occurrenceIds.includes(clientId);
+	const members = draft.occurrences.filter(isMember);
+	return {
+		...draft,
+		occurrences: draft.occurrences.flatMap((occurrence) => {
+			if (!isMember(occurrence)) {
+				return [occurrence];
+			}
+			return occurrence === members[0] ? members : [];
+		}),
+		supersets: [
+			...pruneSupersets(
+				draft.supersets.filter(({ clientId }) => clientId !== group.clientId),
+				(id) => !group.occurrenceIds.includes(id),
+			),
+			group,
+		],
+	};
+};
+
+/** What someone entered, without what the editor itself keeps track of. */
+export const draftContent = (draft: WorkoutEditorDraft) =>
+	JSON.stringify(draft, (key, value: unknown) =>
+		["activeSetId", "isCollapsed", "activeOccurrenceId"].includes(key) ? undefined : value,
+	);
+
 export const pruneSupersets = (
 	supersets: WorkoutEditorDraft["supersets"],
 	keep: (occurrenceId: string) => boolean,

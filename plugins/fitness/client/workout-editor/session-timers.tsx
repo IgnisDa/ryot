@@ -157,8 +157,8 @@ function CountdownBlock(props: {
 		);
 	const skip = () => onChange((draft) => ({ ...draft, [props.kind]: undefined }));
 	return (
-		<div className="grid gap-2">
-			<div className="flex items-center gap-2">
+		<div className="grid min-w-0 grid-cols-1 gap-2">
+			<div className="flex min-w-0 items-center gap-2">
 				<div className="min-w-0 flex-1">
 					<p
 						className={clsx(
@@ -211,7 +211,9 @@ function CountdownBlock(props: {
 				fillClassName="duration-1000 ease-linear"
 				label={rest ? text("client.timers.rest-progress") : text("client.timers.timer-progress")}
 			/>
-			<div className={clsx("flex flex-wrap items-center gap-1.5", props.dock && "*:flex-1")}>
+			<div
+				className={clsx("flex flex-wrap items-center gap-1.5", props.dock && "*:min-w-0 *:flex-1")}
+			>
 				{props.dock ? null : (
 					<Button size="sm" onClick={toggle} variant="secondary" disabled={props.disabled}>
 						<AppIcon name={paused ? "play" : "pause"} />

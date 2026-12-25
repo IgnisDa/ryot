@@ -8,6 +8,7 @@ import {
 	IconButton,
 	MenuButton,
 	Notice,
+	Skeleton,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
@@ -29,6 +30,7 @@ import {
 	resolveSetRestTime,
 	updateOccurrence,
 } from "./draft-ops";
+import type { PickerExercise } from "./picker-model";
 import { usePreviousSets } from "./previous-sets";
 import type { EditorExercise } from "./queries";
 import { type InvalidSet, SetGrid } from "./set-grid";
@@ -49,6 +51,8 @@ export function ExerciseCard(props: {
 	readonly draft: WorkoutEditorDraft;
 	readonly invalid: undefined | InvalidSet;
 	readonly currentSetId: string | undefined;
+	/** The exercise as it was picked, until the rest of it has loaded. */
+	readonly picked: undefined | PickerExercise;
 	readonly occurrence: WorkoutEditorOccurrence;
 	readonly settings: WorkoutPreferenceSettings;
 	readonly onAddedSet: (setId: string) => void;
@@ -67,7 +71,9 @@ export function ExerciseCard(props: {
 	const list = formatters.list();
 	const { exercise, settings, onChange, occurrence, draft: editorDraft } = props;
 	const { compact } = useRyotViewport();
-	const disabled = props.disabled || exercise === undefined;
+	const { picked } = props;
+	const loading = exercise === undefined && picked === undefined && !props.unavailable;
+	const disabled = props.disabled || (exercise === undefined && picked === undefined);
 	const template = isTemplateDraft(editorDraft);
 	const change = (transform: (occurrence: WorkoutEditorOccurrence) => WorkoutEditorOccurrence) =>
 		onChange((draft) => updateOccurrence(draft, occurrence.clientId, transform));
@@ -81,7 +87,10 @@ export function ExerciseCard(props: {
 	const inheritedRestFor = (setLot: WorkoutSetLot) =>
 		restFor({ setLot, restChoice: { kind: "inherited" } });
 	const normalRest = inheritedRestFor("normal");
-	const name = exercise?.name ?? text("client.overlays.exercise-unavailable");
+	const name =
+		exercise?.name ??
+		picked?.name ??
+		text(loading ? "client.editor.exercise" : "client.overlays.exercise-unavailable");
 	const attachments = occurrence.images.length + occurrence.videos.length;
 	const note = occurrence.notes.join("\n").trim();
 	const done = occurrence.sets.filter(({ included }) => included).length;
@@ -147,7 +156,7 @@ export function ExerciseCard(props: {
 			<div className="flex items-start gap-2.5 px-1">
 				<AssetArtWell
 					monogram={name}
-					asset={exercise?.images?.[0]}
+					asset={(exercise ?? picked)?.images?.[0]}
 					className={compact ? "size-10 shrink-0" : "size-11 shrink-0"}
 				/>
 				<div className="min-w-0 flex-1">
@@ -158,7 +167,7 @@ export function ExerciseCard(props: {
 							aria-expanded={!occurrence.isCollapsed}
 							className="text-left [overflow-wrap:anywhere]"
 						>
-							{name}
+							{loading ? <Skeleton className="h-5 w-36 rounded-sm" /> : name}
 						</button>
 					</h2>
 					{meta.length === 0 ? null : (

@@ -98,6 +98,8 @@ export function useEditorActions(input: {
 	readonly exercises: undefined | readonly EditorExercise[];
 	readonly scrollTo: (id: string, contextId?: string) => void;
 	readonly onSaved: undefined | ((entityId: SavedEntityId) => void);
+	/** Told what was picked, so its name shows while the rest of the exercise loads. */
+	readonly onPicked: (exercises: readonly WorkoutExercisePickerResult["items"][number][]) => void;
 }) {
 	const { context, exercises, closeMedia, controller, closeOverlay, draft: editorDraft } = input;
 	const { saved, scrollTo } = input;
@@ -428,6 +430,7 @@ export function useEditorActions(input: {
 		if (context === undefined) {
 			return;
 		}
+		input.onPicked(selected);
 		if (replacing !== undefined) {
 			const replacement = selected[0];
 			if (replacement?.kind === undefined || replacement.kind === null) {
