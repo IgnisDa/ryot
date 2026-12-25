@@ -25,6 +25,7 @@ import { assistantAttentionEntries, useAssistantActivity } from "#/modules/assis
 import { AssistantPanel, useAssistantPanel } from "#/modules/assistant/panel";
 import { AssistantPanelContext } from "#/modules/assistant/panel-context";
 import { useAuthenticatedSession } from "#/modules/auth/session-boundary";
+import { SessionEndedBar } from "#/modules/auth/session-ended";
 import { BackgroundSubmissionTrayView } from "#/modules/background-submissions/tray";
 import { CommandCenter } from "#/modules/command-center/command-center";
 import { useIsDemoSession } from "#/modules/demo-protection";
@@ -347,6 +348,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 											expiresAt={impersonation.expiresAt}
 										/>
 									)}
+									{authSnapshot.status === "missing" && <SessionEndedBar />}
 									{activeApp.status === "missing" && <MissingAppNotice />}
 									<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
 										<AssistantPanelContext value={assistantPanel.show}>
