@@ -24,6 +24,9 @@ type MediaProgressUnit =
 	| { readonly unit: "pages"; readonly field: "pages" }
 	| { readonly unit: "minutes"; readonly field: "runtime" };
 
+/** How far into one episode someone is counts in minutes of its runtime. */
+export const episodeProgressUnit = { unit: "minutes", field: "runtime" } as const;
+
 const commonDetails = {
 	timeSpent: {},
 	consumedOn: { prominent: true },
@@ -129,10 +132,17 @@ export const isEpisodicParent = (entitySchemaSlug: string) => {
 	return family === "show" || family === "podcast";
 };
 
+const episodeSchemaSlugs = new Set(["show-episode", "podcast-episode"]);
+
+export const isEpisode = (entitySchemaSlug: string) => episodeSchemaSlugs.has(entitySchemaSlug);
+
 /** The units a cumulative position counts in, or `undefined` when progress is only a percent. */
 export const mediaProgressUnits = (
 	entitySchemaSlug: string,
 ): undefined | readonly ConsumptionUnit[] => {
+	if (isEpisode(entitySchemaSlug)) {
+		return [episodeProgressUnit.unit];
+	}
 	const profile = mediaActivityProfile(entitySchemaSlug);
 	return profile?.family === "flat" && profile.progressUnit !== undefined
 		? [profile.progressUnit.unit]

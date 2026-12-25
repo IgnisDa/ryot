@@ -1,7 +1,12 @@
 import { reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailKeys, mediaActivityDetailKeysFor } from "./activity-details";
-import { isEpisodicParent, isPositional, mediaProgressUnits } from "./media-activity-profiles";
+import {
+	isEpisode,
+	isEpisodicParent,
+	isPositional,
+	mediaProgressUnits,
+} from "./media-activity-profiles";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 
@@ -21,7 +26,6 @@ export const mediaActivityEntitySchemaSlugs = [
 ] as const;
 
 const activityEntities = new Set<string>(mediaActivityEntitySchemaSlugs);
-const episodeEntities = new Set(["show-episode", "podcast-episode"]);
 
 const DATE_FIELDS = ["startedOn", "dateUnknown", "calendarDate"] as const;
 
@@ -49,7 +53,7 @@ export const mediaActivityDeclaredProperties = (
 	if (!activityEntities.has(entitySchemaSlug)) {
 		return undefined;
 	}
-	const episode = episodeEntities.has(entitySchemaSlug);
+	const episode = isEpisode(entitySchemaSlug);
 	const parent = isEpisodicParent(entitySchemaSlug);
 	const details = mediaActivityDetailKeysFor(entitySchemaSlug, eventSchemaSlug);
 	switch (eventSchemaSlug) {

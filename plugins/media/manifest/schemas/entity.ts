@@ -208,8 +208,10 @@ const listStateEventSchema = (units: readonly MediaItemUnit[]) => ({
 	},
 });
 
-const lifecycleEventSchemaBySlug = (slug: string) => {
-	const eventSchema = mediaLifecycleEventSchemas().find((schema) => schema.slug === slug);
+const lifecycleEventSchemaBySlug = (slug: string, entitySchemaSlug?: string) => {
+	const eventSchema = mediaLifecycleEventSchemas(entitySchemaSlug).find(
+		(schema) => schema.slug === slug,
+	);
 	if (!eventSchema) {
 		throw new Error(`Missing builtin lifecycle event schema: ${slug}`);
 	}
@@ -587,7 +589,7 @@ export const mediaEntitySchemas = () => [
 			"publishDate",
 		]),
 		eventSchemas: [
-			lifecycleEventSchemaBySlug("progress"),
+			lifecycleEventSchemaBySlug("progress", "show-episode"),
 			lifecycleEventSchemaBySlug("review"),
 			lifecycleEventSchemaBySlug("complete"),
 			lifecycleEventSchemaBySlug("add-to-media-library"),
@@ -647,7 +649,7 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: podcastEpisodePropertiesSchema,
 		name: catalogMessage("entity-schema.podcast-episode.name"),
 		eventSchemas: [
-			lifecycleEventSchemaBySlug("progress"),
+			lifecycleEventSchemaBySlug("progress", "podcast-episode"),
 			lifecycleEventSchemaBySlug("review"),
 			lifecycleEventSchemaBySlug("complete"),
 			lifecycleEventSchemaBySlug("add-to-media-library"),
