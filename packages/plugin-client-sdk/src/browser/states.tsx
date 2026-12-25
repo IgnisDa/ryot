@@ -78,7 +78,7 @@ export function BrowserEmpty({
 			{message === undefined ? null : <p className="text-body text-text-muted">{message}</p>}
 			<div className="mt-2 flex flex-wrap justify-center gap-2 empty:hidden">
 				{add && (
-					<Button onClick={() => add.open()}>
+					<Button shortcut="A" onClick={() => add.open()}>
 						<AppIcon name={add.searchesOnline ? "search" : "plus"} />
 						{add.searchesOnline ? t(kernelMessage("sdk.browser.search-online")) : add.label}
 					</Button>
