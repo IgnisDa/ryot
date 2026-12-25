@@ -22,6 +22,8 @@ type FuzzyDate {
 	year: Int
 }
 
+scalar FuzzyDateInt
+
 type Media {
 	airingSchedule(page: Int, perPage: Int): AiringScheduleConnection
 	averageScore: Int
@@ -149,7 +151,13 @@ enum MediaType {
 }
 
 type Page {
-	media(isAdult: Boolean, search: String, type: MediaType): [Media]
+	media(
+		isAdult: Boolean
+		search: String
+		startDate_greater: FuzzyDateInt
+		startDate_lesser: FuzzyDateInt
+		type: MediaType
+	): [Media]
 	pageInfo: PageInfo
 	staff(search: String): [Staff]
 	studios(search: String): [Studio]
