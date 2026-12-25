@@ -43,6 +43,42 @@
 		"description": "Calendar caption of a workout. {count} is how many exercises it contains."
 	},
 	"calendar-source.workouts.name": "Workouts",
+	"choice.exercise-role.primary": {
+		"message": "Primary",
+		"description": "How a muscle takes part in an exercise."
+	},
+	"choice.exercise-role.secondary": {
+		"message": "Secondary",
+		"description": "How a muscle takes part in an exercise."
+	},
+	"choice.exercise-role.stabilizer": {
+		"message": "Stabilizer",
+		"description": "How a muscle takes part in an exercise."
+	},
+	"choice.exercise-target.fascia": {
+		"message": "Fascia",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.joint": {
+		"message": "Joint",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.muscle": {
+		"message": "Muscle",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.muscle-group": {
+		"message": "Muscle group",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.region": {
+		"message": "Body area",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.tendon": {
+		"message": "Tendon",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
 	"choice.imperial": { "message": "Imperial", "description": "Display units in pounds and miles." },
 	"choice.metric": {
 		"message": "Metric",
@@ -833,7 +869,7 @@
 		"description": "{date} is the date of the most recent reading."
 	},
 	"client.measurements.chart-label": "Metric chart",
-	"client.measurements.chart-note": "The line is smoothed. Dots and the band show averages.",
+	"client.measurements.chart-note": "The line is smoothed. Dots show averages.",
 	"client.measurements.chart-over": {
 		"message": "{name} over {range, select, All {all time} 1M {30 days} 3M {3 months} 1Y {12 months} other {all time}}",
 		"description": "Chart label. {name} is the metric's name and {range} is the selected time range."

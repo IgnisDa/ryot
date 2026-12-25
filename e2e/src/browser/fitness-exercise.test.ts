@@ -215,7 +215,7 @@ it.live("edits the name, targets, and images while keeping the kind read-only", 
 		yield* picker.getByLabel("Search", { exact: true }).fill(`Edit target ${id}`);
 		yield* picker.getByRole("button", { exact: true, name: `Edit target ${id}` }).click();
 		yield* visible(frame.getByText(`Edit target ${id}`, { exact: true }).filter({ visible: true }));
-		yield* frame.getByRole("radio", { exact: true, name: "primary" }).click();
+		yield* frame.getByRole("radio", { exact: true, name: "Primary" }).click();
 
 		const chooser = yield* page
 			.eventStream("filechooser")

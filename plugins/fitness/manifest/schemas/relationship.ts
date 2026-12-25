@@ -1,7 +1,7 @@
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { exerciseTargetRoles } from "../../shared/taxonomy";
+import { exerciseTargetRoleLabels, exerciseTargetRoles } from "../../shared/taxonomy";
 import { durationUnits } from "../../shared/workout-units";
 
 export const fitnessRelationshipSchemas = () =>
@@ -65,8 +65,8 @@ export const fitnessRelationshipSchemas = () =>
 					role: {
 						type: "enum",
 						label: catalogMessage("property.role"),
-						choices: staticChoices(exerciseTargetRoles),
 						description: "How this target is involved in the exercise",
+						choices: staticChoices(exerciseTargetRoles, (value) => exerciseTargetRoleLabels[value]),
 					},
 				},
 			},
