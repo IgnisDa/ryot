@@ -51,6 +51,63 @@ const sortOptions = (text: FitnessText) =>
 		readonly value: MetricSort;
 	}[];
 
+/** Renames or deletes a metric. */
+export function MetricMenu(props: {
+	readonly metric: MeasurementSummary;
+	readonly metrics: readonly MeasurementSummary[];
+}) {
+	const t = useT();
+	const text = useFitnessMessages();
+	const { metric, metrics } = props;
+	const { id, name, readingCount } = metric;
+	const trigger = useRef<HTMLButtonElement>(null);
+	const [dialog, setDialog] = useState<"edit" | "delete">();
+	const remove = useRyotMutation(deleteMetricMutation);
+	const close = () => setDialog(undefined);
+	return (
+		<>
+			<MenuButton
+				triggerRef={trigger}
+				label={text("client.measurements.metric-options", { name })}
+				items={[
+					{
+						key: "edit",
+						icon: "pencil",
+						onSelect: () => setDialog("edit"),
+						label: text("common.action.edit"),
+					},
+					{
+						key: "delete",
+						icon: "trash-2",
+						onSelect: () => setDialog("delete"),
+						label: text("common.action.delete"),
+					},
+				]}
+			/>
+			{dialog === "edit" ? (
+				<MetricDialog metric={metric} onClose={close} metrics={metrics} triggerRef={trigger} />
+			) : null}
+			{dialog === "delete" ? (
+				<DestructiveConfirmation
+					onClose={close}
+					triggerRef={trigger}
+					pending={remove.isPending}
+					actionLabel={text("common.action.delete")}
+					pendingLabel={text("common.status.deleting")}
+					onConfirm={() => remove.mutate({ metricId: id })}
+					title={text("client.measurements.delete-metric-title", { name })}
+					detail={text("client.measurements.delete-metric-detail", { count: readingCount })}
+					errorMessage={
+						remove.error === null
+							? undefined
+							: formatError(t, remove.error, text("client.measurements.delete-metric-failed"))
+					}
+				/>
+			) : null}
+		</>
+	);
+}
+
 export function MetricsTable(props: {
 	readonly range: RangeKey;
 	readonly sort: MetricSort;
@@ -177,61 +234,5 @@ export function MetricsTable(props: {
 				}}
 			/>
 		</section>
-	);
-}
-
-function MetricMenu(props: {
-	readonly metric: MeasurementSummary;
-	readonly metrics: readonly MeasurementSummary[];
-}) {
-	const t = useT();
-	const text = useFitnessMessages();
-	const { metric, metrics } = props;
-	const { id, name, readingCount } = metric;
-	const trigger = useRef<HTMLButtonElement>(null);
-	const [dialog, setDialog] = useState<"edit" | "delete">();
-	const remove = useRyotMutation(deleteMetricMutation);
-	const close = () => setDialog(undefined);
-	return (
-		<>
-			<MenuButton
-				triggerRef={trigger}
-				label={text("client.measurements.metric-options", { name })}
-				items={[
-					{
-						key: "edit",
-						icon: "pencil",
-						onSelect: () => setDialog("edit"),
-						label: text("common.action.edit"),
-					},
-					{
-						key: "delete",
-						icon: "trash-2",
-						onSelect: () => setDialog("delete"),
-						label: text("common.action.delete"),
-					},
-				]}
-			/>
-			{dialog === "edit" ? (
-				<MetricDialog metric={metric} onClose={close} metrics={metrics} triggerRef={trigger} />
-			) : null}
-			{dialog === "delete" ? (
-				<DestructiveConfirmation
-					onClose={close}
-					triggerRef={trigger}
-					pending={remove.isPending}
-					actionLabel={text("common.action.delete")}
-					pendingLabel={text("common.status.deleting")}
-					onConfirm={() => remove.mutate({ metricId: id })}
-					title={text("client.measurements.delete-metric-title", { name })}
-					detail={text("client.measurements.delete-metric-detail", { count: readingCount })}
-					errorMessage={
-						remove.error === null
-							? undefined
-							: formatError(t, remove.error, text("client.measurements.delete-metric-failed"))
-					}
-				/>
-			) : null}
-		</>
 	);
 }

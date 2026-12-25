@@ -114,6 +114,8 @@ type EntityBrowserControllerProps<Page extends BrowserPage, Failure extends Erro
 	readonly name: string;
 	readonly errorTitle: Text;
 	readonly identityKey: string;
+	/** Another way to fill an empty list, beside `add`. */
+	readonly emptyAction?: ReactNode;
 	readonly add?: AddAction | undefined;
 	/** What the list shows now, as something to share. */
 	readonly share?: undefined | ShareList;
@@ -131,8 +133,9 @@ type EntityBrowserControllerProps<Page extends BrowserPage, Failure extends Erro
 	readonly noun?: undefined | ((count: number) => string);
 	readonly menuActions?: undefined | ReadonlyArray<MenuItem>;
 	readonly query: RyotQuery<BrowserQueryInput, Page, Failure>;
-	readonly renderSummary?: undefined | ((loaded: number) => ReactNode);
 	readonly renderResults: (input: BrowserResultsInput<Page>) => ReactNode;
+	/** Shown above the results; `state` tells an empty list from one that is still loading. */
+	readonly renderSummary?: undefined | ((state: "empty" | "filled" | "loading") => ReactNode);
 };
 
 const MAX_TABLE_INTEREST = 500;
@@ -195,6 +198,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	sortChoices,
 	identityKey,
 	menuActions,
+	emptyAction,
 	emptyMessage,
 	filterFields,
 	renderResults,
@@ -432,6 +436,10 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	const openShare = useShare();
 	const empty =
 		!initial && !hasItems && searchText === "" && draftSearch === "" && filter === undefined;
+	let listState: "empty" | "filled" | "loading" = empty ? "empty" : "filled";
+	if (initial) {
+		listState = "loading";
+	}
 	const shareList = () =>
 		share &&
 		openShare({
@@ -505,7 +513,9 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			/>
 		);
 	} else if (!hasItems) {
-		content = <BrowserEmpty add={add} title={emptyTitle} message={emptyMessage} />;
+		content = (
+			<BrowserEmpty add={add} title={emptyTitle} action={emptyAction} message={emptyMessage} />
+		);
 	} else {
 		content = renderResults({
 			layout,
@@ -732,7 +742,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			}
 		>
 			<section aria-busy={result.isFetching} className="@container grid w-full content-start gap-5">
-				{renderSummary?.(current.items.length)}
+				{renderSummary?.(listState)}
 				{content}
 				{!initial && result.isError && (
 					<div

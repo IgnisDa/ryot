@@ -1,6 +1,13 @@
 import { createRyotMutation, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { Button, Dialog, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	ChipButton,
+	Dialog,
+	Field,
+	StatusMessage,
+	TextField,
+} from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { type RefObject, useEffect, useRef } from "react";
 
@@ -25,6 +32,13 @@ const saveMetricMutation = createRyotMutation<
 				contract: measurementMetricUpdateContract,
 			}),
 );
+
+/** Offered in one tap, so a first measurement needs nothing typed. */
+const commonMetrics = [
+	{ unit: "kg", name: "weight" },
+	{ unit: "%", name: "body_fat" },
+	{ unit: "cm", name: "waist" },
+] as const;
 
 /** Adds a metric, or changes `metric`. */
 export function MetricDialog(props: {
@@ -55,18 +69,25 @@ export function MetricDialog(props: {
 	} else if (create.isPending) {
 		submitLabel = text("common.status.saving");
 	}
-	const form = useAppForm({
-		defaultValues: { name: metric?.name ?? "", unit: metric?.unit ?? "" },
-		onSubmit: ({ value }) =>
-			Effect.runPromise(
-				Schema.decodeEffect(MeasurementMetricCreateInput)({
-					name: value.name,
-					unit: measurementMetricUnit(measurementMetricKey(value.name)) ?? value.unit,
-				}).pipe(
-					Effect.flatMap((input) => create.mutateEffect({ ...input, metricId: metric?.id })),
-					Effect.ignore,
-				),
+	const save = (name: string, unit: string) =>
+		Effect.runPromise(
+			Schema.decodeEffect(MeasurementMetricCreateInput)({
+				name,
+				unit: measurementMetricUnit(measurementMetricKey(name)) ?? unit,
+			}).pipe(
+				Effect.flatMap((input) => create.mutateEffect({ ...input, metricId: metric?.id })),
+				Effect.ignore,
 			),
+		);
+	const suggested =
+		metric === undefined
+			? commonMetrics
+					.map(({ unit, name }) => ({ unit, name: text("client.measurements.common", { name }) }))
+					.filter(({ name }) => others.every((other) => other.key !== measurementMetricKey(name)))
+			: [];
+	const form = useAppForm({
+		onSubmit: ({ value }) => save(value.name, value.unit),
+		defaultValues: { name: metric?.name ?? "", unit: metric?.unit ?? "" },
 	});
 	return (
 		<form.AppForm>
@@ -88,6 +109,19 @@ export function MetricDialog(props: {
 			>
 				<Form form={form} label={title} className="flex flex-col gap-4">
 					<fieldset disabled={create.isPending} className="flex flex-col gap-4">
+						{suggested.length === 0 ? null : (
+							<div
+								role="group"
+								className="flex flex-wrap gap-2"
+								aria-label={text("client.measurements.common-label")}
+							>
+								{suggested.map(({ name, unit }) => (
+									<ChipButton key={name} onClick={() => void save(name, unit)}>
+										{name}
+									</ChipButton>
+								))}
+							</div>
+						)}
 						<form.Field
 							name="name"
 							validators={[

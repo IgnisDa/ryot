@@ -131,6 +131,11 @@ const standaloneQueries = (page: ReturnType<typeof mountSection>, queryKey: stri
 	page
 		.queryRequests(queryKey)
 		.filter((request) => Object.keys(bindTestRequest(request.request).queries).length === 1);
+/** Every query but the one that asks whether there is anything to report. */
+const analyticsQueries = (page: ReturnType<typeof mountSection>) => {
+	const asked = new Set(page.queryRequests("workout").map(({ requestId }) => requestId));
+	return page.queryRequests().filter(({ requestId }) => !asked.has(requestId));
+};
 const waitForTrendRequest = (page: ReturnType<typeof mountSection>, index: number) =>
 	waitFor(() => {
 		const request = page.queryRequests("workoutTrend")[index];
@@ -168,7 +173,7 @@ describe("fitness analytics section", () => {
 					const settingsRequest = yield* Effect.promise(() => waitForSettingsRequest(page));
 					expect(settingsRequest.pluginId).toBe<unknown>("fitness-owner");
 					expect(screen.getByRole("status").textContent).toContain("Loading…");
-					expect(page.queryRequests()).toHaveLength(0);
+					expect(analyticsQueries(page)).toHaveLength(0);
 
 					replySettings(page, settingsRequest.requestId, preferences);
 					yield* Effect.promise(() =>
@@ -242,6 +247,42 @@ describe("fitness analytics section", () => {
 	);
 
 	it.live(
+		"offers to start a workout instead of a report while nothing was ever recorded",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				const page = mountSection(clock);
+				yield* Effect.addFinalizer(() =>
+					Effect.promise(() => {
+						page.dispose();
+						return clock.dispose();
+					}),
+				);
+				const request = yield* Effect.promise(() =>
+					waitFor(() => {
+						const [asked] = page.queryRequests("workout");
+						assert(asked);
+						return asked;
+					}),
+				);
+				const none = {
+					items: [],
+					type: "rows" as const,
+					pageInfo: { limit: 1, hasMore: false, nextCursor: null },
+				};
+				page.replyQuery(request.requestId, {
+					outcome: "success",
+					response: { data: { workout: none, reading: none } },
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(screen.getByRole("link", { name: "Start workout" })).toBeDefined()),
+				);
+				expect(screen.queryByRole("tablist")).toBeNull();
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"retries initial settings failure and blocks query mounting for malformed settings",
 		() =>
 			Effect.gen(function* () {
@@ -257,7 +298,7 @@ describe("fitness analytics section", () => {
 							),
 						),
 					);
-					expect(page.queryRequests()).toHaveLength(0);
+					expect(analyticsQueries(page)).toHaveLength(0);
 
 					act(() => {
 						fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -271,7 +312,7 @@ describe("fitness analytics section", () => {
 							),
 						),
 					);
-					expect(page.queryRequests()).toHaveLength(0);
+					expect(analyticsQueries(page)).toHaveLength(0);
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -370,7 +411,7 @@ describe("fitness analytics section", () => {
 						response: rankingResultResponse(null, targetRankingResponse.data.targets.items),
 					});
 					const changeScope = screen.getByRole("button", { name: "Change reporting scope" });
-					const triggerName = "View workouts contributing to Upper back";
+					const triggerName = /^Upper back/;
 					yield* Effect.promise(() =>
 						waitFor(() => expect(screen.getByRole("button", { name: triggerName })).toBeDefined()),
 					);

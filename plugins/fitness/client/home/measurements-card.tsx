@@ -15,6 +15,7 @@ import { HomeCard, QueryBody, SavedViewLink } from "./section";
 
 export function LogMeasurementButton(props: {
 	readonly label: Text;
+	readonly variant?: "primary" | "secondary";
 	readonly measurement: ReturnType<typeof useMeasurementLogger>;
 }) {
 	const { log, setTrigger, unavailable } = props.measurement;
@@ -23,9 +24,9 @@ export function LogMeasurementButton(props: {
 			<Button
 				onClick={log}
 				ref={setTrigger}
-				variant="secondary"
 				disabled={unavailable}
 				className="self-start"
+				variant={props.variant ?? "secondary"}
 			>
 				{props.label}
 			</Button>

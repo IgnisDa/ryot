@@ -3,6 +3,7 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { ReactNode } from "react";
 
 export type AddAction = {
 	readonly label: Text;
@@ -59,8 +60,10 @@ export function BrowserPagination({
 export function BrowserEmpty({
 	add,
 	title,
+	action,
 	message,
 }: {
+	readonly action?: ReactNode;
 	readonly title: Text | undefined;
 	readonly add: undefined | AddAction;
 	readonly message?: Text | undefined;
@@ -73,15 +76,15 @@ export function BrowserEmpty({
 				{title ?? t(kernelMessage("sdk.browser.empty-title"))}
 			</h2>
 			{message === undefined ? null : <p className="text-body text-text-muted">{message}</p>}
-			{add && (
-				<Button
-					onClick={() => add.open()}
-					className="mt-2 flex items-center gap-2 rounded-pill py-2"
-				>
-					<AppIcon name={add.searchesOnline ? "search" : "plus"} />
-					{add.searchesOnline ? t(kernelMessage("sdk.browser.search-online")) : add.label}
-				</Button>
-			)}
+			<div className="mt-2 flex flex-wrap justify-center gap-2 empty:hidden">
+				{add && (
+					<Button onClick={() => add.open()}>
+						<AppIcon name={add.searchesOnline ? "search" : "plus"} />
+						{add.searchesOnline ? t(kernelMessage("sdk.browser.search-online")) : add.label}
+					</Button>
+				)}
+				{action}
+			</div>
 		</section>
 	);
 }

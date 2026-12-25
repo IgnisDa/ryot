@@ -245,6 +245,7 @@
 	"client.analytics.rankings.refreshing": "Refreshing rankings…",
 	"client.analytics.rankings.show-more": "Show more {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}",
 	"client.analytics.rankings.list-label": "{kind, select, exercises {Exercise} equipment {Equipment} targets {Muscle} other {Muscle}} rankings",
+	"client.analytics.section.empty-title": "No workouts or measurements yet",
 	"client.analytics.section.preferences-invalid": "Couldn't load your Fitness settings.",
 	"client.analytics.section.tab-rankings": "Rankings",
 	"client.analytics.section.tabs-label": "Fitness analytics",
@@ -824,7 +825,7 @@
 	"client.measurements.add.duplicate": "This metric already exists. Choose a different name.",
 	"client.measurements.add.failed": "Couldn't add the metric. Try again.",
 	"client.measurements.add.name": "Name",
-	"client.measurements.add.name-required": "Enter a name with at least one letter from A–Z or a number.",
+	"client.measurements.add.name-required": "Enter a name with a letter or number.",
 	"client.measurements.add.pending": "Adding…",
 	"client.measurements.add.unit-hint": {
 		"message": "This metric uses {unit} to match OpenScale imports.",
@@ -868,6 +869,11 @@
 	"client.measurements.column-other": "Other",
 	"client.measurements.column-pin": "Pin",
 	"client.measurements.column-trend": "Trend",
+	"client.measurements.common": {
+		"message": "{name, select, weight {Weight} body_fat {Body fat} waist {Waist} other {Waist}}",
+		"description": "Name of a common measurement, offered as a button and used as the metric's name."
+	},
+	"client.measurements.common-label": "Common metrics",
 	"client.measurements.compare-nothing": "Nothing",
 	"client.measurements.compare-with": "Compare with",
 	"client.measurements.composer.add-value": "Add metric value",
@@ -905,7 +911,6 @@
 		"description": "Title of the form that renames a metric such as Weight. {name} is the metric."
 	},
 	"client.measurements.edit-title": "Edit measurement",
-	"client.measurements.empty-description": "Add a metric to track, or import your history from OpenScale.",
 	"client.measurements.empty-title": "No measurements yet",
 	"client.measurements.failure": "Couldn't {action, select, delete {delete} save {save} other {save}} the measurement. Try again.",
 	"client.measurements.hide": "Hide",
@@ -1019,7 +1024,7 @@
 		"description": "Attachment label. {label} is the name of the item and {index} is the video's position."
 	},
 	"client.notices.alerts-inexact": "Timer alerts may arrive late on this device. Rest still ends on time here.",
-	"client.notices.alerts-unavailable": "Some alerts aren't available on this device.",
+	"client.notices.alerts-unavailable": "Timer alerts may not go off. Keep this screen open.",
 	"client.notices.cleanup-unfinished": "Couldn't clear the draft on this device.",
 	"client.notices.conflict-body": "Your draft is kept. Saving won't overwrite the newer version.",
 	"client.notices.conflict-title": "This workout changed elsewhere",
@@ -1443,7 +1448,7 @@
 	"client.workouts.duration-caption": "{kind, select, active {active time} elapsed {elapsed} other {active time}}",
 	"client.workouts.elapsed": "Elapsed",
 	"client.workouts.elapsed-caption": "elapsed",
-	"client.workouts.empty": "Start a workout, or import your history from Hevy or Strong, to see it here.",
+	"client.workouts.empty-title": "No workouts yet",
 	"client.workouts.expand": {
 		"message": "Expand {name}",
 		"description": "Button label. {name} is the workout's name."

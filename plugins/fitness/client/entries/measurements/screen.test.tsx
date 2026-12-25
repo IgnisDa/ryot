@@ -620,7 +620,7 @@ describe("measurements page", () => {
 	);
 
 	it.live(
-		"creates a metric from the empty state and refreshes its zero-reading row",
+		"creates a metric from the empty state and offers to log its first reading",
 		() =>
 			Effect.gen(function* () {
 				const clock = yield* Effect.acquireRelease(
@@ -697,10 +697,10 @@ describe("measurements page", () => {
 					waitFor(() => {
 						answerPending();
 						expect(body.queryByRole("dialog")).toBeNull();
-						expect(body.getByRole("button", { name: "Blood Pressure" })).toBeTruthy();
+						expect(body.getByRole("button", { name: "Options for Blood Pressure" })).toBeTruthy();
 					}),
 				);
-				expect(text(body.getByRole("region", { name: "All metrics" }))).toContain("0 readings");
+				expect(body.queryByRole("region", { name: "All metrics" })).toBeNull();
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.activeElement === trigger).toBe(true)),
 				);
@@ -831,7 +831,7 @@ describe("measurements page", () => {
 					firstAt: null,
 					latestAt: null,
 					pinnedAt: null,
-					readingCount: 0,
+					readingCount: 1,
 					latestValue: null,
 					id: `metric-${index}`,
 					key: `metric_${index}`,

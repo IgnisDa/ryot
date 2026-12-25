@@ -15,7 +15,7 @@ import { goalPreferencesTarget, HomeCard, SavedViewLink } from "./section";
 
 const importSources = ["hevy", "strong", "openscale"] as const;
 
-const importPage = { kind: "kernel-page", page: "import-data" } as const;
+export const importPage = { kind: "kernel-page", page: "import-data" } as const;
 
 export function FirstRun(props: { readonly goalSet: boolean }) {
 	return (

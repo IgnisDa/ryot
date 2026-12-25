@@ -71,7 +71,7 @@ export function MeasurementDialog(props: {
 		pendingLabel,
 	} = props;
 	const [timeZone] = useState(useAccountTimeZone());
-	const occurredAtRef = useRef<HTMLInputElement>(null);
+	const firstValueRef = useRef<HTMLInputElement>(null);
 	const form = useAppForm({
 		defaultValues: {
 			comment: initial.comment ?? "",
@@ -106,7 +106,7 @@ export function MeasurementDialog(props: {
 				dismissible={!pending}
 				triggerRef={triggerRef}
 				closeLabel={closeLabel}
-				initialFocusRef={occurredAtRef}
+				initialFocusRef={firstValueRef}
 				footer={
 					<>
 						<Button type="button" onClick={onClose} disabled={pending} variant="secondary">
@@ -127,7 +127,6 @@ export function MeasurementDialog(props: {
 							{(field) => (
 								<DateTimeDraftField
 									value={field.value}
-									inputRef={occurredAtRef}
 									onBlur={field.handleBlur}
 									original={initial.occurredAt}
 									onChange={field.handleChange}
@@ -171,6 +170,7 @@ export function MeasurementDialog(props: {
 																		onChange={field.handleChange}
 																		error={field.errors.at(0)?.message}
 																		onRemove={() => entries.removeValue(index)}
+																		inputRef={index === 0 ? firstValueRef : undefined}
 																	/>
 																)}
 															</form.Field>,
@@ -215,6 +215,7 @@ function MetricValueField(props: {
 	readonly metric: ComposerMetric;
 	readonly error: string | undefined;
 	readonly onChange: (text: string) => void;
+	readonly inputRef: undefined | RefObject<null | HTMLInputElement>;
 }) {
 	const messages = useFitnessMessages();
 	const { text, metric } = props;
@@ -227,6 +228,7 @@ function MetricValueField(props: {
 							{...control}
 							value={text}
 							inputMode="decimal"
+							ref={props.inputRef}
 							onBlur={props.onBlur}
 							className="min-w-0 flex-1"
 							onChange={(event) => props.onChange(event.target.value)}

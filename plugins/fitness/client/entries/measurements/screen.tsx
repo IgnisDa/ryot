@@ -1,4 +1,5 @@
 import {
+	PluginLink,
 	useEntitledRange,
 	useEntitlementRecheck,
 	usePageContext,
@@ -14,7 +15,13 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Button, EmptyState, SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	buttonClassName,
+	EmptyState,
+	SegmentedControl,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 
@@ -24,11 +31,14 @@ import {
 	sortMetricRows,
 } from "../../../shared/measurement-metrics";
 import type { MeasurementSeries, MeasurementSummary } from "../../../shared/measurement-recipes";
+import { importPage } from "../../home/first-run";
+import { LogMeasurementButton } from "../../home/measurements-card";
 import {
 	MeasurementDialogs,
 	type MeasurementDialogState,
+	useMeasurementLogger,
 } from "../../measurements/measurement-logger";
-import { MetricsTable } from "../../measurements/metrics-table";
+import { MetricMenu, MetricsTable } from "../../measurements/metrics-table";
 import {
 	measurementSelection,
 	type RangeKey,
@@ -71,15 +81,48 @@ function MeasurementsBody(props: {
 			<StatusMessage tone="pending">{text("client.measurements.loading")}</StatusMessage>
 		);
 	}
-	if (result.data.length === 0) {
-		return (
-			<EmptyState
-				title={text("client.measurements.empty-title")}
-				description={text("client.measurements.empty-description")}
-			/>
-		);
+	if (result.data.every(({ readingCount }) => readingCount === 0)) {
+		return <NothingLogged metrics={result.data} />;
 	}
 	return <MeasurementsContent {...props} summaries={result.data} />;
+}
+
+/** Until the first reading there is nothing to chart: only the metrics to log a value for. */
+function NothingLogged(props: { readonly metrics: readonly MeasurementSummary[] }) {
+	const text = useFitnessMessages();
+	const logger = useMeasurementLogger();
+	const { metrics } = props;
+	return (
+		<div className="grid justify-items-center">
+			<EmptyState
+				title={text("client.measurements.empty-title")}
+				action={
+					<>
+						<LogMeasurementButton
+							variant="primary"
+							measurement={logger}
+							label={text(
+								metrics.length === 0 ? "client.measurements.add-metric" : "client.measurements.log",
+							)}
+						/>
+						{metrics.length === 0 ? (
+							<PluginLink to={importPage} className={buttonClassName("secondary")}>
+								{text("client.home.import-history")}
+							</PluginLink>
+						) : null}
+					</>
+				}
+			/>
+			<ul className="flex flex-wrap justify-center gap-x-3 text-body text-text-muted">
+				{metrics.map((metric) => (
+					<li key={metric.id} className="flex items-center">
+						{metric.name}
+						<MetricMenu metric={metric} metrics={metrics} />
+					</li>
+				))}
+			</ul>
+		</div>
+	);
 }
 
 function MeasurementsContent(props: {
@@ -159,32 +202,38 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 			setDialog({ kind, metrics: result.data });
 		}
 	};
-	const controls = (
-		<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
-			<SegmentedControl
-				value={range}
-				onChange={select}
-				options={options}
-				label={text("client.measurements.time-range")}
-			/>
-			<Button
-				ref={logTrigger}
-				onClick={() => openDialog("log")}
-				disabled={result.data === undefined || result.data.length === 0}
-			>
-				{text("client.measurements.log")}
-			</Button>
-			<Button
-				variant="secondary"
-				ref={addMetricTrigger}
-				aria-disabled={result.isFetching}
-				onClick={() => openDialog("add-metric")}
-				disabled={result.data === undefined || result.isError}
-			>
-				{text("client.measurements.add-metric")}
-			</Button>
-		</div>
-	);
+	const unlogged = result.data?.every(({ readingCount }) => readingCount === 0) ?? false;
+	const controls =
+		result.data?.length === 0 ? null : (
+			<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
+				{unlogged ? null : (
+					<>
+						<SegmentedControl
+							value={range}
+							onChange={select}
+							options={options}
+							label={text("client.measurements.time-range")}
+						/>
+						<Button
+							ref={logTrigger}
+							onClick={() => openDialog("log")}
+							disabled={result.data === undefined}
+						>
+							{text("client.measurements.log")}
+						</Button>
+					</>
+				)}
+				<Button
+					variant="secondary"
+					ref={addMetricTrigger}
+					aria-disabled={result.isFetching}
+					onClick={() => openDialog("add-metric")}
+					disabled={result.data === undefined || result.isError}
+				>
+					{text("client.measurements.add-metric")}
+				</Button>
+			</div>
+		);
 	return (
 		<PluginScreenFrame
 			titleIcon={view?.icon ?? "ruler"}
