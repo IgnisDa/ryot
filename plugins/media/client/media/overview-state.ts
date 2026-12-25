@@ -55,18 +55,38 @@ export const mediaListLabel = (formatters: Formatters, values: null | readonly s
 		? undefined
 		: formatters.list({ type: "conjunction" }).format(values);
 
-/** Standard roles first, then the roles the provider names. */
-export const mediaCreditRolesLabel = (
-	{ text, formatters }: Pick<MediaCopy, "text" | "formatters">,
+const ACTING_ROLES: readonly string[] = ["Actor", "actor", "voice_actor"];
+
+/** One line for what someone did: a character says they acted, and a department only stands in for a missing role. */
+export const mediaCreditRoleLine = (
+	copy: Pick<MediaCopy, "text" | "formatters">,
 	credit: {
 		readonly roles: null | readonly string[];
+		readonly character?: null | string | undefined;
 		readonly roleCodes: null | readonly CreditRoleCode[];
+		readonly departments?: null | undefined | readonly string[];
 	},
-) =>
-	mediaListLabel(formatters, [
-		...(credit.roleCodes ?? []).map((role) => text("credits.role", { role })),
-		...(credit.roles ?? []),
+	/** Roles the page around the credit already says. */
+	implied: readonly CreditRoleCode[] = [],
+) => {
+	const character = mediaCharacterLabel(copy.text, credit.character ?? null);
+	const told: ReadonlySet<string> = new Set([
+		...implied,
+		...(character === undefined ? [] : ACTING_ROLES),
 	]);
+	const roleCodes = (credit.roleCodes ?? []).filter((role) => !told.has(role));
+	const roles = (credit.roles ?? []).filter((role) => !told.has(role));
+	const named = [
+		...(character === undefined ? [] : [character]),
+		...roleCodes.map((role) => copy.text("credits.role", { role })),
+		...roles,
+	];
+	const hasRole = (credit.roles?.length ?? 0) + (credit.roleCodes?.length ?? 0) > 0;
+	return mediaListLabel(
+		copy.formatters,
+		named.length === 0 && !hasRole ? (credit.departments ?? null) : named,
+	);
+};
 
 export const mediaUnlinkedRoleLabel = (text: MediaText, creator: MediaUnlinkedCreator) =>
 	creator.roleCode === undefined ? creator.role : text("credits.role", { role: creator.roleCode });

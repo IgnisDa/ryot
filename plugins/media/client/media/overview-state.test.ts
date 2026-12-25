@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { testFormatters } from "@ryot-io/kernel-messages/testing";
+
 import {
 	decodeShowOverview,
 	showCompanyRow,
@@ -8,6 +10,7 @@ import {
 } from "../../tests/client/show/overview-fixture";
 import { testMediaText } from "../../tests/client/test-text";
 import {
+	mediaCreditRoleLine,
 	mediaOverviewManagedAssets,
 	mediaUnlinkedCredits,
 	mediaUnlinkedRoleLabel,
@@ -45,5 +48,26 @@ describe("media overview state", () => {
 			companies: [unlinked[1]],
 			people: [unlinked[0], unlinked[2]],
 		});
+	});
+
+	it("says once what a person did, in one line", () => {
+		const copy = { text: testMediaText, formatters: testFormatters };
+		const acted = {
+			character: "Gabriel",
+			departments: ["Acting"],
+			roles: ["Executive Producer"],
+			roleCodes: ["actor"] as const,
+		};
+		expect(mediaCreditRoleLine(copy, acted)).toBe("as Gabriel and Executive Producer");
+		expect(mediaCreditRoleLine(copy, { roles: [], roleCodes: null, departments: ["Camera"] })).toBe(
+			"Camera",
+		);
+		expect(
+			mediaCreditRoleLine(
+				copy,
+				{ roles: [], departments: ["Production"], roleCodes: ["production_company"] },
+				["production_company"],
+			),
+		).toBeUndefined();
 	});
 });

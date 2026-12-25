@@ -50,7 +50,7 @@ export const personSchema = defineCreatorMediaSchema({
 	kind: "person",
 	recipes: personRecipes,
 	links: mediaSourceLinks,
-	creditSections: creatorCreditSections,
+	creditSections: creatorCreditSections(),
 	artwork: { aspect: mediaSchemaAspects.person },
 	facts: (person, copy) =>
 		personSummaryFacts(copy, person, formatLocalDateKey(new Date().toISOString())),

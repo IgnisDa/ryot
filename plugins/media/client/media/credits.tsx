@@ -28,9 +28,7 @@ import { watchEntityItems } from "./entity-watch";
 import { MediaLibraryTitle } from "./library-title";
 import type { MediaCreditCopy } from "./overview";
 import {
-	mediaCharacterLabel,
-	mediaCreditRolesLabel,
-	mediaListLabel,
+	mediaCreditRoleLine,
 	type MediaUnlinkedCreator,
 	mediaUnlinkedCreatorKey,
 	mediaUnlinkedCredits,
@@ -46,9 +44,8 @@ export type MediaCreditLines = (
 ) => readonly (string | undefined)[];
 
 export const mediaCreditLines: MediaCreditLines = (copy, credit) => [
-	mediaCreditRolesLabel(copy, credit),
-	mediaCharacterLabel(copy.text, credit.character ?? null),
-	mediaListLabel(copy.formatters, credit.departments ?? null),
+	credit.publishYear == null ? undefined : String(credit.publishYear),
+	mediaCreditRoleLine(copy, credit),
 ];
 
 type CreditPageInput<Scope extends object> = Scope & {

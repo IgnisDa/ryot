@@ -116,6 +116,7 @@ describe("media creator recipes", () => {
 			"isInMediaLibrary",
 			"duration",
 			"publishDate",
+			"publishYear",
 			"character",
 			"isGuest",
 			"isUncredited",

@@ -27,12 +27,10 @@ import { imageRendition } from "./image";
 import { useMediaGallery } from "./image-gallery";
 import { MediaLibraryTitle } from "./library-title";
 import {
-	mediaCharacterLabel,
 	type MediaCompany,
 	mediaCompanyAsset,
 	type MediaCreditPerson,
-	mediaCreditRolesLabel,
-	mediaListLabel,
+	mediaCreditRoleLine,
 	type MediaOverviewState,
 	mediaPersonAsset,
 	type MediaRecommendation,
@@ -410,9 +408,7 @@ export function MediaPeopleSection(props: {
 		>
 			<Shelf label={props.title} compact={props.compact}>
 				{props.people.map((person) => {
-					const roles = mediaCreditRolesLabel({ text, formatters }, person);
-					const departments = mediaListLabel(formatters, person.departments ?? null);
-					const character = mediaCharacterLabel(text, person.character ?? null);
+					const role = mediaCreditRoleLine({ text, formatters }, person);
 					return (
 						<PluginLink
 							key={person.id}
@@ -437,16 +433,8 @@ export function MediaPeopleSection(props: {
 									isInMediaLibrary={person.isInMediaLibrary}
 									className="line-clamp-2 text-center font-medium text-label"
 								/>
-								{roles === undefined ? null : (
-									<p className="line-clamp-1 text-center text-micro text-text-muted">{roles}</p>
-								)}
-								{character === undefined ? null : (
-									<p className="line-clamp-1 text-center text-micro text-text-muted">{character}</p>
-								)}
-								{departments === undefined ? null : (
-									<p className="line-clamp-1 text-center text-micro text-text-muted">
-										{departments}
-									</p>
+								{role === undefined ? null : (
+									<p className="line-clamp-2 text-center text-micro text-text-muted">{role}</p>
 								)}
 							</div>
 						</PluginLink>
@@ -554,7 +542,7 @@ function MediaCompaniesSection(props: {
 		>
 			<div className="flex flex-col gap-3.5">
 				{props.companies.map((company) => {
-					const roles = mediaCreditRolesLabel({ text, formatters }, company);
+					const roles = mediaCreditRoleLine({ text, formatters }, company);
 					return (
 						<PluginLink
 							key={company.id}
