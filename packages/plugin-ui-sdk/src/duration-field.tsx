@@ -33,6 +33,9 @@ export const parseDuration = (draft: DurationDraft) => {
 
 export function DurationField(props: {
 	readonly label: Text;
+	/** Keeps the label for assistive technology only, beside other inline controls. */
+	readonly hideLabel?: true;
+	readonly autoFocus?: boolean;
 	readonly value: DurationDraft;
 	readonly hint?: Text | undefined;
 	readonly error: string | undefined;
@@ -42,8 +45,12 @@ export function DurationField(props: {
 	const zero = useFormatters().number().format(0);
 	const invalid = props.error !== undefined;
 	return (
-		<div className="flex flex-col gap-1.5">
-			<span className="text-label font-medium text-text">{props.label}</span>
+		<div role="group" aria-label={props.label} className="flex flex-col gap-1.5">
+			{props.hideLabel ? null : (
+				<span aria-hidden="true" className="text-label font-medium text-text">
+					{props.label}
+				</span>
+			)}
 			<div className="flex items-center gap-2">
 				<TextField
 					type="text"
@@ -52,6 +59,7 @@ export function DurationField(props: {
 					placeholder={zero}
 					inputMode="numeric"
 					value={props.value.hours}
+					autoFocus={props.autoFocus}
 					aria-label={t(kernelMessage("ui.duration-field.hours"))}
 					onChange={(event) =>
 						props.onChange({ minutes: props.value.minutes, hours: event.currentTarget.value })
