@@ -80,10 +80,8 @@ export const awaitsDataConsent = (identity: Identity, catalog: PluginClientCatal
 export function usePluginPermissions(input: {
 	scope: ApiScope;
 	active: boolean;
-	compact: boolean;
 	identity: Identity;
 	decline: () => void;
-	safeAreaBottom: number;
 	back: BackInterceptors;
 	current: () => boolean;
 	permissions: Permissions;
@@ -201,7 +199,6 @@ export function usePluginPermissions(input: {
 		) : null;
 	const consent = {
 		error,
-		compact: input.compact,
 		disabled: !input.active,
 		pending: dataAccess.isPending,
 		onAllow: () => (preview ? setAcceptedPreview(identity.compositionHash) : allowData()),
@@ -238,8 +235,6 @@ export function usePluginPermissions(input: {
 				size="sm"
 				onClose={dismiss}
 				closeButton={false}
-				safeAreaBottom={input.safeAreaBottom}
-				placement={input.compact ? "sheet" : "center"}
 				closeLabel={t(kernelMessage("common.action.close"))}
 				title={t(capabilitiesQuestion(session.request, t(owner.name)))}
 				description={

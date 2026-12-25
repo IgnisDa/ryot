@@ -89,12 +89,7 @@ export function SessionStart(props: {
 			<div className="grid content-start gap-8">
 				{launch}
 				{shortcuts > 0 ? (
-					<ShortcutList
-						adding={adding}
-						compact={props.compact}
-						readOnly={props.readOnly}
-						onAddingChange={setAdding}
-					/>
+					<ShortcutList adding={adding} readOnly={props.readOnly} onAddingChange={setAdding} />
 				) : null}
 				{data !== undefined && home.data !== undefined && pins.length === 0 && shortcuts === 0 ? (
 					<EmptyStart catalog={data.catalog} readOnly={props.readOnly} />

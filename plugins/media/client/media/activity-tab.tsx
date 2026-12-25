@@ -145,7 +145,6 @@ function MediaActivity<View>(props: {
 	return (
 		<MediaActivityActionsContext
 			value={{
-				compact: props.compact,
 				entityId: props.entityId,
 				logger: props.emptyAction === "write-review" ? undefined : props.emptyAction,
 			}}

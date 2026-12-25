@@ -139,7 +139,6 @@ function AnalyticsContent(props: {
 				<AnalyticsWorkoutDrill
 					request={request}
 					scope={props.scope}
-					compact={props.compact}
 					preferences={props.preferences}
 					onClose={() => setRequest(null)}
 				/>

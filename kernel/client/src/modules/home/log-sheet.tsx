@@ -64,7 +64,6 @@ const failureMessage = (failure: LogFailure, kept: boolean) => {
 
 export function LogShortcutSheet(props: {
 	readonly title: Message;
-	readonly compact: boolean;
 	readonly readOnly: boolean;
 	readonly onClose: () => void;
 	readonly onRemove?: () => void;
@@ -83,7 +82,6 @@ export function LogShortcutSheet(props: {
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
 			title={formatDisplayText(t, props.title)}
-			placement={props.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 		>
 			{content}
@@ -232,7 +230,6 @@ function LogForm(
 			triggerRef={props.triggerRef}
 			dismissible={!mutation.isPending}
 			title={formatDisplayText(t, props.title)}
-			placement={props.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			footer={
 				<>

@@ -14,7 +14,6 @@ import { type RefObject, useEffect, useEffectEvent, useMemo, useRef, useState } 
 import { useAssistantSubmit } from "#/modules/assistant/composer";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { assistantFailureMessage, providerQuery } from "#/modules/assistant/service";
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 import {
 	type PreviewCapture,
@@ -137,7 +136,6 @@ function PreviewCaptureSheet(
 	},
 ) {
 	const t = useT();
-	const edge = useEdge();
 	const provider = useRyotQuery(providerQuery, {});
 	const save = useRyotMutation(savePreviewCaptureMutation);
 	const run = () =>
@@ -183,7 +181,6 @@ function PreviewCaptureSheet(
 			title={title}
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
-			placement={edge.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 		>
 			{content}

@@ -29,7 +29,6 @@ import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } fr
 
 import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
 import { offerSetupChange } from "#/modules/setup-changes/service";
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { TrackerFormPreview } from "#/modules/trackers/review";
 import { type TrackerEditFailure, trackerEditFailure } from "#/modules/trackers/service";
 
@@ -267,7 +266,6 @@ function TemplateDialog(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const { template } = props;
 	const preview = useRyotMutation(previewTemplateMutation);
 	const applying = useRyotMutation(applyTemplateMutation);
@@ -394,7 +392,6 @@ function TemplateDialog(props: {
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
 			description={template.design.name}
-			placement={edge.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			title={t(kernelMessage("client.template-install.title"))}
 		>

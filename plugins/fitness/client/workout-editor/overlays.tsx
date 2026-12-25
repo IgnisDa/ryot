@@ -16,6 +16,7 @@ import {
 	Checkbox,
 	Collapse,
 	DestructiveConfirmation,
+	Dialog,
 	EmptyState,
 	IconButton,
 	LoadMoreButton,
@@ -45,7 +46,6 @@ import { setTitles } from "../set-lots";
 import { type FitnessT, formatMeasure, joinMeta } from "../workout/format";
 import { removeWorkoutItems } from "./actions";
 import { type DraftChange, groupSuperset, supersetOf } from "./draft-ops";
-import { EditorSheet } from "./editor-sheet";
 import { editorHistoryQuery, readHistorySets } from "./queries";
 import { supersetNames } from "./superset-group";
 
@@ -105,7 +105,7 @@ export function HistoryRequiresPro(props: {
 }) {
 	const text = useFitnessMessages();
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			description={props.exerciseName}
 			closeLabel={text("client.history.close")}
@@ -115,7 +115,7 @@ export function HistoryRequiresPro(props: {
 			<Notice tone="info" icon={<AppIcon name="info" />} title={text("client.history.pro-title")}>
 				{text("client.history.pro-body")}
 			</Notice>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -150,8 +150,8 @@ export function HistoryOverlay(props: {
 	const invalidCursor = history.error instanceof PaginationError;
 	const hasMore = history.hasNextPage || invalidCursor;
 	return (
-		<EditorSheet
-			wide="side"
+		<Dialog
+			placement="side"
 			onClose={props.onClose}
 			description={props.exerciseName}
 			title={text("client.history.title")}
@@ -212,7 +212,7 @@ export function HistoryOverlay(props: {
 					</Notice>
 				) : null}
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -319,7 +319,7 @@ export function ReorderOverlay(
 	useRevealInitial(initialOccurrenceRef, props.initialOccurrenceId);
 	const groups = supersetNames(text, props.draft);
 	return (
-		<EditorSheet
+		<Dialog
 			open={props.open}
 			onClose={props.onClose}
 			onClosed={props.onClosed}
@@ -396,7 +396,7 @@ export function ReorderOverlay(
 					}}
 				/>
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -419,7 +419,7 @@ export function BulkDeleteOverlay(
 		.filter(({ clientId }) => sets.includes(clientId)).length;
 	const count = selectedExercises.length + selectedSetCount;
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			closeLabel={text("client.bulk.close")}
 			title={text("client.editor.delete-sets")}
@@ -498,7 +498,7 @@ export function BulkDeleteOverlay(
 					}}
 				/>
 			) : null}
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -526,7 +526,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 			}),
 		);
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			title={text("property.supersets")}
 			closeLabel={text("client.supersets.close")}
@@ -699,6 +699,6 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 					}}
 				/>
 			)}
-		</EditorSheet>
+		</Dialog>
 	);
 }

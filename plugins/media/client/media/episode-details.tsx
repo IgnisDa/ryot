@@ -47,7 +47,6 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 	});
 	const mark = useEpisodeMark({
 		episode,
-		compact,
 		log: props.log,
 		triggerRef: props.triggerRef,
 		code: render.originLabel(episode),

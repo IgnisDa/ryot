@@ -19,6 +19,7 @@ export { ProgressBar } from "./progress-bar";
 export type { SelectChoice } from "./select";
 export { SearchField } from "./search-field";
 export { QueryStatus } from "./query-status";
+export { ViewportProvider } from "./viewport";
 export { DetailHeader } from "./detail-header";
 export { ShortcutHint } from "./shortcut-hint";
 export { ActivityTray } from "./activity-tray";
@@ -83,6 +84,7 @@ export {
 	type ViewHistory,
 	createViewHistory,
 } from "./view-history";
+
 export {
 	liftClass,
 	resultCardClass,
@@ -100,7 +102,6 @@ export {
 	ReportExportError,
 	type ReportSnapshot,
 } from "./report";
-
 export {
 	countUnit,
 	ratingUnit,

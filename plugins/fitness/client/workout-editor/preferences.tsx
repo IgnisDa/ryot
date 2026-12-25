@@ -5,7 +5,7 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { Button, FieldMessage, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, FieldMessage, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { useEffect } from "react";
 
@@ -26,7 +26,6 @@ import {
 import { requiredWorkoutMeasurementsByKind } from "../../shared/workout-set";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import { occurrenceDisplay } from "./draft-ops";
-import { EditorSheet } from "./editor-sheet";
 import type { EditorExercise } from "./queries";
 
 const restLabel = (text: FitnessText, field: WorkoutRestField) =>
@@ -51,8 +50,8 @@ export function ExerciseDefaultsSheet(props: ExerciseDefaultsProps) {
 	const defaults = useExerciseDefaults(props);
 	return (
 		<defaults.form.AppForm>
-			<EditorSheet
-				wide="side"
+			<Dialog
+				placement="side"
 				onClose={props.onClose}
 				dismissible={!defaults.pending}
 				description={props.exerciseName}
@@ -63,7 +62,7 @@ export function ExerciseDefaultsSheet(props: ExerciseDefaultsProps) {
 				<div className="grid gap-6">
 					<ExerciseDefaultsForm defaults={defaults} exerciseKind={props.exerciseKind} />
 				</div>
-			</EditorSheet>
+			</Dialog>
 		</defaults.form.AppForm>
 	);
 }
@@ -84,8 +83,8 @@ export function UnitsAndDefaultsSheet(props: {
 	const display = occurrenceDisplay(props.occurrence);
 	return (
 		<defaults.form.AppForm>
-			<EditorSheet
-				wide="side"
+			<Dialog
+				placement="side"
 				onClose={props.onClose}
 				dismissible={!defaults.pending}
 				description={props.exercise.name}
@@ -160,7 +159,7 @@ export function UnitsAndDefaultsSheet(props: {
 					</section>
 					<ExerciseDefaultsForm defaults={defaults} exerciseKind={props.occurrence.exerciseKind} />
 				</div>
-			</EditorSheet>
+			</Dialog>
 		</defaults.form.AppForm>
 	);
 }

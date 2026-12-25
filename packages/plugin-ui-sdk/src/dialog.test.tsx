@@ -5,23 +5,24 @@ import { fireEvent, screen } from "@testing-library/react";
 
 import { Dialog } from "./dialog";
 import { render } from "./i18n.test-support";
+import { ViewportProvider } from "./viewport";
 
 const renderSheet = (props: { readonly onClose: () => void; readonly dismissible: boolean }) =>
 	render(
-		<Dialog
-			placement="sheet"
-			safeAreaBottom={34}
-			onClose={props.onClose}
-			title={testText("Entry 1")}
-			dismissible={props.dismissible}
-			closeLabel={testText("Close entry")}
-			footer={<button type="button">Done</button>}
-		>
-			<p>Entry options</p>
-		</Dialog>,
+		<ViewportProvider compact safeAreaBottom={34}>
+			<Dialog
+				onClose={props.onClose}
+				title={testText("Entry 1")}
+				dismissible={props.dismissible}
+				closeLabel={testText("Close entry")}
+				footer={<button type="button">Done</button>}
+			>
+				<p>Entry options</p>
+			</Dialog>
+		</ViewportProvider>,
 	);
 
-describe("Dialog sheet placement", () => {
+describe("Dialog on a compact screen", () => {
 	it("closes on Escape when dismissible", () => {
 		const closes: Array<string> = [];
 		renderSheet({ dismissible: true, onClose: () => closes.push("close") });

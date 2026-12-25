@@ -105,7 +105,6 @@ type ActivityLogValues = { readonly backfill: boolean; readonly edits: Partial<A
 
 type ActivityLogDialogProps = {
 	readonly name: string;
-	readonly compact: boolean;
 	readonly entityId: string;
 	readonly onClose: () => void;
 	readonly onReview?: () => void;
@@ -135,7 +134,6 @@ type Body = {
 };
 
 export function MediaActivityLogSheet(props: {
-	readonly compact: boolean;
 	readonly entityId: string;
 	readonly onClose: () => void;
 	readonly onReview?: () => void;
@@ -159,7 +157,6 @@ export function MediaActivityLogSheet(props: {
 				title={text("log.title")}
 				triggerRef={props.triggerRef}
 				closeLabel={text("log.close")}
-				placement={props.compact ? "sheet" : "center"}
 			>
 				<StatusMessage
 					tone={result.isError ? "error" : "pending"}
@@ -851,7 +848,6 @@ function ActivityLogForm(
 							dismissible={!log.isSending}
 							triggerRef={props.triggerRef}
 							closeLabel={text("log.close")}
-							placement={props.compact ? "sheet" : "center"}
 							footer={
 								<>
 									<Button variant="secondary" onClick={props.onClose} disabled={log.isSending}>

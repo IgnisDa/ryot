@@ -33,7 +33,6 @@ const isUpcoming = (episode: MediaEpisode, now: number, timeZone: TimeZone) =>
 
 /** Marking one episode, and changing or removing what marking it stored. */
 export const useEpisodeMark = (props: {
-	readonly compact: boolean;
 	/** Names the episode in its messages, such as "S2 · E3". */
 	readonly code: LocalMessage;
 	readonly log: MediaEpisodeLog;
@@ -104,7 +103,6 @@ export const useEpisodeMark = (props: {
 						intent="episode"
 						logger={log.logger}
 						record={overlay.watch}
-						compact={props.compact}
 						entityId={log.parentEntityId}
 						triggerRef={props.triggerRef}
 					/>
@@ -124,7 +122,6 @@ export const useEpisodeMark = (props: {
 
 /** The check beside an episode: it marks the episode, or once marked opens what can be changed. */
 export function MediaEpisodeCheck(props: {
-	readonly compact: boolean;
 	readonly code: LocalMessage;
 	readonly log: MediaEpisodeLog;
 	readonly episode: MediaEpisode;

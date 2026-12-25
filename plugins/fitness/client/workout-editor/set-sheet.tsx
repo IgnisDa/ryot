@@ -4,6 +4,7 @@ import {
 	ChipRadioGroup,
 	clockFormat,
 	DestructiveConfirmation,
+	Dialog,
 	Disclosure,
 	DisclosurePanel,
 	DisclosureTrigger,
@@ -24,7 +25,6 @@ import type {
 import { workoutSetLots } from "../../shared/workout-set";
 import { useFitnessMessages } from "../messages";
 import { setLotLabel, setTitles } from "../set-lots";
-import { EditorSheet } from "./editor-sheet";
 import { previousSummary } from "./set-grid";
 
 const rpeValues = Array.from({ length: 11 }, (_, value) => value);
@@ -66,7 +66,7 @@ export function SetSheet(props: {
 	const confirmDeleteDisabled =
 		props.disabled || !set.included || set.clientId !== deleteConfirmationSetId;
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			description={props.exerciseName}
 			closeLabel={text("client.sheet.close")}
@@ -240,6 +240,6 @@ export function SetSheet(props: {
 					}}
 				/>
 			) : null}
-		</EditorSheet>
+		</Dialog>
 	);
 }

@@ -28,7 +28,6 @@ import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } fr
 
 import { arrangementQuery, editFormsMutation } from "#/modules/applications/service";
 import { impactHaptic, selectionHaptic } from "#/modules/device/haptics";
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 import { isStructuredKind } from "./draft";
 import {
@@ -115,7 +114,6 @@ function FormEditorDialog(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const query = useRyotQuery(arrangementQuery);
 	const data = query.data;
 	let body: ReactNode;
@@ -150,7 +148,6 @@ function FormEditorDialog(props: {
 			size="lg"
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
-			placement={edge.compact ? "sheet" : "center"}
 			title={t(kernelMessage("client.tracker-forms.customize"))}
 			closeLabel={t(kernelMessage("client.tracker-forms.close-label"))}
 			description={t(kernelMessage("client.tracker-forms.description"))}

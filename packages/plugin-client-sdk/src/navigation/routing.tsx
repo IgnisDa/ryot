@@ -18,6 +18,7 @@ import {
 	MotionScrollRoot,
 	restoreScrollTop,
 	useShortcut,
+	ViewportProvider,
 } from "@ryot-io/plugin-ui-sdk";
 import { Effect, Fiber, Match, Result, Schema } from "effect";
 import {
@@ -645,32 +646,34 @@ export const PluginRouter = () => {
 
 	return (
 		<PluginChromeContext.Provider value={chrome}>
-			<div
-				ref={rootRef}
-				style={
-					box === undefined
-						? rootStyle
-						: {
-								...rootStyle,
-								clipPath: `inset(${box.visibleTop}px 0 calc(100% - ${box.visibleBottom}px) 0)`,
-							}
-				}
-			>
-				{presented.map(({ role, screen }) => (
-					<Fragment key={screenView(screen).identity}>
-						<Screen
-							box={box}
-							role={role}
-							screen={screen}
-							refs={screenRefs}
-							focusTargets={focusTargets}
-							safeAreaBottom={safeAreaBottom}
-						/>
-						{role === scrimAfter && <div ref={scrimRef} aria-hidden="true" style={scrimStyle} />}
-					</Fragment>
-				))}
-				{edgeBack && <EdgeStrip onEnd={endDrag} onMove={moveDrag} onStart={beginDrag} />}
-			</div>
+			<ViewportProvider compact={chrome.compact} safeAreaBottom={safeAreaBottom}>
+				<div
+					ref={rootRef}
+					style={
+						box === undefined
+							? rootStyle
+							: {
+									...rootStyle,
+									clipPath: `inset(${box.visibleTop}px 0 calc(100% - ${box.visibleBottom}px) 0)`,
+								}
+					}
+				>
+					{presented.map(({ role, screen }) => (
+						<Fragment key={screenView(screen).identity}>
+							<Screen
+								box={box}
+								role={role}
+								screen={screen}
+								refs={screenRefs}
+								focusTargets={focusTargets}
+								safeAreaBottom={safeAreaBottom}
+							/>
+							{role === scrimAfter && <div ref={scrimRef} aria-hidden="true" style={scrimStyle} />}
+						</Fragment>
+					))}
+					{edgeBack && <EdgeStrip onEnd={endDrag} onMove={moveDrag} onStart={beginDrag} />}
+				</div>
+			</ViewportProvider>
 		</PluginChromeContext.Provider>
 	);
 };

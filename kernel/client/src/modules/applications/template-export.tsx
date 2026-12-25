@@ -18,7 +18,6 @@ import {
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type RefObject, useRef, useState } from "react";
 
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 import { TrackerFormPreview } from "#/modules/trackers/review";
 import { trackersQuery } from "#/modules/trackers/service";
 
@@ -55,7 +54,6 @@ function ShareDialog(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const [trackerId, setTrackerId] = useState(props.trackers[0]?.id ?? "");
 	const [withExample, setWithExample] = useState(false);
 	const [example, setExample] = useState("");
@@ -96,7 +94,6 @@ function ShareDialog(props: {
 			size="lg"
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
-			placement={edge.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			title={t(kernelMessage("client.template-export.share"))}
 			footer={

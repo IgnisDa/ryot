@@ -40,9 +40,7 @@ const shortcut: ApplicationShortcut = {
 
 function Shortcuts() {
 	const [adding, setAdding] = useState(false);
-	return (
-		<ShortcutList adding={adding} compact={false} readOnly={false} onAddingChange={setAdding} />
-	);
+	return <ShortcutList adding={adding} readOnly={false} onAddingChange={setAdding} />;
 }
 
 const mountHome = (

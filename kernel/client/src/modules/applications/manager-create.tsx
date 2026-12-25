@@ -8,7 +8,6 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { type RefObject, useState } from "react";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 import { type ChangeApp, useAppChange } from "./manager-change";
 import { AppSettingsFields, namedChoice } from "./manager-editor";
@@ -32,7 +31,6 @@ export function CreateApp(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const create = useAppChange(props.change, "client.apps.create-failed");
 	const [origin, setOrigin] = useState<Origin>("empty");
 	const [settings, setSettings] = useState(blank);
@@ -63,7 +61,6 @@ export function CreateApp(props: {
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
 			title={t(kernelMessage("client.apps.new"))}
-			placement={edge.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			footer={
 				<>

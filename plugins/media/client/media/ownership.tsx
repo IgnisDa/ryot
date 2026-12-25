@@ -60,7 +60,7 @@ type CopyAction = { action: "add" } | { row: MediaCopyRow; action: "edit" | "rem
 
 type CopyDialog = Pick<
 	ComponentProps<typeof Dialog>,
-	"size" | "onClose" | "placement" | "closeLabel" | "triggerRef" | "description" | "dismissible"
+	"size" | "onClose" | "closeLabel" | "triggerRef" | "description" | "dismissible"
 >;
 
 /** The menu item for the copies of a title someone owns, and the dialogs it opens. */
@@ -96,7 +96,6 @@ export function useMediaCopies(props: {
 		dismissible: !submission.isPending,
 		closeLabel: text("ownership.close"),
 		description: display(props.entityName),
-		placement: props.compact ? "sheet" : "center",
 		onClose: () => {
 			abandon();
 			setOpen(false);

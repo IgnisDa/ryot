@@ -112,7 +112,6 @@ export function useGettingStarted(catalog: PluginClientCatalog) {
 }
 
 export function GettingStarted(props: {
-	readonly compact: boolean;
 	readonly rows: readonly Row[];
 	readonly arrangement: Arrangement;
 	readonly numeric: readonly HomeAction[];
@@ -190,7 +189,6 @@ export function GettingStarted(props: {
 				<Dialog
 					title={t(trackersOf.title)}
 					onClose={() => setTrackersOf(null)}
-					placement={props.compact ? "sheet" : "center"}
 					closeLabel={t(kernelMessage("common.action.close"))}
 				>
 					<DailyActions

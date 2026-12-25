@@ -109,7 +109,6 @@ describe("Fitness analytics workout drill", () => {
 				const page = mountPage(clock, () => (
 					<AnalyticsWorkoutDrill
 						scope={scope}
-						compact={false}
 						request={request}
 						onClose={() => {}}
 						preferences={preferences}
@@ -162,7 +161,6 @@ describe("Fitness analytics workout drill", () => {
 				const page = mountPage(clock, () => (
 					<AnalyticsWorkoutDrill
 						scope={scope}
-						compact={false}
 						request={request}
 						onClose={() => {}}
 						preferences={preferences}

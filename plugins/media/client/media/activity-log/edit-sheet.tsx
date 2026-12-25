@@ -45,7 +45,6 @@ import {
 } from "./state";
 
 type EditSheetProps = {
-	readonly compact: boolean;
 	readonly onClose: () => void;
 	readonly intent: ActivityEditIntent;
 	readonly logger: MediaActivityLogger;
@@ -72,7 +71,6 @@ export function MediaActivityEditSheet(props: EditSheetProps & { readonly entity
 				triggerRef={props.triggerRef}
 				title={text("log.edit.title")}
 				closeLabel={text("log.edit.close")}
-				placement={props.compact ? "sheet" : "center"}
 			>
 				<StatusMessage
 					tone={failed ? "error" : "pending"}
@@ -214,7 +212,6 @@ function EditForm(
 							title={text("log.edit.title")}
 							dismissible={!update.isSending}
 							closeLabel={text("log.edit.close")}
-							placement={props.compact ? "sheet" : "center"}
 							footer={
 								<>
 									<Button variant="secondary" onClick={props.onClose} disabled={update.isSending}>

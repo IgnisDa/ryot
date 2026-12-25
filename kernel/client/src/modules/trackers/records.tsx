@@ -74,7 +74,6 @@ export function TrackerRecords(props: {
 }) {
 	const t = useT();
 	const edge = useEdge();
-	const placement = edge.compact ? "sheet" : "center";
 	const [view, setView] = useState<View>("items");
 	const [search, setSearch] = useState("");
 	const [missing, setMissing] = useState(false);
@@ -355,25 +354,18 @@ export function TrackerRecords(props: {
 					item={overlay.item}
 					draft={overlay.draft}
 					entry={overlay.entry}
-					placement={placement}
 					definition={definition}
 					presets={entryPresets(arrangement.data?.forms, props.trackerId)}
 				/>
 			) : null}
 			{overlay?.kind === "share" ? (
-				<EntrySharing
-					onClose={close}
-					entry={overlay.entry}
-					placement={placement}
-					definition={definition}
-				/>
+				<EntrySharing onClose={close} entry={overlay.entry} definition={definition} />
 			) : null}
 			{overlay?.kind === "name" ? (
 				<ItemNameDialog
 					onClose={close}
 					onReload={reload}
 					item={overlay.item}
-					placement={placement}
 					definition={definition}
 					onSaved={(item) => {
 						close();
@@ -388,7 +380,6 @@ export function TrackerRecords(props: {
 					onClose={close}
 					onReload={reload}
 					item={overlay.item}
-					placement={placement}
 					definition={definition}
 					onMerged={() => {
 						close();
@@ -526,9 +517,9 @@ function ItemHistory(props: {
 	);
 	return (
 		<Dialog
+			placement="side"
 			onClose={props.onClose}
 			title={formatDisplayText(t, item.name)}
-			placement={props.compact ? "sheet" : "side"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 		>
 			<div className="grid gap-4">

@@ -12,8 +12,6 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import clsx from "clsx";
 import { type ReactNode, useId, useState } from "react";
 
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
-
 import { type HomeAction, PickOptionDialog } from "./add-shortcut";
 import { HomeLink } from "./home-link";
 import { LogShortcutSheet } from "./log-sheet";
@@ -118,7 +116,6 @@ function QuickReading(props: {
 	readonly action: HomeAction;
 	readonly children: ReactNode;
 }) {
-	const { compact } = useEdge();
 	const [open, setOpen] = useState(false);
 	const [shortcut, setShortcut] = useState<ApplicationShortcut>();
 	const pending = useRyotQuery(pendingEntriesQuery);
@@ -135,7 +132,6 @@ function QuickReading(props: {
 			</button>
 			{open ? (
 				<PickOptionDialog
-					compact={compact}
 					action={props.action}
 					onClose={() => setOpen(false)}
 					onPick={(optionId) => {
@@ -149,7 +145,6 @@ function QuickReading(props: {
 					onClose={close}
 					onSaved={close}
 					readOnly={false}
-					compact={compact}
 					shortcut={shortcut}
 					title={props.action.title}
 					onSettled={pending.refetch}

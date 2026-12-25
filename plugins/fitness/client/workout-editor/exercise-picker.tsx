@@ -13,7 +13,14 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { nextPageCursor, PaginationError, readAllPages } from "@ryot-io/plugin-kit/ryotql";
-import { Button, EmptyState, LoadMoreButton, Notice, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Dialog,
+	EmptyState,
+	LoadMoreButton,
+	Notice,
+	Skeleton,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
@@ -28,7 +35,6 @@ import {
 } from "../../shared/workout-exercise-recipes";
 import { useExerciseLabels, useFitnessMessages } from "../messages";
 import { joinMeta } from "../workout/format";
-import { EditorSheet } from "./editor-sheet";
 import {
 	emptyFilters,
 	type PickerExercise,
@@ -250,7 +256,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 	const noMatches =
 		!exercises.isPending && !exercises.isError && !invalidCursor && visibleExercises.length === 0;
 	return (
-		<EditorSheet
+		<Dialog
 			size="lg"
 			onClose={props.onClose}
 			initialFocusRef={searchRef}
@@ -459,7 +465,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 					</div>
 				</ManagedAssetProvider>
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 

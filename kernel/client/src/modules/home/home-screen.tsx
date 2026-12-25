@@ -194,7 +194,6 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 		<div className="grid min-w-0 gap-6 empty:hidden @4xl:col-start-2 @4xl:row-start-2">
 			{quick}
 			<ShortcutList
-				compact={props.compact}
 				adding={addingShortcut}
 				readOnly={props.readOnly}
 				onAddingChange={setAddingShortcut}
@@ -214,7 +213,6 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 			{logging ? (
 				<Dialog
 					onClose={() => setLogging(false)}
-					placement={props.compact ? "sheet" : "center"}
 					title={t(kernelMessage("client.home.journal.log"))}
 					closeLabel={t(kernelMessage("common.action.close"))}
 				>
@@ -240,12 +238,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 			{journal === undefined || props.readOnly ? null : <TimeZoneNotice />}
 			{journal === undefined || props.readOnly ? null : <PausedIntegrationsNotice />}
 			{starting && data !== undefined ? (
-				<GettingStarted
-					rows={steps.rows}
-					numeric={numeric}
-					arrangement={data}
-					compact={props.compact}
-				/>
+				<GettingStarted rows={steps.rows} numeric={numeric} arrangement={data} />
 			) : null}
 			{welcoming ? (
 				<GetStarted actions={actions} numeric={numeric} readOnly={props.readOnly} />

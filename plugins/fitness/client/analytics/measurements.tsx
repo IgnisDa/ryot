@@ -1,4 +1,4 @@
-import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Compared,
 	paginationItems,
@@ -88,7 +88,6 @@ export function AnalyticsMeasurements(props: {
 			{pickerOpen ? (
 				<MetricPicker
 					scope={scope}
-					compact={compact}
 					metricButtonRef={metricButtonRef}
 					onClose={() => setPickerOpen(false)}
 					onSelect={(selected) => {
@@ -321,14 +320,12 @@ function ReadingsTable(props: {
 }
 
 function MetricPicker(props: {
-	readonly compact: boolean;
 	readonly onClose: () => void;
 	readonly scope: AnalyticsScope;
 	readonly onSelect: (metric: SelectedMetric) => void;
 	readonly metricButtonRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const text = useFitnessMessages();
-	const { safeAreaBottom } = useRyotViewport();
 	const metricsQuery = useRyotInfiniteQuery(
 		analyticsMeasurementMetricsQuery,
 		{ reference: props.scope.reference },
@@ -350,9 +347,7 @@ function MetricPicker(props: {
 	return (
 		<Dialog
 			onClose={props.onClose}
-			safeAreaBottom={safeAreaBottom}
 			triggerRef={props.metricButtonRef}
-			placement={props.compact ? "sheet" : "center"}
 			title={text("client.analytics.measurements.choose-metric")}
 			closeLabel={text("client.analytics.measurements.picker-close")}
 			footer={

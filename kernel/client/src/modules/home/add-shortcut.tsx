@@ -33,7 +33,6 @@ const actionKey = (action: ApplicationActionReference) =>
 
 /** Asks what an action should record; the pick itself leads on, with nothing more to confirm. */
 export function PickOptionDialog(props: {
-	readonly compact: boolean;
 	readonly action: HomeAction;
 	readonly onClose: () => void;
 	readonly onPick: (optionId: string) => void;
@@ -44,7 +43,6 @@ export function PickOptionDialog(props: {
 		<Dialog
 			title={title}
 			onClose={props.onClose}
-			placement={props.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 		>
 			<ActionOptions action={props.action.action}>
@@ -77,7 +75,6 @@ export function PickOptionDialog(props: {
 }
 
 export function AddShortcutDialog(props: {
-	readonly compact: boolean;
 	readonly pending: boolean;
 	readonly readOnly: boolean;
 	readonly onClose: () => void;
@@ -95,7 +92,6 @@ export function AddShortcutDialog(props: {
 		<Dialog
 			onClose={props.onClose}
 			dismissible={!props.pending}
-			placement={props.compact ? "sheet" : "center"}
 			title={t(kernelMessage("client.home.add.title"))}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			footer={

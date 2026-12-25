@@ -145,7 +145,6 @@ const mountPageEdit = (pagesReached: number, pagesTotal: null | number = null) =
 			query: activityLogQuery({ target: contextTarget({ pages: pagesTotal, schemaSlug: "book" }) }),
 		},
 		<MediaActivityEditSheet
-			compact
 			logger={book}
 			record={record}
 			intent="progress"
@@ -180,7 +179,6 @@ const mountEpisodeEdit = (options: {
 			readUserSettings: () => Effect.succeed({}),
 		},
 		<MediaActivityEditSheet
-			compact
 			record={record}
 			intent="episode"
 			entityId="entity-1"

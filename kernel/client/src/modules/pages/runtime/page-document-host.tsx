@@ -224,9 +224,7 @@ export function PageDocumentHost(props: {
 		embedded: props.embedded,
 		back: props.backInterceptors,
 		permissions: storage.permissions,
-		compact: props.navigation.compact,
 		active: props.active && !props.inert,
-		safeAreaBottom: viewport.safeAreaBottom,
 		decline: () => {
 			void navigate({ href: "/home", replace: true });
 		},

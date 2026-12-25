@@ -34,7 +34,6 @@ export function MediaActivityLogOverlay(props: {
 			log={log}
 			onClose={close}
 			logger={props.logger}
-			compact={props.compact}
 			entityId={props.entityId}
 			triggerRef={props.triggerRef}
 			onReview={() => props.onChange("review")}

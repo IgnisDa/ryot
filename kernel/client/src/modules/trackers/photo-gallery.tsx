@@ -7,8 +7,6 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
-
 import { PhotoError, photoQuery, savePhotoCopyMutation } from "./photo-service";
 
 const TILE = "relative aspect-square w-full overflow-hidden rounded-md bg-surface-2";
@@ -129,7 +127,6 @@ function PhotoViewer(props: {
 	readonly onIndex: (index: number) => void;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const id = props.ids[props.index] ?? "";
 	const photo = useRyotQuery(photoQuery, { id, size: "original" });
 	const save = useRyotMutation(savePhotoCopyMutation);
@@ -174,7 +171,6 @@ function PhotoViewer(props: {
 			size="lg"
 			title={title}
 			onClose={props.onClose}
-			placement={edge.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			footer={
 				<div className="flex flex-wrap items-center gap-2">

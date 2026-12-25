@@ -31,7 +31,6 @@ import { useTitleArguments } from "./title-name";
 
 type MediaActivityActions = {
 	readonly entityId: string;
-	readonly compact: boolean;
 	readonly logger: undefined | MediaActivityLogger;
 };
 
@@ -323,7 +322,6 @@ function RecordsMenu(props: {
 					onClose={close}
 					record={open.events[0]}
 					triggerRef={triggerRef}
-					compact={actions.compact}
 					entityId={actions.entityId}
 				/>
 			) : null}

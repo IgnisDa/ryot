@@ -647,9 +647,7 @@ export function PageEditor({
 			</main>
 			{edge.compact && (selected || panels.section === PAGE_SETTINGS) ? (
 				<Dialog
-					placement="sheet"
 					onClose={panels.close}
-					safeAreaBottom={chrome.safeAreaBottom}
 					closeLabel={t(kernelMessage("common.action.close"))}
 					title={
 						selected
@@ -681,8 +679,6 @@ export function PageEditor({
 				<Dialog
 					size="lg"
 					onClose={panels.close}
-					safeAreaBottom={chrome.safeAreaBottom}
-					placement={edge.compact ? "sheet" : "center"}
 					closeLabel={t(kernelMessage("common.action.close"))}
 					title={t(kernelMessage("client.shared-pages.share", { name: title }))}
 				>

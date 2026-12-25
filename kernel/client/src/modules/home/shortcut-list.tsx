@@ -61,7 +61,6 @@ const editFailureMessages: Record<HomeEditFailure, Message> = {
 /** Home's shortcuts, and the dialog that adds one, which Home opens while there is none to show. */
 export function ShortcutList(props: {
 	readonly adding: boolean;
-	readonly compact: boolean;
 	readonly readOnly: boolean;
 	readonly onAddingChange: (adding: boolean) => void;
 }) {
@@ -191,7 +190,6 @@ export function ShortcutList(props: {
 			{adding ? (
 				<AddShortcutDialog
 					actions={data.actions}
-					compact={props.compact}
 					readOnly={props.readOnly}
 					pending={mutation.isPending}
 					failure={failure === null ? null : editFailureMessages[failure]}
@@ -218,7 +216,6 @@ export function ShortcutList(props: {
 			{logging === null ? null : (
 				<LogShortcutSheet
 					shortcut={logging}
-					compact={props.compact}
 					triggerRef={triggerRef}
 					readOnly={props.readOnly}
 					onSettled={pending.refetch}

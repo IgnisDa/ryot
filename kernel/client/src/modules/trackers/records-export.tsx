@@ -29,18 +29,13 @@ export function RecordsExport(props: {
 				</Button>
 			)}
 			{open ? (
-				<RecordsExportDialog
-					compact={props.compact}
-					definition={props.definition}
-					onClose={() => setOpen(false)}
-				/>
+				<RecordsExportDialog definition={props.definition} onClose={() => setOpen(false)} />
 			) : null}
 		</>
 	);
 }
 
 function RecordsExportDialog(props: {
-	readonly compact: boolean;
 	readonly onClose: () => void;
 	readonly definition: TrackerDefinition;
 }) {
@@ -62,7 +57,6 @@ function RecordsExportDialog(props: {
 		<Dialog
 			dismissible={!pending}
 			onClose={props.onClose}
-			placement={props.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			title={t(kernelMessage("client.records-export.action"))}
 			footer={

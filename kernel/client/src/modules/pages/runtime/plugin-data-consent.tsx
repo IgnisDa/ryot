@@ -9,7 +9,6 @@ type ConsentPlugin = { readonly id: string; readonly name: Text; readonly icon: 
 
 type ConsentProps = {
 	readonly error: ReactNode;
-	readonly compact: boolean;
 	readonly pending: boolean;
 	readonly disabled: boolean;
 	readonly onAllow: () => void;
@@ -108,7 +107,6 @@ export function HomeDataConsent(
 					onClose={close}
 					title={t(title)}
 					closeButton={false}
-					placement={props.compact ? "sheet" : "center"}
 					closeLabel={t(kernelMessage("common.action.close"))}
 					footer={
 						<>

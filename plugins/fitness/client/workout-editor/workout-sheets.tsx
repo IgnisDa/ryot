@@ -3,6 +3,7 @@ import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
+	Dialog,
 	Field,
 	formatClock,
 	MetricGrid,
@@ -24,7 +25,6 @@ import type { resolveWorkoutLocalPreferences } from "../../shared/workout-editor
 import { useFitnessMessages } from "../messages";
 import { changeWorkoutEnergyUnit } from "./actions";
 import { type DraftChange, isTemplateDraft } from "./draft-ops";
-import { EditorSheet } from "./editor-sheet";
 import { activeDurationSeconds } from "./timers";
 
 export function WorkoutPreferencesSheet(props: {
@@ -55,7 +55,7 @@ export function WorkoutPreferencesSheet(props: {
 		/>
 	);
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			title={text("client.editor.preferences")}
 			description={text("client.wsheets.apply-only")}
@@ -91,7 +91,7 @@ export function WorkoutPreferencesSheet(props: {
 					text("client.wsheets.duration-timer-description"),
 				)}
 			</RowGroup>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -107,8 +107,8 @@ export function WorkoutDetailsSheet(props: {
 	const { draft, onChange } = props;
 	const template = isTemplateDraft(draft);
 	return (
-		<EditorSheet
-			wide="side"
+		<Dialog
+			placement="side"
 			open={props.open}
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
@@ -186,7 +186,7 @@ export function WorkoutDetailsSheet(props: {
 					</Field>
 				)}
 			</fieldset>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -221,7 +221,7 @@ export function FinishReview(props: {
 	}
 	const active = activeDurationSeconds(draft, props.now);
 	return (
-		<EditorSheet
+		<Dialog
 			title={title}
 			open={props.open}
 			onClose={props.onClose}
@@ -327,6 +327,6 @@ export function FinishReview(props: {
 					</RowGroup>
 				)}
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }

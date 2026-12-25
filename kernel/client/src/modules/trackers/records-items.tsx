@@ -134,7 +134,6 @@ export function MergeDialog(props: {
 	readonly onReload: () => void;
 	readonly onMerged: () => void;
 	readonly item: TrackerRecordItem;
-	readonly placement: "sheet" | "center";
 	readonly definition: TrackerDefinition;
 }) {
 	const t = useT();
@@ -163,7 +162,6 @@ export function MergeDialog(props: {
 	return (
 		<Dialog
 			onClose={props.onClose}
-			placement={props.placement}
 			dismissible={!write.pending}
 			title={t(kernelMessage("client.records.merge"))}
 			closeLabel={t(kernelMessage("common.action.close"))}
@@ -217,7 +215,6 @@ export function MergeDialog(props: {
 export function ItemNameDialog(props: {
 	readonly onClose: () => void;
 	readonly onReload: () => void;
-	readonly placement: "sheet" | "center";
 	readonly definition: TrackerDefinition;
 	readonly item?: undefined | TrackerRecordItem;
 	readonly onSaved: (item: TrackerRecordItem) => void;
@@ -261,7 +258,6 @@ export function ItemNameDialog(props: {
 		<Dialog
 			size="sm"
 			onClose={props.onClose}
-			placement={props.placement}
 			dismissible={!write.pending}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			title={

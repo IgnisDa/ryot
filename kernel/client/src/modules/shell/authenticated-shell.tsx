@@ -435,9 +435,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 					actionLabel={t(kernelMessage("client.shell.discard.confirm"))}
 				/>
 			)}
-			{addingTracker && (
-				<AddTrackerDialog compact={!isDesktop} onClose={() => setAddingTracker(false)} />
-			)}
+			{addingTracker && <AddTrackerDialog onClose={() => setAddingTracker(false)} />}
 			<CommandCenter
 				{...hostServices}
 				open={searchOpen}

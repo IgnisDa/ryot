@@ -1,4 +1,4 @@
-import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Formatters,
 	paginationItems,
@@ -36,7 +36,6 @@ type DrillWorkout = {
 };
 
 export function AnalyticsWorkoutDrill(props: {
-	readonly compact: boolean;
 	readonly onClose: () => void;
 	readonly scope: AnalyticsScope;
 	readonly request: WorkoutDrillRequest;
@@ -44,7 +43,6 @@ export function AnalyticsWorkoutDrill(props: {
 }) {
 	const text = useFitnessMessages();
 	const displayText = useDisplayText();
-	const viewport = useRyotViewport();
 	const result = useReportedPages(analyticsWorkoutsQuery, {
 		...props.scope,
 		selection: props.request.selection,
@@ -74,9 +72,7 @@ export function AnalyticsWorkoutDrill(props: {
 			size="md"
 			onClose={props.onClose}
 			title={displayText(props.request.title)}
-			safeAreaBottom={viewport.safeAreaBottom}
 			description={props.request.periodCaption}
-			placement={props.compact ? "sheet" : "center"}
 			closeLabel={text("client.analytics.drill.close", { title: props.request.title })}
 		>
 			<section

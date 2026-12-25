@@ -1,4 +1,4 @@
-import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	paginationItems,
 	useDisplayText,
@@ -51,7 +51,6 @@ export function MediaAnalyticsRecords(props: {
 	readonly input: AnalyticsInput;
 	readonly request: RecordsDrillRequest;
 }) {
-	const viewport = useRyotViewport();
 	const text = useMediaMessages();
 	const displayText = useDisplayText();
 	const formatters = useFormatters();
@@ -100,8 +99,6 @@ export function MediaAnalyticsRecords(props: {
 			size="lg"
 			onClose={props.onClose}
 			title={displayText(props.request.title)}
-			safeAreaBottom={viewport.safeAreaBottom}
-			placement={viewport.compact ? "sheet" : "center"}
 			closeLabel={text("analytics.records.close-label")}
 			footer={
 				<Button variant="secondary" onClick={props.onClose}>

@@ -247,12 +247,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 					</span>
 				)}
 			</button>
-			<MediaEpisodeCheck
-				log={props.log}
-				episode={episode}
-				compact={props.compact}
-				code={render.originLabel(episode)}
-			/>
+			<MediaEpisodeCheck log={props.log} episode={episode} code={render.originLabel(episode)} />
 			{open ? (
 				<MediaEpisodeOverlays
 					log={props.log}

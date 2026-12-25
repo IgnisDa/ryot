@@ -27,7 +27,6 @@ export function MediaEpisodeOverlays<Episode extends MediaEpisode>(props: {
 			<MediaActivityLogSheet
 				onClose={onClose}
 				triggerRef={triggerRef}
-				compact={props.compact}
 				log={props.logSubmission}
 				logger={props.log.logger}
 				entityId={props.log.parentEntityId}
