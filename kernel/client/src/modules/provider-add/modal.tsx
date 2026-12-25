@@ -62,7 +62,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 	const owner = catalog.find(
 		(entry) => entry.pluginId === ownerPluginId && entry.health !== "incompatible",
 	);
-	const createRoute = owner?.clientEntities?.[entitySchemaSlug]?.createRoute;
+	const createRoute = owner?.createRoutes?.[entitySchemaSlug];
 	const schemaKey = definitionKey("entity", props.schema.owner, entitySchemaSlug);
 	const providerService = runtime.runSync(ProviderAddService);
 	const clientStorage = runtime.runSync(ClientStorage);

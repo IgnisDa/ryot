@@ -64,8 +64,8 @@ describe("plugin client catalog recipe", () => {
 		expect(
 			pluginClientCatalogEntry(decoded, {
 				hasRootRoute: false,
+				createRoutes: { item: "/items/new" },
 				assistantStarters: [{ key: "assistant.summarize" }],
-				clientEntities: { item: { createRoute: "/items/new" } },
 				gettingStarted: {
 					add: {
 						sortOrder: 1,
@@ -79,7 +79,7 @@ describe("plugin client catalog recipe", () => {
 		).toEqual({
 			...decoded,
 			hasRootRoute: false,
-			clientEntities: { item: { createRoute: "/items/new" } },
+			createRoutes: { item: "/items/new" },
 			assistantStarters: [{ namespace: "plugin-1", key: "assistant.summarize" }],
 			gettingStarted: [
 				{
@@ -95,7 +95,7 @@ describe("plugin client catalog recipe", () => {
 		expect(
 			pluginClientCatalogEntry(decoded, {
 				hasRootRoute: true,
-				clientEntities: null,
+				createRoutes: null,
 				gettingStarted: null,
 				assistantStarters: null,
 			}),
@@ -103,7 +103,7 @@ describe("plugin client catalog recipe", () => {
 			...decoded,
 			hasRootRoute: true,
 			gettingStarted: [],
-			clientEntities: null,
+			createRoutes: null,
 			assistantStarters: null,
 		});
 	});

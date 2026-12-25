@@ -16,7 +16,6 @@ import { SandboxExecutionError } from "../scripts/schemas";
 import { PLUGIN_ACTIVATION_REVIEW_LIMITS, PluginAuthorityChange } from "./authority";
 import {
 	PluginAssistantStarters,
-	PluginClientEntities,
 	PluginClientEntry,
 	PluginConfigSchema,
 	PluginGettingStartedSteps,
@@ -260,13 +259,16 @@ export const PluginLocaleCatalogs = strictStruct({
 });
 export type PluginLocaleCatalogs = typeof PluginLocaleCatalogs.Type;
 
-/** A revision's client catalog data, immutable for its content hash. */
+/**
+ * A revision's client catalog data, immutable for its content hash. `createRoutes` holds the route that
+ * creates an entity, by entity schema slug.
+ */
 export const PluginRevisionClient = strictStruct({
 	hasRootRoute: Schema.Boolean,
 	capabilities: PluginClientEntry.fields.capabilities,
-	clientEntities: Schema.NullOr(PluginClientEntities),
 	gettingStarted: Schema.NullOr(PluginGettingStartedSteps),
 	assistantStarters: Schema.NullOr(PluginAssistantStarters),
+	createRoutes: Schema.NullOr(Schema.Record(Schema.String, Schema.String)),
 });
 export type PluginRevisionClient = typeof PluginRevisionClient.Type;
 

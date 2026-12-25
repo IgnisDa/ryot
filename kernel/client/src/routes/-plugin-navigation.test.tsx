@@ -777,7 +777,7 @@ describe("client page routes", () => {
 				const view = mount({
 					loadProviders: noProviders,
 					entry: "/p/test/plugin-1?tab=home",
-					entries: [{ ...catalog[0], clientEntities: { unit: { createRoute: "/units/new" } } }],
+					entries: [{ ...catalog[0], createRoutes: { unit: "/units/new" } }],
 				});
 				const bridge = yield* openProviderSearch(libraryPick, "sample part two");
 
@@ -964,7 +964,7 @@ describe("client page routes", () => {
 				const entityId = EntityId.make("entity-created");
 				const view = mount({
 					entry: "/p/test/plugin-1?tab=home",
-					entries: [{ ...catalog[0], clientEntities: { unit: { createRoute: "/units/new" } } }],
+					entries: [{ ...catalog[0], createRoutes: { unit: "/units/new" } }],
 					providerAdd: {
 						loadProviders: noProviders,
 						createEntity: () => Effect.succeed({ entityId, kind: "saved" as const }),

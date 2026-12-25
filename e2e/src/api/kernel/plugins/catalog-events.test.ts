@@ -179,9 +179,7 @@ describe("plugin catalog events", () => {
 			expect(served.headers["cache-control"]).toBe("private, max-age=31536000, immutable");
 			const revision = yield* owner.client.call((client) => client.plugins.revisionClient(request));
 			expect(revision.assistantStarters).toBeNull();
-			expect(Object.keys(revision.clientEntities ?? {}).sort()).toEqual(
-				Object.keys(fixturePlugin.client.entities).sort(),
-			);
+			expect(revision.createRoutes).toEqual({ "all-field-controls": "/all-field-controls/new" });
 			const hidden = yield* outsider.client.call((client) =>
 				client.plugins.revisionClient({ ...request, responseMode: "response-only" }),
 			);

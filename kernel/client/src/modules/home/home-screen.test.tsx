@@ -335,7 +335,7 @@ const gardenPlugin: PluginClientCatalog[number] = {
 	isHidden: false,
 	dataAllowed: true,
 	hasRootRoute: true,
-	clientEntities: null,
+	createRoutes: null,
 	assistantStarters: null,
 	contentHash: "garden-1",
 	name: testMessage("Movies"),

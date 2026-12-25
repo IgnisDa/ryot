@@ -1349,9 +1349,6 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 							routes: sql<null | Readonly<
 								Record<string, string>
 							>>`${schema.pluginRevision.client} -> 'routes'`,
-							clientEntities: sql<
-								PluginRevisionClient["clientEntities"]
-							>`${schema.pluginRevision.client} -> 'entities'`,
 							gettingStarted: sql<
 								PluginRevisionClient["gettingStarted"]
 							>`${schema.pluginRevision.client} -> 'gettingStarted'`,
@@ -1361,6 +1358,9 @@ export class PluginRepository extends Context.Service<PluginRepository>()(
 							capabilities: sql<null | NonNullable<
 								PluginRevisionClient["capabilities"]
 							>>`${schema.pluginRevision.client} -> 'capabilities'`,
+							createRoutes: sql<
+								PluginRevisionClient["createRoutes"]
+							>`(select jsonb_object_agg(entity.key, entity.value -> 'createRoute') from jsonb_each(${schema.pluginRevision.client} -> 'entities') entity where entity.value -> 'createRoute' is not null)`,
 						})
 						.from(schema.pluginRevision)
 						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))

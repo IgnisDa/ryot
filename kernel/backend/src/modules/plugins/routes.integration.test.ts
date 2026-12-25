@@ -9,15 +9,17 @@ import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
-import { Effect, Schema } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import type { HttpServerResponse } from "effect/http";
 
+import { PluginMessageRegistryLive } from "./catalog/messages";
+import { PluginCatalogVersions } from "./catalog/version";
 import {
 	installRevisionPackage,
 	revisionDatabaseLayer,
 	revisionPackage,
 } from "./packages/revision.test-support";
-import { servePluginRevisionClient } from "./routes";
+import { servePluginMessages, servePluginRevisionClient } from "./routes";
 
 const owner = UserId.make("owner");
 const recipient = UserId.make("recipient");
@@ -29,9 +31,12 @@ const clientPackage = (slug: string) => {
 		client: {
 			homeView: null,
 			routes: { "/": "screen" },
-			entities: { [`${slug}-entity`]: {} },
 			capabilities: ["keep-awake"] as const,
 			assistantStarters: [{ key: "test.fixture" }],
+			entities: {
+				[`${slug}-imported`]: {},
+				[`${slug}-entity`]: { createRoute: "/system-entities/new" },
+			},
 			exports: {
 				card: {
 					entry: "client/card.tsx",
@@ -55,7 +60,29 @@ const body = (response: HttpServerResponse.HttpServerResponse) =>
 		response.body._tag === "Uint8Array" ? new TextDecoder().decode(response.body.body) : "",
 	);
 
-layer(revisionDatabaseLayer)((test) => {
+layer(
+	Layer.merge(PluginMessageRegistryLive, PluginCatalogVersions.layer).pipe(
+		Layer.provideMerge(revisionDatabaseLayer),
+	),
+)((test) => {
+	test.effect(
+		"serves plugin messages as immutable only at the caller's current catalog version",
+		() =>
+			Effect.gen(function* () {
+				const versions = yield* PluginCatalogVersions;
+				yield* installRevisionPackage(revisionPackage("messages"), owner);
+				const before = yield* versions.forUser(owner);
+				const serve = (catalogVersion: string) =>
+					servePluginMessages({ locale: "en", userId: owner, catalogVersion });
+				expect((yield* serve(before)).headers["cache-control"]).toBe(
+					"private, max-age=31536000, immutable",
+				);
+				yield* installRevisionPackage(revisionPackage("more-messages"), owner);
+				expect((yield* serve(before)).headers["cache-control"]).toBe("no-store");
+			}),
+		testTimeout,
+	);
+
 	test.effect(
 		"serves a visible revision's client catalog data as immutable per content hash",
 		() =>
@@ -73,8 +100,8 @@ layer(revisionDatabaseLayer)((test) => {
 					hasRootRoute: true,
 					gettingStarted: null,
 					capabilities: ["keep-awake"],
-					clientEntities: { "system-entity": {} },
 					assistantStarters: [{ key: "test.fixture" }],
+					createRoutes: { "system-entity": "/system-entities/new" },
 				});
 			}),
 		testTimeout,
@@ -92,8 +119,8 @@ layer(revisionDatabaseLayer)((test) => {
 					contentHash: "plain-v1",
 				});
 				expect(yield* body(served)).toEqual({
+					createRoutes: null,
 					hasRootRoute: false,
-					clientEntities: null,
 					gettingStarted: null,
 					assistantStarters: null,
 				});
