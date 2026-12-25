@@ -24,6 +24,7 @@ import {
 	reconcileWorkoutTimers,
 	removeWorkoutItems,
 	resolvePendingRest,
+	restoreWorkoutOccurrence,
 	workoutProgressTarget,
 } from "./actions";
 import { pauseCountdown, pauseWorkout, resumeStopwatch, startExecution, startRest } from "./timers";
@@ -531,6 +532,21 @@ describe("workout editor actions", () => {
 						color: "blue",
 						clientId: "retained-group",
 						occurrenceIds: ["keep-occurrence", "last-occurrence"],
+					},
+				]);
+
+				const removed = removeWorkoutItems(original, ["keep-occurrence"], []);
+				const restored = restoreWorkoutOccurrence(
+					removeWorkoutItems(removed, ["last-occurrence"], []),
+					original,
+					"keep-occurrence",
+				);
+				expect(restored.occurrences).toEqual(original.occurrences.slice(0, 2));
+				expect(restored.supersets).toEqual([
+					{
+						color: "crimson",
+						clientId: "small-group",
+						occurrenceIds: ["remove-occurrence", "keep-occurrence"],
 					},
 				]);
 			}),

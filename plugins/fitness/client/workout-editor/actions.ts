@@ -201,6 +201,44 @@ export const removeWorkoutItems = (
 	};
 };
 
+/** Puts a removed exercise back where `before` had it, keeping every change made since. */
+export const restoreWorkoutOccurrence = (
+	draft: WorkoutEditorDraft,
+	before: WorkoutEditorDraft,
+	occurrenceId: string,
+): WorkoutEditorDraft => {
+	const position = before.occurrences.findIndex(({ clientId }) => clientId === occurrenceId);
+	const restored = before.occurrences[position];
+	if (
+		restored === undefined ||
+		draft.occurrences.some(({ clientId }) => clientId === occurrenceId)
+	) {
+		return draft;
+	}
+	const earlier = new Set(before.occurrences.slice(0, position).map(({ clientId }) => clientId));
+	const index = draft.occurrences.findLastIndex(({ clientId }) => earlier.has(clientId)) + 1;
+	const occurrences = [
+		...draft.occurrences.slice(0, index),
+		restored,
+		...draft.occurrences.slice(index),
+	];
+	const group = supersetOf(before, occurrenceId);
+	if (group === undefined) {
+		return { ...draft, occurrences };
+	}
+	const others = draft.supersets.filter(({ clientId }) => clientId !== group.clientId);
+	const occurrenceIds = group.occurrenceIds.filter(
+		(id) =>
+			occurrences.some(({ clientId }) => clientId === id) &&
+			!others.some((other) => other.occurrenceIds.includes(id)),
+	);
+	return {
+		...draft,
+		occurrences,
+		supersets: occurrenceIds.length < 2 ? others : [...others, { ...group, occurrenceIds }],
+	};
+};
+
 export const cycleWorkoutSuperset = (draft: WorkoutEditorDraft, occurrenceId: string) => {
 	const group = supersetOf(draft, occurrenceId);
 	if (group === undefined) {

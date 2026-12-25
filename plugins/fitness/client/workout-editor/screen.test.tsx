@@ -997,6 +997,23 @@ describe("WorkoutEditorScreen", () => {
 						}),
 					);
 					expect(within(set).queryByRole("alert")).toBeNull();
+
+					click(screen.getByRole("button", { name: "Weight exercise actions" }));
+					click(screen.getByRole("menuitem", { name: "Remove exercise" }));
+					click(yield* Effect.promise(() => screen.findByRole("button", { name: "Undo" })));
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							const restored = screen.getAllByRole("region", { name: "Weight exercise" });
+							expect(restored).toHaveLength(1);
+							expect(
+								inputValue(
+									within(restored[0] ?? document.body).getByRole("textbox", {
+										name: "Set 1 weight (kg)",
+									}),
+								),
+							).toBe("80");
+						}),
+					);
 					page.dispose();
 				} finally {
 					disposePluginBridges();
