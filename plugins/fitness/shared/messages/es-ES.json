@@ -1046,7 +1046,7 @@
 	"relationship-schema.workout-to-workout-template.name": "Plantilla",
 	"saved-view.all-exercises.name": "Ejercicios",
 	"saved-view.all-measurements.name": "Mediciones",
-	"saved-view.all-workout-templates.name": "Todas las plantillas de entrenamiento",
+	"saved-view.all-workout-templates.name": "Plantillas de entrenamiento",
 	"saved-view.all-workouts.name": "Entrenamientos",
 	"signal-schema.workout-created.name": "Entrenamiento guardado",
 	"table-column.created-at": "Creado el",

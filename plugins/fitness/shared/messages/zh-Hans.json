@@ -1047,7 +1047,7 @@
 	"relationship-schema.workout-to-workout-template.name": "模板",
 	"saved-view.all-exercises.name": "动作",
 	"saved-view.all-measurements.name": "测量",
-	"saved-view.all-workout-templates.name": "所有训练模板",
+	"saved-view.all-workout-templates.name": "训练模板",
 	"saved-view.all-workouts.name": "训练",
 	"signal-schema.workout-created.name": "训练已保存",
 	"table-column.created-at": "创建时间",

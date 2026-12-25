@@ -1826,7 +1826,7 @@
 	"relationship-schema.workout-to-workout-template.name": "Template",
 	"saved-view.all-exercises.name": "Exercises",
 	"saved-view.all-measurements.name": "Measurements",
-	"saved-view.all-workout-templates.name": "All workout templates",
+	"saved-view.all-workout-templates.name": "Workout templates",
 	"saved-view.all-workouts.name": "Workouts",
 	"signal-schema.workout-created.name": "Workout saved",
 	"table-column.created-at": "Created at",

@@ -112,6 +112,10 @@ export const ApplicationDestination = strictStruct({
 	packageId: Schema.NullOr(PluginPackageId),
 	installationId: Schema.NullOr(Schema.String),
 	kind: Schema.Literals(["view", "collection", "overview", "tracker", "shared-pages"]),
+	/** Set for a plugin's page. `secondary` marks one people browse now and then rather than record in. */
+	plugin: Schema.optionalKey(
+		strictStruct({ name: DisplayText, secondary: Schema.optionalKey(Schema.Boolean) }),
+	),
 	tracker: Schema.optionalKey(
 		strictStruct({
 			actionHref: Schema.String,

@@ -3557,7 +3557,15 @@
 		"description": "Assistant status in the sidebar. {status} is the assistant's state and {count} how many conversations need attention."
 	},
 	"client.shell.sidebar.edit-navigation": "Edit navigation",
+	"client.shell.sidebar.general": {
+		"message": "General",
+		"description": "Heading above sidebar pages that belong to no plugin, such as Collections and Analytics."
+	},
 	"client.shell.sidebar.load-failed": "Couldn't load navigation.",
+	"client.shell.sidebar.more": {
+		"message": "More",
+		"description": "Button that unfolds a plugin's less used pages in the sidebar."
+	},
 	"client.shell.sidebar.navigation": "Navigation",
 	"client.shell.sidebar.open-command-center": "Open command center",
 	"client.ui.catalog.installation": {
@@ -3706,7 +3714,7 @@
 	"definition.property.review-text": "Review",
 	"definition.property.videos": "Videos",
 	"definition.relationship-schema.member-of": "In collection",
-	"definition.saved-view.all-collections": "All collections",
+	"definition.saved-view.all-collections": "Collections",
 	"definition.saved-view.analytics": "Analytics",
 	"definition.saved-view.calendar": "Calendar",
 	"definition.signal-schema.integration-disabled": "Integration paused",

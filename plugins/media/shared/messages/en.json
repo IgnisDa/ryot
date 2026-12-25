@@ -1052,6 +1052,10 @@
 		"message": "{caption} · +{count, number} more",
 		"description": "{caption} is a date label and {count} is the number of further releases of the same title."
 	},
+	"home.not-started": {
+		"message": "You added these and have not started them yet.",
+		"description": "Line above titles in the Continue section of Home when nothing is in progress."
+	},
 	"home.resume-since": {
 		"message": "Last active {when}",
 		"description": "When the user last had activity on a title. {when} is how long ago, such as 2 days ago."
@@ -2550,28 +2554,22 @@
 	"review.spoiler-label": "Spoiler — show review",
 	"review.spoiler-show": "Show spoiler review",
 	"saved-view.all-anime.name": "Anime",
-	"saved-view.all-audiobook-series.name": "All audiobook series",
+	"saved-view.all-audiobook-series.name": "Audiobook series",
 	"saved-view.all-audiobooks.name": "Audiobooks",
-	"saved-view.all-book-series.name": "All book series",
+	"saved-view.all-book-series.name": "Book series",
 	"saved-view.all-books.name": "Books",
-	"saved-view.all-comic-book-series.name": "All comic book series",
+	"saved-view.all-comic-book-series.name": "Comic book series",
 	"saved-view.all-comic-books.name": "Comic books",
-	"saved-view.all-companies.name": {
-		"message": "All companies",
-		"description": "Name of a saved list showing every item of this kind in the user's library."
-	},
+	"saved-view.all-companies.name": "Companies",
 	"saved-view.all-manga.name": "Manga",
-	"saved-view.all-movie-series.name": "All movie series",
+	"saved-view.all-movie-series.name": "Movie series",
 	"saved-view.all-movies.name": "Movies",
-	"saved-view.all-music-albums.name": "All music albums",
+	"saved-view.all-music-albums.name": "Music albums",
 	"saved-view.all-music.name": "Music",
-	"saved-view.all-people.name": {
-		"message": "All people",
-		"description": "Name of a saved list showing every item of this kind in the user's library."
-	},
+	"saved-view.all-people.name": "People",
 	"saved-view.all-podcasts.name": "Podcasts",
 	"saved-view.all-shows.name": "Shows",
-	"saved-view.all-video-game-franchises.name": "All game franchises",
+	"saved-view.all-video-game-franchises.name": "Game franchises",
 	"saved-view.all-video-games.name": "Video games",
 	"saved-view.all-videos.name": "Videos",
 	"saved-view.all-visual-novels.name": "Visual novels",

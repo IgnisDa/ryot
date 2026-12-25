@@ -1046,7 +1046,7 @@
 	"relationship-schema.workout-to-workout-template.name": "Modelo",
 	"saved-view.all-exercises.name": "Exercícios",
 	"saved-view.all-measurements.name": "Medições",
-	"saved-view.all-workout-templates.name": "Todos os modelos de treino",
+	"saved-view.all-workout-templates.name": "Modelos de treino",
 	"saved-view.all-workouts.name": "Treinos",
 	"signal-schema.workout-created.name": "Treino salvo",
 	"table-column.created-at": "Criado em",
