@@ -1,4 +1,4 @@
-import type { BrowseSort } from "@ryot-io/contract/modules/filters/sort";
+import type { BrowseSort, BrowseSortValueType } from "@ryot-io/contract/modules/filters/sort";
 import type {
 	OrderBy,
 	Predicate,
@@ -10,6 +10,8 @@ import { ascending, conditional, descending, literal } from "./index";
 
 export type SortTarget = BrowseSort & {
 	readonly key: string;
+	/** How the ordering value reads; null when the value alone says nothing to a person. */
+	readonly type: null | BrowseSortValueType;
 	readonly branches: readonly [SortBranch, ...SortBranch[]];
 };
 type SortBranch = { readonly value: ScalarExpression; readonly when?: Predicate | undefined };

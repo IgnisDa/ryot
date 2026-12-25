@@ -1,6 +1,7 @@
 import { COLLECTION_MEMBERSHIP_SLUG } from "@ryot-io/contract/modules/collections/membership";
 import {
 	BROWSE_SUBJECT_ALIAS,
+	type BrowseField,
 	type EntitySchemaBrowse,
 } from "@ryot-io/contract/modules/filters/browse";
 import type { FilterField } from "@ryot-io/contract/modules/filters/schemas";
@@ -206,6 +207,14 @@ type ResolvedControls = {
 	readonly subject: undefined | { readonly entityAlias: string };
 };
 
+/** How a value field's sort value is displayed; null when it has no single display. */
+export const browseValueType = (field: Extract<BrowseField, { readonly kind: "value" }>) => {
+	if (field.type === "enum" || field.type === "enum-list" || field.type === "text-list") {
+		return null;
+	}
+	return field.sharing?.about === "item" && field.sharing.as === "year" ? "year" : field.type;
+};
+
 const resolveBrowse = (
 	target: Extract<AtomicTarget, { kind: "browse" }>,
 	query: NamedQuery,
@@ -293,14 +302,15 @@ const resolveBrowse = (
 					...field.sort,
 					key,
 					branches: previous ? [...previous.branches, branch] : [branch],
+					type: field.kind === "sort" ? field.type : browseValueType(field),
 				});
 			}
-			if (field.kind === "sort") {
+			if (field.kind === "sort" || (field.kind === "value" && field.filter === false)) {
 				continue;
 			}
 			const previous = filters.get(key);
 			if (field.kind === "value" && value) {
-				const { sort: __, sharing: ___, expression: _, ...spec } = field;
+				const { sort: __, filter: ____, sharing: ___, expression: _, ...spec } = field;
 				const branch = { when, value };
 				filters.set(key, {
 					spec: { ...spec, key },
@@ -456,6 +466,7 @@ const resolveAtomicControl = (
 						}),
 						key: spec.key,
 						branches: [{ value }],
+						type: spec.type === "enum" ? null : spec.type,
 					},
 				];
 			}),

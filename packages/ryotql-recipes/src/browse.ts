@@ -1,5 +1,5 @@
 import { EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
-import type { BrowseSort } from "@ryot-io/contract/modules/filters/sort";
+import type { BrowseSort, BrowseSortValueType } from "@ryot-io/contract/modules/filters/sort";
 import {
 	definitionOwner,
 	ownerIdentityReference,
@@ -28,7 +28,7 @@ import { Array as Arr, Effect, Result, Schema } from "effect";
 
 import { collectionsFilterField } from "./filters";
 
-const NAME_SORT_KEY = "name";
+export const NAME_SORT_KEY = "name";
 
 export const reservedBrowseFieldKeys: readonly string[] = [
 	collectionsFilterField.key,
@@ -37,7 +37,10 @@ export const reservedBrowseFieldKeys: readonly string[] = [
 
 export const ENTITY_IDS_PAGE_SIZE = 100;
 
-export type BrowseSortChoice = BrowseSort & { readonly key: string };
+export type BrowseSortChoice = BrowseSort & {
+	readonly key: string;
+	readonly type: null | BrowseSortValueType;
+};
 
 export type EntityIdsResult = {
 	readonly items: readonly string[];
@@ -59,6 +62,7 @@ const nameSort = {
 
 export const nameSortTarget = (entity: TableReference): SortTarget => ({
 	...nameSort,
+	type: "text",
 	key: NAME_SORT_KEY,
 	branches: [{ value: column(entity, "name") }],
 });

@@ -43,6 +43,7 @@ describe("sort compilation", () => {
 			nameSortTarget(entity),
 			{
 				key: "rating",
+				type: "number",
 				label: text("rating"),
 				defaultDirection: "desc",
 				ascending: text("lowest-first"),

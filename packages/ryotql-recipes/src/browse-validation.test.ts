@@ -30,6 +30,7 @@ const sorted = (expression: ScalarExpression): { readonly browse: EntitySchemaBr
 				expression,
 				key: "added",
 				kind: "sort",
+				type: "number",
 				sort: {
 					label: text("added"),
 					ascending: text("old"),

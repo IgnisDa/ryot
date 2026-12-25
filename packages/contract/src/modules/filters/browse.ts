@@ -14,7 +14,7 @@ import {
 } from "../plugins/references";
 import { mapScalarExpression, type RyotQLDocument, ScalarExpression } from "../ryotql/authored";
 import { filterChoice, relationshipFilterField, sessionEventFilterField } from "./schemas";
-import { browseSort } from "./sort";
+import { browseSort, BrowseSortValueType } from "./sort";
 
 export const BROWSE_SUBJECT_ALIAS = "subject";
 
@@ -52,6 +52,8 @@ const browseFields = <
 		kind: Schema.Literal("value"),
 		sort: Schema.optionalKey(sort),
 		sharing: Schema.optionalKey(BrowseSharing),
+		/** Keeps the field out of filters, such as one that only a shared page shows. */
+		filter: Schema.optionalKey(Schema.Literal(false)),
 	};
 	const value = Schema.Union([
 		strictStruct({
@@ -67,6 +69,7 @@ const browseFields = <
 	]);
 	const sortField = strictStruct({
 		sort,
+		type: BrowseSortValueType,
 		key: Schema.NonEmptyString,
 		expression: ScalarExpression,
 		kind: Schema.Literal("sort"),
@@ -154,6 +157,7 @@ const resolveValueField = (
 		label: text(field.label),
 		expression: mapScalarExpression(field.expression, { reference }),
 		...(field.sort === undefined ? {} : { sort: resolveSort(field.sort, text) }),
+		...(field.filter === undefined ? {} : { filter: field.filter }),
 		...(field.sharing === undefined ? {} : { sharing: field.sharing }),
 	};
 	return field.type === "enum" || field.type === "enum-list"
@@ -181,6 +185,7 @@ export const resolveBrowseField = (
 		return {
 			key: field.key,
 			kind: field.kind,
+			type: field.type,
 			sort: resolveSort(field.sort, text),
 			expression: mapScalarExpression(field.expression, { reference }),
 		};
