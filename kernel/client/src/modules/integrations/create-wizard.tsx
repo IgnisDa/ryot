@@ -53,9 +53,9 @@ export type IntegrationProviderPickerState = CatalogPickerState<IntegrationProvi
 
 type CreateWizardProps = {
 	readonly onClose: () => void;
-	readonly onCreated: () => void;
 	readonly onRetryProviders: () => void;
 	readonly providers: IntegrationProviderPickerState;
+	readonly onCreated: (integrationId: string) => void;
 };
 
 export function IntegrationCreateWizard(props: CreateWizardProps) {
@@ -93,10 +93,10 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 				}
 				setFailure(undefined);
 				yield* create.mutateEffect(createIntegrationBody({ values, provider })).pipe(
-					Effect.tap(() =>
+					Effect.tap(({ id }) =>
 						Effect.sync(() => {
 							trackEvent("integration-create", provider.reference.slug);
-							props.onCreated();
+							props.onCreated(id);
 							props.onClose();
 						}),
 					),

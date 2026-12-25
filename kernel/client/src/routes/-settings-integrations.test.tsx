@@ -742,7 +742,7 @@ describe("integrations list", () => {
 	);
 
 	it.live(
-		"connects a service and refreshes the expanded list without resetting pagination",
+		"connects a service and opens the new integration",
 		() =>
 			Effect.gen(function* () {
 				const created: CreateIntegrationBody[] = [];
@@ -804,9 +804,10 @@ describe("integrations list", () => {
 					baseUrl: "https://sample-library.example",
 				});
 				yield* Effect.promise(() =>
-					screen.findByRole("link", { name: "Open the Created integration" }),
+					waitFor(() =>
+						expect(view.router.state.location.pathname).toMatch(/^\/settings\/integrations\/.+/),
+					),
 				);
-				expect(afters).toEqual([undefined, "next", undefined, "next"]);
 				expect(screen.queryByRole("dialog", { name: "Connect a service" })).toBeNull();
 			}),
 		testTimeout,
