@@ -74,6 +74,8 @@ it.live("connects, edits and deletes an integration from settings", () =>
 			yield* page.getByText("No integrations yet").waitFor({ state: "visible" });
 
 			yield* connectKodi(page);
+			yield* page.waitForURL((url) => url.pathname.startsWith("/settings/integrations/"));
+			yield* openIntegrations(page);
 			const row = integrationRow(page, INTEGRATION_NAME);
 			yield* row.waitFor({ state: "visible" });
 			expect(yield* row.innerText()).toContain("Webhook");

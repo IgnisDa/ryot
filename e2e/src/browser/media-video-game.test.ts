@@ -48,7 +48,6 @@ it.live(
 				Effect.gen(function* () {
 					yield* openActivityLog(media);
 					yield* dialog.getByRole("radio", { name: "Progress" }).click();
-					yield* toggle("Add an amount").click();
 					yield* dialog.getByLabel("How far along?").fill(amount);
 					yield* toggle(platform).click();
 					yield* toggle("Save progress").click();

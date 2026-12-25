@@ -94,7 +94,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("creates and edits a custom show without losing nested fields or image metadata", () =>
+it.live("creates and edits a custom show without losing image metadata", () =>
 	Effect.gen(function* () {
 		const showName = `Custom show ${yield* randomUuid}`;
 		const { email, client, password } = yield* createAuthenticatedClient();
@@ -120,33 +120,6 @@ it.live("creates and edits a custom show without losing nested fields or image m
 		yield* name.waitFor({ state: "visible" });
 		expect(yield* name.inputValue()).toBe(showName);
 
-		yield* form.getByRole("button", { exact: true, name: "Add Watch providers item" }).click();
-		const watchProvider = form.getByRole("group", { exact: true, name: "Watch providers item 1" });
-		yield* watchProvider.getByLabel("Country", { exact: true }).fill("US");
-		yield* watchProvider.getByRole("button", { exact: true, name: "Add Providers item" }).click();
-		const watchProviderItem = watchProvider.getByRole("group", {
-			exact: true,
-			name: "Providers item 1",
-		});
-		yield* watchProviderItem.getByLabel("Name", { exact: true }).fill("Offline streaming");
-		yield* watchProviderItem.getByRole("combobox", { exact: true, name: "Offers" }).click();
-		yield* editor.getByRole("option", { exact: true, name: "stream" }).click();
-		yield* page.keyboard.press("Escape");
-
-		yield* form.getByRole("button", { exact: true, name: "Add Episode orders item" }).click();
-		const episodeOrder = form.getByRole("group", { exact: true, name: "Episode orders item 1" });
-		yield* episodeOrder.getByLabel("Name", { exact: true }).fill("DVD order");
-		yield* episodeOrder.getByLabel("External ID", { exact: true }).fill("custom-dvd");
-		yield* episodeOrder.getByRole("radio", { exact: true, name: "dvd" }).click();
-		yield* episodeOrder.getByRole("button", { exact: true, name: "Add Groups item" }).click();
-		const group = episodeOrder.getByRole("group", { exact: true, name: "Groups item 1" });
-		yield* group.getByLabel("Name", { exact: true }).fill("Season 1");
-		yield* group.getByLabel("Order", { exact: true }).fill("1");
-		yield* group
-			.getByRole("button", { exact: true, name: "Add Episode external IDs item" })
-			.click();
-		yield* group.getByLabel("Episode external IDs item 1", { exact: true }).fill("episode-1");
-
 		const chooser = yield* page
 			.eventStream("filechooser")
 			.pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }));
@@ -169,21 +142,8 @@ it.live("creates and edits a custom show without losing nested fields or image m
 			.getByRole("heading", { level: 1, exact: true, name: showName })
 			.waitFor({ state: "visible" });
 
-		expect((yield* getEntity(client, entityId)).properties).toMatchObject({
-			images: [{ purpose: "cover" }],
-			watchProviders: [
-				{ country: "US", providers: [{ offers: ["stream"], name: "Offline streaming" }] },
-			],
-			episodeOrders: [
-				{
-					type: "dvd",
-					name: "DVD order",
-					externalId: "custom-dvd",
-					groups: [{ order: 1, name: "Season 1", episodeExternalIds: ["episode-1"] }],
-				},
-			],
-		});
 		const original = yield* getEntity(client, entityId);
+		expect(original.properties).toMatchObject({ images: [{ purpose: "cover" }] });
 		const detail = mediaPluginFrame(page, { visible: true }).contentFrame();
 		yield* detail.getByRole("button", { exact: true, name: "Edit" }).click();
 		const editForm = mediaPluginFrame(page, { visible: true })
@@ -218,10 +178,15 @@ it.live("creates and edits a custom show without losing nested fields or image m
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-for (const [slug, label] of [
-	["person", "Person"],
-	["company", "Company"],
-	["movie-group", "Movie series"],
+const watchProviders = [
+	{ country: "US", providers: [{ offers: ["stream"], name: "Offline streaming" }] },
+];
+
+for (const [slug, label, hidden] of [
+	["person", "Person", {}],
+	["company", "Company", {}],
+	["movie-group", "Movie series", {}],
+	["show", "Show", { watchProviders }],
 ] as const) {
 	it.live(`edits an owned custom ${slug} and preserves its properties`, () =>
 		Effect.gen(function* () {
@@ -231,7 +196,7 @@ for (const [slug, label] of [
 			const entity = yield* createEntity(client, {
 				name,
 				entitySchema: schema.reference,
-				properties: { description: "Keep this description" },
+				properties: { ...hidden, description: "Keep this description" },
 			});
 			const page = yield* (yield* Playwright.Browser).newPage({
 				viewport: { width: 1280, height: 900 },

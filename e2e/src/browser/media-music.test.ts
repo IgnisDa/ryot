@@ -111,7 +111,7 @@ it.live("renders a populated Music detail with its album rail and no watch provi
 		yield* facts.getByText("1997", { exact: true }).waitFor({ state: "visible" });
 		yield* facts.getByText("3:42", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("Alternative Rock", { exact: true }).waitFor({ state: "visible" });
-		yield* facts.getByText("Various artists", { exact: true }).waitFor({ state: "visible" });
+		yield* facts.getByText(/^Credited Artist /).waitFor({ state: "visible" });
 		yield* body.getByText("Released", { exact: true }).waitFor({ state: "visible" });
 		yield* body.getByText("MusicBrainz rating", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* body.getByText("Runtime", { exact: true }).count).toBe(0);

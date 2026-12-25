@@ -22,7 +22,7 @@ import {
 	weightMetricId,
 } from "~/fixtures/plugins/fitness";
 import { requirePresent } from "~/support/assertions";
-import { pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
+import { openPluginPreferences, pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
@@ -365,8 +365,7 @@ it.live("keeps a rest timer after reopening a workout from Home without native a
 		yield* submitDraft(frame, { review: "Finish", confirm: "Save workout" });
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		yield* draftHeading(frame, name).waitFor();
-		yield* page.goto(getFrontendUrl() + "/settings/plugin-preferences");
-		yield* page.getByRole("link", { exact: true, name: "Fitness" }).click();
+		yield* openPluginPreferences(page, "Fitness");
 		const alerts = page.getByRole("switch", { exact: true, name: "Schedule alerts" });
 		yield* alerts.waitFor();
 		for (const checked of ["false", "true"]) {

@@ -8,20 +8,11 @@ import {
 } from "~/fixtures/kernel/plugin-user-settings";
 import { findMediaPluginUserSettings } from "~/fixtures/plugins/media";
 import { requirePresent } from "~/support/assertions";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { openPluginPreferences, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getSharedHarnessTarget } from "~/support/harness-target";
 
 const settingsSidebar = (page: Playwright.Page) => page.getByTestId("settings-sidebar");
-
-const openPluginPreferences = (page: Playwright.Page, frontendUrl: string) =>
-	Effect.gen(function* () {
-		yield* page.goto(`${frontendUrl}/settings/preferences`);
-		yield* settingsSidebar(page).waitFor({ state: "visible" });
-		yield* settingsSidebar(page).getByRole("link", { name: "Plugin preferences" }).click();
-		yield* page.waitForURL((url) => url.pathname === "/settings/plugin-preferences");
-		yield* page.getByRole("heading", { level: 1, name: "Plugin preferences" }).waitFor();
-	});
 
 it.live("saves plugin preferences, validates drafts, and guards unsaved navigation", () =>
 	Effect.gen(function* () {
@@ -45,10 +36,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		yield* page.reload();
 		yield* page.getByRole("combobox", { name: "Content language: Spanish" }).waitFor();
 
-		yield* openPluginPreferences(page, target.frontendUrl);
-		const mediaLink = page.getByRole("main").getByRole("link", { name: "Media" });
-		yield* mediaLink.click();
-		yield* page.waitForURL((url) => /\/settings\/plugin-preferences\/[^/]+$/.test(url.pathname));
+		yield* openPluginPreferences(page, "Media", target.frontendUrl);
 		const adultTitles = page.getByRole("switch", { name: "Show adult titles" });
 		yield* adultTitles.waitFor({ state: "visible" });
 		expect(yield* adultTitles.getAttribute("aria-checked")).toBe("false");
@@ -80,9 +68,7 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 			.waitFor();
 		expect((yield* findMediaPluginUserSettings(owner.client)).settings).toEqual({});
 
-		yield* openPluginPreferences(page, target.frontendUrl);
-		yield* page.getByRole("main").getByRole("link", { name: "Preference test plugin" }).click();
-		yield* page.waitForURL((url) => /\/settings\/plugin-preferences\/[^/]+$/.test(url.pathname));
+		yield* openPluginPreferences(page, "Preference test plugin", target.frontendUrl);
 		const enabled = page.getByRole("switch", { name: "Enable reminders" });
 		const limit = page.getByRole("textbox", { name: "Reminder limit" });
 		expect(yield* enabled.getAttribute("aria-checked")).toBe("false");
@@ -101,9 +87,9 @@ it.live("saves plugin preferences, validates drafts, and guards unsaved navigati
 		expect(yield* page.getByText("Plugin settings saved.").count).toBe(0);
 
 		yield* settingsSidebar(page).getByRole("link", { name: "Account" }).click();
-		const confirmation = page.getByRole("alertdialog", { name: "Discard unsaved changes?" });
+		const confirmation = page.getByRole("alertdialog", { name: "Leave without saving?" });
 		yield* confirmation.waitFor({ state: "visible" });
-		yield* confirmation.getByRole("button", { name: "Cancel" }).click();
+		yield* confirmation.getByRole("button", { name: "Keep editing" }).click();
 		yield* confirmation.waitFor({ state: "hidden" });
 		expect(yield* limit.inputValue()).toBe("11");
 

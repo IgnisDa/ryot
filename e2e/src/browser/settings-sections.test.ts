@@ -18,9 +18,9 @@ it.live("keeps account and server-wide sections on their own pages", () =>
 		yield* page.goto(`${getFrontendUrl()}/settings`);
 		yield* page.waitForURL((url) => url.pathname === "/settings/preferences");
 		yield* page.getByRole("combobox", { name: /^Content language:/ }).waitFor({ state: "visible" });
-		yield* settingsSidebar(page).getByRole("link", { name: "Plugin preferences" }).click();
-		yield* page.waitForURL((url) => url.pathname === "/settings/plugin-preferences");
-		yield* page.getByRole("heading", { level: 1, name: "Plugin preferences" }).waitFor();
+		yield* settingsSidebar(page).getByRole("link", { name: "Plugins" }).click();
+		yield* page.waitForURL((url) => url.pathname === "/settings/plugins");
+		yield* page.getByRole("heading", { level: 1, name: "Plugins" }).waitFor();
 
 		expect(yield* settingsSidebar(page).getByRole("link", { name: "Upgrade report" }).count).toBe(
 			0,

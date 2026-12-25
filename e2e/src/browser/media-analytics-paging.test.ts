@@ -213,7 +213,7 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 			entities.anime.name,
 			"Anime",
 			"102 entries",
-			"0 titles",
+			"0 times completed",
 			"0 episodes",
 			"View records",
 		]);

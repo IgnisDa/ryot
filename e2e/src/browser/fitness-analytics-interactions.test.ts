@@ -29,6 +29,9 @@ const expectedMeasurementRows: ReadonlyArray<readonly [date: string, value: stri
 	["Sep 7, 2026", "1.25 widgets"],
 ];
 
+/** Each reading averaged with the ones before it. */
+const smoothedMeasurements = ["0 widgets", "1.25 widgets", "1.25 widgets"];
+
 const rowWithName = (table: Playwright.Locator, name: string) => table.getByRole("row", { name });
 
 const openFitnessAnalytics = Effect.gen(function* () {
@@ -273,10 +276,10 @@ it.live(
 			expect(yield* smoothing.isChecked()).toBe(true);
 			yield* trend.getByText("Smooths short-term swings.").waitFor({ state: "visible" });
 			expect(yield* trendTable.getByRole("row").count).toBe(exactRowsBeforeSmooth);
-			for (const [date, value] of expectedMeasurementRows) {
+			for (const [index, [date, value]] of expectedMeasurementRows.entries()) {
 				expect(yield* rowWithName(trendTable, date).getByRole("cell").nth(1).innerText()).toMatch(
 					new RegExp(
-						`^${value}\\s+Average of 1 reading, smoothed over 3 points\\. Raw average: ${value}$`,
+						`^${smoothedMeasurements[index]}\\s+Average of 1 reading, smoothed over 3 points\\. Raw average: ${value}$`,
 					),
 				);
 			}

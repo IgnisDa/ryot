@@ -77,7 +77,7 @@ it.live("shares a collection with a link, edits the page, makes it public and ta
 		const visitor = yield* browser.newPage();
 		yield* visitor.goto(url);
 		yield* visitor.getByText("Piranesi", { exact: true }).waitFor({ state: "visible" });
-		expect(yield* visitor.evaluate(() => window.location.hash)).toBe("");
+		expect(visitor.url()).toBe(url);
 		expect(yield* visitor.getByText("Owner only").count).toBe(0);
 		expect(yield* visitor.getByText("Unpublished notes").count).toBe(0);
 

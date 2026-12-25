@@ -225,7 +225,6 @@ it.live("logs Book progress from the empty Activity tab without a reload", () =>
 			.getByRole("radiogroup", { name: "What happened" })
 			.getByRole("radio", { name: "Progress" })
 			.click();
-		yield* dialog.getByRole("button", { exact: true, name: "Add an amount" }).click();
 		yield* dialog.getByLabel("How far along?").fill("120");
 		yield* dialog.getByRole("button", { exact: true, name: "Save progress" }).click();
 		yield* dialog.waitFor({ state: "hidden" });

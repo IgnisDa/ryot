@@ -454,7 +454,6 @@ it.live("fits an untracked Movie detail and its Log activity sheet to a phone wi
 			.getByRole("radiogroup", { name: "What happened" })
 			.getByRole("radio", { name: "Progress" })
 			.click();
-		yield* dialog.getByRole("button", { exact: true, name: "Add an amount" }).click();
 		const sheet = yield* box(dialog);
 		const amount = yield* box(dialog.getByLabel("How far along?"));
 		expect(amount.x).toBeGreaterThanOrEqual(sheet.x);

@@ -3,7 +3,12 @@ import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createAuthenticatedClient, installFixtureClientPlugin } from "~/fixtures/kernel";
-import { compactViewport, desktopViewport, signInThroughHostedOAuth } from "~/support/browser";
+import {
+	compactViewport,
+	desktopViewport,
+	openPluginPreferences,
+	signInThroughHostedOAuth,
+} from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
@@ -35,8 +40,7 @@ it.live("holds plugin code until consent and requires consent again after revoca
 		yield* page.locator("iframe").waitFor();
 		yield* page.reload();
 		yield* page.locator("iframe").waitFor();
-		yield* page.goto(getFrontendUrl() + "/settings/plugin-preferences");
-		yield* page.getByRole("link", { exact: true, name: "Fixture" }).click();
+		yield* openPluginPreferences(page, "Fixture");
 		const access = page.getByRole("switch", { exact: true, name: "Data access" });
 		yield* access.waitFor();
 		expect(yield* access.getAttribute("aria-checked")).toBe("true");

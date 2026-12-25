@@ -65,7 +65,7 @@ it.live("accepts Media summary and exact charts on desktop and compact viewports
 		yield* frame.getByText("Times in UTC.", { exact: true }).waitFor();
 
 		for (const [label, value] of [
-			["Titles completed", /^3\s*titles$/],
+			["Titles completed", /^2\s*titles$/],
 			["Episodes finished", /^0\s*episodes$/],
 			["Time spent", /^≥\s*0s$/],
 			["Active days", /^3\s*days$/],
@@ -73,7 +73,7 @@ it.live("accepts Media summary and exact charts on desktop and compact viewports
 			expect(yield* termDefinition(summary, label).innerText()).toMatch(value);
 		}
 		expect(yield* termDefinition(summary, "Titles completed", 2).innerText()).toBe(
-			"2 unique titles",
+			"3 times completed",
 		);
 		expect(yield* termDefinition(summary, "Active days", 2).innerText()).toBe("5 entries");
 		for (const name of [

@@ -363,7 +363,8 @@ it.live("imports through the configured renderer provider search and refreshes m
 			yield* adding.evaluate((element) => element.closest('[aria-busy="true"]') !== null),
 		).toBe(true);
 		yield* dialog(page)
-			.getByRole("link", { name: `Open ${FIRST_RESULT_TITLE}` })
+			.getByRole("button", { name: `Open ${FIRST_RESULT_TITLE}` })
+			.first()
 			.waitFor({ state: "visible", timeout: IMPORT_TIMEOUT });
 		expect(yield* adding.count).toBe(0);
 		expect(yield* dialog(page).isVisible()).toBe(true);

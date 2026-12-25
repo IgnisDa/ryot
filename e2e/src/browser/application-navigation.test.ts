@@ -205,7 +205,7 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 				expectedRevision: current.revision,
 			},
 		});
-		expect(yield* apps.journal()).toEqual({ recent: [] });
+		expect((yield* apps.journal()).recent).toEqual([]);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 

@@ -103,7 +103,10 @@ it.live("shows a saved adult movie to an app-store client only as a restricted m
 		yield* score.fill("85");
 		yield* rating.getByRole("button", { exact: true, name: "Save" }).click();
 		yield* rating.waitFor({ state: "hidden" });
-		yield* media.getByText("85 / 100", { exact: true }).waitFor();
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("85 / 100", { exact: true })
+			.waitFor();
 		expect(yield* media.getByText(reviewText).count).toBe(0);
 		yield* media.getByRole("button", { exact: true, name: "Watched again" }).waitFor();
 		yield* media.getByRole("button", { exact: true, name: "More actions" }).click();
@@ -127,7 +130,10 @@ it.live("shows a saved adult movie to an app-store client only as a restricted m
 		const original = mediaPluginFrame(web).contentFrame();
 		yield* original.getByRole("tab", { exact: true, name: "Activity" }).click();
 		yield* original.getByText(reviewText).waitFor();
-		yield* original.getByText("85 / 100", { exact: true }).waitFor();
+		yield* original
+			.getByRole("list", { name: "Watch record" })
+			.getByText("85 / 100", { exact: true })
+			.waitFor();
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 

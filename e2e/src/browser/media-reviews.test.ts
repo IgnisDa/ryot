@@ -42,28 +42,40 @@ it.live("creates, edits and deletes a rating-only review from Movie detail", () 
 		yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* create.waitFor({ state: "hidden" });
 		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
-		yield* media.getByText("0 / 100", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("0 / 100", { exact: true })
+			.waitFor({ state: "visible" });
 		yield* media.getByRole("button", { exact: true, name: "Record actions" }).click();
 		yield* media.getByRole("menuitem", { exact: true, name: "Edit" }).click();
 		const edit = media.getByRole("dialog", { name: "Edit review" });
 		yield* edit.getByLabel("Rating (out of 100, optional)").fill("82");
 		yield* edit.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* edit.waitFor({ state: "hidden" });
-		yield* media.getByText("82 / 100", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("82 / 100", { exact: true })
+			.waitFor({ state: "visible" });
 		const [review] = yield* listEventsForEntity(client, movie.id, undefined, 100, {
 			eventSchemaSlug: "review",
 		});
 		expect(review?.properties).toEqual({ rating: 82 });
 		yield* page.reload();
 		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
-		yield* media.getByText("82 / 100", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("82 / 100", { exact: true })
+			.waitFor({ state: "visible" });
 		yield* media.getByRole("button", { exact: true, name: "Record actions" }).click();
 		yield* media.getByRole("menuitem", { exact: true, name: "Delete" }).click();
 		yield* media
 			.getByRole("alertdialog", { name: "Delete this review?" })
 			.getByRole("button", { exact: true, name: "Delete review" })
 			.click();
-		yield* media.getByText("82 / 100", { exact: true }).waitFor({ state: "hidden" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("82 / 100", { exact: true })
+			.waitFor({ state: "hidden" });
 		expect(
 			yield* listEventsForEntity(client, movie.id, undefined, 100, { eventSchemaSlug: "review" }),
 		).toEqual([]);
@@ -107,7 +119,10 @@ it.live("enters and shows Media review ratings in the rating scale chosen in Set
 		yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* create.waitFor({ state: "hidden" });
 		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
-		yield* media.getByRole("img", { name: "7.5 out of 10" }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByRole("img", { name: "7.5 out of 10" })
+			.waitFor({ state: "visible" });
 		const [review] = yield* listEventsForEntity(client, movie.id, undefined, 100, {
 			eventSchemaSlug: "review",
 		});
