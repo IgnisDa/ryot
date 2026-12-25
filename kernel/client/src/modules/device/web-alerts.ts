@@ -23,7 +23,14 @@ export const showWebAlert = Effect.fn("showWebAlert")(function* (
 	alert: WebAlert,
 	onTap: () => void,
 ) {
-	const options = { tag: String(id), body: alert.body, silent: !alert.audible };
+	const options = {
+		tag: String(id),
+		body: alert.body,
+		silent: !alert.audible,
+		icon: "/apple-touch-icon.png",
+		// A tap goes back to this page, and not to another tab that shows Ryot.
+		data: { page: window.location.href },
+	};
 	const worker = yield* alertWorker;
 	if (worker !== null) {
 		yield* Effect.tryPromise({
