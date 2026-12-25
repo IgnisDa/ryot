@@ -386,7 +386,14 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 				catalog={catalog}
 				compact={!isDesktop}
 				onReload={() => window.location.reload()}
-				safeAreaBottom={safeAreaInsets.safeAreaBottom + (phoneBar ? PHONE_BAR_HEIGHT : 0)}
+				edge={
+					pluginOverlayCount > 0
+						? { side: "top", inset: safeAreaInsets.safeAreaTop }
+						: {
+								side: "bottom",
+								inset: safeAreaInsets.safeAreaBottom + (phoneBar ? PHONE_BAR_HEIGHT : 0),
+							}
+				}
 				entries={[
 					...setupChanges,
 					...assistantAttentionEntries({

@@ -14,7 +14,7 @@ const trayWith = (entries: ReadonlyArray<ActivityTrayEntry>) => (
 		compact={false}
 		announcement=""
 		entries={entries}
-		safeAreaBottom={0}
+		edge={{ inset: 0, side: "bottom" }}
 		label={testText("Background activity")}
 	/>
 );
@@ -25,7 +25,7 @@ describe("ActivityTray", () => {
 		render(
 			<ActivityTray
 				compact={false}
-				safeAreaBottom={0}
+				edge={{ inset: 0, side: "bottom" }}
 				label={testText("Background activity")}
 				announcement="Journal: Logged entry 3 saved"
 				entries={[

@@ -65,12 +65,13 @@ const markerClasses = {
 	pending: "animate-pulse bg-text-muted motion-reduce:animate-none",
 } as const satisfies Record<Exclude<ActivityTone, "success">, string>;
 
-type ActivityTrayProps = {
+export type ActivityTrayProps = {
 	readonly label: Text;
 	readonly compact: boolean;
 	readonly announcement: string;
-	readonly safeAreaBottom: number;
 	readonly entries: ReadonlyArray<ActivityTrayEntry>;
+	/** The screen edge a compact tray keeps to, and how far it stays from it. */
+	readonly edge: { readonly inset: number; readonly side: "top" | "bottom" };
 };
 
 export function ActivityTray(props: ActivityTrayProps) {
@@ -137,6 +138,7 @@ function FollowUps({ entry }: { readonly entry: ActivityTrayEntry }) {
 }
 
 function ActivityToasts(props: ActivityTrayProps) {
+	const { side, inset } = props.edge;
 	const { add, close, update, toasts } = BaseToast.useToastManager<ActivityTrayEntry>();
 	const entries = useRef(props.entries);
 	const shown = useRef(new Map<string, number | undefined>());
@@ -173,11 +175,11 @@ function ActivityToasts(props: ActivityTrayProps) {
 			aria-live="off"
 			render={<section />}
 			aria-label={props.label}
-			style={{ paddingBottom: props.safeAreaBottom + 12 }}
+			style={{ [side === "top" ? "paddingTop" : "paddingBottom"]: inset + 12 }}
 			className={clsx(
 				"pointer-events-none fixed z-40 flex flex-col",
 				props.compact
-					? "inset-x-0 bottom-0 px-3"
+					? clsx("inset-x-0 px-3", side === "top" ? "top-0" : "bottom-0")
 					: "right-4 bottom-4 w-90 max-w-[calc(100vw-2rem)]",
 			)}
 		>
@@ -187,7 +189,12 @@ function ActivityToasts(props: ActivityTrayProps) {
 			<div className="flex max-h-[60vh] flex-col-reverse gap-2 overflow-y-auto">
 				{toasts.map((toast) =>
 					toast.data === undefined ? null : (
-						<Toast toast={toast} key={toast.id} entry={toast.data} />
+						<Toast
+							toast={toast}
+							key={toast.id}
+							entry={toast.data}
+							away={side === "top" ? "up" : "down"}
+						/>
 					),
 				)}
 			</div>
@@ -196,6 +203,7 @@ function ActivityToasts(props: ActivityTrayProps) {
 }
 
 function Toast(props: {
+	readonly away: "up" | "down";
 	readonly entry: ActivityTrayEntry;
 	readonly toast: BaseToast.Root.ToastObject<ActivityTrayEntry>;
 }) {
@@ -209,7 +217,7 @@ function Toast(props: {
 			onFocus={() => entry.onHold?.(true)}
 			onPointerEnter={() => entry.onHold?.(true)}
 			onPointerLeave={() => entry.onHold?.(false)}
-			swipeDirection={entry.onDismiss === undefined ? [] : ["down", "right"]}
+			swipeDirection={entry.onDismiss === undefined ? [] : [props.away, "right"]}
 			onBlur={(event) => {
 				if (!event.currentTarget.contains(event.relatedTarget)) {
 					entry.onHold?.(false);

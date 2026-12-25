@@ -4,7 +4,11 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { localDay, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
-import { ActivityTray, type ActivityTrayEntry } from "@ryot-io/plugin-ui-sdk";
+import {
+	ActivityTray,
+	type ActivityTrayEntry,
+	type ActivityTrayProps,
+} from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { createContext, useContext, useSyncExternalStore } from "react";
 
@@ -15,6 +19,8 @@ import {
 	isRetryable,
 } from "#/modules/background-submissions/service";
 import { preferencesQuery } from "#/modules/settings/preferences-service";
+
+type ActivityTrayEdge = ActivityTrayProps["edge"];
 
 export const BackgroundSubmissionsContext = createContext<null | BackgroundSubmissionTray>(null);
 
@@ -57,7 +63,7 @@ const tones = {
 export function BackgroundSubmissionTrayView(props: {
 	readonly compact: boolean;
 	readonly onReload: () => void;
-	readonly safeAreaBottom: number;
+	readonly edge: ActivityTrayEdge;
 	readonly catalog: PluginClientCatalog;
 	readonly entries: readonly ActivityTrayEntry[];
 }) {
@@ -156,7 +162,7 @@ export function backgroundSubmissionTrayEntry(options: {
 function TrayEntries(props: {
 	readonly compact: boolean;
 	readonly onReload: () => void;
-	readonly safeAreaBottom: number;
+	readonly edge: ActivityTrayEdge;
 	readonly catalog: PluginClientCatalog;
 	readonly tray: BackgroundSubmissionTray;
 	readonly entries: readonly ActivityTrayEntry[];
@@ -168,8 +174,8 @@ function TrayEntries(props: {
 	const snapshot = useSyncExternalStore(tray.subscribe, tray.getSnapshot, tray.getSnapshot);
 	return (
 		<ActivityTray
+			edge={props.edge}
 			compact={props.compact}
-			safeAreaBottom={props.safeAreaBottom}
 			label={t(kernelMessage("client.background-submissions.tray-label"))}
 			announcement={snapshot.announcement === undefined ? "" : t(snapshot.announcement)}
 			entries={[
