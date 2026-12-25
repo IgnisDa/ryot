@@ -270,7 +270,8 @@ is open, and departing the document cancels the request. Saved-view provider sea
 own history entry until that entry closes.
 The collection membership screen stays open after adds, detail edits, and removals, returning to its
 searchable collection list. Closing it reports the last membership change, or cancellation if none
-was made. Collection-specific requests open that membership first; Back returns to the list.
+was made. Collection-specific requests open that membership first; Back returns to the list, and
+removing the item from that collection closes the screen.
 The bulk collection-member screen shares that collection list and membership-field form. Adds pick
 a collection, collect its membership fields once for every item, and add only absent members;
 removals confirm first. Both write each membership through the ordinary collection commands with
@@ -323,7 +324,8 @@ Overlay dismissal follows ownership:
 - Every overlay registers a back interceptor: dialogs, sheets, drawers, menus and selects.
   Android hardware Back, the overlay edge-swipe and the browser's Back close the topmost one before
   history is popped, including at a destination root. `BackClosesOverlays` is the root route's
-  blocker for the browser's Back.
+  blocker for the browser's Back. A browser reports Back only between steps of one document, so it
+  also puts a step below the first page of a visit once something opens there.
 - URL-state overlays push a history entry and close by popping it, with replace only for direct
   entry. Closing one from the browser's Back lets that same step through.
 - The app's own steps back go through `useStepBack`, which closes nothing on the way.
