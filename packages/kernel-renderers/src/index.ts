@@ -14,6 +14,7 @@ const encoder = new TextEncoder();
 
 const ANALYTICS_PATHS = [
 	"client/analytics-controls.tsx",
+	"client/analytics-period.ts",
 ] as const satisfies readonly KernelRendererPath[];
 
 const COLLECTION_PATHS = [
