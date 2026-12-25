@@ -198,7 +198,7 @@ describe("Media analytics charts UI", () => {
 					yield* choose("Show", "Pages", "Times completed");
 					yield* openExactValues(0);
 					fireEvent.click(
-						screen.getByRole("button", { name: "View records: Mar 2, 2026 · 1 title" }),
+						screen.getByRole("button", { name: "View records: Mar 2, 2026 · 1 time completed" }),
 					);
 					expect(requests.at(-1)).toMatchObject({
 						mediaType: { slug: "book", label: "Book" },
@@ -211,7 +211,7 @@ describe("Media analytics charts UI", () => {
 					fireEvent.click(screen.getByRole("button", { name: /View records: 08:00–09:00/ }));
 					expect(requests.at(-1)).toMatchObject({
 						hour: 8,
-						title: "Titles completed at 8 AM",
+						title: "Times completed at 8 AM",
 						mediaType: { slug: "book", label: "Book" },
 						selection: {
 							range: { kind: "custom", endDate: "2026-03-03", startDate: "2026-03-02" },

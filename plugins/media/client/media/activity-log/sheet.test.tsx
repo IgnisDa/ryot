@@ -30,6 +30,7 @@ import {
 	earlierRow,
 	podcastRow,
 	seasonRow,
+	unplayed,
 } from "../../../tests/client/activity-log/fixtures";
 import { fixtureSchema } from "../../../tests/client/flat-media/schema-fixture";
 import {
@@ -699,7 +700,7 @@ const showFake = (overrides: Partial<ActivityLogFake> = {}): ActivityLogFake => 
 		},
 		showNextUp: {
 			pageInfo: { limit: 1, hasMore: false },
-			items: [{ id: "s2e5", name: "Five", seasonNumber: 2, episodeNumber: 5 }],
+			items: [{ ...unplayed, id: "s2e5", name: "Five", seasonNumber: 2, episodeNumber: 5 }],
 		},
 	}),
 	...overrides,
@@ -1086,7 +1087,15 @@ it.live(
 						schemaSlug: "podcast",
 						podcastNextUp: {
 							pageInfo: { limit: 1, hasMore: false },
-							items: [{ id: "p71", episodeNumber: 71, name: "Podcast 71", seasonNumber: null }],
+							items: [
+								{
+									...unplayed,
+									id: "p71",
+									episodeNumber: 71,
+									name: "Podcast 71",
+									seasonNumber: null,
+								},
+							],
 						},
 					}),
 				},

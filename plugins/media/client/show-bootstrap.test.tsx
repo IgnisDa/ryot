@@ -68,11 +68,11 @@ const readyResponse = {
 			{
 				owned: false,
 				id: "show-1",
-				ownedEpisodes: 0,
-
 				trailers: null,
 				totalSeasons: 2,
 				isCustom: false,
+				ownedEpisodes: 0,
+				userRating: null,
 				totalEpisodes: 12,
 				publishYear: 2025,
 				state: "complete",

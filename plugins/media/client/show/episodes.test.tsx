@@ -20,6 +20,7 @@ import {
 	choiceRow,
 	contextTarget,
 	seasonRow,
+	unplayed,
 } from "../../tests/client/activity-log/fixtures";
 import { galleryPageData } from "../../tests/client/gallery-fixture";
 import { rowsResult } from "../../tests/client/query-result-fixture";
@@ -705,7 +706,7 @@ const loggingActivity = (overrides: Partial<ActivityLogFake> = {}): ActivityLogF
 		seasons: { items: [seasonRow(1), seasonRow(2)], pageInfo: { limit: 100, hasMore: false } },
 		showNextUp: {
 			pageInfo: { limit: 1, hasMore: false },
-			items: [{ id: "s1e1", name: "One", seasonNumber: 1, episodeNumber: 1 }],
+			items: [{ ...unplayed, id: "s1e1", name: "One", seasonNumber: 1, episodeNumber: 1 }],
 		},
 	}),
 	...overrides,

@@ -13,6 +13,7 @@ import {
 	activityLogQuery,
 	contextTarget,
 	podcastRow,
+	unplayed,
 } from "../../tests/client/activity-log/fixtures";
 import {
 	EPISODIC_FIXTURE_CREDITS,
@@ -355,7 +356,7 @@ const mountDetails = (options: {
 			schemaSlug: "podcast",
 			podcastNextUp: {
 				pageInfo: { limit: 1, hasMore: false },
-				items: [{ id: "p5", name: "Five", episodeNumber: 5, seasonNumber: null }],
+				items: [{ ...unplayed, id: "p5", name: "Five", episodeNumber: 5, seasonNumber: null }],
 			},
 		}),
 	});
