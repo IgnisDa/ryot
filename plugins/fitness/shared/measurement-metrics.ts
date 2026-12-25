@@ -1,9 +1,3 @@
-import type {
-	CalendarUnit as ImportedCalendarUnit,
-	TimeZone as ImportedTimeZone,
-} from "@ryot-io/plugin-kit/schema";
-import { addCalendarUnits, localDateOf } from "@ryot-io/plugin-kit/schema";
-
 import type { MeasurementSeries, MeasurementSummary } from "./measurement-recipes";
 
 const measurementMetricUnits = new Map([
@@ -32,10 +26,6 @@ export const measurementMetricKey = (name: string) =>
 export type MetricSort = "az" | "recent" | "changed";
 type Points = readonly MeasurementSeries["points"][number][];
 type TrendPoint = Omit<Points[number], "value"> & { readonly value: null | number };
-type SeriesCalendar = {
-	readonly timeZone: ImportedTimeZone;
-	readonly bucket: ImportedCalendarUnit;
-};
 const trendWindow = (pointCount: number) => (pointCount > 40 ? 7 : 3);
 
 const rollingAverage = (points: Points): Points => {
@@ -76,28 +66,40 @@ export const smoothRuns = <Point extends { readonly at: string; readonly value: 
 	return result;
 };
 
-const smoothMeasurementSeries = (
-	points: readonly TrendPoint[],
-	{ bucket, timeZone }: SeriesCalendar,
-): readonly TrendPoint[] => {
-	const adjacent = (previous: TrendPoint, next: TrendPoint) =>
-		addCalendarUnits(localDateOf(previous.at, timeZone), bucket, 1) ===
-		localDateOf(next.at, timeZone);
-	return smoothRuns(points, (left, right) => !adjacent(left, right)).flatMap(
-		({ at, value }, index) => {
-			const previous = points[index - 1];
-			const point = { at, value };
-			return previous?.value != null && value !== null && !adjacent(previous, point)
-				? [
-						{
-							value: null,
-							at: new Date((Date.parse(previous.at) + Date.parse(at)) / 2).toISOString(),
-						},
-						point,
-					]
-				: [point];
-		},
-	);
+const DAY_MS = 86_400_000;
+const SHORTEST_PAUSE_DAYS = 14;
+const PAUSE_FACTOR = 4;
+
+/**
+ * Whether two neighbors of `points` are further apart than someone logging at their pace leaves by
+ * chance, so the line between them breaks.
+ */
+export const pausesOf = (points: readonly { readonly at: string }[]) => {
+	const gaps = points
+		.slice(1)
+		.map(({ at }, index) => Date.parse(at) - Date.parse(points[index]?.at ?? at))
+		.sort((left, right) => left - right);
+	const usual = gaps[Math.floor((gaps.length - 1) / 2)] ?? 0;
+	const pause = Math.max(usual * PAUSE_FACTOR, SHORTEST_PAUSE_DAYS * DAY_MS);
+	return (previous: { readonly at: string }, next: { readonly at: string }) =>
+		Date.parse(next.at) - Date.parse(previous.at) > pause;
+};
+
+const smoothMeasurementSeries = (points: Points): readonly TrendPoint[] => {
+	const breaks = pausesOf(points);
+	return smoothRuns<TrendPoint>(points, breaks).flatMap(({ at, value }, index) => {
+		const previous = points[index - 1];
+		const point = { at, value };
+		return previous !== undefined && breaks(previous, point)
+			? [
+					{
+						value: null,
+						at: new Date((Date.parse(previous.at) + Date.parse(at)) / 2).toISOString(),
+					},
+					point,
+				]
+			: [point];
+	});
 };
 
 export type MetricRow = {
@@ -112,14 +114,13 @@ export type MetricRow = {
 export const buildMetricRows = (
 	summaries: readonly MeasurementSummary[],
 	series: readonly MeasurementSeries[],
-	calendar: SeriesCalendar,
 ): readonly MetricRow[] => {
 	const seriesByMetric = new Map(
 		series.map((metricSeries) => [metricSeries.metricId, metricSeries]),
 	);
 	return summaries.map((summary) => {
 		const averages = seriesByMetric.get(summary.id)?.points ?? [];
-		const trend = smoothMeasurementSeries(averages, calendar);
+		const trend = smoothMeasurementSeries(averages);
 		const first = trend[0];
 		const last = trend.at(-1);
 		const change =

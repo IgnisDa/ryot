@@ -26,7 +26,7 @@ import type {
 	historicalFitnessRankingRecipe,
 } from "../../shared/analytics-recipes";
 import { fitnessMetricDefinitions, type FitnessMetricUnit } from "../../shared/fitness-metrics";
-import { smoothRuns } from "../../shared/measurement-metrics";
+import { pausesOf, smoothRuns } from "../../shared/measurement-metrics";
 import type { measurementSummaryRecipe } from "../../shared/measurement-recipes";
 import type { WorkoutPreferenceSettings } from "../../shared/workout-editor-preferences";
 import { type ConvertedMeasure, displayMeasure } from "../../shared/workout-units";
@@ -202,18 +202,24 @@ export const measurementTrendModel = (
 ) => {
 	const build = (trend: MeasurementTrend) => {
 		const buckets = trendBuckets(text, trend, calendar);
-		return (
-			smooth
-				? smoothRuns(buckets, (left, right) => left.source?.unit !== right.source?.unit)
-				: buckets.map((bucket) => Object.assign({}, bucket, { smoothing: null }))
-		).map((bucket) =>
-			Object.assign({}, bucket, {
-				detail:
-					bucket.source === null
-						? text("client.analytics.trend.detail-no-readings")
-						: averageDetail(text, bucket.source.readings, bucket.smoothing),
-			}),
+		const recorded = smooth ? buckets.filter(({ value }) => value !== null) : [];
+		const pauses = pausesOf(recorded);
+		const smoothed = new Map(
+			smoothRuns(
+				recorded,
+				(left, right) => left.source?.unit !== right.source?.unit || pauses(left, right),
+			).map((bucket) => [bucket.at, bucket]),
 		);
+		return buckets
+			.map((bucket) => smoothed.get(bucket.at) ?? Object.assign({}, bucket, { smoothing: null }))
+			.map((bucket) =>
+				Object.assign({}, bucket, {
+					detail:
+						bucket.source === null
+							? text("client.analytics.trend.detail-no-readings")
+							: averageDetail(text, bucket.source.readings, bucket.smoothing),
+				}),
+			);
 	};
 	const units = new Set(
 		[...current.points, ...(previous?.points ?? [])].map((point) => point.unit),

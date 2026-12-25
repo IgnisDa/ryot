@@ -110,14 +110,14 @@ describe("exact quantities and comparisons", () => {
 });
 
 describe("measurement averages", () => {
-	it("preserves original averages and reading counts and restarts smoothing after gaps", () => {
+	it("preserves original averages and reading counts and smooths over a missed day", () => {
 		const data = measurement([
 			{ value: 0, unit: "kg", readings: 2, at: "2024-02-28T00:00:00Z" },
 			{ value: 2, unit: "kg", readings: 3, at: "2024-02-29T00:00:00Z" },
 			{ value: 8, unit: "kg", readings: 1, at: "2024-03-02T00:00:00Z" },
 		]);
 		const smooth = measurementTrendModel(testFitnessText, data, null, utc, true).current;
-		expect(smooth.map(({ value }) => value)).toEqual([0, 1, null, 8]);
+		expect(smooth.map(({ value }) => value)).toEqual([0, 1, null, 10 / 3]);
 		expect(smooth[1]?.source).toEqual(data.points[1]);
 		expect(smooth[1]?.smoothing).toBe(3);
 		expect(

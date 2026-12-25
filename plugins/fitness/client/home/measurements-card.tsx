@@ -84,11 +84,9 @@ function PinnedTiles(props: {
 		firstReadings: props.summaries.map(({ firstAt }) => ({ firstAt })),
 	});
 	const rows = new Map(
-		(series.data === undefined
-			? []
-			: buildMetricRows(pinned, series.data.series, { timeZone, bucket: series.data.window.bucket })
-		).flatMap(({ trend, summary, readingCount }) =>
-			readingCount === 0 ? [] : [[summary.id, trend] as const],
+		(series.data === undefined ? [] : buildMetricRows(pinned, series.data.series)).flatMap(
+			({ trend, summary, readingCount }) =>
+				readingCount === 0 ? [] : [[summary.id, trend] as const],
 		),
 	);
 	return (
