@@ -30,13 +30,10 @@ const clientPackage = (slug: string) => {
 		...base.manifest,
 		client: {
 			homeView: null,
-			routes: { "/": "screen" },
 			capabilities: ["keep-awake"] as const,
+			routes: { "/": "screen", "/new": "screen" },
 			assistantStarters: [{ key: "test.fixture" }],
-			entities: {
-				[`${slug}-imported`]: {},
-				[`${slug}-entity`]: { createRoute: "/system-entities/new" },
-			},
+			entities: { [`${slug}-entity`]: { createRoute: "/new" } },
 			exports: {
 				card: {
 					entry: "client/card.tsx",
@@ -100,8 +97,8 @@ layer(
 					hasRootRoute: true,
 					gettingStarted: null,
 					capabilities: ["keep-awake"],
+					createRoutes: { "system-entity": "/new" },
 					assistantStarters: [{ key: "test.fixture" }],
-					createRoutes: { "system-entity": "/system-entities/new" },
 				});
 			}),
 		testTimeout,
