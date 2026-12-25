@@ -7,9 +7,9 @@ import {
 	useFormatters,
 	usePluginIdentity,
 	usePluginUserSettings,
+	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Badge, Button, DetailHeader, ProgressBar, Skeleton } from "@ryot-io/plugin-ui-sdk";
-import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
+import { Badge, DetailHeader, ProgressBar, RatingValue, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import {
 	fieldSyncState,
 	isTitleProvisional,
@@ -17,7 +17,7 @@ import {
 	TranslationChip,
 } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -28,7 +28,12 @@ import { MediaCollectionsControl } from "./collections";
 import { mediaArtworkClass } from "./entity-presentation";
 import { useMediaMonitoring } from "./monitoring";
 import { MediaOwnershipControl } from "./ownership";
-import { MediaExternalLink, MediaFactRow, MediaMarkdown } from "./primitives";
+import {
+	MediaDescription,
+	MediaExternalLink,
+	MediaFactRow,
+	type MediaLabelledFact,
+} from "./primitives";
 import { useMediaProviderRefresh } from "./provider-refresh";
 import { MediaReviewButton } from "./review";
 import {
@@ -87,6 +92,7 @@ export function MediaSummarySkeleton(props: {
 
 export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	const { media, detail, compact, artwork } = props;
+	const text = useMediaMessages();
 	const poster = mediaSummaryArtworkAsset(media);
 	const art = (
 		<AssetArtWell
@@ -105,9 +111,20 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 		/>
 	);
 	const inlineFacts = detail.facts.filter((fact) => fact.inline === true);
-	const labelledFacts = detail.facts.filter((fact) => fact.inline !== true);
+	const scale = useUserPreferences().data?.ratingScale;
+	const rating = detail.userRating ?? null;
+	const labelledFacts: readonly MediaLabelledFact[] = [
+		...(rating === null || scale === undefined
+			? []
+			: [
+					{
+						label: text("browse.field.user-rating"),
+						value: <RatingValue scale={scale} rating={rating} />,
+					},
+				]),
+		...detail.facts.filter((fact) => fact.inline !== true),
+	];
 	const { status } = detail.rail;
-	const text = useMediaMessages();
 	const formatters = useFormatters();
 	const meta = [
 		...(detail.identityDetail === undefined ? [] : [detail.identityDetail]),
@@ -168,33 +185,13 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	);
 }
 
-function MediaDescription(props: { readonly text: string }) {
-	const text = useMediaMessages();
-	const [isExpanded, setIsExpanded] = useState(false);
-	return (
-		<div className="flex max-w-[62ch] flex-col gap-1">
-			{isExpanded ? (
-				<div className="text-body text-text-muted">
-					<MediaMarkdown text={props.text} />
-				</div>
-			) : (
-				<p className="line-clamp-3 text-body text-text-muted">{markdownPlainText(props.text)}</p>
-			)}
-			<div className="flex items-start">
-				<Button variant="linkPlain" onClick={() => setIsExpanded(!isExpanded)}>
-					{isExpanded ? text("summary.less") : text("summary.more")}
-				</Button>
-			</div>
-		</div>
-	);
-}
-
 function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig["status"]> }) {
 	const { status } = props;
 	const text = useMediaMessages();
+	const formatters = useFormatters();
 	const percent = status.progress?.progressPercent ?? null;
 	const progress =
-		status.progress === undefined ? undefined : mediaProgressLabel(text, status.progress);
+		status.progress === undefined ? undefined : mediaProgressLabel({ text, formatters }, status.progress);
 	return (
 		<>
 			{status.tone === "danger" || status.tone === "warning" ? (

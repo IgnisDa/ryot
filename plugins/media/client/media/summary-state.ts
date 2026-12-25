@@ -87,6 +87,7 @@ export type MediaSummaryHeaderDetail = {
 	/** The tags are still being fetched, so the header holds their line. */
 	readonly tagsPending?: boolean;
 	readonly tags: readonly string[];
+	readonly userRating?: null | number;
 	readonly rail: MediaStatusRailConfig;
 	readonly links: readonly MediaSummaryLink[];
 	readonly facts: readonly MediaSummaryFact[];
@@ -348,6 +349,7 @@ export const mediaSummaryHeaderDetail =
 			undefined | ((copy: MediaCopy, summary: Summary) => readonly MediaSummaryLink[]);
 	}) =>
 	(summary: Summary, copy: MediaCopy): MediaSummaryHeaderDetail => ({
+		userRating: summary.userRating,
 		tagsPending: awaitsGenres(summary),
 		links: input.links?.(copy, summary) ?? [],
 		identityDetail: mediaReleaseLabel(summary),

@@ -1,7 +1,7 @@
 import { type RyotQueryResult, type Text, useRyot } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { Button, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import { MarkdownContent } from "@ryot-io/plugin-ui-sdk/markdown";
+import { MarkdownContent, markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import { SyncCountLine } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
@@ -9,6 +9,8 @@ import { type ReactNode, useState } from "react";
 import { useMediaMessages } from "../messages";
 import type { MediaSummaryFact } from "./summary-state";
 import type { MediaSyncCounts } from "./sync-counts";
+
+export type MediaLabelledFact = { readonly value: ReactNode } & Omit<MediaSummaryFact, "value">;
 
 export function MediaProgressBar(props: { readonly percent: number }) {
 	const text = useMediaMessages();
@@ -89,9 +91,31 @@ export function MediaLabeledRows(props: {
 	);
 }
 
+/** Provider prose, clamped to its first lines until someone asks for more. */
+export function MediaDescription(props: { readonly text: string }) {
+	const text = useMediaMessages();
+	const [isExpanded, setIsExpanded] = useState(false);
+	return (
+		<div className="flex max-w-[62ch] flex-col gap-1">
+			{isExpanded ? (
+				<div className="text-body text-text-muted">
+					<MediaMarkdown text={props.text} />
+				</div>
+			) : (
+				<p className="line-clamp-3 text-body text-text-muted">{markdownPlainText(props.text)}</p>
+			)}
+			<div className="flex items-start">
+				<Button variant="linkPlain" onClick={() => setIsExpanded(!isExpanded)}>
+					{isExpanded ? text("summary.less") : text("summary.more")}
+				</Button>
+			</div>
+		</div>
+	);
+}
+
 export function MediaFactRow(props: {
 	readonly compact: boolean;
-	readonly facts: readonly MediaSummaryFact[];
+	readonly facts: readonly MediaLabelledFact[];
 }) {
 	const { compact } = props;
 	return (
@@ -213,7 +237,7 @@ function useMediaOpenLink() {
 
 function MediaFact(props: {
 	readonly label: string;
-	readonly value: string;
+	readonly value: ReactNode;
 	readonly suffix?: string | undefined;
 }) {
 	return (
