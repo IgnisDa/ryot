@@ -5,6 +5,8 @@ import {
 	fitnessPresentationSource,
 } from "../shared/entity-presentations";
 import { fitnessLibraryMembership } from "../shared/library-recipes";
+import { measurementMetricUnit } from "../shared/measurement-metrics";
+import { measurementMetricProperties } from "../shared/measurement-properties";
 import { catalogMessage } from "../shared/messages.generated";
 import { measurementReadingLogContract } from "../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -37,13 +39,6 @@ export const fitnessPlugin = definePlugin({
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
 	},
-	userBootstrap: [
-		{
-			slug: "initialize-workspace",
-			description: "Initialize the user's fitness workspace",
-			entities: [{ properties: {}, name: "Fitness Library", entitySchemaSlug: "fitness-library" }],
-		},
-	],
 	startingPoints: {
 		routine: {
 			icon: "dumbbell",
@@ -73,6 +68,20 @@ export const fitnessPlugin = definePlugin({
 				entityCreate: ["exercise"],
 				kernelCollectionAdd: false,
 			},
+		},
+	],
+	userBootstrap: [
+		{
+			slug: "initialize-workspace",
+			description: "Initialize the user's fitness workspace",
+			entities: [
+				{ properties: {}, name: "Fitness Library", entitySchemaSlug: "fitness-library" },
+				{
+					name: "Weight",
+					entitySchemaSlug: "measurement-metric",
+					properties: measurementMetricProperties("weight", measurementMetricUnit("weight")),
+				},
+			],
 		},
 	],
 	client: {
