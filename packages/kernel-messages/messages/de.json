@@ -485,7 +485,6 @@
 	"client.collections.change.add-details": "Die folgenden Details werden auf {count, plural, one {# Element} other {alle # Elemente}} angewendet.",
 	"client.collections.change.add-done": "{count, plural, one {# Element} other {# Elemente}} hinzugefügt.",
 	"client.collections.change.add-failed": "{count, plural, one {# Element konnte nicht hinzugefügt werden.} other {# Elemente konnten nicht hinzugefügt werden.}}",
-	"client.collections.change.add-no-details": "Elemente, die bereits in dieser Sammlung sind, behalten ihre Details.",
 	"client.collections.change.add-progress-title": "Wird zu {name} hinzugefügt",
 	"client.collections.change.add-running": "{settled, number} von {total, plural, one {# Element} other {# Elementen}} hinzugefügt…",
 	"client.collections.change.add-title": "{count, plural, one {# Element} other {# Elemente}} zu einer Sammlung hinzufügen",

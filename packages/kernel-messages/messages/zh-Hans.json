@@ -485,7 +485,6 @@
 	"client.collections.change.add-details": "以下详情将应用于全部 {count, plural, other {# 项}}。",
 	"client.collections.change.add-done": "已添加 {count, plural, other {# 项}}。",
 	"client.collections.change.add-failed": "{count, plural, other {# 项无法添加。}}",
-	"client.collections.change.add-no-details": "此合集中已有的条目会保留各自的详情。",
 	"client.collections.change.add-progress-title": "正在添加到 {name}",
 	"client.collections.change.add-running": "正在添加：{settled, number}/{total, plural, other {# 项}}…",
 	"client.collections.change.add-title": "将 {count, plural, other {# 项}}添加到合集",

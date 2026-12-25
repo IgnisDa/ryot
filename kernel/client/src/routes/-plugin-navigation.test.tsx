@@ -2003,10 +2003,6 @@ describe("collection host screens", () => {
 					"Units",
 				);
 				fireEvent.click(within(editor).getByRole("button", { name: "Create collection" }));
-				const membership = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Add to Units" }),
-				);
-				fireEvent.click(within(membership).getByRole("button", { name: "Add to collection" }));
 				fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Done" })));
 
 				yield* screenResult(bridge, "add-to-collection-screen-result", { kind: "saved" });

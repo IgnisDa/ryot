@@ -485,7 +485,6 @@
 	"client.collections.change.add-details": "Les détails ci-dessous seront appliqués {count, plural, one {à l’élément} other {aux # éléments}}.",
 	"client.collections.change.add-done": "{count, plural, one {# élément ajouté.} other {# éléments ajoutés.}}",
 	"client.collections.change.add-failed": "{count, plural, one {Impossible d’ajouter # élément.} other {Impossible d’ajouter # éléments.}}",
-	"client.collections.change.add-no-details": "Les éléments déjà dans cette collection conservent leurs détails.",
 	"client.collections.change.add-progress-title": "Ajout à {name}",
 	"client.collections.change.add-running": "Ajout de {settled, number} sur {total, plural, one {# élément} other {# éléments}}…",
 	"client.collections.change.add-title": "Ajouter {count, plural, one {# élément} other {# éléments}} à une collection",

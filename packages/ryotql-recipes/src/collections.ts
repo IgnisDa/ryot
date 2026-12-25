@@ -378,7 +378,17 @@ export const collectionPickerRecipe = (() => {
 	const membership = table("relationship", "optionMembership");
 	return defineRecipe({
 		parameters: recipeParameters.schema,
-		map: ({ collections }) => Result.succeed(collections),
+		map: ({ collections }) =>
+			Result.succeed({
+				...collections,
+				items: collections.items.map(({ membershipFields, ...item }) => ({
+					...item,
+					/** Whether adding an item asks for details first. */
+					hasFields:
+						collectionHeaderFields(membershipFields ?? undefined).membershipPropertiesSchema !==
+						null,
+				})),
+			}),
 		queries: {
 			collections: selectedRows(collection, {
 				limit: 30,
@@ -392,6 +402,10 @@ export const collectionPickerRecipe = (() => {
 				selection: {
 					id: selectedField(column(collection, "id"), EntityId),
 					name: selectedField(column(collection, "name"), Schema.String),
+					membershipFields: selectedField(
+						jsonPath(column(collection, "properties"), "membershipFields"),
+						Schema.NullOr(JsonValue),
+					),
 					added: selectedField(
 						conditional(
 							not(

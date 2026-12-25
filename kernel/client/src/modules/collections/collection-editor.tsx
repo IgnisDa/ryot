@@ -41,6 +41,8 @@ import {
 	newFieldDraft,
 } from "#/modules/collections/field-drafts";
 
+type OnCollectionSaved = (collectionId: EntityId, saved: { readonly hasFields: boolean }) => void;
+
 type SaveRequest =
 	| { readonly action: "create"; readonly request: ContractRequest<"collections", "create"> }
 	| { readonly action: "update"; readonly request: ContractRequest<"collections", "update"> };
@@ -52,8 +54,8 @@ const saveCollection = defineKernelMutation(
 		hostServices,
 	}: KernelOperationContext<{
 		readonly save: SaveRequest;
+		readonly onSaved: OnCollectionSaved;
 		readonly invalidate: () => Promise<void>;
-		readonly onSaved: (collectionId: EntityId) => void;
 	}>) =>
 		Effect.gen(function* () {
 			const saved = yield* runHostGroup(hostServices, "collections", (group) =>
@@ -63,7 +65,7 @@ const saveCollection = defineKernelMutation(
 			);
 			yield* client.mutationCompleted.refresh;
 			yield* Effect.promise(input.invalidate).pipe(Effect.ignoreCause);
-			input.onSaved(saved.id);
+			input.onSaved(saved.id, { hasFields: (input.save.request.payload.fields ?? []).length > 0 });
 		}),
 );
 
@@ -148,9 +150,9 @@ const editorErrors = (error: unknown): EditorErrors => {
 export function CollectionEditor(props: {
 	readonly onClose: () => void;
 	readonly onDeleted: () => void;
+	readonly onSaved: OnCollectionSaved;
 	readonly initialName?: string | undefined;
 	readonly collectionId?: EntityId | undefined;
-	readonly onSaved: (collectionId: EntityId) => void;
 }) {
 	if (props.collectionId === undefined) {
 		return <CollectionEditorForm {...props} header={null} initialName={props.initialName ?? ""} />;
@@ -162,7 +164,7 @@ function ExistingCollectionEditor(props: {
 	readonly onClose: () => void;
 	readonly onDeleted: () => void;
 	readonly collectionId: EntityId;
-	readonly onSaved: (collectionId: EntityId) => void;
+	readonly onSaved: OnCollectionSaved;
 }) {
 	const t = useT();
 	const result = useRyotQuery(collectionHeaderQuery, props.collectionId, {
@@ -321,7 +323,7 @@ function CollectionEditorForm(props: {
 	readonly initialName: string;
 	readonly onClose: () => void;
 	readonly onDeleted: () => void;
-	readonly onSaved: (collectionId: EntityId) => void;
+	readonly onSaved: OnCollectionSaved;
 	readonly header: null | NonNullable<CollectionHeaderResult>;
 }) {
 	const { header } = props;

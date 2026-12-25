@@ -48,7 +48,9 @@ const mountMembers = (
 				"collections" in bindTestRequest(document).queries
 					? {
 							data: {
-								collections: rows([{ added: false, id: "collection-1", name: "Favourites" }]),
+								collections: rows([
+									{ added: false, id: "collection-1", name: "Favourites", membershipFields: null },
+								]),
 							},
 						}
 					: {
@@ -174,9 +176,6 @@ it.live(
 			);
 			try {
 				yield* chooseFavourites;
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Add to collection" })),
-				);
 				yield* Effect.promise(() => screen.findByText("Added 2 items."));
 				expect(screen.getByRole("alert").textContent).toContain("1 item couldn't be added.");
 				fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -272,9 +271,6 @@ it.live(
 			);
 			try {
 				yield* chooseFavourites;
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Add to collection" })),
-				);
 				yield* Effect.promise(() => screen.findByText("Adding 1 of 2 items…"));
 				fireEvent.click(screen.getByRole("button", { name: "Stop" }));
 				expect(view.outcomes).toEqual([{ kind: "changed" }]);

@@ -1161,7 +1161,6 @@
 	"renderer.analytics.change-preferences": "Alterar",
 	"sdk.entity-editor.name": "Nome",
 	"client.collections.change.add-failed": "{count, plural, one {Não foi possível adicionar # item.} other {Não foi possível adicionar # itens.}}",
-	"client.collections.change.add-no-details": "Os itens que já estão nesta coleção mantêm seus detalhes.",
 	"client.collections.change.add-progress-title": "A adicionar a {name}",
 	"client.collections.change.add-running": "A adicionar {settled, number} de {total, plural, one {# item} other {# itens}}…",
 	"client.collections.change.add-title": "Adicionar {count, plural, one {# item} other {# itens}} a uma coleção",

@@ -752,7 +752,6 @@
 		"message": "{count, plural, one {# item couldn't be added.} other {# items couldn't be added.}}",
 		"description": "{count} is how many items failed."
 	},
-	"client.collections.change.add-no-details": "Items already in this collection keep their details.",
 	"client.collections.change.add-progress-title": {
 		"message": "Adding to {name}",
 		"description": "{name} is the collection's name."
