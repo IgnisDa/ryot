@@ -94,7 +94,7 @@ const encodeRecentDestinations = Schema.encodeEffect(Schema.fromJsonString(Recen
 const SENT_DOCUMENTS_KEPT = 400;
 const SentDocuments = Schema.fromJsonString(Schema.Array(Schema.String));
 const decodeSentDocuments = Schema.decodeUnknownOption(SentDocuments);
-const encodeSentDocuments = Schema.encodeSync(SentDocuments);
+const encodeSentDocuments = Schema.encodeEffect(SentDocuments);
 const readSentDocuments = (
 	storage: undefined | BrowserStorage,
 	scope: ApiScope,
@@ -340,15 +340,19 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 				});
 			}),
 		setDocumentSent: (scope, fingerprint, sent) =>
-			bestEffort(undefined, () => {
-				const others = readSentDocuments(storage, scope).filter((kept) => kept !== fingerprint);
-				storage?.setItem(
-					sentDocumentsKey(scope),
+			bestEffort([], () =>
+				readSentDocuments(storage, scope).filter((kept) => kept !== fingerprint),
+			).pipe(
+				Effect.flatMap((others) =>
 					encodeSentDocuments(
 						sent ? [fingerprint, ...others].slice(0, SENT_DOCUMENTS_KEPT) : others,
 					),
-				);
-			}),
+				),
+				Effect.flatMap((encoded) =>
+					bestEffort(undefined, () => storage?.setItem(sentDocumentsKey(scope), encoded)),
+				),
+				Effect.orElseSucceed(() => undefined),
+			),
 		getDeviceStorageValue: (scope, pluginId, key) => {
 			if (!storage) {
 				return Effect.fail(unavailableDeviceStorageError());
