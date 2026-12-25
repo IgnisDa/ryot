@@ -118,10 +118,12 @@ function AuthenticatedLayout() {
 			runtime.runSync(
 				Effect.map(
 					AuthenticatedApi,
-					(api) => (locale: string) =>
+					(api) => (locale: string, catalogVersion: string) =>
 						Effect.map(
 							bindAuthenticatedGroup(api, "plugins")(scope, (group) =>
-								group.messages({ params: { locale } }),
+								group.messages({
+									params: { locale, catalogVersion, clientBuild: import.meta.env.RYOT_VERSION },
+								}),
 							),
 							({ catalogs }) => catalogs,
 						),

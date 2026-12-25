@@ -7,7 +7,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
-import { createI18nStore } from "#/modules/i18n/store";
+import { createI18nStore, type PluginCatalogLoader } from "#/modules/i18n/store";
 
 const sourceCatalog: CompiledCatalog = { "message.unavailable": [{ type: 0, value: "Gone" }] };
 const pseudoCatalog: CompiledCatalog = { "message.unavailable": [{ type: 0, value: "[Ĝöñé]" }] };
@@ -82,46 +82,50 @@ describe("kernel i18n store", () => {
 		] as const) {
 			const { flush, store } = harness([device]);
 			const requests: string[] = [];
-			store.setPluginCatalogLoader((candidate) =>
-				Effect.sync(() => {
-					requests.push(candidate);
-					return [];
-				}),
-			);
+			store.setPluginCatalogSource({
+				version: "version-1",
+				load: (candidate) =>
+					Effect.sync(() => {
+						requests.push(candidate);
+						return [];
+					}),
+			});
 			flush();
 			expect(store.getSnapshot()).toMatchObject({ catalogLocale, locale: device });
 			expect(requests).toEqual([...chain]);
 		}
 	});
 
-	it("loads plugin catalogs for the locale chain, refreshes them on invalidation and drops them without a loader", () => {
+	it("loads plugin catalogs for the locale chain, reloads them for a new version and drops them without a loader", () => {
 		const { flush, store } = harness(["en-XA"]);
 		const requests: Array<string> = [];
-		let label = "First";
-		expect(store.getSnapshot().pluginCatalogs).toBe("none");
-		store.setPluginCatalogLoader((locale) =>
+		const load: PluginCatalogLoader = (locale, version) =>
 			Effect.sync(() => {
-				requests.push(locale);
-				return [{ namespace: "plugin-1", catalog: { "plugin.name": [{ type: 0, value: label }] } }];
-			}),
-		);
+				requests.push(`${locale} ${version}`);
+				return [
+					{ namespace: "plugin-1", catalog: { "plugin.name": [{ type: 0, value: version }] } },
+				];
+			});
+		expect(store.getSnapshot().pluginCatalogs).toBe("none");
+		store.setPluginCatalogSource({ load, version: "First" });
 		expect(store.getSnapshot().pluginCatalogs).toBe("loading");
 		flush();
 		const pluginLocales = () => [...(store.getSnapshot().registry.get("plugin-1")?.keys() ?? [])];
-		expect(requests).toEqual(["en-XA", "en"]);
+		expect(requests).toEqual(["en-XA First", "en First"]);
 		expect(pluginLocales()).toEqual(["en-XA", "en"]);
 		expect(store.getSnapshot().pluginCatalogs).toBe("ready");
-		label = "Second";
-		store.invalidatePluginCatalogs();
+		store.setPluginCatalogSource({ load, version: "First" });
+		expect(store.getSnapshot().pluginCatalogs).toBe("ready");
+		store.setPluginCatalogSource({ load, version: "Second" });
 		expect(store.getSnapshot().pluginCatalogs).toBe("loading");
 		expect(pluginLocales()).toEqual(["en-XA", "en"]);
 		flush();
-		expect(requests).toEqual(["en-XA", "en", "en-XA", "en"]);
+		expect(requests.slice(2)).toEqual(["en-XA Second", "en Second"]);
 		expect(store.getSnapshot().pluginCatalogs).toBe("ready");
 		expect(store.getSnapshot().registry.get("plugin-1")?.get("en")).toEqual({
 			"plugin.name": [{ type: 0, value: "Second" }],
 		});
-		store.setPluginCatalogLoader(null);
+		store.setPluginCatalogSource(null);
 		expect(store.getSnapshot().pluginCatalogs).toBe("none");
 		expect(store.getSnapshot().registry.has("plugin-1")).toBe(false);
 		expect(store.getSnapshot().registry.has(KERNEL_NAMESPACE)).toBe(true);
@@ -133,19 +137,21 @@ describe("kernel i18n store", () => {
 			Effect.gen(function* () {
 				const { store, pending } = harness([]);
 				let attempts = 0;
-				store.setPluginCatalogLoader(() =>
-					Effect.suspend(() => {
-						attempts += 1;
-						return attempts < 3
-							? Effect.fail("unreachable")
-							: Effect.succeed([
-									{
-										namespace: "plugin-1",
-										catalog: { "plugin.name": [{ type: 0, value: "One" }] },
-									},
-								]);
-					}),
-				);
+				store.setPluginCatalogSource({
+					version: "version-1",
+					load: () =>
+						Effect.suspend(() => {
+							attempts += 1;
+							return attempts < 3
+								? Effect.fail("unreachable")
+								: Effect.succeed([
+										{
+											namespace: "plugin-1",
+											catalog: { "plugin.name": [{ type: 0, value: "One" }] },
+										},
+									]);
+						}),
+				});
 				const fibers = yield* Effect.forEach(pending.splice(0), (effect) =>
 					Effect.forkChild(effect),
 				);
@@ -156,7 +162,10 @@ describe("kernel i18n store", () => {
 				expect(store.getSnapshot().pluginCatalogs).toBe("ready");
 				expect(store.getSnapshot().registry.has("plugin-1")).toBe(true);
 
-				store.setPluginCatalogLoader(() => Effect.fail("unreachable"));
+				store.setPluginCatalogSource({
+					version: "version-1",
+					load: () => Effect.fail("unreachable"),
+				});
 				const failing = yield* Effect.forEach(pending.splice(0), (effect) =>
 					Effect.forkChild(effect),
 				);

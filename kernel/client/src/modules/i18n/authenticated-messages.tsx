@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 
 import { useI18nSnapshot } from "#/modules/i18n/provider";
 import type { I18nStore, PluginCatalogLoader } from "#/modules/i18n/store";
-import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
+import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import {
 	initializeInterfaceLocaleMutation,
 	preferencesQuery,
@@ -24,6 +24,7 @@ export function AuthenticatedMessages(props: {
 	readonly onInterfaceLocale: (preference: null | string) => void;
 }) {
 	const { load, store } = props;
+	const { version } = usePluginCatalog();
 	const preferences = useRyotQuery(preferencesQuery);
 	const { mutate, status: initialization } = useRyotMutation(initializeInterfaceLocaleMutation);
 	const loaded = preferences.data !== undefined;
@@ -43,11 +44,8 @@ export function AuthenticatedMessages(props: {
 			refresh();
 		}
 	}, [needsLocale, initialization]);
-	useEffect(() => {
-		store.setPluginCatalogLoader(load);
-		return () => store.setPluginCatalogLoader(null);
-	}, [load, store]);
-	useIngestionCatalogRefresh(store.invalidatePluginCatalogs);
+	useEffect(() => store.setPluginCatalogSource({ load, version }), [load, store, version]);
+	useEffect(() => () => store.setPluginCatalogSource(null), [store]);
 	useEffect(() => {
 		if (loaded) {
 			store.setInterfaceLocale(locale);

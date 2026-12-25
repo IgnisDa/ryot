@@ -30,13 +30,15 @@ const testI18nStore = (catalogs: readonly PluginBridgeCatalog[] = []) => {
 		run: (effect) => Effect.runSync(effect),
 		load: () => Effect.succeed(sourceCatalog),
 	});
-	store.setPluginCatalogLoader((locale) =>
-		Effect.succeed(
-			catalogs
-				.filter((entry) => entry.locale === locale)
-				.map(({ catalog, namespace }) => ({ catalog, namespace })),
-		),
-	);
+	store.setPluginCatalogSource({
+		version: "version-1",
+		load: (locale) =>
+			Effect.succeed(
+				catalogs
+					.filter((entry) => entry.locale === locale)
+					.map(({ catalog, namespace }) => ({ catalog, namespace })),
+			),
+	});
 	return store;
 };
 

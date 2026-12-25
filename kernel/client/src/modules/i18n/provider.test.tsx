@@ -55,7 +55,10 @@ describe("kernel i18n provider", () => {
 			load: () => Effect.succeed(sourceCatalog),
 		});
 		const { catalog } = testCatalog("plugin-1", { "plugin.name": "Fixture" });
-		store.setPluginCatalogLoader(() => Effect.succeed([{ catalog, namespace: "plugin-1" }]));
+		store.setPluginCatalogSource({
+			version: "version-1",
+			load: () => Effect.succeed([{ catalog, namespace: "plugin-1" }]),
+		});
 		render(
 			<KernelI18nProvider store={store}>
 				<Label message={{ key: "plugin.name", namespace: "plugin-1" }} />

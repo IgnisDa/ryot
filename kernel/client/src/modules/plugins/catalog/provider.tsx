@@ -17,6 +17,7 @@ import { PluginCatalogEventsService } from "#/modules/plugins/catalog/events";
 import { type LoadedPluginCatalog, pluginCatalogQuery } from "#/modules/plugins/catalog/service";
 
 type PluginCatalogContextValue = {
+	readonly version: string;
 	readonly refetch: () => void;
 	readonly catalog: PluginClientCatalog;
 	readonly invalidationRevision: number;
@@ -85,10 +86,10 @@ export function PluginCatalogProvider(props: {
 		};
 	}, [props.runtime, serverUrl, userId]);
 
-	const catalog = data.entries;
+	const { version, entries: catalog } = data;
 	const value = useMemo(
-		() => ({ catalog, refetch, invalidationRevision }),
-		[catalog, refetch, invalidationRevision],
+		() => ({ catalog, refetch, version, invalidationRevision }),
+		[catalog, refetch, version, invalidationRevision],
 	);
 
 	return (

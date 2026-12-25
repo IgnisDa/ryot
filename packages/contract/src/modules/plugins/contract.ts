@@ -97,12 +97,12 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("messages", "/plugins/messages/:locale", {
-			params: { locale: LocaleTag },
+		HttpApiEndpoint.get("messages", "/plugins/messages/:locale/:catalogVersion/:clientBuild", {
 			success: PluginLocaleCatalogs,
+			params: { locale: LocaleTag, clientBuild: Schema.String, catalogVersion: Schema.String },
 		}).annotate(
 			OpenApi.Description,
-			"Returns the caller's listed plugins' message catalogs for one locale, without fallbacks.",
+			"Returns the caller's listed plugins' message catalogs for one locale, without fallbacks. Responses are immutable while `catalogVersion` is the caller's current catalog version and are not stored otherwise; the server ignores `clientBuild`, which scopes cached responses to the build of the client that decodes them.",
 		),
 	)
 	.add(

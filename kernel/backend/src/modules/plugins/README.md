@@ -61,8 +61,10 @@ local name and description, which RyotQL stamps when it reads them. Definition p
 stamped the same way; revision-level schemas (configuration, user settings, provider search options)
 keep their manifest text and are stamped by the recipes and resolver that serve them.
 
-`GET /plugins/messages/:locale` returns exactly that locale's catalogs for the caller's listed plugins
-at the active revisions of one catalog snapshot, without fallbacks. An inspection's review returns the
+`GET /plugins/messages/:locale/:catalogVersion/:clientBuild` returns exactly that locale's catalogs for
+the caller's listed plugins at the active revisions of one catalog snapshot, without fallbacks. While
+`catalogVersion` is the caller's [current version](#client-catalog) the response is immutable and
+private; otherwise it is not stored. An inspection's review returns the
 archive's catalogs limited to manifest text keys. `PluginMessageCatalogSourceLive` implements the platform
 `MessageCatalogSource`, so `MessageRegistry` renders plugin messages from the active revision's
 catalogs: in English for models, and in the recipient's locale for notifications. Messages of
@@ -105,11 +107,11 @@ artifact imports. Catalog changes publish a transactional
 
 The client catalog is the `plugin-client-catalog` recipe: small per-user installation rows, each
 naming its active revision's content hash, plus the user's catalog version. A revision's large
-client data (entity routes and presentations, assistant starters, and whether a client route
+client data (the routes that create entities, assistant starters, and whether a client route
 registers `/`) is served by
 `GET /plugins/revisions/:pluginId/:contentHash/:clientBuild` with
 `private, max-age=31536000, immutable`, to users who can see the plugin: system plugins, or private
-plugins they own. Like the message catalogs, it is an HTTP read rather than catalog rows because it
+plugins they own. It is an HTTP read rather than catalog rows because it
 is immutable per-revision content, not per-user state, so a URL can cache it. The server ignores
 `clientBuild`; it scopes each cached body to the client build whose decoder accepted it, so a
 release that reshapes the payload never meets an old cached body. Clients fetch it once per server,
