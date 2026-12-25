@@ -561,8 +561,8 @@ those thresholds will not expire an atom. Cancel-on-unmount queries, including
 managed-asset batches, also skip `Atom.swr`; their refreshes are explicitly requested or scheduled.
 
 `useEntityRefresh` supports controller-owned data and passes a deduplicated batch of updates to its
-Effect-returning `onRefresh`. `useEntitySettle` provides the same staging for query-owned screens. Both reveal settle
-marks only on `commit()`, after refreshed values are rendered, and expire marks automatically.
+Effect-returning `onRefresh`. It reveals settle marks only after refreshed values are rendered, and
+expires them automatically. `useEntityInterest` only declares the entities a query-owned screen shows.
 Identity changes and unmount discard queued work. Transient transport and disposal failures do not
 crash a screen; invalid input and unsupported capabilities remain explicit.
 
