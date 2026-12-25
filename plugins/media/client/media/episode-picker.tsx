@@ -44,7 +44,10 @@ export function PodcastEpisodes(props: {
 		name: item.name,
 		state: item.state,
 		seasonNumber: null,
+		runtime: item.runtime,
+		position: item.position,
 		episodeNumber: item.episodeNumber,
+		progressPercent: item.progressPercent,
 	}));
 	return props.children({
 		choices,
@@ -79,8 +82,11 @@ export function ShowEpisodes(props: {
 		id: item.id,
 		name: item.name,
 		state: item.state,
+		runtime: item.runtime,
+		position: item.position,
 		seasonNumber: props.seasonNumber,
 		episodeNumber: item.episodeNumber,
+		progressPercent: item.progressPercent,
 	}));
 	return props.children({
 		choices,

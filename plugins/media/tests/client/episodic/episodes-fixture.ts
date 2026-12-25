@@ -24,11 +24,13 @@ const EPISODIC_PAGE_LIMIT = 2;
 
 export const episodicEpisodeRow = {
 	runtime: 52,
+	position: null,
 	airingAt: null,
 	id: "episode-1",
 	episodeNumber: 1,
 	restriction: null,
 	state: "untracked",
+	progressPercent: null,
 	airingSourceUrl: null,
 	publishDate: "2025-03-13",
 	schemaSlug: "podcast-episode",
@@ -99,7 +101,10 @@ export const EPISODIC_FIXTURE_RENDER: MediaEpisodeRender<EpisodicFixtureEpisode>
 		seasonNumber: null,
 		name: episode.name,
 		state: episode.state,
+		runtime: episode.runtime,
+		position: episode.position,
 		episodeNumber: episode.episodeNumber,
+		progressPercent: episode.progressPercent,
 	}),
 };
 

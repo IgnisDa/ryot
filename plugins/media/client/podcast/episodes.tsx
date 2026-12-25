@@ -35,7 +35,10 @@ const PODCAST_EPISODE_RENDER: MediaEpisodeRender<PodcastEpisode> = {
 		seasonNumber: null,
 		name: episode.name,
 		state: episode.state,
-		episodeNumber: episode.episodeNumber,
+	runtime: episode.runtime,
+	position: episode.position,
+	episodeNumber: episode.episodeNumber,
+		progressPercent: episode.progressPercent,
 	}),
 };
 

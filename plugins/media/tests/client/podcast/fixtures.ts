@@ -22,6 +22,7 @@ export const podcastSummaryRow = {
 	id: "podcast-1",
 	isCustom: false,
 	ownedEpisodes: 0,
+	userRating: null,
 	publishYear: 2014,
 	name: "Reply All",
 	restriction: null,

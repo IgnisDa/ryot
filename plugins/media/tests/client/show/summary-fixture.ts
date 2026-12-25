@@ -18,6 +18,7 @@ export const showSummaryRow = {
 	ownedEpisodes: 0,
 	totalEpisodes: 4,
 	airedEpisodes: 4,
+	userRating: null,
 	state: "complete",
 	publishYear: 2025,
 	restriction: null,

@@ -170,8 +170,11 @@ const showActivityEpisode = (episode: ShowEpisode | ShowOrderEpisode) => ({
 	id: episode.id,
 	name: episode.name,
 	state: episode.state,
+	runtime: episode.runtime,
+	position: episode.position,
 	seasonNumber: episode.seasonNumber,
 	episodeNumber: episode.episodeNumber,
+	progressPercent: episode.progressPercent,
 });
 
 const SHOW_EPISODE_RENDER: MediaEpisodeRender<ShowEpisode> = {

@@ -201,8 +201,7 @@ function MediaEpisodeRow<Episode extends MediaEpisode>(props: {
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const asset = episode.image ?? undefined;
 	const synopsis = mediaEpisodeSynopsis(episode);
-	const lifecycleMessage = mediaEpisodeStateLabel(episode.state, render.stateLabels);
-	const lifecycle = lifecycleMessage === undefined ? undefined : copy.local(lifecycleMessage);
+	const lifecycle = mediaEpisodeStateLabel(copy, episode, render.stateLabels);
 	const timeZone = useUserPreferences().data?.timeZone ?? UTC;
 	const meta = mediaEpisodeMetadataLabel(copy, episode, timeZone);
 	const watched = episode.state === "complete";

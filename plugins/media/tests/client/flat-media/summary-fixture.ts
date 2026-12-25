@@ -16,6 +16,7 @@ export const flatSummaryRow = {
 	id: "media-1",
 	position: null,
 	isCustom: false,
+	userRating: null,
 	publishYear: 1999,
 	state: "complete",
 	restriction: null,

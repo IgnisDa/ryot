@@ -21,7 +21,7 @@ import {
 } from "./episodes-state";
 import { useMediaChildGallery } from "./image-gallery";
 import { MediaOwnershipControl } from "./ownership";
-import { MediaExternalLink, MediaMarkdown } from "./primitives";
+import { MediaDescription, MediaExternalLink } from "./primitives";
 import { useMediaProviderRefresh } from "./provider-refresh";
 import { useMediaReminders } from "./reminders";
 
@@ -54,8 +54,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 	});
 	const asset = episode.image ?? undefined;
 	const synopsis = mediaEpisodeSynopsis(episode);
-	const stateMessage = mediaEpisodeStateLabel(episode.state, render.stateLabels);
-	const state = stateMessage === undefined ? undefined : copy.local(stateMessage);
+	const state = mediaEpisodeStateLabel(copy, episode, render.stateLabels);
 	const timeZone = useUserPreferences().data?.timeZone ?? UTC;
 	const metadata = mediaEpisodeMetadataParts(copy, episode, timeZone);
 	const airingSource = episode.airingSourceUrl?.startsWith("https://www.tvmaze.com/episodes/")
@@ -164,13 +163,12 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 						{refresh.error}
 					</>
 				}
-			>
-				{synopsis === undefined ? null : (
-					<div className="text-body text-text-muted">
-						<MediaMarkdown text={synopsis} />
-					</div>
-				)}
-			</DetailHeader>
+			/>
+			{synopsis === undefined ? null : (
+				<div className="mx-auto mt-6 max-w-4xl">
+					<MediaDescription text={synopsis} />
+				</div>
+			)}
 			{render.credits === undefined ||
 			episode.relatedPopulationStatus.availability === "none" ? null : (
 				<div className="mx-auto mt-8 max-w-4xl">

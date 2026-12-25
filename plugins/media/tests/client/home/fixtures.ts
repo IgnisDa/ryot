@@ -50,10 +50,12 @@ export const nextUpRow = (seasonNumber: null | number, episodeNumber: number, na
 	seasonNumber,
 	runtime: null,
 	episodeNumber,
+	position: null,
 	airingAt: null,
 	description: null,
 	publishDate: null,
 	state: "untracked",
+	progressPercent: null,
 	airingSourceUrl: null,
 });
 
