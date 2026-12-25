@@ -30,7 +30,7 @@ export function Menu(props: {
 }) {
 	const [open, setOpen] = useState(false);
 	const actions = useRef<BaseMenu.Root.Actions>(null);
-	const overlay = useOverlayScope(open, () => actions.current?.close());
+	const overlay = useOverlayScope(open, () => actions.current?.close(), { popover: true });
 	const checkedKey = props.items.find((item) => item.checked === true)?.key;
 	const items = props.items.map((item) => {
 		const itemProps = {

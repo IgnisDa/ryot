@@ -18,7 +18,9 @@ const listeners = createListeners();
 const overlays: OverlayEntry[] = [];
 
 export const ShortcutScopeContext = createContext(rootScope);
-export type OverlayBackAdapter = { readonly register: (dismiss: () => boolean) => () => void };
+export type OverlayBackAdapter = {
+	readonly register: (dismiss: () => boolean, options: { readonly popover: boolean }) => () => void;
+};
 const OverlayBackContext = createContext<undefined | OverlayBackAdapter>(undefined);
 
 export function OverlayBackProvider(props: {
@@ -70,12 +72,15 @@ export function useBackGuard(enabled: boolean, onBack: () => void) {
 	useLayoutEffect(
 		() =>
 			enabled
-				? adapter?.register(() => {
-						if (!dismissTopOverlay()) {
-							handleBack();
-						}
-						return true;
-					})
+				? adapter?.register(
+						() => {
+							if (!dismissTopOverlay()) {
+								handleBack();
+							}
+							return true;
+						},
+						{ popover: false },
+					)
 				: undefined,
 		[adapter, enabled],
 	);
@@ -97,7 +102,12 @@ export function useShortcut(
 	});
 }
 
-export function useOverlayScope(open: boolean, onBack?: () => void) {
+/** `popover` marks a small surface, such as a menu, that leaves the screen around it in use. */
+export function useOverlayScope(
+	open: boolean,
+	onBack?: () => void,
+	{ popover = false }: { readonly popover?: boolean } = {},
+) {
 	const adapter = useContext(OverlayBackContext);
 	const parent = useContext(ShortcutScopeContext);
 	const [scope] = useState<ShortcutScope>(() => ({ parent }));
@@ -110,7 +120,7 @@ export function useOverlayScope(open: boolean, onBack?: () => void) {
 		}
 		const entry = { scope, back: handlesBack ? handleBack : undefined };
 		overlays.push(entry);
-		const unregister = handlesBack ? adapter?.register(dismissTopOverlay) : undefined;
+		const unregister = handlesBack ? adapter?.register(dismissTopOverlay, { popover }) : undefined;
 		notify();
 		return () => {
 			const index = overlays.lastIndexOf(entry);
@@ -120,7 +130,7 @@ export function useOverlayScope(open: boolean, onBack?: () => void) {
 			unregister?.();
 			notify();
 		};
-	}, [adapter, handlesBack, open, scope]);
+	}, [adapter, handlesBack, open, popover, scope]);
 
 	return { scope, isTop: () => topScope() === scope };
 }

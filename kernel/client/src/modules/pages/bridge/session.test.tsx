@@ -252,7 +252,7 @@ const connect = Effect.fnUntraced(function* (
 		viewport: { safeAreaTop: 0, safeAreaBottom: 0 },
 		onDiagnostic: options.onDiagnostic ?? (() => {}),
 		onScreenState: (state) => screenStates.push(state),
-		onOverlayState: (count) => overlayStates.push(count),
+		onOverlayState: ({ count }) => overlayStates.push(count),
 		onPageShortcuts: (registered) => pageShortcuts.push(registered),
 		scheduleOverlayDismissTimeout: options.scheduleOverlayDismissTimeout,
 		onDevice: options.onDevice ?? (() => Effect.succeed(invalidDeviceRequest)),
@@ -615,7 +615,7 @@ describe("bridge page screens", () => {
 					requestId: "old-query",
 					request: { source: { document, kind: "inline" } },
 				});
-				pluginPort.postMessage({ count: 1, type: "overlay-state" });
+				pluginPort.postMessage({ count: 1, covering: 1, type: "overlay-state" });
 				pluginPort.postMessage({ shortcuts: ["A"], type: "page-shortcuts" });
 				yield* Effect.promise(() => waitFor(() => expect(pageShortcuts).toContainEqual(["A"])));
 				const page = {
@@ -1024,7 +1024,7 @@ describe("plugin bridge", () => {
 				const { init, session, received, pluginPort, overlayStates } = yield* connect();
 				pluginPort.postMessage(readyFor(init));
 				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-				pluginPort.postMessage({ count: 2, type: "overlay-state" });
+				pluginPort.postMessage({ count: 2, covering: 2, type: "overlay-state" });
 				yield* Effect.promise(() => waitFor(() => expect(overlayStates).toContain(2)));
 
 				expect(session.requestOverlayDismiss()).toBe(true);
@@ -1039,7 +1039,7 @@ describe("plugin bridge", () => {
 					),
 				);
 				pluginPort.postMessage({ requestId: "overlay-1", type: "dismiss-overlay-result" });
-				pluginPort.postMessage({ count: 1, type: "overlay-state" });
+				pluginPort.postMessage({ count: 1, covering: 1, type: "overlay-state" });
 				yield* Effect.promise(() => waitFor(() => expect(overlayStates.at(-1)).toBe(1)));
 
 				expect(session.requestOverlayDismiss()).toBe(true);
@@ -1066,7 +1066,7 @@ describe("plugin bridge", () => {
 					},
 				});
 				pluginPort.postMessage(readyFor(init));
-				pluginPort.postMessage({ count: 1, type: "overlay-state" });
+				pluginPort.postMessage({ count: 1, covering: 1, type: "overlay-state" });
 				yield* Effect.promise(() =>
 					waitFor(() => expect(session.requestOverlayDismiss()).toBe(true)),
 				);
@@ -1085,7 +1085,7 @@ describe("plugin bridge", () => {
 			Effect.gen(function* () {
 				const { init, backs, received, pluginPort } = yield* connect();
 				pluginPort.postMessage(readyFor(init));
-				pluginPort.postMessage({ count: 1, type: "overlay-state" });
+				pluginPort.postMessage({ count: 1, covering: 1, type: "overlay-state" });
 				pluginPort.postMessage({ type: "navigate-back" });
 
 				yield* Effect.promise(() =>

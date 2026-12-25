@@ -135,10 +135,14 @@ const normalizeHeaderTitle = (title: DisplayText) => {
 		: trimmed;
 };
 
+type OpenOverlays = Omit<PluginBridgeOverlayState, "type">;
+
 type PluginCodeContributor = Extract<
 	ClientPageContext["contributors"][number],
 	{ readonly kind: "plugin" }
 >;
+
+const noOverlays: OpenOverlays = { count: 0, covering: 0 };
 
 export const createPluginRuntime = (
 	port: MessagePort,
@@ -163,7 +167,7 @@ export const createPluginRuntime = (
 	let state: PluginRuntimeState = "ready";
 	let terminalReason: undefined | RyotClientErrorReason;
 	let dismissOverlay = noOverlayToDismiss;
-	let overlayCount = 0;
+	let overlays: OpenOverlays = noOverlays;
 	let contentHeight: number | undefined;
 	let postedContentHeight: number | undefined;
 	const publishContentHeight = () => {
@@ -283,8 +287,8 @@ export const createPluginRuntime = (
 		rejectPending("disposed");
 		pageShortcuts.clear();
 		publishPageShortcuts();
-		overlayCount = 0;
-		post({ count: 0, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+		overlays = noOverlays;
+		post({ ...overlays, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 		interestOwners.clear();
 		publishInterest();
 		navigation.publishTitle(null);
@@ -542,10 +546,10 @@ export const createPluginRuntime = (
 			setDismissHandler: (handler) => {
 				dismissOverlay = handler;
 			},
-			setCount: (count) => {
-				overlayCount = count;
+			setOpen: (open) => {
+				overlays = open;
 				if (state === "active") {
-					post({ count, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+					post({ ...open, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 				}
 			},
 		},
@@ -657,8 +661,8 @@ export const createPluginRuntime = (
 		const activating = state === "ready";
 		hasLocation = true;
 		activate();
-		if (activating && overlayCount > 0) {
-			post({ count: overlayCount, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+		if (activating && overlays.count > 0) {
+			post({ ...overlays, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 		}
 		if (activating) {
 			publishContentHeight();
