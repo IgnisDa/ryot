@@ -100,12 +100,23 @@ export function PageDocumentHost(props: {
 	const active = useRef(props.active);
 	const frameKey = `${props.owner}:${props.navigation.key}`;
 	const flush = useRef<undefined | (() => Effect.Effect<boolean>)>(undefined);
+	const overlayCount = useRef(0);
 	useBlocker({
 		enableBeforeUnload: false,
-		shouldBlockFn: () =>
-			props.embedded !== "preview" && flush.current !== undefined
+		shouldBlockFn: ({ action }) => {
+			if (
+				action === "BACK" &&
+				props.active &&
+				!props.embedded &&
+				overlayCount.current > 0 &&
+				props.backInterceptors.run()
+			) {
+				return true;
+			}
+			return props.embedded !== "preview" && flush.current !== undefined
 				? props.runtime.runPromise(flush.current().pipe(Effect.map((flushed) => !flushed)))
-				: false,
+				: false;
+		},
 	});
 	const { catalog } = usePluginCatalog();
 	const backgroundSubmissions = useBackgroundSubmissionTray();
@@ -279,7 +290,6 @@ export function PageDocumentHost(props: {
 				onUpload={(request) => props.runtime.runSync(Uploads).outcome(scope, request)}
 				onScreenState={(state) => props.presentation.publishReadiness(props.owner, state)}
 				onExternalLink={(request) => props.runtime.runSync(ExternalLinks).outcome(request)}
-				onOverlayState={(count) => props.presentation.publishOverlayCount(props.owner, count)}
 				onHeader={(publication) => props.presentation.publishHeader(props.owner, publication)}
 				onEnrichment={(request) => enrichmentOutcome(api, scope, identity.contributors, request)}
 				onEntitySave={(request) => entitySaveOutcome(api, scope, identity.contributors, request)}
@@ -299,6 +309,10 @@ export function PageDocumentHost(props: {
 				}
 				onReleaseResources={() => {
 					props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
+				}}
+				onOverlayState={(count) => {
+					overlayCount.current = count;
+					props.presentation.publishOverlayCount(props.owner, count);
 				}}
 				onLoadDocument={() =>
 					bindAuthenticatedGroup(api, "pages")(scope, (group) =>

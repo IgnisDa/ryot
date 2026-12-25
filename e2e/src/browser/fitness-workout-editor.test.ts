@@ -299,6 +299,12 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 			.waitFor({ state: "visible" });
 		yield* frame.getByText("Active time", { exact: true }).waitFor({ state: "visible" });
 		yield* frame.getByRole("button", { exact: true, name: "Edit" }).click();
+		yield* renameDraft(frame, WORKOUT_DETAILS, `${name} abandoned`);
+		yield* page.goBack();
+		const leave = frame.getByRole("dialog", { exact: true, name: "Save changes?" });
+		yield* leave.getByRole("button", { exact: true, name: "Discard changes" }).click();
+		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
+		yield* frame.getByRole("button", { exact: true, name: "Edit" }).click();
 		yield* renameDraft(frame, WORKOUT_DETAILS, `${name} edited`);
 		const savedId = yield* saveDraft(page, frame, {
 			name: `${name} edited`,
