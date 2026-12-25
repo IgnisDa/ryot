@@ -438,7 +438,8 @@ export function PageEditor({
 	);
 	const visitor = t(kernelMessage("client.shared-pages.as-visitor"));
 
-	let status: ReactNode = t(kernelMessage("client.shared-pages.saved"));
+	let status: ReactNode =
+		state.page === undefined ? null : t(kernelMessage("client.shared-pages.saved"));
 	if (progress) {
 		status = t(kernelMessage("client.shared-pages.preparing", progress));
 	} else if (state.saving || !isSaved(state)) {

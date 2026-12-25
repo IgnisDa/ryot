@@ -158,6 +158,7 @@ it.live(
 			const title = yield* Effect.promise(() => screen.findByRole("textbox", { name: "Title" }));
 			yield* pause;
 			expect(calls).toEqual([]);
+			expect(screen.queryByText("Saved")).toBeNull();
 			expect(screen.getByRole<HTMLButtonElement>("button", { name: "Share" }).disabled).toBe(true);
 
 			fireEvent.change(title, { target: { value: "Summer books" } });
@@ -169,6 +170,7 @@ it.live(
 				waitFor(() => expect(calls).toEqual(["save Summer books", "save Summer reading"])),
 			);
 			expect(pages.size).toBe(1);
+			yield* Effect.promise(() => screen.findByText("Saved"));
 
 			fireEvent.click(screen.getByRole("button", { name: "Share" }));
 			const dialog = yield* Effect.promise(() =>
