@@ -95,7 +95,7 @@ describe("measurement overview source labels", () => {
 				);
 				const chart = body.getByRole("region", { name: "Metric chart" });
 				expect(chart.textContent).toContain("The line is smoothed");
-				expect(chart.textContent).toContain("Dots and the band show averages");
+				expect(chart.textContent).toContain("Dots show averages");
 				expect(chart.textContent).not.toContain("dots are readings");
 				expect(chart.textContent).toContain("mg/dL");
 			}),

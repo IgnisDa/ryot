@@ -769,26 +769,7 @@ export function TimeSeriesChart({
 	const primaryRows = useMemo(() => seriesRows(primary), [primary]);
 	const compareRows = useMemo(() => (compare ? seriesRows(compare) : undefined), [compare]);
 	const definition = useMemo(() => {
-		const values = primaryRows.readings.flatMap(({ value }) => (value === null ? [] : [value]));
-		const band =
-			values.length === 0
-				? []
-				: [
-						decorative(
-							areaY(
-								[startMs, endMs].map((ms) => ({ ms })),
-								{
-									x: "ms",
-									fillOpacity: 0.1,
-									fill: ACCENT_COLOR,
-									y1: Math.min(...values),
-									y2: Math.max(...values),
-								},
-							),
-						),
-					];
 		const primaryMarks = [
-			...band,
 			decorative(
 				lineY(withGaps(primaryRows.trend, gapMs), {
 					x: "ms",

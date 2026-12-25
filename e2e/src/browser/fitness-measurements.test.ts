@@ -51,7 +51,7 @@ it.live(
 			yield* metrics.getByRole("cell", { exact: true, name: "80.5 cm" }).waitFor();
 			yield* frame
 				.getByRole("region", { exact: true, name: "Metric chart" })
-				.getByText("The line is smoothed. Dots and the band show averages.")
+				.getByText("The line is smoothed. Dots show averages.")
 				.waitFor();
 			yield* frame
 				.getByRole("region", { exact: true, name: "Readings" })

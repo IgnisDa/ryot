@@ -186,7 +186,7 @@ first ten rows with a preview value as ranked bars, and every loaded row in a `D
 pass rows in rank order, the paging result, columns, preview accessors, and all copy.
 
 `TimeSeriesChart` uses epoch milliseconds and calendar ticks. Reading marks own focus/tooltips;
-bands, trends, and comparisons are decorative. Callers compute trends; comparisons use a separate
+trends and comparisons are decorative. Callers compute trends; comparisons use a separate
 right axis for potentially different units. Root theme variables also apply to portaled tooltips.
 `TimeSeriesPoint` uses `{ at, value }`; `value: null` marks a missing-data line break, not zero.
 Points may represent observations or caller-labelled bucket averages.
