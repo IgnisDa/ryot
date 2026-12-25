@@ -31,6 +31,7 @@ import {
 	testNotificationChannelsMutation,
 	updateNotificationChannelMutation,
 } from "#/modules/notifications/service";
+import { DeliveryOffNotice } from "#/modules/reminders/readiness";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
@@ -191,6 +192,7 @@ function NotificationChannelsRoute() {
 
 	return (
 		<NotificationChannelsFrame>
+			<DeliveryOffNotice />
 			<NotificationChannelsView
 				state={state}
 				nowMs={nowMs}
