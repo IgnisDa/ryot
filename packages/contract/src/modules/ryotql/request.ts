@@ -4,7 +4,7 @@ import type { Entitlement } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import { Filter, filterEntitlement, FilterField } from "../filters/schemas";
-import { BrowseSort, BrowseSortValueType } from "../filters/sort";
+import { BrowseSortOption } from "../filters/sort";
 import { PluginDraftIdentity } from "../plugins/drafts";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginRyotQLDocument, RyotQLDocument, stampRyotQLDocument } from "./authored";
@@ -120,11 +120,5 @@ export type PluginDescribeRequest = typeof PluginDescribeRequest.Type;
 export const DescribeResponse = strictStruct({
 	parameters: ParameterSchema,
 	filter: Schema.Array(FilterField),
-	sort: Schema.Array(
-		strictStruct({
-			...BrowseSort.fields,
-			key: Schema.NonEmptyString,
-			type: Schema.NullOr(BrowseSortValueType),
-		}),
-	),
+	sort: Schema.Array(BrowseSortOption),
 });
