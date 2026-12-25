@@ -108,7 +108,9 @@ export const PluginBridgeNavigateBack = strictStruct({ type: Schema.Literal("nav
 
 export type PluginBridgeNavigateBack = Schema.Schema.Type<typeof PluginBridgeNavigateBack>;
 
+/** `guarded` is true while a screen asks to handle Back itself, such as for an unsaved edit. */
 export const PluginBridgeOverlayState = strictStruct({
+	guarded: Schema.Boolean,
 	type: Schema.Literal("overlay-state"),
 	count: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
 });

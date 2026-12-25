@@ -48,15 +48,17 @@ export type ManagedAssetResolution = PluginManagedAssetResolution;
 export type RyotShareRequest = Schema.Codec.Encoded<typeof ShareRequest>;
 
 export type EntityUpdate = Schema.Codec.Encoded<typeof EntityUpdatedMessage>;
+export type OverlayState = { readonly count: number; readonly guarded: boolean };
 export type RyotPickEntityRequest = Schema.Codec.Encoded<typeof PickEntityRequest>;
-export type RyotReportEntityRequest = Schema.Codec.Encoded<typeof ReportEntityRequest>;
 
+export type RyotReportEntityRequest = Schema.Codec.Encoded<typeof ReportEntityRequest>;
 export type RyotEditCollectionRequest = Schema.Codec.Encoded<typeof EditCollectionRequest>;
 export type RyotAddToCollectionRequest = Schema.Codec.Encoded<typeof AddToCollectionRequest>;
 export type RyotManageRemindersRequest = Schema.Codec.Encoded<typeof ManageRemindersRequest>;
 export type RyotManageCollectionReviewsRequest = Schema.Codec.Encoded<
 	typeof ManageCollectionReviewsRequest
 >;
+
 export type RyotChangeCollectionMembersRequest = Schema.Codec.Encoded<
 	typeof ChangeCollectionMembersRequest
 >;
@@ -70,7 +72,6 @@ export type BackgroundSettlement = {
 	readonly submissionId: string;
 	readonly outcome: BackgroundSubmissionOutcome;
 };
-
 export type EntityWatchSubscription = {
 	readonly dispose: () => void;
 	readonly update: (interest: EntityWatch) => void;
@@ -82,6 +83,7 @@ export type BackgroundOperationAdapterRequest = Omit<
 	BackgroundOperationRequest,
 	"operationSlug"
 > & { readonly slug: BackgroundOperationRequest["operationSlug"] };
+
 export type BackgroundOperationInvocation<Input extends Schema.Codec<unknown, unknown>> = Omit<
 	BackgroundOperationRequest,
 	"input" | "packageId" | "operationSlug"
@@ -166,13 +168,13 @@ export type RyotClientAdapter = {
 		interest: EntityWatch,
 		onUpdate: (update: EntityUpdate) => void,
 	) => EntityWatchSubscription;
-	readonly overlays?: {
-		readonly setCount: (count: number) => void;
-		readonly setDismissHandler: (handler: () => boolean) => void;
-	};
 	readonly setCalendarSourceVisibility?: (
 		request: PluginCalendarSourceVisibilityRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
+	readonly overlays?: {
+		readonly setState: (state: OverlayState) => void;
+		readonly setDismissHandler: (handler: () => boolean) => void;
+	};
 };
 
 type OperationRequest = Schema.Codec.Encoded<typeof PluginOperationRequest>;

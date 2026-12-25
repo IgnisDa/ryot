@@ -327,9 +327,10 @@ Overlay dismissal follows ownership:
 
 The UI SDK owns document-local focus, Escape, outside dismissal and shortcut scope. The kernel
 selects which document receives semantic Back, giving open shell overlays priority over the active
-iframe. The frame reports its open overlay count. A dismissal acknowledgment completes the request,
-and subsequent overlay state comes from the frame's registration lifecycle. Browser history Back
-uses its own navigation path.
+iframe. The frame reports its open overlay count and whether a screen guards Back. A dismissal
+acknowledgment completes the request, and subsequent overlay state comes from the frame's
+registration lifecycle. Browser history Back leaves the page without closing overlays first, unless
+a guard is active: then it goes to the frame like any other Back.
 
 Every route has one `<main>`, one `<h1>`, and one `usePageTitle` owner, including pending, error,
 not-found, and plugin-ready branches. The root owns the skip link and route announcer.

@@ -2,7 +2,11 @@ export type BackInterceptors = {
 	readonly run: () => boolean;
 	readonly register: (
 		interceptor: () => boolean,
-		options?: { readonly priority?: "iframe" | "kernel" },
+		options?: {
+			/** Accepted for the UI SDK's adapter; the shell runs guards like any other interceptor. */
+			readonly guard?: boolean;
+			readonly priority?: "iframe" | "kernel";
+		},
 	) => () => void;
 };
 

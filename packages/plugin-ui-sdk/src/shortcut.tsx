@@ -18,7 +18,9 @@ const listeners = createListeners();
 const overlays: OverlayEntry[] = [];
 
 export const ShortcutScopeContext = createContext(rootScope);
-export type OverlayBackAdapter = { readonly register: (dismiss: () => boolean) => () => void };
+export type OverlayBackAdapter = {
+	readonly register: (dismiss: () => boolean, options?: { readonly guard: boolean }) => () => void;
+};
 const OverlayBackContext = createContext<undefined | OverlayBackAdapter>(undefined);
 
 export function OverlayBackProvider(props: {
@@ -70,12 +72,15 @@ export function useBackGuard(enabled: boolean, onBack: () => void) {
 	useLayoutEffect(
 		() =>
 			enabled
-				? adapter?.register(() => {
-						if (!dismissTopOverlay()) {
-							handleBack();
-						}
-						return true;
-					})
+				? adapter?.register(
+						() => {
+							if (!dismissTopOverlay()) {
+								handleBack();
+							}
+							return true;
+						},
+						{ guard: true },
+					)
 				: undefined,
 		[adapter, enabled],
 	);

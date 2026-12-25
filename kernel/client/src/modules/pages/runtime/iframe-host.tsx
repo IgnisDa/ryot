@@ -218,7 +218,7 @@ export function PageIframeHost(
 		latest.current.onScreenState(null);
 		setOverlayCount(0);
 		setPageShortcuts([]);
-		latest.current.onOverlayState(0);
+		latest.current.onOverlayState({ count: 0, guarded: false });
 	};
 	const retryDocument = () => {
 		afterFlush(bridge.current, (flushed) => {
@@ -302,7 +302,7 @@ export function PageIframeHost(
 				setUpdateAvailable(false);
 				setOverlayCount(0);
 				setPageShortcuts([]);
-				current.onOverlayState(0);
+				current.onOverlayState({ count: 0, guarded: false });
 				current.onScreenState(null);
 				current.onHeader({
 					title: null,
@@ -503,16 +503,16 @@ export function PageIframeHost(
 			},
 			onDiagnostic: ({ type, cause, requestId }) =>
 				Effect.runSync(Effect.logError("Plugin bridge request failed", { type, requestId }, cause)),
-			onOverlayState: (count) => {
-				if (bridge.current === connection.session) {
-					setOverlayCount(count);
-					latest.current.onOverlayState(count);
-				}
-			},
 			onDevice: (request) =>
 				!canAct()
 					? Effect.succeed({ outcome: "success" as const, value: { status: "denied" as const } })
 					: latest.current.onDevice(request),
+			onOverlayState: (overlayState) => {
+				if (bridge.current === connection.session) {
+					setOverlayCount(overlayState.count);
+					latest.current.onOverlayState(overlayState);
+				}
+			},
 			onIosLiveActivity: (request) =>
 				!canAct()
 					? Effect.succeed({ outcome: "success" as const, value: { status: "denied" as const } })
