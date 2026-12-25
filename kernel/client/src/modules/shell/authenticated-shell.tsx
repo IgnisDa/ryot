@@ -7,6 +7,7 @@ import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	DestructiveConfirmation,
+	StatusMessage,
 	useShortcut,
 	useValueChange,
 } from "@ryot-io/plugin-ui-sdk";
@@ -26,6 +27,7 @@ import { AssistantPanel, useAssistantPanel } from "#/modules/assistant/panel";
 import { AssistantPanelContext } from "#/modules/assistant/panel-context";
 import { useAuthenticatedSession } from "#/modules/auth/session-boundary";
 import { SessionEndedBar } from "#/modules/auth/session-ended";
+import { useSignOut } from "#/modules/auth/sign-out";
 import { BackgroundSubmissionTrayView } from "#/modules/background-submissions/tray";
 import { CommandCenter } from "#/modules/command-center/command-center";
 import { useIsDemoSession } from "#/modules/demo-protection";
@@ -151,6 +153,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 		pluginHeader !== null && matchesEntry(pluginHeader, entry) && pluginHeader.title !== null
 			? formatDisplayText(t, pluginHeader.title)
 			: null;
+	const { signOut, error: signOutError } = useSignOut(runtime, server);
 	const { session, stopError, stopPending, authSnapshot, impersonation, stopImpersonation } =
 		useAuthenticatedSession(runtime, server);
 	const isDemo = useIsDemoSession(session);
@@ -292,6 +295,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 			<DesktopSidebar
 				{...navigation}
 				session={session}
+				onSignOut={signOut}
 				shortcutsEnabled={isDesktop}
 				activeSettings={settingsActive}
 				onNavigateSettings={() => navigate({ href: "/settings" })}
@@ -312,6 +316,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 			<MobileDrawer
 				{...navigation}
 				session={session}
+				onSignOut={signOut}
 				drawerId={drawerId}
 				isOpen={drawerOpen}
 				triggerRef={triggerRef}
@@ -349,6 +354,19 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 										/>
 									)}
 									{authSnapshot.status === "missing" && <SessionEndedBar />}
+									{signOutError && (
+										<div className="border-b border-border px-4 py-2">
+											<StatusMessage
+												tone="error"
+												action={{
+													onClick: signOut,
+													label: t(kernelMessage("common.action.try-again")),
+												}}
+											>
+												{formatDisplayText(t, signOutError)}
+											</StatusMessage>
+										</div>
+									)}
 									{activeApp.status === "missing" && <MissingAppNotice />}
 									<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
 										<AssistantPanelContext value={assistantPanel.show}>
@@ -426,6 +444,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 				{...hostServices}
 				open={searchOpen}
 				catalog={catalog}
+				onSignOut={signOut}
 				onClose={() => setSearchOpen(false)}
 				onNavigate={(href) => void navigate({ href })}
 				onAsk={(text) => {

@@ -919,12 +919,19 @@
 	"client.command-center.go-to": "Go to",
 	"client.command-center.label": "Command center",
 	"client.command-center.library": "your library",
+	"client.command-center.logged": {
+		"message": "Recently logged",
+		"description": "Heading above the titles the user recorded something on last."
+	},
 	"client.command-center.no-matches": {
 		"message": "No matches for \"{query}\"",
 		"description": "{query} is the text typed into the search field."
 	},
 	"client.command-center.pages": "Pages",
-	"client.command-center.recent": "Recent",
+	"client.command-center.recent": {
+		"message": "Recently opened",
+		"description": "Heading above the pages the user opened last."
+	},
 	"client.command-center.results": "Results",
 	"client.command-center.search-everywhere": {
 		"message": "Search everywhere for \"{query}\"",
@@ -3524,6 +3531,10 @@
 	"client.sharing.stop": "Stop sharing",
 	"client.sharing.title": "Share answers",
 	"client.shell.account.open-settings": "Open settings",
+	"client.shell.account.options": {
+		"message": "Account options",
+		"description": "Accessible name of the menu beside the user's name."
+	},
 	"client.shell.avatar.alt": {
 		"message": "{name}'s avatar",
 		"description": "Alternative text of a user's profile picture. {name} is the user's display name."

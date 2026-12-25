@@ -254,7 +254,11 @@ function OptionContent(props: { readonly option: CommandOption }) {
 			{props.option.art === undefined ? (
 				<AppIcon name={props.option.icon} className="shrink-0 text-text-muted" />
 			) : (
-				<LibraryArt label={props.option.label} image={props.option.art.image} />
+				<LibraryArt
+					icon={props.option.icon}
+					label={props.option.label}
+					image={props.option.art.image}
+				/>
 			)}
 			<span className="min-w-0 flex-1 truncate text-body text-text">{props.option.label}</span>
 			{props.option.description !== undefined && (

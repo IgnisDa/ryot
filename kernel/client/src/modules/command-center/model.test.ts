@@ -30,6 +30,7 @@ import {
 	commandResults,
 	COMMIT_BUDGET_MS,
 	destinationOptions,
+	idleGroups,
 	type LibraryCommit,
 	type LibraryView,
 	libraryViews,
@@ -288,6 +289,44 @@ describe("command center destinations", () => {
 		expect(labels).not.toContain("Favorites");
 		expect(options[0]).toMatchObject({ href: "/p/test/plugin-1", scope: ["destination:fixture"] });
 		expect(options.find(({ label }) => label === "Settings")?.scope).toBeNull();
+	});
+});
+
+const idleOption = (id: string, href: string) => ({
+	id,
+	href,
+	label: id,
+	scope: null,
+	icon: "file",
+	group: "Group",
+});
+
+describe("what search opens on", () => {
+	const log = [idleOption("log", "/movies/new")];
+	const destinations = [idleOption("page", "/movies")];
+	const shown = (input: Partial<Parameters<typeof idleGroups>[0]>) =>
+		idleGroups({ t, log, logged: [], recents: [], destinations, ...input }).map(
+			({ key, options }) => [key, options.map(({ id }) => id)],
+		);
+
+	it("lists a title once when it was both opened and logged", () => {
+		expect(
+			shown({
+				recents: [idleOption("opened", "/e/dark")],
+				logged: [idleOption("same", "/e/dark"), idleOption("logged", "/e/dune")],
+			}),
+		).toEqual([
+			["recents", ["opened"]],
+			["logged", ["logged"]],
+			["log", ["log"]],
+		]);
+	});
+
+	it("lists every page until there is something to go back to", () => {
+		expect(shown({})).toEqual([
+			["log", ["log"]],
+			["go-to", ["page"]],
+		]);
 	});
 });
 

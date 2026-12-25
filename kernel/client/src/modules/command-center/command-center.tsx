@@ -27,11 +27,15 @@ import {
 	type LibraryCommit,
 	type LibraryView,
 	libraryViews,
+	loggedOptions,
+	logOptions,
 	runLibrarySearch,
 	scopeCoverage,
 	withinScope,
 } from "#/modules/command-center/model";
 import { type RecentDestination, recordRecent } from "#/modules/command-center/recents";
+import { dailyActions } from "#/modules/home/daily-actions";
+import { recentMomentsQuery } from "#/modules/home/journal-service";
 import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/library";
 import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
@@ -47,6 +51,7 @@ type CommandCenterProps = {
 	readonly open: boolean;
 	readonly scope: ApiScope;
 	readonly onClose: () => void;
+	readonly onSignOut: () => void;
 	readonly runtime: ClientRuntime;
 	readonly catalog: PluginClientCatalog;
 	readonly onAsk: (text: string) => void;
@@ -67,6 +72,7 @@ export function CommandCenter(props: CommandCenterProps) {
 	const schedule = useRyotSchedule();
 	const arrangement = useRyotQuery(arrangementQuery);
 	const addTypes = useLibraryDestinations(open);
+	const journal = useRyotQuery(recentMomentsQuery, open);
 	const [adding, setAdding] = useState(false);
 	const [query, setQuery] = useState("");
 	const [attempt, setAttempt] = useState(0);
@@ -203,10 +209,12 @@ export function CommandCenter(props: CommandCenterProps) {
 			groups: idleGroups({
 				t,
 				destinations,
+				logged: loggedOptions(t, journal.data ?? []),
+				log: arranged === undefined ? [] : logOptions(t, dailyActions(arranged)),
 				recents: recents.filter((recent) => withinScope(recent.scope, coverage)).map(recentOption),
 			}),
 		}),
-		[t, recents, coverage, destinations],
+		[t, recents, arranged, coverage, destinations, journal.data],
 	);
 	const results = useMemo(
 		() =>
@@ -224,6 +232,11 @@ export function CommandCenter(props: CommandCenterProps) {
 	const searching = trimmed !== "";
 
 	const select = (option: CommandOption) => {
+		if (option.action === "sign-out") {
+			props.onClose();
+			props.onSignOut();
+			return;
+		}
 		const next = recordRecent(recents, {
 			href: option.href,
 			icon: option.icon,

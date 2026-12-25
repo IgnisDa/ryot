@@ -12,7 +12,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Effect, Fiber } from "effect";
+import { Effect } from "effect";
 import { useState } from "react";
 
 import { PublicApi } from "#/api/public";
@@ -27,6 +27,7 @@ import { deriveAuthMethods } from "#/modules/auth/config";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { AuthService } from "#/modules/auth/service";
+import { useSignOut } from "#/modules/auth/sign-out";
 import { useIsDemoSession } from "#/modules/demo-protection";
 import { ExternalLinks } from "#/modules/external-links/service";
 import { AccountPasskeys } from "#/modules/settings/account-passkeys";
@@ -114,11 +115,6 @@ const changePasswordMutation = defineKernelMutation(
 		),
 );
 
-const signOutMutation = defineKernelMutation(({ hostServices: { scope, runtime } }) => {
-	const signOut = Effect.flatMap(AuthService, (auth) => auth.signOut(scope.serverUrl));
-	return Fiber.join(runtime.runFork(signOut));
-});
-
 type Deletion = ContractSuccess<"account", "selfDeletion">;
 const deletionMutation = defineKernelMutation(
 	({ input, hostServices }: KernelOperationContext<boolean>) =>
@@ -146,7 +142,7 @@ function AccountRoute() {
 	const refreshAvatar = useRyotMutation(refreshAvatarMutation);
 	const rename = useRyotMutation(renameMutation);
 	const changePassword = useRyotMutation(changePasswordMutation);
-	const signOut = useRyotMutation(signOutMutation);
+	const { error, signOut, pending } = useSignOut(runtime, server);
 
 	return (
 		<SettingsFrame
@@ -213,11 +209,7 @@ function AccountRoute() {
 					}
 				/>
 				<UsageSettings />
-				<AccountSession
-					error={signOut.error}
-					isPending={signOut.isPending}
-					onSignOut={() => signOut.mutateEffect()}
-				>
+				<AccountSession error={error} pending={pending} onSignOut={signOut}>
 					{!isDemo && <AccountDeletion />}
 				</AccountSession>
 			</div>

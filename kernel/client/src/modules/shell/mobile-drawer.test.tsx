@@ -61,6 +61,7 @@ function Harness(props: HarnessProps) {
 				drawerId="test-drawer"
 				activeSettings={false}
 				triggerRef={triggerRef}
+				onSignOut={() => undefined}
 				onOpenSearch={() => undefined}
 				onOpen={() => setIsOpen(true)}
 				onEdit={() => props.onEdit?.()}

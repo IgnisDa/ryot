@@ -6,6 +6,7 @@ import { AccountSummary } from "#/modules/shell/account-summary";
 import { SidebarNav, type SidebarNavProps } from "#/modules/shell/sidebar-nav";
 
 type DesktopSidebarProps = Omit<SidebarNavProps, "showSearchShortcut"> & {
+	readonly onSignOut: () => void;
 	readonly editorPanel: ReactNode;
 	readonly activeSettings: boolean;
 	readonly session: AuthSessionStore;
@@ -15,6 +16,7 @@ type DesktopSidebarProps = Omit<SidebarNavProps, "showSearchShortcut"> & {
 
 export function DesktopSidebar({
 	session,
+	onSignOut,
 	editorPanel,
 	activeSettings,
 	shortcutsEnabled,
@@ -42,6 +44,7 @@ export function DesktopSidebar({
 					<footer className="shrink-0 px-3 py-3">
 						<AccountSummary
 							session={session}
+							onSignOut={onSignOut}
 							active={activeSettings}
 							onNavigate={onNavigateSettings}
 						/>

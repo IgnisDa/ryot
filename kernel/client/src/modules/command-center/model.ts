@@ -1,3 +1,4 @@
+import type { JournalMoment } from "@ryot-io/contract/modules/applications/history";
 import type {
 	ApplicationArrangement,
 	ApplicationDestination,
@@ -23,6 +24,7 @@ import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Fiber, Result, Schema } from "effect";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
+import type { PinnedAction } from "#/modules/home/daily-actions";
 import { savedViewHref } from "#/modules/plugins/catalog/location";
 import { settingsGroups } from "#/modules/settings/sections";
 
@@ -33,6 +35,7 @@ const LIBRARY_HITS_PER_VIEW = 8;
 const SIMILAR_QUERY_MIN = 4;
 const TOP_RESULT_LIMIT = 5;
 const PAGE_PREVIEW_LIMIT = 3;
+const IDLE_GROUP_LIMIT = 4;
 const RECORD_PREVIEW_LIMIT = 3;
 
 type Translate = (message: Message) => Text;
@@ -72,18 +75,6 @@ export type LibraryCommit = {
 	readonly outcomes: readonly { readonly view: LibraryView; readonly outcome: ViewOutcome }[];
 };
 
-export type CommandOption = {
-	readonly id: string;
-	readonly href: string;
-	readonly icon: string;
-	readonly label: string;
-	readonly group: string;
-	readonly scope: SearchScope;
-	readonly tag?: string | undefined;
-	readonly description?: string | undefined;
-	readonly art?: undefined | { readonly image: null | AssetLocator };
-};
-
 export type LibraryView = {
 	readonly id: string;
 	readonly href: string;
@@ -94,6 +85,20 @@ export type LibraryView = {
 	readonly scope: readonly string[];
 	readonly reference: SavedViewReference;
 	readonly settings: EntityBrowserSavedViewSettings;
+};
+
+export type CommandOption = {
+	readonly id: string;
+	readonly href: string;
+	readonly icon: string;
+	readonly label: string;
+	readonly group: string;
+	readonly scope: SearchScope;
+	readonly tag?: string | undefined;
+	/** Runs instead of opening `href`. */
+	readonly action?: undefined | "sign-out";
+	readonly description?: string | undefined;
+	readonly art?: undefined | { readonly image: null | AssetLocator };
 };
 
 type SearchScope = null | readonly string[];
@@ -213,8 +218,52 @@ export const destinationOptions = (input: {
 			icon: "sliders-horizontal",
 			label: t(kernelMessage("client.shell.customize.title")),
 		},
+		{
+			group,
+			scope: null,
+			icon: "logout",
+			action: "sign-out",
+			id: "kernel:sign-out",
+			href: "/settings/account",
+			label: t(kernelMessage("common.action.sign-out")),
+		},
 	];
 };
+
+/** What someone logged lately, each opening its title. */
+export const loggedOptions = (
+	t: Translate,
+	moments: readonly JournalMoment[],
+): readonly CommandOption[] =>
+	moments.flatMap(({ key, icon, href, image, label, title }) =>
+		href === null
+			? []
+			: [
+					{
+						icon,
+						href,
+						scope: null,
+						art: { image },
+						id: `logged:${key}`,
+						label: formatDisplayText(t, title),
+						description: formatDisplayText(t, label),
+						group: t(kernelMessage("client.command-center.logged")),
+					},
+				],
+	);
+
+export const logOptions = (
+	t: Translate,
+	actions: readonly PinnedAction[],
+): readonly CommandOption[] =>
+	actions.map(({ key, icon, name, tracker }) => ({
+		icon,
+		id: `log:${key}`,
+		href: tracker.actionHref,
+		scope: [destinationScope(key)],
+		group: t(kernelMessage("client.home.journal.log")),
+		label: t(kernelMessage("client.home.pinned.log", { name: formatDisplayText(t, name) })),
+	}));
 
 const filterOptions = (options: readonly CommandOption[], query: string) =>
 	query.trim() === "" ? options : options.filter(({ label }) => matchesText(label, query));
@@ -466,23 +515,41 @@ export const rankedHits = (found: readonly FoundView[], query: string) => {
 	);
 };
 
+/** What Search opens on: what someone was busy with, or every page while there is nothing yet. */
 export const idleGroups = (input: {
 	readonly t: Translate;
+	readonly log: readonly CommandOption[];
+	readonly logged: readonly CommandOption[];
 	readonly recents: readonly CommandOption[];
 	readonly destinations: readonly CommandOption[];
-}): readonly CommandGroup[] =>
-	[
-		{
-			key: "recents",
-			options: input.recents,
-			heading: input.t(kernelMessage("client.command-center.recent")),
-		},
-		{
-			key: "go-to",
-			options: input.destinations,
-			heading: input.t(kernelMessage("client.command-center.go-to")),
-		},
+}): readonly CommandGroup[] => {
+	const group = (key: string, heading: Message, options: readonly CommandOption[]) => ({
+		key,
+		heading: input.t(heading),
+		options: options.slice(0, IDLE_GROUP_LIMIT),
+	});
+	const recents = group("recents", kernelMessage("client.command-center.recent"), input.recents);
+	const opened = new Set(recents.options.map(({ href }) => href));
+	const groups = [
+		recents,
+		group(
+			"logged",
+			kernelMessage("client.command-center.logged"),
+			input.logged.filter(({ href }) => !opened.has(href)),
+		),
+		group("log", kernelMessage("client.home.journal.log"), input.log),
 	].filter(({ options }) => options.length > 0);
+	return recents.options.length > 0 || input.logged.length > 0
+		? groups
+		: [
+				...groups,
+				{
+					key: "go-to",
+					options: input.destinations,
+					heading: input.t(kernelMessage("client.command-center.go-to")),
+				},
+			];
+};
 
 export const commandResults = (input: {
 	readonly t: Translate;
