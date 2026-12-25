@@ -70,14 +70,12 @@ export function MetricDialog(props: {
 		submitLabel = text("common.status.saving");
 	}
 	const save = (name: string, unit: string) =>
-		Effect.runPromise(
-			Schema.decodeEffect(MeasurementMetricCreateInput)({
-				name,
-				unit: measurementMetricUnit(measurementMetricKey(name)) ?? unit,
-			}).pipe(
-				Effect.flatMap((input) => create.mutateEffect({ ...input, metricId: metric?.id })),
-				Effect.ignore,
-			),
+		Schema.decodeEffect(MeasurementMetricCreateInput)({
+			name,
+			unit: measurementMetricUnit(measurementMetricKey(name)) ?? unit,
+		}).pipe(
+			Effect.flatMap((input) => create.mutateEffect({ ...input, metricId: metric?.id })),
+			Effect.ignore,
 		);
 	const suggested =
 		metric === undefined
@@ -86,8 +84,8 @@ export function MetricDialog(props: {
 					.filter(({ name }) => others.every((other) => other.key !== measurementMetricKey(name)))
 			: [];
 	const form = useAppForm({
-		onSubmit: ({ value }) => save(value.name, value.unit),
 		defaultValues: { name: metric?.name ?? "", unit: metric?.unit ?? "" },
+		onSubmit: ({ value }) => Effect.runPromise(save(value.name, value.unit)),
 	});
 	return (
 		<form.AppForm>
@@ -116,7 +114,7 @@ export function MetricDialog(props: {
 								aria-label={text("client.measurements.common-label")}
 							>
 								{suggested.map(({ name, unit }) => (
-									<ChipButton key={name} onClick={() => void save(name, unit)}>
+									<ChipButton key={name} onClick={() => Effect.runFork(save(name, unit))}>
 										{name}
 									</ChipButton>
 								))}
