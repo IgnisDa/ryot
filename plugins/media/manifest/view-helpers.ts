@@ -3,11 +3,13 @@ import type {
 	EntityBrowserSummary,
 } from "@ryot-io/plugin-kit/manifest";
 import type { ScalarExpression } from "@ryot-io/plugin-kit/ryotql";
-import { column, property, table } from "@ryot-io/plugin-kit/ryotql";
+import { coalesce, column, literal, property, table } from "@ryot-io/plugin-kit/ryotql";
 
 import { mediaArtworkPurpose, preferredMediaImageExpression } from "../shared/entity-presentations";
+import { librarySummary, ownLibraryLink } from "../shared/library-summary";
 import { catalogMessage } from "../shared/messages.generated";
 import { averageUserRating } from "../shared/user-rating";
+import { statusChoices } from "./browse";
 
 type ViewExpressions = {
 	readonly summary: EntityBrowserSummary;
@@ -23,15 +25,21 @@ const entityImage = (slug: string) =>
 	preferredMediaImageExpression(entity, mediaArtworkPurpose(slug));
 const text = (expression: ScalarExpression) => ({ expression, displayKind: "text" as const });
 const yearValue = (expression: ScalarExpression) => ({ expression, displayKind: "year" as const });
+const duration = (expression: ScalarExpression) => ({
+	expression,
+	displayKind: "duration" as const,
+});
 const number = (expression: ScalarExpression) => ({ expression, displayKind: "number" as const });
 
 const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 	const name = {
+		sort: "name",
 		field: "name",
 		label: catalogMessage("property.name"),
 		...text(entityColumn("name")),
 	};
 	const year = {
+		sort: "releaseDate",
 		field: "publishYear",
 		label: catalogMessage("table-column.year"),
 		...yearValue(property(entity, "publishYear")),
@@ -50,6 +58,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 		return [
 			name,
 			{
+				sort: "foundedYear",
 				field: "foundedYear",
 				label: catalogMessage("property.founded-year"),
 				...yearValue(property(entity, "foundedYear")),
@@ -60,6 +69,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 		return [
 			name,
 			{
+				sort: "parts",
 				field: "parts",
 				label: catalogMessage("property.parts"),
 				...number(property(entity, "parts")),
@@ -95,7 +105,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "runtime",
 				label: catalogMessage("property.runtime"),
-				...number(property(entity, "runtime")),
+				...duration(property(entity, "runtime")),
 			},
 		];
 	}
@@ -150,7 +160,7 @@ const entityColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 			{
 				field: "lengthMinutes",
 				label: catalogMessage("fact.length"),
-				...number(property(entity, "lengthMinutes")),
+				...duration(property(entity, "lengthMinutes")),
 			},
 		];
 	}
@@ -161,6 +171,7 @@ const isTitle = (slug: string) =>
 	slug !== "person" && slug !== "company" && !slug.endsWith("-group");
 
 const userRating = (): AuthoredSavedViewExpressionColumn => ({
+	sort: "userRating",
 	field: "userRating",
 	displayKind: "rating",
 	label: catalogMessage("table-column.user-rating"),
@@ -171,9 +182,17 @@ const userRating = (): AuthoredSavedViewExpressionColumn => ({
 	),
 });
 
+const status = (slug: string): AuthoredSavedViewExpressionColumn => ({
+	field: "status",
+	displayKind: "text",
+	choices: statusChoices(slug),
+	label: catalogMessage("property.status"),
+	expression: coalesce(librarySummary(ownLibraryLink(entity)).lifecycleState, literal("untracked")),
+});
+
 const tableColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 	const columns = entityColumns(slug);
-	return isTitle(slug) ? [...columns, userRating()] : columns;
+	return isTitle(slug) ? [...columns, status(slug), userRating()] : columns;
 };
 
 const summarySubtitle = (
