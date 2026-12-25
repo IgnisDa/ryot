@@ -6,12 +6,10 @@ import {
 	column,
 	defineRecipe,
 	eq,
-	inArray,
 	isNotNull,
 	literal,
 	MAX_PAGE_ROWS,
 	parameters,
-	propertyText,
 	schemaOwnerPredicate,
 	selectedField,
 	selectedRows,
@@ -20,10 +18,6 @@ import {
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../shared/messages.generated";
-import { exerciseTargetRoleSchema } from "../shared/taxonomy";
-
-/** The most links one run writes; a run always writes every link of a muscle or equipment item. */
-const LINKS_PER_RUN = 1000;
 
 type LibraryEntity = {
 	readonly name: string;
@@ -84,104 +78,26 @@ export const libraryIdsRecipe = (() => {
 	});
 })();
 
-/** The muscle and equipment links every account shares. */
-export const sharedLinksRecipe = (() => {
-	const relationship = table("relationship", "sharedLink");
-	return defineRecipe({
-		map: ({ links }) => Result.succeed(links),
-		queries: {
-			links: selectedRows(relationship, {
-				limit: MAX_PAGE_ROWS,
-				orderBy: [ascending(column(relationship, "id"))],
-				where: and(
-					eq(column(relationship, "ownership"), literal("global")),
-					schemaOwnerPredicate(relationship, "relationshipSchemaPluginId", { kind: "self" }),
-					inArray(column(relationship, "relationshipSchemaSlug"), [
-						literal("exercise-targets"),
-						literal("exercise-uses-equipment"),
-					]),
-				),
-				selection: {
-					sourceId: selectedField(column(relationship, "sourceEntityId"), EntityId),
-					targetId: selectedField(column(relationship, "targetEntityId"), EntityId),
-					role: selectedField(
-						propertyText(relationship, "role"),
-						Schema.NullOr(exerciseTargetRoleSchema),
-					),
-					relationshipSchemaSlug: selectedField(
-						column(relationship, "relationshipSchemaSlug"),
-						Schema.String,
-					),
-				},
-			}),
-		},
-	});
-})();
-
-export type LibraryLinks = {
-	readonly targetId: EntityId;
+/** One exercise's links of one kind. Writing them replaces that exercise's shared links only. */
+type LibraryLinks = {
+	readonly sourceId: EntityId;
 	readonly relationshipSchemaSlug: string;
 	readonly links: readonly {
-		readonly sourceId: EntityId;
+		readonly targetId: EntityId;
 		readonly properties: Readonly<Record<string, string>>;
 	}[];
 };
 
-type SharedLink = {
-	readonly sourceId: EntityId;
-	readonly targetId: EntityId;
-	readonly role: null | string;
-	readonly relationshipSchemaSlug: string;
-};
-
-/** Adds the shared links of exercises outside the library, which writing a group would remove. */
-export const withOtherLinks = (
-	groups: readonly LibraryLinks[],
-	sharedLinks: readonly SharedLink[],
-	libraryExerciseIds: ReadonlySet<EntityId>,
-): readonly LibraryLinks[] => {
-	const others = sharedLinks.filter(({ sourceId }) => !libraryExerciseIds.has(sourceId));
-	return groups.map((group) => {
-		const kept: LibraryLinks["links"] = others
-			.filter(
-				({ targetId, relationshipSchemaSlug }) =>
-					targetId === group.targetId && relationshipSchemaSlug === group.relationshipSchemaSlug,
-			)
-			.map(({ role, sourceId }) => {
-				const properties: Record<string, string> = role === null ? {} : { role };
-				return { sourceId, properties };
-			});
-		return { ...group, links: [...group.links, ...kept] };
-	});
-};
-
-/** Splits link groups into runs that each stay within `limit` links. */
-export const linkRuns = (groups: readonly LibraryLinks[], limit = LINKS_PER_RUN) => {
-	const runs: LibraryLinks[][] = [];
-	let size = limit;
-	for (const group of groups) {
-		const run = runs.at(-1);
-		if (run === undefined || size + group.links.length > limit) {
-			runs.push([group]);
-			size = group.links.length;
-		} else {
-			run.push(group);
-			size += group.links.length;
-		}
-	}
-	return runs;
-};
-
 export const libraryLinkChanges = (groups: readonly LibraryLinks[]): ChangeSet => ({
-	globalRelationships: groups.map(({ links, targetId, relationshipSchemaSlug }) => {
-		const target = existingEntity(targetId);
+	globalRelationships: groups.map(({ links, sourceId, relationshipSchemaSlug }) => {
+		const source = existingEntity(sourceId);
 		return {
 			relationshipSchemaSlug,
-			selector: { anchor: target, type: "anchored", direction: "incoming" },
-			relationships: links.map(({ sourceId, properties }) => ({
-				target,
+			selector: { anchor: source, type: "anchored", direction: "outgoing" },
+			relationships: links.map(({ targetId, properties }) => ({
+				source,
 				properties,
-				source: existingEntity(sourceId),
+				target: existingEntity(targetId),
 			})),
 		};
 	}),

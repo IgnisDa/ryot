@@ -345,39 +345,39 @@ export const loadExercises = (host: ExerciseSourceHost, execution: ExecutionMeta
 	});
 
 /**
- * What each muscle and equipment item is linked from, for the exercises the server has. A muscle or item
- * the server lacks is left out.
+ * What each exercise the server has trains and uses. A muscle or equipment item the server lacks is left
+ * out.
  */
 export const exerciseLinks = (
 	exercises: readonly NormalizedExercise[],
 	ids: Readonly<Record<"targets" | "equipment" | "exercises", ReadonlyMap<string, EntityId>>>,
-) => {
-	const known = exercises.flatMap((exercise) => {
-		const sourceId = ids.exercises.get(exercise.externalId);
-		return sourceId === undefined ? [] : [{ exercise, sourceId }];
+) =>
+	exercises.flatMap(({ equipment, externalId, primaryMuscles, secondaryMuscles }) => {
+		const sourceId = ids.exercises.get(externalId);
+		if (sourceId === undefined) {
+			return [];
+		}
+		const equipmentId = equipment === null ? undefined : ids.equipment.get(equipment);
+		return [
+			{
+				sourceId,
+				relationshipSchemaSlug: "exercise-targets",
+				links: [...ids.targets].flatMap(([muscle, targetId]) => {
+					if (primaryMuscles.includes(muscle)) {
+						return [{ targetId, properties: { role: "primary" } }];
+					}
+					return secondaryMuscles.includes(muscle)
+						? [{ targetId, properties: { role: "secondary" } }]
+						: [];
+				}),
+			},
+			{
+				sourceId,
+				relationshipSchemaSlug: "exercise-uses-equipment",
+				links: equipmentId === undefined ? [] : [{ properties: {}, targetId: equipmentId }],
+			},
+		];
 	});
-	return [
-		...[...ids.targets].map(([muscle, targetId]) => ({
-			targetId,
-			relationshipSchemaSlug: "exercise-targets",
-			links: known.flatMap(({ exercise, sourceId }) => {
-				if (exercise.primaryMuscles.includes(muscle)) {
-					return [{ sourceId, properties: { role: "primary" } }];
-				}
-				return exercise.secondaryMuscles.includes(muscle)
-					? [{ sourceId, properties: { role: "secondary" } }]
-					: [];
-			}),
-		})),
-		...[...ids.equipment].map(([equipment, targetId]) => ({
-			targetId,
-			relationshipSchemaSlug: "exercise-uses-equipment",
-			links: known.flatMap(({ exercise, sourceId }) =>
-				exercise.equipment === equipment ? [{ sourceId, properties: {} }] : [],
-			),
-		})),
-	];
-};
 
 const scoreExercise = (row: NormalizedExercise, query: string, tokens: readonly string[]) => {
 	if (!query) {

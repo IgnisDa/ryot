@@ -1,52 +1,59 @@
 import { describe, expect, it } from "bun:test";
 
+import { existingEntity } from "@ryot-io/plugin-backend-sdk/core";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
-import { type LibraryLinks, linkRuns, withOtherLinks } from "./exercise-library";
-
-const group = (name: string, size: number): LibraryLinks => ({
-	targetId: EntityId.make(name),
-	relationshipSchemaSlug: "exercise-targets",
-	links: Array.from({ length: size }, (_, index) => ({
-		properties: {},
-		sourceId: EntityId.make(`${name}-${index}`),
-	})),
-});
+import { libraryLinkChanges } from "./exercise-library";
+import { exerciseLinks } from "./providers/exercise/free-exercise-db/shared";
 
 describe("exercise library links", () => {
-	it("keeps the links of exercises outside the library and drops ones the library no longer has", () => {
-		const chest = group("chest", 1);
-		const link = {
-			role: "primary",
-			targetId: chest.targetId,
-			sourceId: EntityId.make("other"),
-			relationshipSchemaSlug: "exercise-targets",
-		};
-		const listed = EntityId.make("chest-0");
-		const moved = EntityId.make("moved");
-		expect(
-			withOtherLinks(
-				[chest, { ...chest, links: [], relationshipSchemaSlug: "exercise-uses-equipment" }],
-				[link, { ...link, sourceId: moved }, { ...link, sourceId: listed }],
-				new Set([moved, listed]),
-			).map(({ links }) => links),
-		).toEqual([
+	it("replaces only the links of library exercises, clearing ones the library no longer has", () => {
+		const press = EntityId.make("press");
+		const chest = EntityId.make("chest");
+		const groups = exerciseLinks(
 			[
-				{ properties: {}, sourceId: listed },
-				{ sourceId: link.sourceId, properties: { role: "primary" } },
+				{
+					searchText: "",
+					name: "Bench Press",
+					externalId: "press",
+					equipment: "unknown",
+					primaryMuscles: ["chest"],
+					secondaryMuscles: ["neck"],
+					properties: {
+						images: [],
+						force: null,
+						mechanic: null,
+						instructions: [],
+						level: "beginner",
+						kind: "reps_and_weight",
+					},
+				},
 			],
-			[],
-		]);
-	});
-
-	it("never splits a muscle's links, whose write replaces every one it has", () => {
-		const runs = linkRuns(
-			[group("chest", 3), group("lats", 2), group("neck", 0), group("quads", 4)],
-			5,
+			{
+				equipment: new Map(),
+				targets: new Map([["chest", chest]]),
+				exercises: new Map([["press", press]]),
+			},
 		);
-		expect(runs.map((run) => run.map(({ targetId }) => targetId))).toEqual([
-			[EntityId.make("chest"), EntityId.make("lats"), EntityId.make("neck")],
-			[EntityId.make("quads")],
+		const selector = {
+			type: "anchored",
+			direction: "outgoing",
+			anchor: existingEntity(press),
+		} as const;
+
+		expect(libraryLinkChanges(groups).globalRelationships).toEqual([
+			{
+				selector,
+				relationshipSchemaSlug: "exercise-targets",
+				relationships: [
+					{
+						source: selector.anchor,
+						target: existingEntity(chest),
+						properties: { role: "primary" },
+					},
+				],
+			},
+			{ selector, relationships: [], relationshipSchemaSlug: "exercise-uses-equipment" },
 		]);
 	});
 });
