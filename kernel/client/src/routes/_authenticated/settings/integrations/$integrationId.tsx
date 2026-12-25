@@ -49,6 +49,7 @@ import {
 	integrationRunsQuery,
 	updateIntegrationMutation,
 } from "#/modules/integrations/service";
+import { useStepBack } from "#/modules/navigation/step-back";
 import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
@@ -158,7 +159,7 @@ function IntegrationNotFound() {
 }
 
 function StandardIntegrationDetail(props: { readonly integration: IntegrationClientDetail }) {
-	const router = useRouter();
+	const stepBack = useStepBack();
 	const navigate = Route.useNavigate();
 	const uploadFile = useSchemaFileUpload();
 	const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -242,15 +243,14 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 				Effect.tap(() =>
 					Effect.sync(() => {
 						setIsConfirming(false);
-						if (router.history.canGoBack()) {
-							router.history.back();
-							return;
-						}
-						void navigate({
-							replace: true,
-							to: "/settings/integrations",
-							search: { create: undefined },
-						});
+						stepBack(
+							() =>
+								void navigate({
+									replace: true,
+									to: "/settings/integrations",
+									search: { create: undefined },
+								}),
+						);
 					}),
 				),
 				Effect.catchCause(() => Effect.sync(() => setDeleteFailed(true))),

@@ -320,16 +320,19 @@ settles it. An upgraded account starts with the steps dismissed.
 
 Overlay dismissal follows ownership:
 
-- React-state overlays register a `BackInterceptor`; Android hardware Back and the kernel's
-  overlay edge-swipe close them before history is popped, including at a destination root.
+- Every overlay registers a back interceptor: dialogs, sheets, drawers, menus and selects.
+  Android hardware Back, the overlay edge-swipe and the browser's Back close the topmost one before
+  history is popped, including at a destination root. `BackClosesOverlays` is the root route's
+  blocker for the browser's Back.
 - URL-state overlays push a history entry and close by popping it, with replace only for direct
-  entry. They do not register an interceptor.
+  entry. Closing one from the browser's Back lets that same step through.
+- The app's own steps back go through `useStepBack`, which closes nothing on the way.
 
 The UI SDK owns document-local focus, Escape, outside dismissal and shortcut scope. The kernel
 selects which document receives semantic Back, giving open shell overlays priority over the active
-iframe. The frame reports its open overlay count. A dismissal acknowledgment completes the request,
-and subsequent overlay state comes from the frame's registration lifecycle. Browser history Back
-closes the active page's topmost open overlay the same way, and leaves the page when none is open.
+iframe. The frame reports how many overlays are open and how many of them cover the screen; only
+covering ones change the shell's chrome, so a menu leaves it alone. A dismissal acknowledgment
+completes the request, and subsequent overlay state comes from the frame's registration lifecycle.
 
 Every route has one `<main>`, one `<h1>`, and one `usePageTitle` owner, including pending, error,
 not-found, and plugin-ready branches. The root owns the skip link and route announcer.

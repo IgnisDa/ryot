@@ -36,6 +36,7 @@ import { subscribeNativeResume } from "#/modules/entity-watches/transport";
 import { ExternalLinks } from "#/modules/external-links/service";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
+import { useStepBack } from "#/modules/navigation/step-back";
 import { calendarSourceVisibilityOutcome } from "#/modules/pages/bridge/calendar-sources";
 import { deviceStorageOutcome } from "#/modules/pages/bridge/device-storage";
 import { enrichmentOutcome } from "#/modules/pages/bridge/enrichment";
@@ -98,26 +99,16 @@ export function PageDocumentHost(props: {
 	const ryot = useRyot();
 	const router = useRouter();
 	const navigate = useNavigate();
+	const stepBack = useStepBack();
 	const active = useRef(props.active);
 	const frameKey = `${props.owner}:${props.navigation.key}`;
 	const flush = useRef<undefined | (() => Effect.Effect<boolean>)>(undefined);
-	const overlayCount = useRef(0);
 	useBlocker({
 		enableBeforeUnload: false,
-		shouldBlockFn: ({ action }) => {
-			if (
-				action === "BACK" &&
-				props.active &&
-				!props.embedded &&
-				overlayCount.current > 0 &&
-				props.backInterceptors.run()
-			) {
-				return true;
-			}
-			return props.embedded !== "preview" && flush.current !== undefined
+		shouldBlockFn: () =>
+			props.embedded !== "preview" && flush.current !== undefined
 				? props.runtime.runPromise(flush.current().pipe(Effect.map((flushed) => !flushed)))
-				: false;
-		},
+				: false,
 	});
 	const { catalog } = usePluginCatalog();
 	const backgroundSubmissions = useBackgroundSubmissionTray();
@@ -303,12 +294,16 @@ export function PageDocumentHost(props: {
 				onDeviceStorage={(request) =>
 					deviceStorageOutcome(storage, scope, identity.contributors, request)
 				}
+				onOverlayState={({ covering }) => {
+					props.presentation.publishOverlayCount(props.owner, covering);
+				}}
 				onReleaseResources={() => {
 					props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
 				}}
-				onOverlayState={(count) => {
-					overlayCount.current = count;
-					props.presentation.publishOverlayCount(props.owner, count);
+				onNavigateBack={() => {
+					if (!props.embedded) {
+						stepBack(() => void navigate({ replace: true, href: HOME_HREF }));
+					}
 				}}
 				onLoadDocument={() =>
 					bindAuthenticatedGroup(api, "pages")(scope, (group) =>
@@ -324,16 +319,6 @@ export function PageDocumentHost(props: {
 						currentScope: () => frameScope.current,
 					})
 				}
-				onNavigateBack={() => {
-					if (props.embedded) {
-						return;
-					}
-					if (router.history.canGoBack()) {
-						router.history.back();
-						return;
-					}
-					void router.navigate({ replace: true, href: HOME_HREF });
-				}}
 				onCalendarSourceVisibility={(request) =>
 					calendarSourceVisibilityOutcome(api, scope, identity, request).pipe(
 						Effect.tap((outcome) =>

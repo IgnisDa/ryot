@@ -1,5 +1,6 @@
-import { useRouter } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef } from "react";
+
+import { useStepBack } from "#/modules/navigation/step-back";
 
 /**
  * A settings overlay whose open state lives in the URL: opening pushes an entry, and every close
@@ -12,7 +13,7 @@ export function useSearchParamModal<Target extends readonly unknown[] = []>(inpu
 	readonly onCompleted: () => void;
 	readonly open: (...target: Target) => void;
 }) {
-	const router = useRouter();
+	const stepBack = useStepBack();
 	const pushed = useRef(false);
 	const completed = useRef(false);
 
@@ -43,7 +44,7 @@ export function useSearchParamModal<Target extends readonly unknown[] = []>(inpu
 		close: () => {
 			if (pushed.current) {
 				pushed.current = false;
-				router.history.back();
+				stepBack(input.close);
 				return;
 			}
 			input.close();

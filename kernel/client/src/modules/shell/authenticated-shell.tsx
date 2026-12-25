@@ -42,6 +42,7 @@ import {
 	resolveEdge,
 } from "#/modules/navigation/edge-intent";
 import { historyEntry } from "#/modules/navigation/history-entry";
+import { useStepBack } from "#/modules/navigation/step-back";
 import { toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { SetupChanges } from "#/modules/setup-changes/service";
@@ -92,6 +93,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	const drawerId = useId();
 	const router = useRouter();
 	const navigate = useNavigate();
+	const stepBack = useStepBack();
 	const activity = useAssistantActivity();
 	const { conversationId: routeConversationId } = useParams({ strict: false });
 	const [dismissedAttention, setDismissedAttention] = useState<ReadonlySet<string>>(new Set());
@@ -184,11 +186,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	};
 	const leaveEditor = () => {
 		setDiscarding(false);
-		if (router.history.canGoBack()) {
-			router.history.back();
-			return;
-		}
-		void navigate({ replace: true, href: HOME_HREF });
+		stepBack(() => void navigate({ replace: true, href: HOME_HREF }));
 	};
 	const requestLeaveEditor = useStableHandler(() => {
 		if (editor.isDirty) {
@@ -217,7 +215,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 			requestLeaveEditor();
 			return;
 		}
-		router.history.back();
+		stepBack(() => void navigate({ replace: true, href: HOME_HREF }));
 	});
 	const editorController = useMemo<NavigationEditorController>(
 		() => ({

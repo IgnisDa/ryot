@@ -16,6 +16,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { pagePreferenceChange, preferredPageSearch } from "#/modules/applications/page-preference";
 import { historyEntry } from "#/modules/navigation/history-entry";
+import { useStepBack } from "#/modules/navigation/step-back";
 import {
 	type SavedViewDocument,
 	validateSavedViewSearch,
@@ -34,6 +35,7 @@ export function useSavedViewPicker(
 	const search = validateSavedViewSearch(location.search);
 	const { q, add } = search;
 	const router = useRouter();
+	const stepBack = useStepBack();
 	const navigate = useNavigate();
 	const { scope, runtime } = useRouteContext({ from: "/_authenticated" });
 	const entryKey = historyEntry(location.state).key;
@@ -92,13 +94,14 @@ export function useSavedViewPicker(
 			).pipe(Effect.ignore),
 		);
 	};
+	const leaveAdd = () => navigateAddSearch({ q: null, add: null }, true);
 	const closeAdd = () => {
 		if (pushedAdd.current === location.pathname) {
 			pushedAdd.current = undefined;
-			router.history.back();
+			stepBack(leaveAdd);
 			return;
 		}
-		navigateAddSearch({ q: null, add: null }, true);
+		leaveAdd();
 	};
 	const { open, session } = useHostScreenSession<PickEntityRequest, PickEntityOutcome>(
 		{ kind: "cancelled" },

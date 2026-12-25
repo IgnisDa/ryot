@@ -37,6 +37,7 @@ import { importSourceNames } from "#/modules/imports/source-selection";
 import { integrationTitle } from "#/modules/integrations/presentation";
 import { integrationProviderNames } from "#/modules/integrations/provider-selection";
 import { integrationDetailQuery, integrationProvidersQuery } from "#/modules/integrations/service";
+import { useStepBack } from "#/modules/navigation/step-back";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { isTerminalRunStatus, runDurationLabel } from "#/modules/ui/run/run-status";
@@ -162,7 +163,7 @@ function IntegrationRunFrame(props: RunFrameProps & { readonly integrationId: st
 
 function ImportRunRoute() {
 	const formatters = useFormatters();
-	const router = useRouter();
+	const stepBack = useStepBack();
 	const navigate = Route.useNavigate();
 	const { runId } = Route.useLoaderData();
 	const { scope, runtime } = Route.useRouteContext();
@@ -217,15 +218,14 @@ function ImportRunRoute() {
 				Effect.tap(() =>
 					Effect.sync(() => {
 						setConfirmation(null);
-						if (router.history.canGoBack()) {
-							router.history.back();
-							return;
-						}
-						void navigate({
-							replace: true,
-							to: "/settings/import-data",
-							search: { start: undefined },
-						});
+						stepBack(
+							() =>
+								void navigate({
+									replace: true,
+									to: "/settings/import-data",
+									search: { start: undefined },
+								}),
+						);
 					}),
 				),
 				Effect.ignoreCause,

@@ -223,5 +223,21 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		yield* page.getByRole("button", { name: "Save note" }).click();
 		yield* page.getByRole("link", { exact: true, name: "First light" }).waitFor();
 		yield* page.getByRole("heading", { name: "Recently" }).waitFor();
+
+		const home = page.url();
+		const bar = page.getByRole("navigation", { name: "Quick navigation" });
+		yield* bar.getByRole("button", { name: "More" }).click();
+		const drawer = page.getByRole("dialog", { name: "Navigation" });
+		yield* drawer.waitFor();
+		yield* page.goBack();
+		yield* drawer.waitFor({ state: "hidden" });
+		expect(page.url()).toBe(home);
+
+		yield* bar.getByRole("button", { name: "Search" }).click();
+		const search = page.getByRole("dialog", { name: "Search" });
+		yield* search.waitFor();
+		yield* page.goBack();
+		yield* search.waitFor({ state: "hidden" });
+		expect(page.url()).toBe(home);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

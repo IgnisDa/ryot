@@ -15,6 +15,7 @@ import { MainViewProvider } from "#/modules/navigation/main-view";
 import { isNativePlatform } from "#/modules/navigation/native-navigation";
 import { PageTitleProvider, usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps, SkipToContentLink } from "#/modules/navigation/skip-link";
+import { BackClosesOverlays } from "#/modules/navigation/step-back";
 import { ServerService } from "#/modules/server/service";
 import { ThemeController } from "#/modules/theme/controller";
 import type { ThemeStore } from "#/modules/theme/store";
@@ -99,6 +100,7 @@ function RootComponent() {
 	return (
 		<KernelI18nProvider store={i18n}>
 			<OverlayBackProvider adapter={backInterceptors}>
+				<BackClosesOverlays />
 				<PageTitleProvider>
 					<DeviceLifecycle runtime={runtime} />
 					<SkipToContentLink />
