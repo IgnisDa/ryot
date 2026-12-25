@@ -144,7 +144,6 @@ const collectionQuery = rows(collection, {
 		contains(column(collection, "name"), collectionParameters.value("searchText")),
 	),
 	fields: [
-		field("entityId", column(collection, "id")),
 		field("name", column(collection, "name")),
 		field(
 			"memberCount",
@@ -154,8 +153,6 @@ const collectionQuery = rows(collection, {
 				}),
 			}),
 		),
-		field("ownerPluginId", column(collection, "entitySchemaPluginId")),
-		field("entitySchemaSlug", column(collection, "entitySchemaSlug")),
 	],
 });
 const collectionDataSources = Result.getOrThrow(

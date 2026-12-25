@@ -3,10 +3,6 @@ import {
 	decodeCollectionFields,
 	type KeyedCollectionField,
 } from "@ryot-io/contract/modules/collections/fields";
-import {
-	ENTITY_PRESENTATION_FIELD,
-	EntityPresentationPayload,
-} from "@ryot-io/contract/modules/entities/presentation";
 import { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	collectionPagePath,
@@ -18,7 +14,6 @@ import {
 } from "@ryot-io/contract/modules/plugins/references";
 import type { Controls } from "@ryot-io/contract/modules/ryotql/authored";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
-import { rowsResultSchema } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	SavedViewDisplayValue,
 	type SavedViewTableColumn,
@@ -77,6 +72,7 @@ import {
 } from "./browse";
 import { collectionMembershipPredicate } from "./collection-membership";
 import { membershipFieldPrefix } from "./controls";
+import { decodeRowPresentations } from "./presentations";
 import { propertyFilterFields } from "./property-filter-fields";
 
 const MembershipProperties = Schema.Record(Schema.String, JsonValue);
@@ -733,36 +729,28 @@ const collectionRecipe = (input?: CollectionMemberFields) => {
 				document: members.document,
 				decodeResult: (result: unknown) =>
 					Result.flatMap(members.decodeResult(result), (page) =>
-						Result.map(
-							Schema.decodeUnknownResult(
-								rowsResultSchema(
-									Schema.Struct({
-										[ENTITY_PRESENTATION_FIELD]: Schema.NullOr(EntityPresentationPayload),
-									}),
-								),
-							)(result),
-							(raw) => ({
-								pageInfo: page.pageInfo,
-								stale: page.pageInfo.stale ?? false,
-								orderRevision:
-									page.items[0]?.orderRevision ??
-									Object.values(page.pageInfo.sourceRevisions ?? {})[0] ??
-									0,
-								items: page.items.map((member, index) => ({
-									name: member.name,
-									entityId: member.entityId,
-									restriction: member.restriction,
-									ownerPluginId: member.ownerPluginId,
-									entitySchemaSlug: member.entitySchemaSlug,
-									presentation: raw.items[index]?.[ENTITY_PRESENTATION_FIELD] ?? null,
-									cells: collectionMemberCells(member, input?.membershipPropertiesSchema ?? null),
-									sync: {
-										populationStatus: member.populationStatus,
-										translationStatus: member.translationStatus,
-									},
-								})),
-							}),
-						),
+						Result.map(decodeRowPresentations(result), (presentations) => ({
+							pageInfo: page.pageInfo,
+							stale: page.pageInfo.stale ?? false,
+							orderRevision:
+								page.items[0]?.orderRevision ??
+								Object.values(page.pageInfo.sourceRevisions ?? {})[0] ??
+								0,
+							items: page.items.map((member, index) => ({
+								name: member.name,
+								entityId: member.entityId,
+								restriction: member.restriction,
+								ownerPluginId: member.ownerPluginId,
+								entitySchemaSlug: member.entitySchemaSlug,
+								sortValue: presentations[index]?.sortValue ?? null,
+								presentation: presentations[index]?.presentation ?? null,
+								cells: collectionMemberCells(member, input?.membershipPropertiesSchema ?? null),
+								sync: {
+									populationStatus: member.populationStatus,
+									translationStatus: member.translationStatus,
+								},
+							})),
+						})),
 					),
 			},
 		},

@@ -1,3 +1,4 @@
+import { SORT_VALUE_FIELD } from "@ryot-io/contract/modules/filters/sort";
 import * as Authored from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	type AggregateOrderBy,
@@ -329,6 +330,22 @@ export const bindDocument = (
 		(argumentsValue) => bindQueryValues(document, values, context, argumentsValue),
 	);
 
+/** Carries the ordering value of presented rows, so a list can show what it is sorted by. */
+const withSortValue = (
+	query: Authored.NamedQuery,
+	output: Readonly<Record<string, unknown>>,
+	sort: undefined | readonly Authored.OrderBy[] | readonly AggregateOrderBy[],
+) => {
+	const [order] = sort ?? [];
+	return order !== undefined &&
+		"expr" in order &&
+		query.output.type === "rows" &&
+		query.output.presentation !== undefined &&
+		isUnknownArray(output["fields"])
+		? { ...output, fields: [...output["fields"], { expr: order.expr, key: SORT_VALUE_FIELD }] }
+		: output;
+};
+
 export const bindQueryValues = (
 	document: ValidatedRyotQLDocument,
 	values: Omit<RequestValues, "arguments">,
@@ -379,7 +396,7 @@ export const bindQueryValues = (
 							if (!isObjectRecord(bound) || !isObjectRecord(bound["output"])) {
 								return fail("Malformed bound query");
 							}
-							const output = bound["output"];
+							const output = withSortValue(query, bound["output"], controls.sort);
 							const page = values.pages?.[name];
 							const paging = queryPaging(query);
 							if (page !== undefined && paging === null) {
