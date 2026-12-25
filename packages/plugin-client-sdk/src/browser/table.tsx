@@ -10,6 +10,7 @@ import {
 	SyncPip,
 } from "@ryot-io/plugin-ui-sdk/sync";
 import { DataTable, type DataTableColumn, displayValueText } from "@ryot-io/plugin-ui-sdk/table";
+import { NAME_SORT_KEY } from "@ryot-io/ryotql-recipes/browse";
 import {
 	type EntityBrowserPageInput,
 	type EntityBrowserResult,
@@ -115,7 +116,7 @@ const columnSort = (sorting: undefined | BrowserSorting, key: string | undefined
 			};
 };
 
-/** The value the rows are sorted by, when no column of the view shows it. */
+/** The value the rows are sorted by, when neither their name nor a column of the view shows it. */
 const sortColumn = (
 	sorting: undefined | BrowserSorting,
 	declared: null | BrowserColumns,
@@ -124,6 +125,7 @@ const sortColumn = (
 	if (
 		current === undefined ||
 		current.choice.type === null ||
+		current.choice.key === NAME_SORT_KEY ||
 		declared?.some(({ sort }) => sort === current.choice.key)
 	) {
 		return [];
