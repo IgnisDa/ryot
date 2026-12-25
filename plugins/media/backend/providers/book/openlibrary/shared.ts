@@ -18,8 +18,8 @@ import {
 	parseDescription,
 } from "../../../lib/vendors/openlibrary";
 
-const coverImageUrl = (coverId: number) =>
-	`https://covers.openlibrary.org/b/id/${coverId}-M.jpg?default=false`;
+const coverImageUrl = (coverId: number, size: "L" | "M") =>
+	`https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg?default=false`;
 
 const parseFlexibleDate = (value: unknown) => {
 	if (typeof value !== "string") {
@@ -70,7 +70,7 @@ export const search = defineProviderOperation("search", (input, host) => {
 					searchItem({
 						title,
 						externalId,
-						imageUrl: coverId === null ? null : coverImageUrl(coverId),
+						imageUrl: coverId === null ? null : coverImageUrl(coverId, "M"),
 						metadata: [
 							...searchNames(asArray(record?.["author_name"]).map((entry) => stringValue(entry))),
 							publishYear,
@@ -248,7 +248,8 @@ export const details = defineProviderOperation("details", (input, host) => {
 				images: [...coverIdSet].map((coverId) => ({
 					type: "remote" as const,
 					purpose: "cover" as const,
-					url: coverImageUrl(coverId),
+					url: coverImageUrl(coverId, "L"),
+					thumbnailUrl: coverImageUrl(coverId, "M"),
 				})),
 			},
 		};

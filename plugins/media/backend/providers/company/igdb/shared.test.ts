@@ -72,7 +72,9 @@ describe("company.igdb sandbox script", () => {
 						{
 							type: "remote",
 							purpose: "logo",
-							url: "https://images.igdb.com/igdb/image/upload/t_logo_med/logo1.jpg",
+							url: "https://images.igdb.com/igdb/image/upload/t_logo_med_2x/logo1.jpg",
+							largeUrl: "https://images.igdb.com/igdb/image/upload/t_logo_med_2x/logo1.jpg",
+							thumbnailUrl: "https://images.igdb.com/igdb/image/upload/t_logo_med/logo1.jpg",
 						},
 					],
 				});

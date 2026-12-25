@@ -16,15 +16,15 @@ import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role
 import { searchItem } from "../../../lib/search-item";
 import { youtubeTrailers } from "../../../lib/trailers";
 import {
-	buildIgdbImageUrl,
 	buildPagination,
 	type IgdbHost,
+	igdbImage,
+	igdbThumbnailUrl,
 	makeIgdbRequest,
 	readTotalItems,
 	toSlug,
 } from "../../../lib/vendors/igdb";
 
-const IMAGE_BASE_URL = "https://images.igdb.com/igdb/image/upload/t_cover_big";
 const stringArray = Schema.Array(Schema.String);
 const igdbSearchOptionsSchema = strictStruct({
 	themeIds: Schema.optional(stringArray),
@@ -35,7 +35,6 @@ const igdbSearchOptionsSchema = strictStruct({
 	releaseDateRegionIds: Schema.optional(stringArray),
 	allowGamesWithParent: Schema.optional(Schema.Boolean),
 });
-const getImageUrl = (imageId: string) => buildIgdbImageUrl(IMAGE_BASE_URL, imageId);
 const extractYear = (unixTimestamp: unknown) => {
 	const value = numberValue(unixTimestamp);
 	if (value === null) {
@@ -394,7 +393,7 @@ export const search = defineProviderOperation("search", (input, host) =>
 							title: name,
 							externalId: String(id),
 							description: record?.["summary"],
-							imageUrl: imageId ? getImageUrl(imageId) : null,
+							imageUrl: imageId ? igdbThumbnailUrl(imageId, "cover") : null,
 							metadata: [publishYear, gameType === MAIN_GAME_TYPE ? null : gameType],
 						}),
 					];
@@ -457,26 +456,18 @@ export const details = defineProviderOperation("details", (input, host) => {
 				if (!name) {
 					return yield* new MediaSandboxError({ message: "IGDB game payload is missing name" });
 				}
-				const images: Array<{ url: string; type: "remote"; purpose: string }> = [];
-				const coverImageId = stringValue(asRecord(game?.["cover"])?.["image_id"]);
-				if (coverImageId) {
-					images.push({
-						type: "remote",
-						purpose: "cover" as const,
-						url: getImageUrl(coverImageId),
-					});
-				}
-				for (const { field, purpose } of [
-					{ field: "artworks", purpose: "artwork" },
-					{ field: "screenshots", purpose: "screenshot" },
-				]) {
-					for (const artwork of asArray(game?.[field])) {
-						const sourceId = stringValue(asRecord(artwork)?.["image_id"]);
-						if (sourceId) {
-							images.push({ purpose, type: "remote", url: getImageUrl(sourceId) });
-						}
-					}
-				}
+				const images = (
+					[
+						["cover", [game?.["cover"]]],
+						["artwork", asArray(game?.["artworks"])],
+						["screenshot", asArray(game?.["screenshots"])],
+					] as const
+				).flatMap(([purpose, pictures]) =>
+					pictures.flatMap((picture) => {
+						const imageId = stringValue(asRecord(picture)?.["image_id"]);
+						return imageId === null ? [] : [igdbImage(imageId, purpose)];
+					}),
+				);
 				const rawGenres = game?.["genres"];
 				if (rawGenres !== undefined && rawGenres !== null && !Array.isArray(rawGenres)) {
 					return yield* new MediaSandboxError({ message: "IGDB genres must be an array" });

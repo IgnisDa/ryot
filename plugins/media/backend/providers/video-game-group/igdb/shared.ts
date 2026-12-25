@@ -5,16 +5,12 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import {
-	buildIgdbImageUrl,
 	buildPagination,
+	igdbThumbnailUrl,
 	makeIgdbRequest,
 	readTotalItems,
 	toSlug,
 } from "../../../lib/vendors/igdb";
-
-const IMAGE_BASE_URL = "https://images.igdb.com/igdb/image/upload/t_cover_big";
-
-const getImageUrl = (imageId: string) => buildIgdbImageUrl(IMAGE_BASE_URL, imageId);
 
 const COLLECTION_FIELDS =
 	"fields id, name, games.id, games.name, games.cover.*, games.version_parent;";
@@ -42,7 +38,7 @@ export const search = defineProviderOperation("search", (input, host) =>
 			const firstCover = games
 				.map((game) => stringValue(asRecord(asRecord(game)?.["cover"])?.["image_id"]))
 				.find((imageId) => imageId !== null);
-			const image = firstCover ? getImageUrl(firstCover) : null;
+			const image = firstCover ? igdbThumbnailUrl(firstCover, "cover") : null;
 			return [
 				{
 					title: name,

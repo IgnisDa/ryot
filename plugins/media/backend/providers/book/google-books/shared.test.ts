@@ -68,7 +68,13 @@ describe("book.google-books sandbox script", () => {
 			).pipe(
 				Effect.map((result) => {
 					expect(result.items).toEqual([
-						{ title: "G Book", metadata: [2010], externalId: "g1", imageUrl: "https://img/t.jpg" },
+						{
+							title: "G Book",
+							metadata: [2010],
+							externalId: "g1",
+							imageUrl:
+								"https://books.google.com/books/content?img=1&zoom=1&id=g1&source=gbs_api&printsec=frontcover",
+						},
 					]);
 					expect(result.details).toEqual({ totalItems: 2, nextPage: null });
 					return undefined;
@@ -124,8 +130,11 @@ describe("book.google-books sandbox script", () => {
 						],
 					});
 					expect(result.assets).toMatchObject([
-						{ type: "remote", purpose: "cover", url: "https://img/t.jpg" },
-						{ type: "remote", purpose: "cover", url: "https://img/s.jpg" },
+						{
+							type: "remote",
+							purpose: "cover",
+							url: "https://books.google.com/books/content?img=1&zoom=1&id=g1&source=gbs_api&printsec=frontcover&fife=w800",
+						},
 					]);
 					expect(result.relatedEntityGroups).toEqual([
 						{

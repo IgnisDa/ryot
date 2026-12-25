@@ -106,12 +106,14 @@ describe("book.openlibrary sandbox script", () => {
 						{
 							type: "remote",
 							purpose: "cover",
-							url: "https://covers.openlibrary.org/b/id/111-M.jpg?default=false",
+							url: "https://covers.openlibrary.org/b/id/111-L.jpg?default=false",
+							thumbnailUrl: "https://covers.openlibrary.org/b/id/111-M.jpg?default=false",
 						},
 						{
 							type: "remote",
 							purpose: "cover",
-							url: "https://covers.openlibrary.org/b/id/222-M.jpg?default=false",
+							url: "https://covers.openlibrary.org/b/id/222-L.jpg?default=false",
+							thumbnailUrl: "https://covers.openlibrary.org/b/id/222-M.jpg?default=false",
 						},
 					]);
 					return undefined;
