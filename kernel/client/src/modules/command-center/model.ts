@@ -18,7 +18,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { decodeLibrarySearch, decodeLibrarySimilar } from "@ryot-io/ryotql-recipes/library-search";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import type { SavedViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
+import type { LibrarySearchViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
 import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect, Fiber, Result, Schema } from "effect";
@@ -269,26 +269,17 @@ const filterOptions = (options: readonly CommandOption[], query: string) =>
 	query.trim() === "" ? options : options.filter(({ label }) => matchesText(label, query));
 
 export const libraryViews = (
-	records: readonly SavedViewRecord[],
+	records: readonly LibrarySearchViewRecord[],
 	t: Translate,
 	sources: ScopeSources,
 ): readonly LibraryView[] =>
 	records.flatMap((record): readonly LibraryView[] => {
-		const dataSources = record.dataSources;
-		if (
-			dataSources === null ||
-			record.renderer.kind !== "kernel" ||
-			record.renderer.name !== "entity-browser"
-		) {
-			return [];
-		}
 		const settings = Schema.decodeUnknownResult(EntityBrowserSavedViewSettings)(record.settings);
 		const href = savedViewHref(record.reference, record.packageId);
 		if (
 			Result.isFailure(settings) ||
 			href === undefined ||
-			settings.success.controls?.search === undefined ||
-			!("librarySearch" in dataSources.queries)
+			settings.success.controls?.search === undefined
 		) {
 			return [];
 		}
@@ -299,8 +290,8 @@ export const libraryViews = (
 				icon: record.icon,
 				settings: settings.success,
 				reference: record.reference,
+				similar: record.findsSimilar,
 				name: formatDisplayText(t, record.name),
-				similar: "librarySimilar" in dataSources.queries,
 				scope: libraryViewScope(sources, href, settings.success),
 			},
 		];

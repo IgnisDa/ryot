@@ -11,8 +11,10 @@ import {
 	ascending,
 	castText,
 	column,
+	conditional,
 	defineRecipe,
 	eq,
+	isNotNull,
 	jsonPath,
 	literal,
 	or,
@@ -90,6 +92,45 @@ export const savedViewRecordsRecipe = (() => {
 		},
 	});
 })();
+
+const librarySearchQuery = (name: "librarySearch" | "librarySimilar") =>
+	isNotNull(jsonPath(column(savedView, "dataSources"), "queries", name));
+
+/** The views whose entity browser search can use, hidden ones included. */
+export const librarySearchViewsRecipe = defineRecipe({
+	map: ({ savedViews }) => Result.succeed(savedViews),
+	queries: {
+		savedViews: selectedRows(savedView, {
+			limit: 100,
+			orderBy: [
+				ascending(column(savedView, "packageId")),
+				ascending(column(savedView, "sortOrder")),
+				ascending(column(savedView, "slug")),
+			],
+			where: and(
+				eq(castText(jsonPath(column(savedView, "renderer"), "kind")), literal("kernel")),
+				eq(castText(jsonPath(column(savedView, "renderer"), "name")), literal("entity-browser")),
+				librarySearchQuery("librarySearch"),
+			),
+			selection: {
+				id: selection.id,
+				name: selection.name,
+				icon: selection.icon,
+				settings: selection.settings,
+				reference: selection.reference,
+				packageId: selection.packageId,
+				findsSimilar: selectedField(
+					conditional(librarySearchQuery("librarySimilar"), literal(true), literal(false)),
+					Schema.Boolean,
+				),
+			},
+		}),
+	},
+});
+
+export type LibrarySearchViewRecord = Recipe.Success<
+	typeof librarySearchViewsRecipe
+>["items"][number];
 
 const savedViewReferenceFields = {
 	slug: {

@@ -6,7 +6,7 @@ import { EntityId } from "@ryot-io/contract/schema/brands";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { useRyot, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
-import { savedViewRecordsRecipe } from "@ryot-io/ryotql-recipes/saved-view-records";
+import { librarySearchViewsRecipe } from "@ryot-io/ryotql-recipes/saved-view-records";
 import type { LibrarySearchHit } from "@ryot-io/ryotql-recipes/saved-views";
 import { Effect, Result } from "effect";
 import { useEffect, useMemo, useState } from "react";
@@ -22,16 +22,8 @@ import {
 } from "#/modules/command-center/model";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 
-const SAVED_VIEW_LIMIT = 100;
-
 const viewsQuery = defineKernelQuery(({ client }: KernelOperationContext<undefined>) =>
-	client.data
-		.query(
-			savedViewRecordsRecipe,
-			{ includeHidden: true },
-			{ pages: { savedViews: { limit: SAVED_VIEW_LIMIT } } },
-		)
-		.pipe(Effect.map(({ items }) => items)),
+	client.data.query(librarySearchViewsRecipe, {}).pipe(Effect.map(({ items }) => items)),
 );
 
 export type LibraryItem = Pick<LibrarySearchHit, "name" | "image"> & {

@@ -12,12 +12,9 @@ import {
 import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
 import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
-import { ascending, column, document, field, rows, table } from "@ryot-io/ryotql";
-import { librarySearchQueries } from "@ryot-io/ryotql-recipes/library-search";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import type { SavedViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
+import type { LibrarySearchViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
 import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
-import { parameters } from "@ryot-io/ryotql/authoring";
 import { arrayContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -47,35 +44,6 @@ import { testTranslate } from "#/modules/i18n/provider.test-support";
 const displayValue = (value: SavedViewDisplayValue) =>
 	displayValueText(testKernelText, testFormatters, value);
 
-const entity = table("entity", "entity");
-
-const search = parameters({
-	fields: {
-		search: {
-			type: "string",
-			label: "Search",
-			description: "Item search",
-			validation: { required: true },
-		},
-	},
-});
-const source = rows(entity, {
-	limit: 40,
-	orderBy: [ascending(column(entity, "createdAt"))],
-	fields: [field("nameAlias", column(entity, "name"))],
-});
-const dataSources = {
-	...document({
-		selection: source,
-		...librarySearchQueries({
-			source,
-			entity,
-			search: search.value("search"),
-			searchExpressions: [column(entity, "name")],
-		}),
-	}),
-	parameters: search.schema,
-};
 const libraryTransport =
 	<Failure>(read: () => Effect.Effect<LibrarySearchResult, Failure>, similar = searchResult()) =>
 	(request: PluginExecutionRequest) =>
@@ -116,22 +84,17 @@ const settings = {
 
 const record = (
 	id: string,
-	overrides: Partial<SavedViewRecord> & { readonly settings?: SavedViewRecord["settings"] } = {},
-): SavedViewRecord => ({
-	slug: id,
+	overrides: Partial<LibrarySearchViewRecord> & {
+		readonly settings?: LibrarySearchViewRecord["settings"];
+	} = {},
+): LibrarySearchViewRecord => ({
 	settings,
-	dataSources,
 	icon: "list",
-	sortOrder: 0,
-	isHidden: false,
 	packageId: null,
-	createdAt: null,
-	updatedAt: null,
-	isBuiltin: false,
+	findsSimilar: true,
 	name: `View ${id}`,
 	id: SavedViewId.make(id),
 	reference: { slug: id, kind: "kernel" },
-	renderer: { kind: "kernel", name: "entity-browser" },
 	...overrides,
 });
 
@@ -146,9 +109,9 @@ const catalog: PluginClientCatalog = [
 		isHidden: false,
 		dataAllowed: true,
 		gettingStarted: [],
+		createRoutes: null,
 		contentHash: "hash",
 		hasRootRoute: false,
-		clientEntities: null,
 		assistantStarters: null,
 		installationId: "installation-1",
 		pluginId: PluginId.make("plugin-1"),
@@ -163,9 +126,9 @@ const catalog: PluginClientCatalog = [
 		health: "ready",
 		dataAllowed: true,
 		gettingStarted: [],
+		createRoutes: null,
 		contentHash: "hash",
 		hasRootRoute: false,
-		clientEntities: null,
 		assistantStarters: null,
 		installationId: "installation-2",
 		pluginId: PluginId.make("plugin-2"),
@@ -331,13 +294,10 @@ describe("what search opens on", () => {
 });
 
 describe("command center library views", () => {
-	it("keeps searchable entity browsers with valid settings, including hidden ones", () => {
+	it("keeps the views whose settings can be read and have a search", () => {
 		const found = libraryViews(
 			[
 				record("keep"),
-				record("hidden", { isHidden: true }),
-				record("table", { renderer: { kind: "kernel", name: "results-table" } }),
-				record("no-sources", { dataSources: null }),
 				record("no-search", { settings: { ...settings, controls: {} } }),
 				record("broken", { settings: { nope: true } }),
 			],
@@ -345,7 +305,7 @@ describe("command center library views", () => {
 			scopeSources,
 		);
 
-		expect(found.map(({ id }) => id)).toEqual(["keep", "hidden"]);
+		expect(found.map(({ id }) => id)).toEqual(["keep"]);
 		expect(found[0]?.href).toBe("/v/k/keep");
 	});
 

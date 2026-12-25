@@ -4,8 +4,8 @@ import { useRyot, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-s
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import {
-	type SavedViewRecord,
-	savedViewRecordsRecipe,
+	type LibrarySearchViewRecord,
+	librarySearchViewsRecipe,
 } from "@ryot-io/ryotql-recipes/saved-view-records";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Result } from "effect";
@@ -40,12 +40,11 @@ import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/libra
 import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
 
-const SAVED_VIEW_LIMIT = 100;
 const RECORD_QUERY_LIMIT = 120;
 
 type LibraryRecordsState =
 	| { readonly status: "failed" | "pending" }
-	| { readonly status: "ready"; readonly records: readonly SavedViewRecord[] };
+	| { readonly status: "ready"; readonly records: readonly LibrarySearchViewRecord[] };
 
 type CommandCenterProps = {
 	readonly open: boolean;
@@ -138,11 +137,7 @@ export function CommandCenter(props: CommandCenterProps) {
 		}
 		return schedule.run(
 			ryot.data
-				.query(
-					savedViewRecordsRecipe,
-					{ includeHidden: true },
-					{ pages: { savedViews: { limit: SAVED_VIEW_LIMIT } } },
-				)
+				.query(librarySearchViewsRecipe, {})
 				.pipe(
 					Effect.match({
 						onFailure: () => setRecordsState({ status: "failed" }),
