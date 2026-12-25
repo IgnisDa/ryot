@@ -123,6 +123,9 @@ const prepareMediaPresentationRows = <Data extends MediaSavedViewPresentationSub
 	return Object.fromEntries(rows.map((row) => [row.id, { ...row, batchAssets }]));
 };
 
+/** Where the title is in the library; an untracked one says so quietly. */
+export type MediaTitleStatus = { readonly label: string; readonly tracked: boolean };
+
 type MediaMarks = { readonly title: MarkableTitle; readonly logger: MediaActivityLogger };
 
 /** The marks and the menu that sit on a card's artwork, over a box shaped like that artwork. */
@@ -148,7 +151,7 @@ export function MediaCardActions(props: {
 export function MediaTitleFacts(props: {
 	readonly compact: boolean;
 	readonly facts: readonly string[];
-	readonly status: string | undefined;
+	readonly status: MediaTitleStatus;
 	readonly detail: string | undefined;
 	readonly release: string | undefined;
 }) {
@@ -159,9 +162,9 @@ export function MediaTitleFacts(props: {
 				{props.facts.map((fact) => (
 					<span key={fact}>{fact}</span>
 				))}
-				{props.status === undefined ? null : (
-					<span className="font-medium text-text">{props.status}</span>
-				)}
+				<span className={clsx(props.status.tracked && "font-medium text-text")}>
+					{props.status.label}
+				</span>
 			</div>
 			{props.detail === undefined ? null : (
 				<p className="text-label text-text-muted">{props.detail}</p>

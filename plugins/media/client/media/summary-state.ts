@@ -374,13 +374,10 @@ export const mediaSummaryHeaderDetail =
 			markable: summary,
 			logActivity: input.logActivity,
 			ownership: { owned: summary.owned },
-			status:
-				summary.state === "untracked"
-					? undefined
-					: {
-							progress: input.progress?.(summary),
-							tone: MEDIA_LIFECYCLE_TONES[summary.state],
-							label: mediaEpisodicLifecycleLabel(copy.text, summary.state),
-						},
+			status: {
+				progress: input.progress?.(summary),
+				tone: MEDIA_LIFECYCLE_TONES[summary.state],
+				label: mediaEpisodicLifecycleLabel(copy.text, summary.state),
+			},
 		},
 	});

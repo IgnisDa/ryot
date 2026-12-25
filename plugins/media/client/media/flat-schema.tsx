@@ -158,7 +158,7 @@ type MediaFlatSchemaDescriptor<
 };
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: MediaLifecycleState }) =>
-	media.state === "untracked" ? undefined : mediaFlatLifecycleLabel(text, media.state);
+	mediaFlatLifecycleLabel(text, media.state);
 
 const summaryProgress = (summary: FlatSummary) =>
 	summary.state === "in_progress" ? summary : undefined;
@@ -420,8 +420,8 @@ export const defineFlatMediaSchema = <
 				release={release}
 				detail={progress}
 				compact={props.compact}
-				status={lifecycleLabel(copy.text, data)}
 				facts={descriptor.presentationFacts(data, copy)}
+				status={{ tracked: data.state !== "untracked", label: lifecycleLabel(copy.text, data) }}
 			/>
 		);
 	}

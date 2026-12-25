@@ -146,7 +146,7 @@ type MediaEpisodicSchemaDescriptor<
 };
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: EpisodicLifecycleState }) =>
-	media.state === "untracked" ? undefined : mediaEpisodicLifecycleLabel(text, media.state);
+	mediaEpisodicLifecycleLabel(text, media.state);
 
 const overviewIsEmpty = (overview: MediaOverviewRows & MediaUnlinkedCreatorsOverview) =>
 	mediaRelationsAreEmpty(overview, mediaUnlinkedCreators(overview));
@@ -372,8 +372,8 @@ export const defineEpisodicMediaSchema = <
 				detail={detail}
 				release={release}
 				compact={props.compact}
-				status={lifecycleLabel(text, data)}
 				facts={descriptor.presentationFacts(data, copy)}
+				status={{ label: lifecycleLabel(text, data), tracked: data.state !== "untracked" }}
 			/>
 		);
 	}
