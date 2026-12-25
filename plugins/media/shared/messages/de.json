@@ -126,6 +126,7 @@
 	"analytics.records.term": "{label}:",
 	"analytics.records.unknown": "Unbekannt",
 	"analytics.records.view-all": "Alle Einträge anzeigen",
+	"analytics.section.empty-title": "Noch nichts eingetragen",
 	"analytics.section.tab-charts": "Diagramme",
 	"analytics.section.tabs-label": "Medienstatistik",
 	"analytics.summary.active-days": "Aktive Tage",

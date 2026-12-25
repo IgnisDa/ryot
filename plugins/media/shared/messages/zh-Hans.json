@@ -225,6 +225,7 @@
 	"analytics.records.table-label": "媒体统计记录",
 	"analytics.records.term": "{label}：",
 	"analytics.records.view-all": "查看所有记录",
+	"analytics.section.empty-title": "还没有任何记录",
 	"analytics.section.tab-charts": "图表",
 	"analytics.section.tabs-label": "媒体统计",
 	"analytics.summary.amounts-description": "已记录的数量加上根据作品长度的估算。各单位分别统计。",

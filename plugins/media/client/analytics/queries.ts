@@ -2,6 +2,7 @@ import {
 	createConsistencyQuery,
 	createReportedPageQuery,
 	createReportedQuery,
+	createRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { reportingArguments } from "@ryot-io/plugin-kit/ryotql";
 
@@ -11,8 +12,10 @@ import {
 	mediaAnalyticsRecordsRecipe,
 	mediaAnalyticsSummaryRecipe,
 	mediaAnalyticsTrendRecipe,
+	mediaRecordedRecipe,
 } from "../../shared/analytics-recipes";
 import type { MediaAnalyticsFilter } from "../../shared/analytics-recipes";
+import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type {
 	AnalyticsInput,
 	MediaAnalyticsHours,
@@ -23,6 +26,10 @@ import type {
 } from "./model";
 
 export type ChartInput = AnalyticsInput & { readonly mediaType?: string };
+
+export const mediaRecordedQuery = createRyotQuery(({ client }) =>
+	client.data.query(mediaRecordedRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
+);
 
 export const mediaAnalyticsSummaryQuery = createReportedQuery<
 	AnalyticsInput,

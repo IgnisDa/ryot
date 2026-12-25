@@ -126,6 +126,7 @@
 	"analytics.records.term": "{label} :",
 	"analytics.records.unknown": "Inconnu",
 	"analytics.records.view-all": "Voir tous les enregistrements",
+	"analytics.section.empty-title": "Rien d'enregistré pour l'instant",
 	"analytics.section.tab-charts": "Graphiques",
 	"analytics.section.tabs-label": "Analyse des médias",
 	"analytics.summary.active-days": "Jours actifs",

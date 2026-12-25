@@ -324,6 +324,7 @@
 		"description": "Shown when a number is not known."
 	},
 	"analytics.records.view-all": "View all records",
+	"analytics.section.empty-title": "Nothing logged yet",
 	"analytics.section.tab-charts": "Charts",
 	"analytics.section.tabs-label": "Media analytics",
 	"analytics.summary.active-days": "Active days",

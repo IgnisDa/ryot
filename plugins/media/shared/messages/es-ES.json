@@ -126,6 +126,7 @@
 	"analytics.records.term": "{label}:",
 	"analytics.records.unknown": "Desconocido",
 	"analytics.records.view-all": "Ver todos los registros",
+	"analytics.section.empty-title": "Aún no has registrado nada",
 	"analytics.section.tab-charts": "Gráficos",
 	"analytics.section.tabs-label": "Análisis multimedia",
 	"analytics.summary.active-days": "Días activos",

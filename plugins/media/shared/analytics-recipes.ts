@@ -2,6 +2,7 @@ import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { Message } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
+	ascending,
 	castBoolean,
 	castDate,
 	castJson,
@@ -40,6 +41,7 @@ import {
 	selectedAggregate,
 	selectedField,
 	selectedMeasure,
+	selectedOptionalRow,
 	selectedRow,
 	selectedRows,
 	sumOf,
@@ -50,7 +52,7 @@ import { REPORTING_BUCKET_LIMIT, staticChoices, UTC } from "@ryot-io/plugin-kit/
 
 import { MediaActivityDetails } from "./activity-details";
 import { ConsumptionBasis, MediaPosition, SourceProgress } from "./consumption";
-import { ConsumptionContribution } from "./consumption-projection";
+import { ConsumptionContribution, consumptionEventSlugs } from "./consumption-projection";
 import {
 	consumptionDetail,
 	consumptionRollupDetail,
@@ -65,6 +67,7 @@ import {
 } from "./consumption-recipes";
 import type { Table } from "./entity-selections";
 import type { Predicate, ScalarExpression } from "./lifecycle-expressions";
+import { eventSlugIsOneOf } from "./lifecycle-expressions";
 import { mediaFolds } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 import { reviewRating } from "./user-rating";
@@ -549,6 +552,23 @@ const MediaConsumptionFacts = Schema.Struct({
 	sourceProgress: Schema.optionalKey(SourceProgress),
 	consumptionBasis: Schema.optionalKey(ConsumptionBasis),
 });
+/** Whether the person ever logged a title, whatever the period. */
+export const mediaRecordedRecipe = (reference: PluginIdentityReference) => {
+	const event = table("event", "recordedActivity");
+	return defineRecipe({
+		map: (data) => Result.succeed(data.event !== undefined),
+		queries: {
+			event: selectedOptionalRow(event, {
+				orderBy: [ascending(column(event, "id"))],
+				selection: { id: selectedField(column(event, "id"), Schema.String) },
+				where: and(
+					schemaOwnerPredicate(event, "eventSchemaPluginId", reference),
+					eventSlugIsOneOf(event, consumptionEventSlugs),
+				),
+			}),
+		},
+	});
+};
 export const mediaAnalyticsRecordsRecipe = (structural: {
 	readonly reference: PluginIdentityReference;
 }) => {
