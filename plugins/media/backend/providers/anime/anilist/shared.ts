@@ -4,6 +4,7 @@ import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 import { MediaSandboxError } from "../../../lib/failures";
 import { positiveInt } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchWithYear } from "../../../lib/search-year";
 import { youtubeTrailers } from "../../../lib/trailers";
 import {
 	anilistConnection,
@@ -17,7 +18,7 @@ import {
 type Airing = { readonly episode: number; readonly airingAt: number };
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchAnilistMedia(host, input, "ANIME"),
+	searchWithYear(input, (request) => searchAnilistMedia(host, request, "ANIME")),
 );
 
 const parseAiringSchedule = (nodes: ReadonlyArray<Airing>, next: null | Airing) => {

@@ -24,6 +24,7 @@ import { searchesAdultTitles } from "../host";
 import { mediaGenreGroups } from "../media-genres";
 import { remoteImages } from "../remote-images";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../role-accumulator";
+import type { YearSearchInput } from "../search-year";
 import { toTitleCaseFromDelimited } from "../title-case";
 
 type AnilistHost = Pick<ScriptHost, "httpCall">;
@@ -295,6 +296,8 @@ export const anilistQueries = {
 			...searchVariables,
 			type: graphqlVariable("MediaType!", AnilistMediaType),
 			isAdult: Schema.optional(graphqlVariable("Boolean", Schema.Boolean)),
+			startedAfter: Schema.optional(graphqlVariable("FuzzyDateInt", Schema.Int)),
+			startedBefore: Schema.optional(graphqlVariable("FuzzyDateInt", Schema.Int)),
 		},
 		result: (variable) =>
 			Schema.Struct({
@@ -317,6 +320,8 @@ export const anilistQueries = {
 									type: variable("type"),
 									search: variable("search"),
 									isAdult: variable("isAdult"),
+									startDate_greater: variable("startedAfter"),
+									startDate_lesser: variable("startedBefore"),
 								},
 							},
 						),
@@ -493,7 +498,7 @@ export const searchAnilistPage = <Page, Item>(
 
 export const searchAnilistMedia = (
 	host: AnilistHost & Pick<ScriptHost, "getUserSettings">,
-	input: ProviderSearchInput,
+	input: YearSearchInput,
 	type: AnilistMediaType,
 ) =>
 	searchesAdultTitles(host, input).pipe(
@@ -508,6 +513,9 @@ export const searchAnilistMedia = (
 					search: input.query,
 					perPage: input.pageSize,
 					...(allowNsfw ? {} : { isAdult: false }),
+					...(input.year === null
+						? {}
+						: { startedAfter: input.year * 10_000 - 1, startedBefore: (input.year + 1) * 10_000 }),
 				},
 				(result) =>
 					(result.media ?? []).flatMap((media) => {

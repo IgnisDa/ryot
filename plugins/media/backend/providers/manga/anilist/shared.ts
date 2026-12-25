@@ -2,6 +2,7 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { positiveInt, positiveNumber } from "../../../lib/records";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	anilistMediaDetails,
 	anilistQueries,
@@ -10,7 +11,7 @@ import {
 } from "../../../lib/vendors/anilist";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchAnilistMedia(host, input, "MANGA"),
+	searchWithYear(input, (request) => searchAnilistMedia(host, request, "MANGA")),
 );
 
 export const details = defineProviderOperation("details", (input, host) =>

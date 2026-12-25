@@ -13,6 +13,7 @@ import {
 } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { searchItem } from "../../../lib/search-item";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	imageUrlValue,
 	mangaUpdatesGet,
@@ -35,45 +36,47 @@ const parsePublishYear = (value: unknown) => {
 };
 
 export const search = defineProviderOperation("search", (input, host) =>
-	mangaUpdatesPost(
-		host,
-		"/series/search",
-		{ page: input.page, search: input.query, perpage: input.pageSize },
-		"search",
-	).pipe(
-		Effect.map((payloadValue) => {
-			const payload = asRecord(payloadValue);
-			const totalItems = searchTotalItems(payload);
-			const results = payload?.["results"];
-			const items = asArray(results).flatMap((item) => {
-				const itemRecord = asRecord(item);
-				const record = asRecord(itemRecord?.["record"]);
-				if (!record) {
-					return [];
-				}
-				const idValue = numberValue(record["series_id"]);
-				const seriesId = idValue === null ? null : Math.trunc(idValue);
-				if (seriesId === null || seriesId <= 0) {
-					return [];
-				}
-				const title = stringValue(itemRecord?.["hit_title"]);
-				if (!title) {
-					return [];
-				}
-				const image = imageUrlValue(record["image"]);
-				const publishYear = parsePublishYear(record["year"]);
-				return [
-					searchItem({
-						title,
-						imageUrl: image,
-						metadata: [publishYear],
-						externalId: String(seriesId),
-						description: record["description"],
-					}),
-				];
-			});
-			return { items, details: searchPageDetails(input, totalItems) };
-		}),
+	searchWithYear(input, ({ page, year, query, pageSize }) =>
+		mangaUpdatesPost(
+			host,
+			"/series/search",
+			{ page, search: query, perpage: pageSize, ...(year === null ? {} : { year: String(year) }) },
+			"search",
+		).pipe(
+			Effect.map((payloadValue) => {
+				const payload = asRecord(payloadValue);
+				const totalItems = searchTotalItems(payload);
+				const results = payload?.["results"];
+				const items = asArray(results).flatMap((item) => {
+					const itemRecord = asRecord(item);
+					const record = asRecord(itemRecord?.["record"]);
+					if (!record) {
+						return [];
+					}
+					const idValue = numberValue(record["series_id"]);
+					const seriesId = idValue === null ? null : Math.trunc(idValue);
+					if (seriesId === null || seriesId <= 0) {
+						return [];
+					}
+					const title = stringValue(itemRecord?.["hit_title"]);
+					if (!title) {
+						return [];
+					}
+					const image = imageUrlValue(record["image"]);
+					const publishYear = parsePublishYear(record["year"]);
+					return [
+						searchItem({
+							title,
+							imageUrl: image,
+							metadata: [publishYear],
+							externalId: String(seriesId),
+							description: record["description"],
+						}),
+					];
+				});
+				return { items, details: searchPageDetails({ page, pageSize }, totalItems) };
+			}),
+		),
 	),
 );
 

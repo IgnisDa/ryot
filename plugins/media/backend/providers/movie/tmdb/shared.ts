@@ -4,6 +4,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { numericExternalId } from "../../../lib/external-id";
 import { normalizePlainDescription } from "../../../lib/plain-description";
+import { searchWithYear } from "../../../lib/search-year";
 import { mediaTranslationResult } from "../../../lib/translation-result";
 import {
 	getLocalizedTmdbArtwork,
@@ -20,7 +21,13 @@ import { getTmdbMovieDetails } from "./details";
 const canonicalLanguage = "en";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchTmdbTitles(host, input, "/search/movie", { title: "title", date: "release_date" }),
+	searchWithYear(input, (request) =>
+		searchTmdbTitles(host, request, "/search/movie", {
+			title: "title",
+			date: "release_date",
+			yearFilter: "primary_release_year",
+		}),
+	),
 );
 
 export const details = defineProviderOperation("details", (input, host) =>

@@ -398,6 +398,7 @@ export const searchTvdb = (
 	input: ProviderSearchInput,
 	options: {
 		readonly type: string;
+		readonly year?: null | number;
 		readonly nameKeys: readonly string[];
 		readonly imageKeys?: readonly string[];
 	},
@@ -408,6 +409,7 @@ export const searchTvdb = (
 		type: options.type,
 		offset: String(offset),
 		limit: String(input.pageSize),
+		...(options.year == null ? {} : { year: String(options.year) }),
 	}).pipe(
 		Effect.map((data) => {
 			const results = recordsValue(data["data"]);

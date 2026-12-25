@@ -6,6 +6,7 @@ import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { searchItem, searchMinutes, searchNames } from "../../../lib/search-item";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	extractDate,
 	extractYear,
@@ -55,54 +56,61 @@ const collectDevelopers = (developers: unknown): Developer[] => {
 const imageUrl = (value: unknown) => stringValue(asRecord(value)?.["url"]);
 
 export const search = defineProviderOperation("search", (input, host) =>
-	vndbPost(
-		host,
-		"vn",
-		{
-			count: true,
-			page: input.page,
-			fields: SEARCH_FIELDS,
-			results: input.pageSize,
-			filters: ["search", "=", input.query],
-		},
-		"VNDB VN search request failed",
-	).pipe(
-		Effect.map((payload) => {
-			const items = readResults(payload).flatMap((vn) => {
-				const record = asRecord(vn);
-				const externalId = stringValue(record?.["id"]);
-				const name = stringValue(record?.["title"]);
-				if (!externalId || !name) {
-					return [];
-				}
-				const image = imageUrl(record?.["image"]);
-				const publishYear = extractYear(record?.["released"]);
-				return [
-					searchItem({
-						externalId,
-						title: name,
-						imageUrl: image,
-						description: record?.["description"],
-						metadata: [
-							...searchNames(
-								asArray(record?.["developers"]).map((entry) =>
-									stringValue(asRecord(entry)?.["name"]),
+	searchWithYear(input, ({ page, year, query, pageSize }) =>
+		vndbPost(
+			host,
+			"vn",
+			{
+				page,
+				count: true,
+				results: pageSize,
+				fields: SEARCH_FIELDS,
+				filters:
+					year === null
+						? ["search", "=", query]
+						: [
+								"and",
+								["search", "=", query],
+								["released", ">=", `${year}-01-01`],
+								["released", "<=", `${year}-12-31`],
+							],
+			},
+			"VNDB VN search request failed",
+		).pipe(
+			Effect.map((payload) => {
+				const items = readResults(payload).flatMap((vn) => {
+					const record = asRecord(vn);
+					const externalId = stringValue(record?.["id"]);
+					const name = stringValue(record?.["title"]);
+					if (!externalId || !name) {
+						return [];
+					}
+					const image = imageUrl(record?.["image"]);
+					const publishYear = extractYear(record?.["released"]);
+					return [
+						searchItem({
+							externalId,
+							title: name,
+							imageUrl: image,
+							description: record?.["description"],
+							metadata: [
+								...searchNames(
+									asArray(record?.["developers"]).map((entry) =>
+										stringValue(asRecord(entry)?.["name"]),
+									),
 								),
-							),
-							publishYear,
-							searchMinutes(numberValue(record?.["length_minutes"])),
-						],
-					}),
-				];
-			});
-			return {
-				items,
-				details: {
-					totalItems: readTotalItems(payload),
-					nextPage: readNextPage(payload, input.page),
-				},
-			};
-		}),
+								publishYear,
+								searchMinutes(numberValue(record?.["length_minutes"])),
+							],
+						}),
+					];
+				});
+				return {
+					items,
+					details: { totalItems: readTotalItems(payload), nextPage: readNextPage(payload, page) },
+				};
+			}),
+		),
 	),
 );
 

@@ -2,7 +2,6 @@ import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import type {
 	ProviderDetailsRelatedEntity,
 	ProviderResolveInput,
-	ProviderSearchInput,
 } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -18,6 +17,7 @@ import { parsePublishYear } from "../parse-publish-year";
 import { recordsValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
 import { searchItem } from "../search-item";
+import type { YearSearchInput } from "../search-year";
 import { youtubeTrailers } from "../trailers";
 import { trendingChanges } from "../trending";
 import { fetchVendorJson } from "./http";
@@ -521,9 +521,9 @@ export const tmdbSearchDetails = (page: number, data: UnknownRecord, resultCount
 
 export const searchTmdbTitles = (
 	host: TmdbHost & Pick<ScriptHost, "getUserSettings">,
-	input: ProviderSearchInput,
+	input: YearSearchInput,
 	path: string,
-	keys: { readonly date: string; readonly title: string },
+	keys: { readonly date: string; readonly title: string; readonly yearFilter: string },
 ) =>
 	Effect.gen(function* () {
 		const access = yield* getTmdbAccess(host);
@@ -536,6 +536,7 @@ export const searchTmdbTitles = (
 				query: input.query,
 				page: String(input.page),
 				include_adult: allowNsfw ? "true" : "false",
+				...(input.year === null ? {} : { [keys.yearFilter]: String(input.year) }),
 			},
 			access,
 		);

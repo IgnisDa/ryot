@@ -7,6 +7,7 @@ import { mediaGenreGroups } from "../../../lib/media-genres";
 import { trimmedString } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import { searchItem, searchNames } from "../../../lib/search-item";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	getFirstImage,
 	getImagesSortedBySize,
@@ -35,52 +36,56 @@ const getPublishDate = (releaseDate: unknown) => {
 	return value;
 };
 
-export const search = defineProviderOperation("search", (input, host) => {
-	const offset = (input.page - 1) * SPOTIFY_SEARCH_PAGE_SIZE;
-	return spotifyGet(host, "/search", {
-		type: "track",
-		q: input.query,
-		offset: String(offset),
-		limit: String(SPOTIFY_SEARCH_PAGE_SIZE),
-	}).pipe(
-		Effect.map((dataValue) => {
-			const tracks = asRecord(asRecord(dataValue)?.["tracks"]);
-			const totalItems = numberValue(tracks?.["total"]) ?? 0;
-			const trackItems = asArray(tracks?.["items"]);
-			const items = trackItems.flatMap((track) => {
-				const record = asRecord(track);
-				const externalId = stringValue(record?.["id"]);
-				if (!externalId) {
-					return [];
-				}
-				const title = stringValue(record?.["name"]) ?? externalId;
-				const album = asRecord(record?.["album"]);
-				const publishYear = album ? getPublishYear(album["release_date"]) : null;
-				const imageUrl = album ? getFirstImage(album["images"]) : null;
-				return [
-					searchItem({
-						title,
-						imageUrl,
-						externalId,
-						metadata: [
-							...searchNames(
-								asArray(record?.["artists"]).map((entry) => stringValue(asRecord(entry)?.["name"])),
-							),
-							publishYear,
-						],
-					}),
-				];
-			});
-			return {
-				items,
-				details: {
-					totalItems,
-					nextPage: offset + trackItems.length < totalItems ? input.page + 1 : null,
-				},
-			};
-		}),
-	);
-});
+export const search = defineProviderOperation("search", (input, host) =>
+	searchWithYear(input, ({ page, year, query }) => {
+		const offset = (page - 1) * SPOTIFY_SEARCH_PAGE_SIZE;
+		return spotifyGet(host, "/search", {
+			type: "track",
+			offset: String(offset),
+			limit: String(SPOTIFY_SEARCH_PAGE_SIZE),
+			q: year === null ? query : `${query} year:${year}`,
+		}).pipe(
+			Effect.map((dataValue) => {
+				const tracks = asRecord(asRecord(dataValue)?.["tracks"]);
+				const totalItems = numberValue(tracks?.["total"]) ?? 0;
+				const trackItems = asArray(tracks?.["items"]);
+				const items = trackItems.flatMap((track) => {
+					const record = asRecord(track);
+					const externalId = stringValue(record?.["id"]);
+					if (!externalId) {
+						return [];
+					}
+					const title = stringValue(record?.["name"]) ?? externalId;
+					const album = asRecord(record?.["album"]);
+					const publishYear = album ? getPublishYear(album["release_date"]) : null;
+					const imageUrl = album ? getFirstImage(album["images"]) : null;
+					return [
+						searchItem({
+							title,
+							imageUrl,
+							externalId,
+							metadata: [
+								...searchNames(
+									asArray(record?.["artists"]).map((entry) =>
+										stringValue(asRecord(entry)?.["name"]),
+									),
+								),
+								publishYear,
+							],
+						}),
+					];
+				});
+				return {
+					items,
+					details: {
+						totalItems,
+						nextPage: offset + trackItems.length < totalItems ? page + 1 : null,
+					},
+				};
+			}),
+		);
+	}),
+);
 
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {

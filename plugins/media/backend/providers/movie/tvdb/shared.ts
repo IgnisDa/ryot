@@ -10,6 +10,7 @@ import { originalLanguageProperties } from "../../../lib/original-language";
 import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { recordsValue } from "../../../lib/records";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	bcp47ToTvdb,
 	buildTranslationResult,
@@ -26,7 +27,9 @@ import {
 } from "../../../lib/vendors/tvdb";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchTvdb(host, input, { type: "movie", nameKeys: ["name", "title"] }),
+	searchWithYear(input, (request) =>
+		searchTvdb(host, request, { type: "movie", year: request.year, nameKeys: ["name", "title"] }),
+	),
 );
 
 export const details = defineProviderOperation("details", (input, host) => {
