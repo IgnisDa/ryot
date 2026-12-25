@@ -11,6 +11,7 @@ import { logMediaActivity } from "~/fixtures/plugins/media/activity-log";
 import { findMediaEntitySchema } from "~/fixtures/plugins/media/entity-schemas";
 import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
 import {
+	insertLibraryMembership,
 	insertOwnedCopy,
 	queryInMediaLibraryRelationship,
 	seedGlobalMovieWithCollection,
@@ -129,6 +130,7 @@ it.live("merges data through the same-schema entity picker and opens the destina
 			collectionName: `Target collection ${suffix}`,
 			movieProperties: { publishYear: 2021, description: "Target metadata is unchanged." },
 		});
+		yield* insertLibraryMembership(client, { mediaEntityId: target.movie.id });
 		const sourceEvents = yield* listEventsForEntity(client, source.movie.id, undefined, 100);
 		const page = yield* (yield* Playwright.Browser).newPage({
 			viewport: { width: 1280, height: 900 },
@@ -180,7 +182,6 @@ it.live("keeps an episodic mapping conflict visible without changing either show
 			seasons: [{ seasonNumber: 1, episodes: [{ episodeNumber: 1 }, { episodeNumber: 2 }] }],
 		});
 		const target = yield* seedShow(client, {
-			inLibrary: false,
 			name: `Episodic target ${suffix}`,
 			properties: { productionStatus: "Ended" },
 			seasons: [{ seasonNumber: 1, episodes: [{ episodeNumber: 1 }] }],
