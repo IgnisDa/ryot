@@ -656,7 +656,11 @@ an optional `startedOn`; episode batches carry no start or time spent. Dates mus
 `startedOn ≤ finishedOn ≤ submittedAt`; "now" and unknown dates use `submittedAt`. Picked dates are
 day-only by default and keep their `calendarDate`; **Add time** switches the sheet to local date and
 time inputs in the user's time zone, and a timed entry writes an exact instant without
-`calendarDate`. Time spent is entered as hours and minutes with the UI SDK `DurationField`. The operation reads
+`calendarDate`. Time spent and positions in minutes are entered as hours and minutes with the UI SDK
+`DurationField`. Progress on one episode names its parent and counts in minutes of the episode's runtime.
+A finish dated before later progress of its run sends `endsRun`, or is dated afterwards from its saved
+message or an edit; `backend/operations/later-progress.ts` then moves that progress to the finish, because
+the newest event decides a title's state, and undoing the log puts it back. The operation reads
 only and returns one change set: every event create, keyed by `<eventSchemaSlug>:<entityId>`, and a
 settings patch that appends each trimmed source and the platform of an entry to the settings lists of
 the item's type (a show or podcast for episodes) unless a case-insensitive match exists, stopping when
