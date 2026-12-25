@@ -244,7 +244,7 @@ export const defineEpisodicMediaSchema = <
 				timeline={view.timeline}
 				render={activityRender(copy)}
 				recordLabel={activityCopy.recordLabel}
-				partial={view.summary.span.bound === "partial"}
+				partial={view.summary.span?.bound === "partial"}
 				aside={<MediaEpisodicCoverageStrip rows={view.coverage} />}
 				figures={mediaEpisodicActivityFigures(copy, view.summary, activityCopy.figures)}
 			/>

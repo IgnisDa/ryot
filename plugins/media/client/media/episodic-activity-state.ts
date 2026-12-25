@@ -22,7 +22,7 @@ import {
 	type MediaActivityReviewRow,
 	mediaActivityRowsView,
 	type MediaActivitySpan,
-	mediaActivitySpanLabel,
+	mediaActivitySpanFigures,
 	mediaActivityTimeLabel,
 	type MediaActivityTimeline,
 	mediaBeatRow,
@@ -523,7 +523,6 @@ export const mediaEpisodicActivityFigures = (
 	labels: MediaEpisodicFigureLabels,
 ): readonly MediaActivityFigure[] => {
 	const { text, formatters } = copy;
-	const span = mediaActivitySpanLabel(text, formatters, summary.span);
 	const current = summary.watches === 0 ? undefined : labels.current;
 	return [
 		{ detail: current, label: labels.episodes, value: mediaEpisodicEpisodesLabel(copy, summary) },
@@ -554,7 +553,7 @@ export const mediaEpisodicActivityFigures = (
 								: text("activity.figure-updating"),
 					},
 				]),
-		{ label: span.label, value: span.value, detail: span.detail },
+		...mediaActivitySpanFigures(text, formatters, summary.span),
 	];
 };
 

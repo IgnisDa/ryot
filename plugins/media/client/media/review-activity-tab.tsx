@@ -15,7 +15,7 @@ import {
 import { defineMediaActivityTab, MediaActivityRecord } from "./activity-tab";
 import {
 	activityCollectionIds,
-	mediaActivitySpanLabel,
+	mediaActivitySpanFigures,
 	mediaCollectionRowLabel,
 } from "./activity-timeline";
 import type { MediaEntityRecipe } from "./detail-queries";
@@ -59,14 +59,13 @@ export const defineMediaReviewActivityTab = (input: {
 	}) {
 		const { summary, timeline } = props.view;
 		const copy = useMediaCopy();
-		const span = mediaActivitySpanLabel(copy.text, copy.formatters, summary.span);
 		return (
 			<MediaActivityRecord
 				timeline={timeline}
 				history={props.history}
 				compact={props.compact}
 				render={activityRender(copy)}
-				partial={summary.span.bound === "partial"}
+				partial={summary.span?.bound === "partial"}
 				recordLabel={mediaReviewActivityCopy(copy.text, input.kind).recordLabel}
 				figures={[
 					{
@@ -74,7 +73,7 @@ export const defineMediaReviewActivityTab = (input: {
 						label: copy.text("activity.figure-reviews"),
 						value: copy.formatters.number().format(summary.reviews),
 					},
-					{ label: span.label, value: span.value, detail: span.detail },
+					...mediaActivitySpanFigures(copy.text, copy.formatters, summary.span),
 				]}
 			/>
 		);

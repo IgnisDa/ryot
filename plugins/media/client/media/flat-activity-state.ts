@@ -6,7 +6,7 @@ import type {
 	MediaFlatActivityEvent,
 	MediaFlatActivityMediaEvent,
 } from "../../shared/media-recipes";
-import type { MediaCopy, MediaText } from "../messages";
+import type { MediaCopy } from "../messages";
 import { mediaPositionLabel } from "./activity-copy";
 import {
 	absorbProgressRun,
@@ -24,7 +24,7 @@ import {
 	mediaActivityRowsView,
 	type MediaActivityRunMerge,
 	type MediaActivitySpan,
-	mediaActivitySpanLabel,
+	mediaActivitySpanFigures,
 	type MediaActivityTimeline,
 	mediaBeatRow,
 	mediaCollectionRow,
@@ -212,10 +212,13 @@ export const mediaFlatActivityView = <Subject, Extra>(input: {
 	};
 };
 
-const progressValue = (text: MediaText, { percent, position }: LatestProgress) =>
+const progressValue = (
+	copy: Pick<MediaCopy, "text" | "formatters">,
+	{ percent, position }: LatestProgress,
+) =>
 	position === null
-		? text("activity.figure-percent", { percent: (percent ?? 0) / 100 })
-		: mediaPositionLabel(text, position);
+		? copy.text("activity.figure-percent", { percent: (percent ?? 0) / 100 })
+		: mediaPositionLabel(copy, position);
 
 export const mediaFlatActivityFigures = (
 	{ text, local, formatters }: MediaCopy,
@@ -243,10 +246,9 @@ export const mediaFlatActivityFigures = (
 			},
 		];
 	}
-	const span = mediaActivitySpanLabel(text, formatters, summary.span);
 	const leading =
 		summary.completions === 0 && summary.progress !== undefined
-			? { label: text("primitives.progress"), value: progressValue(text, summary.progress) }
+			? { label: text("primitives.progress"), value: progressValue({ text, formatters }, summary.progress) }
 			: { label: labels.completions, value: formatters.number().format(summary.completions) };
 	const hasAmount = summary.amount.total !== 0 || summary.amount.missing !== 0;
 	return [
@@ -260,6 +262,6 @@ export const mediaFlatActivityFigures = (
 					},
 				]
 			: []),
-		{ label: span.label, value: span.value, detail: span.detail },
+		...mediaActivitySpanFigures(text, formatters, summary.span),
 	];
 };
