@@ -5,7 +5,11 @@ import type {
 	ImportEntityRunResult,
 	SearchProviderEntitiesResponse,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
-import type { ClientPageTarget, PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import {
+	ClientPagePreparationError,
+	type ClientPageTarget,
+	type PreparedClientPage,
+} from "@ryot-io/contract/modules/pages/schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -429,6 +433,29 @@ describe("client page routes", () => {
 				yield* Effect.promise(() => screen.findByRole("heading", { name: title }));
 				expect(screen.getAllByRole("main")).toHaveLength(1);
 				expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"leads home from an address whose view doesn't exist",
+		() =>
+			Effect.gen(function* () {
+				const view = mount({
+					entry: "/v/k/colections",
+					prepare: () =>
+						Effect.fail(
+							new AuthenticatedApiError({
+								cause: new ClientPagePreparationError({
+									reason: { code: "saved-view-unavailable" },
+								}),
+							}),
+						),
+				});
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Saved view not found" }));
+				expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/home");
+				expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 				view.unmount();
 			}),
 		testTimeout,

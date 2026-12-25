@@ -1,8 +1,8 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button } from "@ryot-io/plugin-ui-sdk";
-import { useRouter } from "@tanstack/react-router";
+import { Button, buttonClassName } from "@ryot-io/plugin-ui-sdk";
+import { Link, useRouter } from "@tanstack/react-router";
 
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
@@ -19,15 +19,6 @@ export const savedViewRouteOptions = {
 	validateSearch: validateSavedViewSearch,
 };
 
-function SavedViewNotFound() {
-	return (
-		<SavedViewNotice
-			title={kernelMessage("client.route.saved-view.not-found-title")}
-			message={kernelMessage("client.route.saved-view.not-found-detail")}
-		/>
-	);
-}
-
 function SavedViewError() {
 	const t = useT();
 	const router = useRouter();
@@ -38,6 +29,21 @@ function SavedViewError() {
 				<Button onClick={() => void router.invalidate()}>
 					{t(kernelMessage("common.action.try-again"))}
 				</Button>
+			}
+		/>
+	);
+}
+
+function SavedViewNotFound() {
+	const t = useT();
+	return (
+		<SavedViewNotice
+			title={kernelMessage("client.route.saved-view.not-found-title")}
+			message={kernelMessage("client.route.saved-view.not-found-detail")}
+			action={
+				<Link to="/home" className={buttonClassName("primary", "md")}>
+					{t(kernelMessage("client.route.page-not-found.home"))}
+				</Link>
 			}
 		/>
 	);
