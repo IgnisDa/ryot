@@ -19,7 +19,7 @@ export const measurementMetricKey = (name: string) =>
 		.toLowerCase()
 		.trim()
 		.replaceAll(/\s+/g, "_")
-		.replaceAll(/[^a-z0-9_]/g, "")
+		.replaceAll(/[^\p{L}\p{N}_]/gu, "")
 		.replaceAll(/_+/g, "_")
 		.replaceAll(/^_|_$/g, "");
 
