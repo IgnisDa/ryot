@@ -305,6 +305,9 @@ const evaluate = (
 	if (expression.type === "or") {
 		return expression.predicates.some((predicate) => evaluate(predicate, rows, store) === true);
 	}
+	if (expression.type === "not") {
+		return evaluate(expression.predicate, rows, store) !== true;
+	}
 	if (expression.type === "in") {
 		const value = evaluate(expression.expr, rows, store);
 		return expression.values.some((candidate) => evaluate(candidate, rows, store) === value);
