@@ -1,3 +1,4 @@
+import { NTFY_PRIORITY } from "@ryot-io/contract/modules/notifications/schemas";
 import {
 	type NotificationChannelKind,
 	notificationChannelKinds,
@@ -248,13 +249,6 @@ const notificationChannelDefinitions = {
 		description: kernelMessage("client.notifications.channel.ntfy.description"),
 		schema: {
 			fields: {
-				priority: {
-					position: 4,
-					type: "integer",
-					label: kernelMessage("client.notifications.field.priority"),
-					description: "1 is lowest and 5 is highest. Defaults to 3.",
-					hint: kernelMessage("client.notifications.channel.ntfy.priority-help"),
-				},
 				accessToken: {
 					position: 3,
 					secret: true,
@@ -278,6 +272,14 @@ const notificationChannelDefinitions = {
 					label: kernelMessage("client.notifications.field.topic"),
 					hint: kernelMessage("client.notifications.channel.ntfy.topic-help"),
 					description: "The topic to publish to. Anyone who knows it can read it.",
+				},
+				priority: {
+					position: 4,
+					type: "integer",
+					label: kernelMessage("client.notifications.field.priority"),
+					description: "1 is lowest and 5 is highest. Defaults to 3.",
+					validation: { minimum: NTFY_PRIORITY.min, maximum: NTFY_PRIORITY.max },
+					hint: kernelMessage("client.notifications.channel.ntfy.priority-help"),
 				},
 			},
 		},

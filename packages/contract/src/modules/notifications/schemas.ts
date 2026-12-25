@@ -24,12 +24,16 @@ const GotifySpecifics = Schema.Struct({
 	priority: Schema.optional(Schema.Int),
 });
 
+export const NTFY_PRIORITY = { min: 1, max: 5 } as const;
+
 const NtfySpecifics = Schema.Struct({
 	topic: Schema.String,
 	kind: Schema.Literal("ntfy"),
 	baseUrl: Schema.optional(HttpUrl),
-	priority: Schema.optional(Schema.Int),
 	accessToken: Schema.optional(Schema.String),
+	priority: Schema.optional(
+		Schema.Int.check(Schema.isBetween({ minimum: NTFY_PRIORITY.min, maximum: NTFY_PRIORITY.max })),
+	),
 });
 
 const PushBulletSpecifics = Schema.Struct({
