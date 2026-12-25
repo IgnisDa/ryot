@@ -136,6 +136,7 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 							))
 				}
 			>
+				{detail.tagsPending === true ? <Skeleton className="my-1 h-3 w-40" /> : null}
 				{detail.tags.length === 0 ? null : (
 					<p className="text-label text-text-muted">
 						{formatters.list({ type: "unit", style: "short" }).format(detail.tags)}

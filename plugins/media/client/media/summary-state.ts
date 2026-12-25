@@ -84,6 +84,8 @@ export const mediaSourceLinks = (
 export type MediaStatusTone = "danger" | "neutral" | "success" | "warning";
 
 export type MediaSummaryHeaderDetail = {
+	/** The tags are still being fetched, so the header holds their line. */
+	readonly tagsPending?: boolean;
 	readonly tags: readonly string[];
 	readonly rail: MediaStatusRailConfig;
 	readonly links: readonly MediaSummaryLink[];
@@ -113,6 +115,16 @@ export const awaitsLocalizedArtwork = (
 	media.translationStatus.availability === "missing" &&
 	media.translationStatus.state !== "failed" &&
 	media.translationStatus.state !== "cancelled";
+
+export const awaitsGenres = (
+	media: Pick<MediaSummaryValue, "genres" | "restriction" | "relatedPopulationStatus">,
+) =>
+	media.restriction === null &&
+	media.genres.items.length === 0 &&
+	(media.relatedPopulationStatus.availability === "missing" ||
+		media.relatedPopulationStatus.availability === "partial") &&
+	media.relatedPopulationStatus.state !== "failed" &&
+	media.relatedPopulationStatus.state !== "cancelled";
 
 export const mediaSummaryArtworkAsset = (
 	media: Pick<MediaEntitySummaryFields, "image" | "translationStatus">,
@@ -336,6 +348,7 @@ export const mediaSummaryHeaderDetail =
 			undefined | ((copy: MediaCopy, summary: Summary) => readonly MediaSummaryLink[]);
 	}) =>
 	(summary: Summary, copy: MediaCopy): MediaSummaryHeaderDetail => ({
+		tagsPending: awaitsGenres(summary),
 		links: input.links?.(copy, summary) ?? [],
 		identityDetail: mediaReleaseLabel(summary),
 		tags: summary.genres.items.map(({ name }) => name),
