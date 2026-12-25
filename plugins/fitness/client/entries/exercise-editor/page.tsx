@@ -4,10 +4,13 @@ import {
 	usePluginParams,
 	usePluginSearch,
 } from "@ryot-io/plugin-client-sdk/plugin";
+import { useRyot } from "@ryot-io/plugin-client-sdk/react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
+import { workoutEditorResumeTarget } from "../../../shared/workout-editor-routes";
 
 export default function ExerciseEditorPage() {
+	const client = useRyot();
 	const params = usePluginParams();
 	const search = usePluginSearch();
 	const location = usePluginLocation();
@@ -19,6 +22,12 @@ export default function ExerciseEditorPage() {
 		<EntityEditorScreen
 			entitySchemaSlug="exercise"
 			packageId={PLUGIN_PACKAGE_ID}
+			onCreated={
+				search.get("for") === "workout"
+					? (created) =>
+							client.navigation.replace({ ...workoutEditorResumeTarget, search: { add: created } })
+					: undefined
+			}
 			mode={
 				editing
 					? { kind: "edit", entityId: exerciseId }

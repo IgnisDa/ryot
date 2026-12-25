@@ -238,7 +238,7 @@ describe("ExercisePicker", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerRequests(page, { exercisePage: (index) => pickerPage(index) });
-						expect(screen.getByText("No exercises match these filters")).toBeTruthy();
+						expect(screen.getByText("No exercises yet")).toBeTruthy();
 					}),
 				);
 

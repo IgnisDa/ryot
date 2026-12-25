@@ -1057,6 +1057,13 @@
 	"client.picker.cancel": "Cancel exercise selection",
 	"client.picker.choose-one": "Choose one exercise",
 	"client.picker.collection": "Collection",
+	"client.picker.create": "Create exercise",
+	"client.picker.create-named": {
+		"message": "Create “{name}”",
+		"description": "Button that creates a new exercise with the name the person searched for."
+	},
+	"client.picker.empty": "No exercises yet",
+	"client.picker.empty-hint": "Create one of your own, or search online.",
 	"client.picker.filters": "Filters",
 	"client.picker.filters-failed": "Couldn't load filters.",
 	"client.picker.ineligible": "Added to your library, but it's tracked differently and can't be used here.",
@@ -1065,7 +1072,7 @@
 	"client.picker.loading": "Loading exercises…",
 	"client.picker.mechanics": "Mechanics",
 	"client.picker.no-match-filters": "No exercises match these filters",
-	"client.picker.no-match-hint": "Try another name or clear filters, or search online.",
+	"client.picker.no-match-hint": "Try another name or clear the filters.",
 	"client.picker.no-match-search": {
 		"message": "No exercises match “{search}”",
 		"description": "{search} is the text the user searched for."
@@ -1085,7 +1092,7 @@
 		"description": "Dialog title. {name} is the exercise being replaced."
 	},
 	"client.picker.search": "Search exercises",
-	"client.picker.search-placeholder": "Search your library",
+	"client.picker.search-placeholder": "Search exercises",
 	"client.picker.searching": "Searching online…",
 	"client.picker.selected": {
 		"message": "{count, number} selected",
@@ -1772,6 +1779,7 @@
 		"message": "Order",
 		"description": "Label of a query parameter choosing how exercises are ordered."
 	},
+	"query-parameter.own-only": "Own exercises only",
 	"query-parameter.ranking": {
 		"message": "Ranking",
 		"description": "Label of a query parameter choosing what is ranked."

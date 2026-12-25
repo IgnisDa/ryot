@@ -54,6 +54,8 @@ export const fitnessRelationshipSchemas = () =>
 			name: catalogMessage("relationship-schema.measurement-metric-pinned.name"),
 		},
 		{
+			// Keeps the exercise library, which nobody has used yet, from being cleaned up.
+			retention: "root",
 			slug: "exercise-targets",
 			sourceEntitySchemaSlug: "exercise",
 			targetEntitySchemaSlug: "exercise-target",

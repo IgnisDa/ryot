@@ -7,6 +7,7 @@ import { workoutExercisePickerRecipe } from "./workout-exercise-recipes";
 it("filters the paged exercise picker by selected categories and includes taxonomy labels", () => {
 	const recipe = bindRecipe(workoutExercisePickerRecipe({ reference: { kind: "self" } }), {
 		sort: "name",
+		ownOnly: true,
 		search: "bench",
 		forces: ["pull", "push"],
 		after: "exercise-cursor",
@@ -53,18 +54,19 @@ it("filters the paged exercise picker by selected categories and includes taxono
 	expect(libraryMembership).toBeDefined();
 });
 
-it("orders the picker by performed set count by default with a stable ID tie break", () => {
+it("orders the picker by performed set count, then own exercises, then name by default", () => {
 	const recipe = bindRecipe(workoutExercisePickerRecipe({ reference: { kind: "self" } }), {});
 	const query = recipe.document.queries.exercises;
 	if (query?.output.type !== "rows") {
 		throw new Error("Expected picker exercise rows");
 	}
-	expect(query.output.orderBy).toHaveLength(2);
+	expect(query.output.orderBy).toHaveLength(4);
 	expect(query.output.orderBy[0]).toMatchObject({ direction: "desc", expr: { type: "aggregate" } });
 	expect(JSON.stringify(query.output.orderBy[0])).toContain('"function":"count"');
 	expect(JSON.stringify(query.output.orderBy[0])).toContain('"value":"workout-set"');
-	expect(query.output.orderBy[1]).toEqual({
+	expect(JSON.stringify(query.output.orderBy[1])).toContain('"value":"in-fitness-library"');
+	expect(query.output.orderBy[2]).toEqual({
 		direction: "asc",
-		expr: { field: "id", type: "column", tableAlias: "pickerExercise" },
+		expr: { field: "name", type: "column", tableAlias: "pickerExercise" },
 	});
 });

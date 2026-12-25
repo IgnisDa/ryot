@@ -89,6 +89,7 @@ export function ExerciseMergeFlow(props: {
 				replacement={{
 					kind,
 					name,
+					ownOnly: true,
 					excludeIds: [exerciseId],
 					applyLabel: text("client.exercise.merge.apply"),
 					title: text("client.exercise.merge.title", { name }),

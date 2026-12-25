@@ -22,7 +22,6 @@ import { fitnessSignalSchemas } from "./schemas/signal";
 import { fitnessUserSettingsSchema } from "./schemas/user-settings";
 
 export const fitnessPlugin = definePlugin({
-	crons: [],
 	httpRateLimits: [],
 	savedViews: fitnessSavedViews(),
 	queries: fitnessDeclaredQueries,
@@ -39,6 +38,14 @@ export const fitnessPlugin = definePlugin({
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
 	},
+	crons: [
+		{
+			slug: "exercise-library",
+			scriptSlug: "exercise-library",
+			schedule: { cron: "0 3 * * 1" },
+			description: "Keep the free exercise library on the server",
+		},
+	],
 	startingPoints: {
 		routine: {
 			icon: "dumbbell",
@@ -63,7 +70,7 @@ export const fitnessPlugin = definePlugin({
 			targetEntitySchemaSlug: "fitness-library",
 			relationshipSchemaSlug: "in-fitness-library",
 			join: {
-				events: false,
+				events: true,
 				providerImport: true,
 				entityCreate: ["exercise"],
 				kernelCollectionAdd: false,
