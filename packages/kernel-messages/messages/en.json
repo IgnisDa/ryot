@@ -4111,6 +4111,7 @@
 	},
 	"renderer.collection-order.unconfirmed": "Couldn't confirm the move. Try again, or reload to see the saved order.",
 	"renderer.collections.count-unavailable": "Count unavailable",
+	"renderer.collections.empty-title": "No collections yet",
 	"renderer.collections.new": "New collection",
 	"renderer.view.invalid": "This view is set up incorrectly.",
 	"renderer.entity-browser.load-failed": "Couldn't load this view.",
@@ -4130,17 +4131,8 @@
 	"sdk.assets.upload-failed": "Upload failed. Try again.",
 	"sdk.browser.actions": "Actions",
 	"sdk.browser.collection-changed": "This collection changed. Reload to continue.",
-	"sdk.browser.count-all": "Count all",
-	"sdk.browser.counting": "Counting…",
 	"sdk.browser.default-order": "Default order",
-	"sdk.browser.empty-title": {
-		"message": "{name} is empty",
-		"description": "{name} is the name of a saved view or collection."
-	},
-	"sdk.browser.end-of-results": {
-		"message": "{count, plural, one {The only item in {name}} other {All # items in {name}}}",
-		"description": "Shown below the last result. {name} is the view's name; {count} is how many results are shown."
-	},
+	"sdk.browser.empty-title": "Nothing here yet",
 	"sdk.browser.exit-search": "Exit search",
 	"sdk.browser.item-count": "{count, plural, one {# item} other {# items}}",
 	"sdk.browser.layout": {
@@ -4161,14 +4153,13 @@
 	},
 	"sdk.browser.reload-collection": "Reload collection",
 	"sdk.browser.result-count": {
-		"message": "{state, select, partial {{loaded} of {total} {noun}} more {{loaded}+ {noun}} complete {{loaded} {noun}} other {{loaded} {noun}}}",
-		"description": "Result count line. {loaded} and {total} are formatted numbers; {noun} names the results, such as results or entries."
+		"message": "{state, select, more {{count}+ {noun}} exact {{count} {noun}} other {{count} {noun}}}",
+		"description": "How many results a list has. {count} is a formatted number; “more” means at least that many. {noun} is the unit, such as items."
 	},
 	"sdk.browser.result-noun": {
-		"message": "{count, plural, one {result} other {results}}",
-		"description": "Unit after a result count; the number is shown separately."
+		"message": "{kind, select, items {{count, plural, one {item} other {items}}} results {{count, plural, one {result} other {results}}} other {{count, plural, one {result} other {results}}}}",
+		"description": "Unit after a count; the number is shown separately. “items” is a whole list; “results” means a search or filter is on."
 	},
-	"sdk.browser.retry-count": "Couldn't count. Try again.",
 	"sdk.browser.search-online": "Search online",
 	"sdk.browser.search-online-for": {
 		"message": "Search online for “{query}”",
@@ -4189,6 +4180,10 @@
 	"sdk.browser.sort-direction": {
 		"message": "Sort direction: {direction}",
 		"description": "{direction} is the current direction's label, such as A–Z."
+	},
+	"sdk.browser.sorted-by": {
+		"message": "Sorted by {sort}",
+		"description": "Beside the result count. {sort} is the sort's label, such as Your rating."
 	},
 	"sdk.browser.updating": "Updating…",
 	"sdk.browser.view-as": "View as",
