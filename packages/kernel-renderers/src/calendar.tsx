@@ -141,7 +141,7 @@ const useCalendarLabels = (timeZone: TimeZone) => {
 			occurrence.precision === "date"
 				? ""
 				: formatters
-						.dateTime({ timeZone, hour: "2-digit", hourCycle: "h23", minute: "2-digit" })
+						.dateTime({ timeZone, hour: "numeric", minute: "2-digit" })
 						.format(new Date(occurrence.startAt)),
 	};
 };
