@@ -101,6 +101,9 @@ const recordingHost = (input: {
 						},
 					};
 				}
+				if (bindTestRequest(document).queries["progress"] !== undefined) {
+					return { data: { progress: page([]) } };
+				}
 				if (bindTestRequest(document).queries["reviews"] !== undefined) {
 					return { data: { reviews: page((input.namingReviews ?? []).map((id) => ({ id }))) } };
 				}
@@ -274,7 +277,7 @@ describe("media activity update", () => {
 					).patch,
 				).toEqual<unknown>({
 					entityId: "special-1",
-					properties: { remove: [], set: { progressPercent: 40 } },
+					properties: { remove: ["position"], set: { progressPercent: 40 } },
 				});
 			}),
 		testTimeout,

@@ -23,6 +23,7 @@ import {
 } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityFollowUpContract } from "../../shared/operation-contracts";
+import { loadLaterProgress, placeProgress } from "./later-progress";
 import {
 	activityCombinations,
 	deleteTargetChanges,
@@ -35,14 +36,18 @@ type FollowUpHost = Pick<ScriptHost, "executeRyotql">;
 
 type Logged = Extract<MediaActivityFollowUpContext, { readonly kind: "logged" }>;
 
-const dateChange = (target: EditTarget, calendarDate: string, submittedAt: string): EventChange => {
+const datedAt = (calendarDate: string, submittedAt: string) =>
+	new Date(
+		Math.min(Date.parse(`${calendarDate}T00:00:00.000Z`), Date.parse(submittedAt)),
+	).toISOString();
+
+const dateChange = (target: EditTarget, calendarDate: string, occurredAt: string): EventChange => {
 	const patchable = mediaActivityPatchableProperties(
 		target.entitySchemaSlug,
 		target.eventSchemaSlug,
 	);
-	const occurredAt = Math.min(Date.parse(`${calendarDate}T00:00:00.000Z`), Date.parse(submittedAt));
 	return updateEventChange(EventId.make(target.id), {
-		occurredAt: new Date(occurredAt).toISOString(),
+		occurredAt,
 		properties: {
 			set: { calendarDate },
 			remove: patchable.includes("dateUnknown") ? ["dateUnknown"] : [],
@@ -123,14 +128,26 @@ const followUpChanges = (
 			catalogMessage("rejection.record.activity-only-edit"),
 		);
 		if (action.kind === "undo") {
-			return deleteTargetChanges(targets.map(({ id }) => id)).events.changes;
+			return [
+				...deleteTargetChanges(targets.map(({ id }) => id)).events.changes,
+				...(context.moved ?? []).map(({ id, ...before }) => placeProgress(id, before)),
+			];
 		}
 		if (action.kind === "rate") {
 			return [yield* rateChange(targets, context.rateEntityId, action.rating)];
 		}
-		return targets
-			.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "review")
-			.map((target) => dateChange(target, action.calendarDate, submittedAt));
+		const dated = targets.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "review");
+		const { calendarDate } = action;
+		const occurredAt = datedAt(calendarDate, submittedAt);
+		const later = yield* Effect.forEach(
+			dated.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete"),
+			({ id, entityId, occurredAt: until }) =>
+				loadLaterProgress(host, { until, entityId, finishId: id, finishedOn: occurredAt }),
+		);
+		return [
+			...dated.map((target) => dateChange(target, calendarDate, occurredAt)),
+			...later.flat().map(({ id }) => placeProgress(id, { occurredAt, calendarDate })),
+		];
 	});
 
 export default defineOperation({

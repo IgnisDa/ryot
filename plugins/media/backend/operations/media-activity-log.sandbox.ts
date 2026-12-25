@@ -56,6 +56,7 @@ import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityLogContract } from "../../shared/operation-contracts";
 import { rememberedDetails, rememberedListSettingKey } from "../../shared/remembered-lists";
+import { loadLaterProgress, type MovedProgress, placeProgress } from "./later-progress";
 
 const EPISODE_MEMBERSHIP_PAGE_SIZE = 100;
 
@@ -173,6 +174,7 @@ type BuiltEvents = {
 	readonly schemaSlug: string;
 	readonly details: MediaActivityDetails;
 	readonly events: readonly ActivityEvent[];
+	readonly moved?: readonly MovedProgress[];
 };
 
 /** The details, refusing any the event does not declare. */
@@ -234,6 +236,26 @@ const resolveEntry = (entry: MediaActivityLogInput["entry"], host: ActivityHost)
 		};
 	});
 
+const requireEpisodes = (
+	host: ActivityHost,
+	config: EpisodicKindConfig,
+	parentEntityId: string,
+	episodeEntityIds: readonly string[],
+) =>
+	Effect.gen(function* () {
+		let members = 0;
+		for (let start = 0; start < episodeEntityIds.length; start += EPISODE_MEMBERSHIP_PAGE_SIZE) {
+			members += yield* executeRyotqlRecipe(host.executeRyotql, episodeMembersRecipe({ config }), {
+				parentEntityId,
+				episodeEntityIds: episodeEntityIds.slice(start, start + EPISODE_MEMBERSHIP_PAGE_SIZE),
+			});
+		}
+		if (members !== episodeEntityIds.length) {
+			return yield* reject(catalogMessage("rejection.activity.episode-parent-mismatch"));
+		}
+		return undefined;
+	});
+
 const buildEvents = (
 	entry: LoggedEntry,
 	submittedAt: string,
@@ -257,17 +279,32 @@ const buildEvents = (
 				return yield* reject(catalogMessage("rejection.activity.cannot-complete-directly"));
 			}
 			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, "complete");
+			const moved =
+				entry.endsRun === true && entry.when.kind === "date"
+					? yield* loadLaterProgress(host, {
+							until: submittedAt,
+							entityId: entry.entityId,
+							finishedOn: entry.when.finishedOn,
+						})
+					: [];
 			return {
+				moved,
 				details,
 				schemaSlug,
 				events: [completeEvent(entry.entityId, entry.when, submittedAt, details)],
 			};
 		}
 		if (entry.kind === "progress") {
-			const { schemaSlug } = yield* findTarget(host, entry.entityId);
-			if (!lifecycleSchemaSlugs.has(schemaSlug)) {
+			const { parentEntityId } = entry;
+			const target = yield* findTarget(host, parentEntityId ?? entry.entityId);
+			const config = episodicConfigs[target.schemaSlug];
+			if ((config === undefined) !== (parentEntityId === undefined)) {
 				return yield* reject(catalogMessage("rejection.activity.no-progress"));
 			}
+			if (config !== undefined && parentEntityId !== undefined) {
+				yield* requireEpisodes(host, config, parentEntityId, [entry.entityId]);
+			}
+			const schemaSlug = config?.episodeSchemaSlug ?? target.schemaSlug;
 			const progressError = mediaProgressRuleError(
 				schemaSlug,
 				{ position: entry.position !== undefined, percent: entry.progressPercent !== undefined },
@@ -286,7 +323,7 @@ const buildEvents = (
 			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, "progress");
 			return {
 				details,
-				schemaSlug,
+				schemaSlug: target.schemaSlug,
 				events: [
 					activityEvent(entry.entityId, {
 						eventSchemaSlug: "progress",
@@ -314,27 +351,7 @@ const buildEvents = (
 		if (config === undefined) {
 			return yield* reject(catalogMessage("rejection.activity.episodes-unsupported"));
 		}
-		let members = 0;
-		for (
-			let start = 0;
-			start < entry.episodeEntityIds.length;
-			start += EPISODE_MEMBERSHIP_PAGE_SIZE
-		) {
-			members += yield* executeRyotqlRecipe(
-				host.executeRyotql,
-				episodeMembersRecipe({ config: config }),
-				{
-					parentEntityId: entry.parentEntityId,
-					episodeEntityIds: entry.episodeEntityIds.slice(
-						start,
-						start + EPISODE_MEMBERSHIP_PAGE_SIZE,
-					),
-				},
-			);
-		}
-		if (members !== entry.episodeEntityIds.length) {
-			return yield* reject(catalogMessage("rejection.activity.episode-parent-mismatch"));
-		}
+		yield* requireEpisodes(host, config, entry.parentEntityId, entry.episodeEntityIds);
 		return {
 			schemaSlug,
 			details: entry.details ?? {},
@@ -418,6 +435,7 @@ const followUps = (
 	entry: LoggedEntry,
 	schemaSlug: string,
 	wholeSeason: boolean,
+	moved: readonly MovedProgress[],
 ) =>
 	Effect.gen(function* () {
 		if (entry.kind === "episodes" && entry.partial === true) {
@@ -438,7 +456,11 @@ const followUps = (
 			return {
 				...offered,
 				rate: true as const,
-				context: { ...context, rateEntityId: EntityId.make(entry.entityId) },
+				context: {
+					...context,
+					rateEntityId: EntityId.make(entry.entityId),
+					...(moved.length === 0 ? {} : { moved }),
+				},
 			};
 		}
 		const config = episodicConfigs[schemaSlug];
@@ -497,12 +519,35 @@ export default defineOperation({
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const entry = yield* resolveEntry(input.entry, host);
-			const { events, details, schemaSlug } = yield* buildEvents(entry, input.submittedAt, host);
+			const { events, details, schemaSlug, moved = [] } = yield* buildEvents(
+				entry,
+				input.submittedAt,
+				host,
+			);
 			const settings = yield* rememberedLists(host, schemaSlug, details);
-			const offered = yield* followUps(host, entry, schemaSlug, input.entry.kind === "season");
+			const offered = yield* followUps(
+				host,
+				entry,
+				schemaSlug,
+				input.entry.kind === "season",
+				moved,
+			);
+			const finish = entry.kind === "complete" && entry.when.kind === "date" ? entry.when : undefined;
+			const placed =
+				finish === undefined
+					? []
+					: moved.map(({ id }) =>
+							placeProgress(id, {
+								occurredAt: finish.finishedOn,
+								calendarDate: finish.calendarDate,
+							}),
+						);
 			return {
-				changes: { ...(settings === undefined ? {} : { settings }), events: { changes: events } },
 				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
+				changes: {
+					...(settings === undefined ? {} : { settings }),
+					events: { changes: [...events, ...placed] },
+				},
 			};
 		}),
 });

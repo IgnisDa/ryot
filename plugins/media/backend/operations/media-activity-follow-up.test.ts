@@ -37,13 +37,14 @@ const event = (
 	entityId: string,
 	eventSchemaSlug: string,
 	properties: Record<string, JsonValue> = {},
+	occurredAt = submittedAt,
 ) => ({
 	id,
 	entityId,
+	occurredAt,
 	properties,
 	eventSchemaSlug,
 	sessionEntityId: null,
-	occurredAt: submittedAt,
 	eventSchemaPluginId: mediaOwner,
 });
 
@@ -57,16 +58,20 @@ const host = defineSandboxTestHost(definition.manifest, {
 				link("show-1", "season-1", "show-to-show-season"),
 				...episodeIds.map((id) => link("season-1", id, "show-season-to-show-episode")),
 			],
+			entity: [
+				entity("movie-1", "movie"),
+				entity("movie-2", "movie"),
+				entity("show-1", "show"),
+				entity("season-1", "show-season", { seasonNumber: 1 }),
+				...episodeIds.map((id, index) => entity(id, "show-episode", { episodeNumber: index + 1 })),
+			],
 			event: [
 				event("movie-complete", "movie-1", "complete", { dateUnknown: true }),
 				event("movie-review", "movie-1", "review", { rating: 40 }),
 				event("episode-2-complete", "episode-2", "complete"),
-			],
-			entity: [
-				entity("movie-1", "movie"),
-				entity("show-1", "show"),
-				entity("season-1", "show-season", { seasonNumber: 1 }),
-				...episodeIds.map((id, index) => entity(id, "show-episode", { episodeNumber: index + 1 })),
+				event("movie-2-first", "movie-2", "progress", {}, "2026-03-01T09:00:00.000Z"),
+				event("movie-2-later", "movie-2", "progress", {}, "2026-03-09T09:00:00.000Z"),
+				event("movie-2-complete", "movie-2", "complete"),
 			],
 		},
 	}),
@@ -93,6 +98,38 @@ const dated = (calendarDate: string) =>
 	});
 
 describe("media activity follow up", () => {
+	it.live(
+		"keeps a finish closed when it is dated before progress of the same run",
+		() =>
+			Effect.gen(function* () {
+				const at = { occurredAt: "2026-03-05T00:00:00.000Z" };
+				expect(
+					yield* followUp({
+						eventIds: ["movie-2-complete"],
+						action: { kind: "date", calendarDate: "2026-03-05" },
+					}),
+				).toMatchObject([
+					{ kind: "update", item: { patch: at, eventId: "movie-2-complete" } },
+					{ kind: "update", item: { patch: at, eventId: "movie-2-later" } },
+				]);
+				const before = { calendarDate: null, id: "movie-2-later", occurredAt: submittedAt };
+				expect(
+					yield* followUp({
+						action: { kind: "undo" },
+						eventIds: ["movie-2-complete"],
+						context: { kind: "logged", moved: [before] },
+					}),
+				).toMatchObject([
+					{ kind: "delete", eventId: "movie-2-complete" },
+					{
+						kind: "update",
+						item: { eventId: "movie-2-later", patch: { occurredAt: submittedAt } },
+					},
+				]);
+			}),
+		testTimeout,
+	);
+
 	it.live(
 		"undoes everything the submission saved, and restores what a delete removed",
 		() =>

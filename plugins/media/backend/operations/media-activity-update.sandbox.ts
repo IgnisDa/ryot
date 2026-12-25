@@ -26,6 +26,7 @@ import { isPositional, mediaProgressUnits } from "../../shared/media-activity-pr
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityUpdateContract } from "../../shared/operation-contracts";
 import { resolveEpisodeParentRecipe } from "../contracts/episode-parent-recipe";
+import { loadLaterProgress, placeProgress } from "./later-progress";
 import {
 	activityCombinations,
 	type EditTarget,
@@ -234,6 +235,16 @@ export default defineOperation({
 				return yield* reject(catalogMessage("rejection.activity.nothing-to-change"));
 			}
 			const eventId = EventId.make(target.id);
+			const { occurredAt } = patch;
+			const later =
+				target.eventSchemaSlug === "complete" && occurredAt !== undefined
+					? yield* loadLaterProgress(host, {
+							finishId: target.id,
+							finishedOn: occurredAt,
+							until: target.occurredAt,
+							entityId: target.entityId,
+						})
+					: [];
 			const moved = patch.entityId !== undefined;
 			const scopeRevision = moved
 				? yield* executeRyotqlRecipe(
@@ -249,6 +260,15 @@ export default defineOperation({
 					events: {
 						changes: [
 							updateEventChange(eventId, patch, expectedEventFields(input.expected)),
+							...(occurredAt === undefined
+								? []
+								: later.map(({ id }) =>
+										placeProgress(id, {
+											occurredAt,
+											calendarDate:
+												input.patch.when?.kind === "date" ? input.patch.when.calendarDate : undefined,
+										}),
+									)),
 							...unlinked.map((reviewId) =>
 								updateEventChange(EventId.make(reviewId), {
 									properties: { set: {}, remove: ["consumptionEventId"] },

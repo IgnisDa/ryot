@@ -848,4 +848,28 @@ describe("media activity log", () => {
 			}),
 		testTimeout,
 	);
+
+	it.live(
+		"saves how far into an episode someone is, only under its own show",
+		() =>
+			Effect.gen(function* () {
+				const { host } = recordingHost({ schemaSlug: "show" });
+				const progress = {
+					kind: "progress",
+					when: { kind: "now" },
+					entityId: "episode-1",
+					parentEntityId: "show-1",
+					position: { position: 24, unit: "minutes" },
+				} as const;
+				expect(yield* creates({ entry: progress }, host)).toMatchObject([
+					{
+						eventSchemaSlug: "progress",
+						entity: { entityId: "episode-1" },
+						properties: { position: { position: 24, unit: "minutes" } },
+					},
+				]);
+				yield* rejects("OperationRejectedError", { ...progress, entityId: "elsewhere" }, host);
+			}),
+		testTimeout,
+	);
 });
