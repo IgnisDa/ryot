@@ -1,6 +1,7 @@
 import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
 import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
@@ -22,6 +23,12 @@ import { getImageUrl } from "../../../lib/vendors/tmdb-artwork";
 
 const stripCollectionSuffix = (name: string) =>
 	name.endsWith(" Collection") ? name.slice(0, -" Collection".length) : name;
+
+/** TMDB lists parts in no useful order. ISO dates sort as text; a part without one is still to come. */
+const releaseOrder = (part: Readonly<Record<string, unknown>>) => {
+	const date = stringValue(part["release_date"]) ?? "";
+	return date === "" ? "9999" : date;
+};
 
 export const search = defineProviderOperation("search", (input, host) =>
 	Effect.gen(function* () {
@@ -69,7 +76,9 @@ export const details = defineProviderOperation("details", (input, host) =>
 			return yield* new MediaSandboxError({ message: "TMDB returned no name for this collection" });
 		}
 		const name = stripCollectionSuffix(rawName);
-		const parts = recordsValue(collectionData["parts"]);
+		const parts = [...recordsValue(collectionData["parts"])].sort((left, right) =>
+			compareCodeUnits(releaseOrder(left), releaseOrder(right)),
+		);
 		const relatedEntities = parts.flatMap((part, index) => {
 			const id = numberValue(part["id"]);
 			if (id === null) {

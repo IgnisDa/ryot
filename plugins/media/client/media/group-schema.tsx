@@ -122,17 +122,20 @@ type MediaGroupSchemaDescriptor<
 	  }
 );
 
+/** How many parts the series has: its provider may know of more than the server has fetched. */
+const groupTotal = ({ parts, memberCount }: GroupProgress) => Math.max(parts ?? 0, memberCount);
+
 const groupProgressLabel = (text: MediaText, progress: GroupProgress, verb: ActivityVerb) =>
-	progress.memberCount === 0
+	groupTotal(progress) === 0
 		? undefined
 		: text("group.progress", {
 				verb,
-				total: progress.memberCount,
+				total: groupTotal(progress),
 				completed: progress.completedMemberCount,
 			});
 
 const groupProgressTone = (progress: GroupProgress): MediaStatusTone =>
-	progress.completedMemberCount === progress.memberCount ? "success" : "neutral";
+	progress.completedMemberCount === groupTotal(progress) ? "success" : "neutral";
 
 const memberAssets = (items: readonly MediaSavedViewPresentationSubject[]) =>
 	collectManagedAssetLocators(items.map(({ image }) => image ?? undefined));
@@ -201,7 +204,7 @@ export const defineGroupMediaSchema = <
 								progress: {
 									position: null,
 									positionTotal: null,
-									progressPercent: (summary.completedMemberCount / summary.memberCount) * 100,
+									progressPercent: (summary.completedMemberCount / groupTotal(summary)) * 100,
 								},
 							},
 			},
