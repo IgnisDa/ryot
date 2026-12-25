@@ -23,7 +23,6 @@ const renderBody = (summary = decodeGroupSummary()) =>
 		<groupFixtureSchema.ScreenBody
 			compact
 			safeAreaTop={0}
-			settled={undefined}
 			refresh={() => undefined}
 			refreshOverview={() => undefined}
 			state={{ summary, status: "ready" }}

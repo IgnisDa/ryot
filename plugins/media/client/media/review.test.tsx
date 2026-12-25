@@ -49,7 +49,6 @@ it.live(
 				},
 				<MediaSummaryHeader
 					compact
-					settled={undefined}
 					artwork={{ aspect: "portrait" }}
 					media={decodeFlatSummary(fixtureSummaryRecipe)}
 					detail={{

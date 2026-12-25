@@ -87,7 +87,6 @@ const renderBody = (
 			compact
 			state={state}
 			safeAreaTop={0}
-			settled={undefined}
 			refreshOverview={() => undefined}
 			refresh={options.refresh ?? (() => undefined)}
 			overview={mapMediaOverview(readyQueryResult(options.overview ?? overviewOf()))}
@@ -423,7 +422,6 @@ describe("flat media overview", () => {
 						<fixtureSchema.ScreenBody
 							compact
 							safeAreaTop={0}
-							settled={undefined}
 							state={readyState()}
 							refresh={() => undefined}
 							panels={{ activity: null }}
@@ -451,7 +449,6 @@ const railed = (overview: ReturnType<typeof overviewOf>) =>
 		<railedFixtureSchema.ScreenBody
 			compact
 			safeAreaTop={0}
-			settled={undefined}
 			state={readyState()}
 			refresh={() => undefined}
 			panels={{ activity: null }}

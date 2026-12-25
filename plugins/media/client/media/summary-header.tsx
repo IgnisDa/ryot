@@ -1,4 +1,3 @@
-import type { EntitySettleReason } from "@ryot-io/plugin-client-sdk";
 import {
 	AssetArtWell,
 	type Text,
@@ -10,12 +9,7 @@ import {
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Badge, DetailHeader, ProgressBar, RatingValue, Skeleton } from "@ryot-io/plugin-ui-sdk";
-import {
-	fieldSyncState,
-	isTitleProvisional,
-	SettleHighlight,
-	TranslationChip,
-} from "@ryot-io/plugin-ui-sdk/sync";
+import { fieldSyncState, isTitleProvisional, TranslationChip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { useRef } from "react";
 
@@ -52,7 +46,6 @@ type MediaSummaryHeaderProps = {
 	readonly artwork: MediaSummaryArtwork;
 	readonly media: MediaEntitySummaryValue;
 	readonly detail: MediaSummaryHeaderDetail;
-	readonly settled: undefined | EntitySettleReason;
 };
 
 const SKELETON_ARTWORK_CLASS = {
@@ -133,55 +126,49 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 	const display = useDisplayText();
 	const entityName = useEntityName();
 	return (
-		<SettleHighlight reason={props.settled} className="rounded-lg">
-			<DetailHeader
-				media={art}
-				compact={compact}
-				title={entityName(media)}
-				wideMedia={artwork.aspect === "wide"}
-				status={status === undefined ? undefined : <MediaStatus status={status} />}
-				actions={
-					<MediaActions media={media} key={media.id} compact={compact} config={detail.rail} />
-				}
-				meta={
-					meta.length === 0
-						? undefined
-						: meta.map((part) => (
-								<span key={part} className="tabular-nums">
-									{part}
-								</span>
-							))
-				}
-			>
-				{detail.tagsPending === true ? <Skeleton className="my-1 h-3 w-40" /> : null}
-				{detail.tags.length === 0 ? null : (
-					<p className="text-label text-text-muted">
-						{formatters.list({ type: "unit", style: "short" }).format(detail.tags)}
-					</p>
-				)}
-				{labelledFacts.length === 0 ? null : (
-					<MediaFactRow compact={compact} facts={labelledFacts} />
-				)}
-				{detail.links.length > 0 ? (
-					<div className="flex flex-wrap gap-x-4 gap-y-2">
-						{detail.links.map((link) => (
-							<MediaExternalLink key={link.href} href={link.href} label={link.label} />
-						))}
-					</div>
-				) : null}
-				{detail.links.length === 0 && media.providerName !== null ? (
-					<p className="text-label text-text-muted">
-						{text("source.details-from", { provider: display(media.providerName) })}
-					</p>
-				) : null}
-				{media.description === null ? null : <MediaDescription text={media.description} />}
-				{isTitleProvisional(media) && (
-					<div className="flex items-start">
-						<TranslationChip />
-					</div>
-				)}
-			</DetailHeader>
-		</SettleHighlight>
+		<DetailHeader
+			media={art}
+			compact={compact}
+			title={entityName(media)}
+			wideMedia={artwork.aspect === "wide"}
+			status={status === undefined ? undefined : <MediaStatus status={status} />}
+			actions={<MediaActions media={media} key={media.id} compact={compact} config={detail.rail} />}
+			meta={
+				meta.length === 0
+					? undefined
+					: meta.map((part) => (
+							<span key={part} className="tabular-nums">
+								{part}
+							</span>
+						))
+			}
+		>
+			{detail.tagsPending === true ? <Skeleton className="my-1 h-3 w-40" /> : null}
+			{detail.tags.length === 0 ? null : (
+				<p className="text-label text-text-muted">
+					{formatters.list({ type: "unit", style: "short" }).format(detail.tags)}
+				</p>
+			)}
+			{labelledFacts.length === 0 ? null : <MediaFactRow compact={compact} facts={labelledFacts} />}
+			{detail.links.length > 0 ? (
+				<div className="flex flex-wrap gap-x-4 gap-y-2">
+					{detail.links.map((link) => (
+						<MediaExternalLink key={link.href} href={link.href} label={link.label} />
+					))}
+				</div>
+			) : null}
+			{detail.links.length === 0 && media.providerName !== null ? (
+				<p className="text-label text-text-muted">
+					{text("source.details-from", { provider: display(media.providerName) })}
+				</p>
+			) : null}
+			{media.description === null ? null : <MediaDescription text={media.description} />}
+			{isTitleProvisional(media) && (
+				<div className="flex items-start">
+					<TranslationChip />
+				</div>
+			)}
+		</DetailHeader>
 	);
 }
 

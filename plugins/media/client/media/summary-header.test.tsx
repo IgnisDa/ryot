@@ -45,7 +45,6 @@ it.live(
 				<MediaSummaryHeader
 					media={media}
 					compact={false}
-					settled={undefined}
 					detail={headerDetail}
 					artwork={{ aspect: "portrait" }}
 				/>,
@@ -90,7 +89,6 @@ it.live("withholds the canonical poster while localized artwork is pending", () 
 			<MediaSummaryHeader
 				media={value}
 				compact={false}
-				settled={undefined}
 				detail={headerDetail}
 				artwork={{ aspect: "portrait" }}
 			/>

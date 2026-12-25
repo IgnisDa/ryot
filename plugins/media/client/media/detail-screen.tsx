@@ -1,4 +1,4 @@
-import type { EntitySettleReason, ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
+import type { ManagedAssetLocator } from "@ryot-io/plugin-client-sdk";
 import {
 	type EntityRendererProps,
 	usePluginLocation,
@@ -10,14 +10,14 @@ import {
 	type RyotQuery,
 	type RyotQueryResult,
 	type Text,
+	useEntityInterest,
 	useEntityName,
-	useEntitySettle,
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { EmptyState, type TabOption, Tabs } from "@ryot-io/plugin-ui-sdk";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import { MediaOverview, type MediaOverviewRelationsRender } from "./overview";
@@ -38,6 +38,11 @@ import { MediaTitleNameContext } from "./title-name";
 
 export type MediaStatusCopy = { readonly title: Text; readonly detail?: Text | undefined };
 
+export type MediaOverviewSummarySection<Summary> = (input: {
+	readonly summary: Summary;
+	readonly compact: boolean;
+}) => ReactNode;
+
 export type MediaDetailBodyInput<Summary, Overview> = {
 	readonly entityId: string;
 	readonly compact: boolean;
@@ -48,16 +53,7 @@ export type MediaDetailBodyInput<Summary, Overview> = {
 	readonly overviewRefreshStatus: ReactNode;
 	readonly state: MediaSummaryState<Summary>;
 	readonly overview: MediaOverviewState<Overview>;
-	readonly settled: undefined | EntitySettleReason;
 };
-
-const useMediaEntitySettle = (entityId: string) =>
-	useEntitySettle(useMemo(() => ({ visible: [], foreground: [entityId] }), [entityId]));
-
-export type MediaOverviewSummarySection<Summary> = (input: {
-	readonly summary: Summary;
-	readonly compact: boolean;
-}) => ReactNode;
 
 type MediaDetailBodyRender<Summary, Overview> = (
 	input: MediaDetailBodyInput<Summary, Overview>,
@@ -87,7 +83,6 @@ export function MediaDetailBody<
 	readonly state: MediaSummaryState<Summary>;
 	readonly tabs: readonly TabOption<TabKey>[];
 	readonly overview: MediaOverviewState<Overview>;
-	readonly settled: undefined | EntitySettleReason;
 	readonly overviewEmpty?: undefined | MediaStatusCopy;
 	readonly loading: (text: MediaText) => MediaStatusCopy;
 	readonly overviewIsEmpty: (overview: Overview) => boolean;
@@ -149,7 +144,6 @@ export function MediaDetailBody<
 						<MediaSummaryHeader
 							media={summary}
 							compact={props.compact}
-							settled={props.settled}
 							artwork={props.artwork}
 							detail={props.header(summary, copy)}
 						/>
@@ -214,7 +208,6 @@ function MediaQueriedDetailScreen<
 			entityId={props.entityId}
 			mapSummary={props.mapSummary}
 			summaryQuery={props.summaryQuery}
-			overviewData={overviewResult.data}
 			refreshOverview={overviewResult.refetch}
 			overviewRefreshStatus={<MediaRefreshStatus result={overviewResult} />}
 			overviewLocators={overview.status === "ready" ? props.overviewAssets(overview.overview) : []}
@@ -224,7 +217,6 @@ function MediaQueriedDetailScreen<
 
 function MediaDetailFrame<SummaryData, OverviewData, Summary extends MediaEntitySummaryValue>(
 	props: MediaDetailScreenBase<SummaryData, Summary> & {
-		readonly overviewData: unknown;
 		readonly refreshOverview: () => void;
 		readonly overviewRefreshStatus: ReactNode;
 		readonly overview: MediaOverviewState<OverviewData>;
@@ -233,13 +225,9 @@ function MediaDetailFrame<SummaryData, OverviewData, Summary extends MediaEntity
 	},
 ) {
 	const { compact, safeAreaTop } = useRyotViewport();
-	const summaryResult = useRyotQuery(props.summaryQuery, { entityId: props.entityId });
-	const { commit, settled } = useMediaEntitySettle(props.entityId);
-	useEffect(() => {
-		if (summaryResult.data !== undefined || props.overviewData !== undefined) {
-			commit();
-		}
-	}, [commit, summaryResult.data, props.overviewData]);
+	const { entityId } = props;
+	useEntityInterest(useMemo(() => ({ visible: [], foreground: [entityId] }), [entityId]));
+	const summaryResult = useRyotQuery(props.summaryQuery, { entityId });
 	const state = props.mapSummary(summaryResult);
 	const entityName = useEntityName();
 	return (
@@ -251,11 +239,10 @@ function MediaDetailFrame<SummaryData, OverviewData, Summary extends MediaEntity
 				<props.Body
 					state={state}
 					compact={compact}
-					entityId={props.entityId}
+					entityId={entityId}
 					overview={props.overview}
 					safeAreaTop={safeAreaTop}
 					refresh={summaryResult.refetch}
-					settled={settled.get(props.entityId)}
 					refreshOverview={props.refreshOverview}
 					overviewRefreshStatus={props.overviewRefreshStatus}
 					summaryRefreshStatus={<MediaRefreshStatus result={summaryResult} />}
@@ -301,7 +288,6 @@ export function MediaDetailScreen<
 		<MediaDetailFrame
 			Body={props.Body}
 			overviewLocators={[]}
-			overviewData={undefined}
 			entityId={props.entityId}
 			overviewRefreshStatus={null}
 			mapSummary={props.mapSummary}

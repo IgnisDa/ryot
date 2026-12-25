@@ -15,7 +15,6 @@ const header = (media: MediaEntitySummaryValue) => (
 	<MediaSummaryHeader
 		media={media}
 		compact={false}
-		settled={undefined}
 		artwork={{ aspect: "portrait" }}
 		detail={{
 			tags: [],

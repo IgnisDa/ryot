@@ -1,4 +1,3 @@
-import type { EntitySettleReason } from "@ryot-io/plugin-client-sdk";
 import type { EntityRendererProps } from "@ryot-io/plugin-client-sdk/plugin";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { TabOption } from "@ryot-io/plugin-ui-sdk";
@@ -78,7 +77,6 @@ export const defineMediaDetailSchema = <
 		readonly overviewRefreshStatus?: ReactNode;
 		readonly state: MediaSummaryState<Summary>;
 		readonly overview: MediaOverviewState<Overview>;
-		readonly settled: undefined | EntitySettleReason;
 		readonly panels: Readonly<Record<Panel | "activity", ReactNode>>;
 	}) {
 		const text = useMediaMessages();
@@ -90,7 +88,6 @@ export const defineMediaDetailSchema = <
 				tabs={parts.tabs(text)}
 				artwork={parts.artwork}
 				compact={props.compact}
-				settled={props.settled}
 				refresh={props.refresh}
 				tabContent={props.panels}
 				overview={props.overview}

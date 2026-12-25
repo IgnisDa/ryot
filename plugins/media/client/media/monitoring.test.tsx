@@ -21,7 +21,6 @@ function Header(props: { readonly media: MediaEntitySummaryValue }) {
 		<MediaSummaryHeader
 			compact={false}
 			media={props.media}
-			settled={undefined}
 			artwork={{ aspect: "portrait" }}
 			detail={{
 				tags: [],
