@@ -38,7 +38,7 @@ carries it out.
 - Don't announce what a screen or page is about ("This page covers…"). Start with the content.
 - Ellipsis is the single character "…": "Loading…", "Sending…".
 - Sentence case covers every label, title, type name, saved view name and property label: "Started
-  at", "All comic book series". Acronyms stay uppercase: "RPE", "1RM", "URL".
+  at", "Comic book series". Acronyms stay uppercase: "RPE", "1RM", "URL".
 - Type names and field labels stand alone in visible text, as a title, heading or label beside a
   plain verb button, never inside a sentence such as "New Show season". Only an accessible name,
   whose letter case isn't heard, may embed one.
@@ -112,17 +112,17 @@ such as a plugin's revision in a collapsed **Technical details** section.
 
 The Media plugin uses these terms:
 
-| Use                                                          | Not                            | Notes                                                   |
-| ------------------------------------------------------------ | ------------------------------ | ------------------------------------------------------- |
-| Title                                                        | Item, entity                   |                                                         |
-| S1 · E2, E3                                                  | S01E02, Season 1 Episode 2     | Write "Season 1" or "Episode 3" only as a heading       |
-| Movie series                                                 | Collection                     | "All movie series"                                      |
-| Game franchise                                               | Collection                     | "All game franchises"; the credits section "Franchises" |
-| Movies                                                       | Films                          |                                                         |
-| Credited on                                                  |                                | Linking a person to a title                             |
-| Plex playback, Plex library                                  | Plex sink, Plex yank           |                                                         |
-| Jellyfin playback, Jellyfin watched status, Jellyfin library | Jellyfin sink, push, inventory |                                                         |
-| Emby playback, Emby library                                  | Emby, Emby inventory           |                                                         |
+| Use                                                          | Not                            | Notes                                               |
+| ------------------------------------------------------------ | ------------------------------ | --------------------------------------------------- |
+| Title                                                        | Item, entity                   |                                                     |
+| S1 · E2, E3                                                  | S01E02, Season 1 Episode 2     | Write "Season 1" or "Episode 3" only as a heading   |
+| Movie series                                                 | Collection                     | "Movie series"                                      |
+| Game franchise                                               | Collection                     | "Game franchises"; the credits section "Franchises" |
+| Movies                                                       | Films                          |                                                     |
+| Credited on                                                  |                                | Linking a person to a title                         |
+| Plex playback, Plex library                                  | Plex sink, Plex yank           |                                                     |
+| Jellyfin playback, Jellyfin watched status, Jellyfin library | Jellyfin sink, push, inventory |                                                     |
+| Emby playback, Emby library                                  | Emby, Emby inventory           |                                                     |
 
 The Fitness plugin uses these terms:
 
