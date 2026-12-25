@@ -18,7 +18,12 @@ import {
 	Skeleton,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { fieldSyncState, isTitleProvisional, TranslationChip } from "@ryot-io/plugin-ui-sdk/sync";
+import {
+	artworkFit,
+	fieldSyncState,
+	isTitleProvisional,
+	TranslationChip,
+} from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { useRef } from "react";
 
@@ -110,8 +115,8 @@ export function MediaSummaryHeader(props: MediaSummaryHeaderProps) {
 		<AssetArtWell
 			asset={poster}
 			loading="eager"
-			fit={artwork.fit}
 			monogram={media.name}
+			fit={artworkFit(artwork.aspect)}
 			icon={media.restriction === null ? undefined : "lock"}
 			state={awaitsLocalizedArtwork(media) ? "pending" : fieldSyncState(poster, media)}
 			className={mediaArtworkClass({ compact, layout: "grid", aspect: artwork.aspect })}

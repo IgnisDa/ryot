@@ -2,14 +2,19 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
+import { artworkFit, EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ComponentProps } from "react";
 
 import { describeProviderSearchResultItem } from "#/modules/provider-add/result-display";
 import { ProviderSearchResultRow } from "#/modules/provider-add/result-row";
 
-const PREVIEW_ART = { square: "size-40", portrait: "h-56 w-38", wide: "aspect-video w-56" };
+const PREVIEW_ART = {
+	logo: "size-40",
+	square: "size-40",
+	portrait: "h-56 w-38",
+	wide: "aspect-video w-56",
+};
 
 /** What a search source says about one result, to tell it from its namesakes before adding it. */
 export function ProviderSearchResultPreview(
@@ -32,6 +37,7 @@ export function ProviderSearchResultPreview(
 					url={imageUrl}
 					state="absent"
 					monogram={props.item.title}
+					fit={artworkFit(props.artworkShape)}
 					className={clsx("rounded-md", PREVIEW_ART[props.artworkShape ?? "portrait"])}
 				/>
 			)}

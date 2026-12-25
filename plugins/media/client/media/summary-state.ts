@@ -25,15 +25,12 @@ export type MediaSummaryFields = SelectedRow<MediaSummarySelection>;
 
 export type MediaSummaryUnavailableReason = "missing" | "unsupported";
 
+export type MediaSummaryArtwork = { readonly aspect: EntityArtworkShape };
+
 export type MediaSummaryLink = { readonly href: string; readonly label: string };
 
 export type MediaEntitySummaryValue = MediaEntitySummaryFields & {
 	readonly collections: MediaCollectionList;
-};
-
-export type MediaSummaryArtwork = {
-	readonly aspect: EntityArtworkShape;
-	readonly fit?: "cover" | "contain" | undefined;
 };
 
 export type MediaCollectionList = {

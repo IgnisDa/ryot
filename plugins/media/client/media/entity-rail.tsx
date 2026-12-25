@@ -8,7 +8,7 @@ import {
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { Button, liftClass, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
-import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
+import { artworkFit, fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { Children, type ReactNode } from "react";
 
@@ -172,6 +172,7 @@ export function MediaEntityTile(props: {
 					asset={art}
 					monogram={item.name}
 					className={artworkClass}
+					fit={artworkFit(props.aspect)}
 					state={fieldSyncState(art, item)}
 					icon={item.restriction ? "lock" : undefined}
 				/>

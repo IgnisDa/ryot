@@ -23,8 +23,8 @@ import { useMediaCopy, useMediaMessages } from "../messages";
 import type { MediaStatusCopy } from "./detail-screen";
 import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
 import { MediaEntityRailSection } from "./entity-rail";
-import { imageRendition } from "./image";
 import { useMediaGallery } from "./image-gallery";
+import { galleryTileAspect } from "./image-gallery-state";
 import { MediaLibraryTitle } from "./library-title";
 import {
 	type MediaCompany,
@@ -139,10 +139,11 @@ function MediaImageGallerySection(props: {
 					<Shelf compact={compact} label={text("property.images")}>
 						{preview.map((asset) => (
 							<AssetArtWell
+								asset={asset}
 								monogram={media.name}
 								key={assetKey(asset)}
-								asset={imageRendition(asset, "thumbnail")}
-								className={clsx("aspect-video", compact ? "w-64" : "w-96")}
+								fit={asset.purpose === "logo" ? "logo" : "cover"}
+								className={clsx(galleryTileAspect(asset.purpose), compact ? "h-36" : "h-54")}
 							/>
 						))}
 					</Shelf>
@@ -552,7 +553,7 @@ function MediaCompaniesSection(props: {
 							className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
 						>
 							<AssetArtWell
-								fit="contain"
+								fit="logo"
 								monogram={company.name}
 								className="h-9 w-9 shrink-0"
 								asset={mediaCompanyAsset(company)}

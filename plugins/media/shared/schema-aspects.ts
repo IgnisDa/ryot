@@ -5,10 +5,10 @@ import type { MediaArtworkSchemaSlug } from "./media-schema-slugs";
 export const mediaSchemaAspects: Record<MediaArtworkSchemaSlug, EntityArtworkShape> = {
 	video: "wide",
 	music: "square",
+	company: "logo",
 	person: "square",
 	book: "portrait",
 	show: "portrait",
-	company: "square",
 	manga: "portrait",
 	movie: "portrait",
 	anime: "portrait",

@@ -17,7 +17,12 @@ import type { Message } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
 import type { EntityArtworkShape, EntitySyncState } from "@ryot-io/plugin-kit/schema";
 import { formatDuration, resultCardClass } from "@ryot-io/plugin-ui-sdk";
-import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
+import {
+	artworkFit,
+	fieldSyncState,
+	isTitleProvisional,
+	SyncPip,
+} from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
@@ -49,6 +54,7 @@ type MediaArtworkLayout = "grid" | "list" | "rail";
 
 const GRID_ASPECT_CLASS: Record<EntityArtworkShape, string> = {
 	wide: "aspect-video",
+	logo: "aspect-square",
 	portrait: "aspect-2/3",
 	square: "aspect-square",
 };
@@ -56,6 +62,7 @@ const GRID_ASPECT_CLASS: Record<EntityArtworkShape, string> = {
 export const mediaAspectClass = (aspect: EntityArtworkShape) => GRID_ASPECT_CLASS[aspect];
 
 const RAIL_WIDTH_CLASS: Record<EntityArtworkShape, { compact: string; regular: string }> = {
+	logo: { compact: "w-42", regular: "w-48" },
 	square: { compact: "w-42", regular: "w-48" },
 	portrait: { compact: "w-28", regular: "w-32" },
 	wide: { compact: "w-74.75", regular: "w-85.25" },
@@ -81,7 +88,7 @@ export const mediaArtworkClass = (input: {
 			mediaAspectClass(input.aspect),
 		);
 	}
-	if (input.aspect === "square") {
+	if (input.aspect === "square" || input.aspect === "logo") {
 		return input.compact ? "h-14 w-14" : "h-16 w-16";
 	}
 	if (input.aspect === "wide") {
@@ -184,6 +191,7 @@ function MediaEntityArtwork(props: {
 		<AssetArtWell
 			asset={poster}
 			monogram={props.data.name}
+			fit={artworkFit(props.aspect)}
 			state={fieldSyncState(poster, props.data)}
 			icon={props.data.restriction ? "lock" : undefined}
 			className={clsx(

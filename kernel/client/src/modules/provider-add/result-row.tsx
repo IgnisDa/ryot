@@ -6,7 +6,7 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, IconButton, Spinner } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
+import { artworkFit, EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { Match } from "effect";
 import { type ReactNode, useState } from "react";
@@ -16,6 +16,7 @@ import { describeProviderSearchResultItem } from "#/modules/provider-add/result-
 import type { ProviderSearchResultItem } from "#/modules/provider-add/search-controller";
 
 const ARTWORK_WIDTHS: Record<EntityArtworkShape, string> = {
+	logo: "w-16",
 	wide: "w-28",
 	square: "w-16",
 	portrait: "w-11",
@@ -69,6 +70,7 @@ export function ProviderSearchResultRow(props: {
 						state="absent"
 						url={display.imageUrl}
 						monogram={display.title}
+						fit={artworkFit(props.artworkShape)}
 						className={clsx(
 							"h-16 shrink-0 rounded-md",
 							ARTWORK_WIDTHS[props.artworkShape ?? "portrait"],

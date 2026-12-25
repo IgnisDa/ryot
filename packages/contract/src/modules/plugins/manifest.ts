@@ -711,8 +711,8 @@ export const PluginFoldDeclaration = strictStruct({
 
 export type PluginFoldDeclaration = Schema.Schema.Type<typeof PluginFoldDeclaration>;
 
-/** The shape artwork is shown in; portrait when undeclared. */
-export const EntityArtworkShape = Schema.Literals(["wide", "square", "portrait"]);
+/** The shape artwork is shown in; portrait when undeclared. A logo is shown whole on a light square. */
+export const EntityArtworkShape = Schema.Literals(["logo", "wide", "square", "portrait"]);
 
 export type EntityArtworkShape = typeof EntityArtworkShape.Type;
 

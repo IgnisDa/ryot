@@ -26,7 +26,12 @@ export const galleryFilters = (
 	];
 };
 
-export const galleryTileFit = (filter: GalleryFilter) => (filter === "all" ? "contain" : "cover");
+export const galleryTileFit = (filter: GalleryFilter) => {
+	if (filter === "logo") {
+		return "logo";
+	}
+	return filter === "all" ? "contain" : "cover";
+};
 
 export const galleryTileAspect = (filter: GalleryFilter) => {
 	if (filter === "all") {

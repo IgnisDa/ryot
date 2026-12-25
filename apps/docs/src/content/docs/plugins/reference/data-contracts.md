@@ -142,7 +142,7 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mergeIdentityProperties` | Unique top-level entity properties whose persisted JSON values must match before user state can merge. Omission means no property-based merge restriction. |
 | `occursAtProperties`      | Top-level date, datetime or string properties, in order, used as the entity's date (see below)                                                             |
-| `artworkShape`            | `portrait`, `square` or `wide`: the shape search results show artwork in. Omission means `portrait`                                                        |
+| `artworkShape`            | `portrait`, `square`, `wide` or `logo` (whole, on a light square): the shape search results show artwork in. Omission means `portrait`                     |
 | `editor`                  | Opts the schema into the kernel entity editor (see below)                                                                                                  |
 | `refreshIntervalDays`     | Provider refresh interval; see [Population levels](/plugins/reference/package-layout#population-levels)                                                    |
 | `browse`                  | Filters and sorts; see [Browse fields](/plugins/reference/manifest#browse-fields)                                                                          |

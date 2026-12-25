@@ -12,9 +12,8 @@ import type {
 	EntityArtworkShape,
 	PluginIdentityReference,
 } from "@ryot-io/plugin-kit/schema";
-import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
+import { artworkFit, fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import type { ComponentProps } from "react";
 
 import type { MediaCreatorCredit } from "../../shared/creator-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -84,7 +83,6 @@ export function MediaCreditsButton<Scope extends object>(props: {
 	readonly lines?: undefined | MediaCreditLines;
 	readonly kind?: "all" | "people" | "companies";
 	readonly input: Scope & { readonly entityId: string };
-	readonly fit?: ComponentProps<typeof AssetArtWell>["fit"];
 	readonly unlinked?: undefined | readonly MediaUnlinkedCreator[];
 	readonly query: RyotQuery<CreditPageInput<NoInfer<Scope>>, MediaCursorPage<MediaCreatorCredit>>;
 }) {
@@ -124,7 +122,6 @@ export function MediaCreditsButton<Scope extends object>(props: {
 						<div className="divide-y divide-border">
 							{items.map((credit) => (
 								<CreditRow
-									fit={props.fit}
 									key={credit.id}
 									credit={credit}
 									lines={props.lines}
@@ -143,7 +140,6 @@ function CreditRow(props: {
 	readonly credit: MediaCreatorCredit;
 	readonly aspect: EntityArtworkShape;
 	readonly lines?: undefined | MediaCreditLines;
-	readonly fit?: ComponentProps<typeof AssetArtWell>["fit"];
 }) {
 	const { credit } = props;
 	const copy = useMediaCopy();
@@ -158,8 +154,8 @@ function CreditRow(props: {
 		>
 			<AssetArtWell
 				asset={asset}
-				fit={props.fit}
 				monogram={credit.name}
+				fit={artworkFit(props.aspect)}
 				state={fieldSyncState(asset, credit)}
 				className={clsx("w-12 shrink-0", mediaAspectClass(props.aspect))}
 			/>
@@ -219,8 +215,7 @@ export const defineMediaCreditActions = (recipes: {
 			),
 			companiesAction: (
 				<MediaCreditsButton
-					fit="contain"
-					aspect="square"
+					aspect="logo"
 					kind="companies"
 					query={companiesQuery}
 					compact={input.compact}

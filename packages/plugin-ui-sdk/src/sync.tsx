@@ -17,15 +17,22 @@ export {
 
 export const SETTLE_RING_DURATION_MS = 900;
 
-type ArtFit = "cover" | "contain";
+/** `logo` shows the whole picture with room around it, on a tile dark artwork stands out from. */
+type ArtFit = "logo" | "cover" | "contain";
+
+export const artworkFit = (shape: null | string | undefined): ArtFit =>
+	shape === "logo" ? "logo" : "cover";
 
 type ArtShape = "circle" | "rounded";
 
 const reasonBackground = (reason: SyncReason) =>
 	reason === "translating" ? "bg-translate" : "bg-info";
 
-const fitClassName = (fit: ArtFit | undefined) =>
-	fit === "contain" ? "object-contain" : "object-cover";
+const fitClassNames: Record<ArtFit, string> = {
+	cover: "object-cover",
+	contain: "object-contain",
+	logo: "object-contain p-[8%]",
+};
 
 const shapeClassName = (shape: ArtShape | undefined) => {
 	if (shape === undefined) {
@@ -140,7 +147,8 @@ export function EntityArtWell(
 			<div
 				className={clsx(
 					props.className,
-					"overflow-hidden bg-surface-2",
+					"overflow-hidden",
+					props.fit === "logo" ? "border border-border-card bg-logo-tile" : "bg-surface-2",
 					shapeClassName(props.shape),
 				)}
 			>
@@ -197,7 +205,7 @@ function ArtImage(
 			}}
 			className={clsx(
 				"size-full",
-				fitClassName(props.fit),
+				fitClassNames[props.fit ?? "cover"],
 				state === "waiting" && "opacity-0",
 				state === "arrived" && "animate-appear",
 			)}
