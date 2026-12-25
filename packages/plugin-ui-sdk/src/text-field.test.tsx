@@ -1,9 +1,27 @@
 import { describe, expect, it } from "bun:test";
 
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 
 import { render } from "./i18n.test-support";
 import { Field, TextField } from "./text-field";
+
+describe("TextField", () => {
+	it("reads a decimal comma as a point while someone types", () => {
+		const values: string[] = [];
+		render(
+			<TextField
+				defaultValue=""
+				inputMode="decimal"
+				onChange={(event) => values.push(event.currentTarget.value)}
+			/>,
+		);
+
+		const input = screen.getByRole("textbox");
+		fireEvent.change(input, { target: { value: "22,5" } });
+		fireEvent.change(input, { target: { value: "1,234.5" } });
+		expect(values).toEqual(["22.5", "1,234.5"]);
+	});
+});
 
 describe("Field", () => {
 	it("labels its control and describes it with the error before the hint", () => {

@@ -35,6 +35,7 @@ export { ReviewComposer } from "./review-composer";
 export { metricDeltaDisplay } from "./metric-tile";
 export { ChipRadioGroup } from "./chip-radio-group";
 export { LoadMoreButton } from "./load-more-button";
+export { acceptDecimalComma } from "./decimal-input";
 export { ReorderableList } from "./reorderable-list";
 export type { MetricDeltaTone } from "./metric-tile";
 export { RadioList, RadioGroup } from "./radio-group";

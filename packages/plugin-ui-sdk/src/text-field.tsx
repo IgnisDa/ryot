@@ -2,7 +2,9 @@ import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
-import { type ComponentProps, type ReactNode, useId } from "react";
+import { type ChangeEvent, type ComponentProps, type ReactNode, useId } from "react";
+
+import { acceptDecimalComma } from "./decimal-input";
 
 export const fieldHeight = { compact: "h-8", default: "h-9 pointer-coarse:h-11" } as const;
 
@@ -64,6 +66,15 @@ export function TextArea({
 	);
 }
 
+/** An input's handler, which reads a decimal comma as a point where the input takes a decimal. */
+const inputChange = ({ onChange, inputMode }: ComponentProps<"input">) =>
+	inputMode !== "decimal" || onChange === undefined
+		? onChange
+		: (event: ChangeEvent<HTMLInputElement>) => {
+				acceptDecimalComma(event);
+				onChange(event);
+			};
+
 export function TextField({
 	invalid,
 	density,
@@ -74,6 +85,7 @@ export function TextField({
 		<input
 			{...props}
 			aria-invalid={invalid}
+			onChange={inputChange(props)}
 			className={fieldClassName(
 				{ invalid, density },
 				{
@@ -95,6 +107,7 @@ export function CellInput({
 		<input
 			{...props}
 			aria-invalid={invalid}
+			onChange={inputChange(props)}
 			className={clsx(
 				"h-9 w-full min-w-0 rounded-sm border px-1 text-center text-body font-medium text-text tabular-nums transition-[background-color,border-color,box-shadow] duration-100 placeholder:font-normal placeholder:text-text-muted hover:border-border-emphasis focus-visible:bg-surface disabled:opacity-50 motion-reduce:transition-none pointer-coarse:h-11",
 				focusRing,

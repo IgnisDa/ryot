@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { type KeyboardEvent, useState } from "react";
 
 import { IconButton } from "./button";
+import { acceptDecimalComma } from "./decimal-input";
 import { AppIcon } from "./icon";
 import { formatClock } from "./metric-format";
 
@@ -96,6 +97,9 @@ export function Stepper({
 				aria-describedby={describedBy}
 				value={draft ?? (value === undefined ? "" : format(value))}
 				onChange={(event) => {
+					if (inputMode === "decimal") {
+						acceptDecimalComma(event);
+					}
 					const text = event.target.value.trim();
 					setDraft(event.target.value);
 					if (text === "") {

@@ -9,6 +9,7 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import {
+	acceptDecimalComma,
 	Button,
 	Dialog,
 	FieldMessage,
@@ -292,6 +293,7 @@ function LogForm(
 								aria-describedby={invalid ? errorId : undefined}
 								className="w-full min-w-0 flex-1 bg-transparent font-display text-display text-text tabular-nums outline-none placeholder:text-text-muted disabled:opacity-60"
 								onChange={(event) => {
+									acceptDecimalComma(event);
 									const value = event.currentTarget.value;
 									setText(value);
 									setInvalid(false);
