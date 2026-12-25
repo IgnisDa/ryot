@@ -277,6 +277,7 @@ describe("flat media activity runs and figures", () => {
 			completionCount: 0,
 			consumedAmount: null,
 			collectionEvents: [],
+			unknownAmountCount: 2,
 			events: [progressAt(1, 10), progressAt(2, 42.5)],
 		});
 		const figures = mediaFlatActivityFigures(testMediaCopy, view.summary, {

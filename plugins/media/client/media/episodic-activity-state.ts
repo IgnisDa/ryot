@@ -524,6 +524,16 @@ export const mediaEpisodicActivityFigures = (
 ): readonly MediaActivityFigure[] => {
 	const { text, formatters } = copy;
 	const current = summary.watches === 0 ? undefined : labels.current;
+	const time =
+		summary.minutes.total === 0 && summary.minutes.missing > 0
+			? []
+			: [
+					{
+						label: labels.time,
+						detail: text("activity.figure-lifetime"),
+						value: mediaActivityTimeLabel(formatters, summary.minutes),
+					},
+				];
 	return [
 		{ detail: current, label: labels.episodes, value: mediaEpisodicEpisodesLabel(copy, summary) },
 		...(summary.watches === 0 || summary.processing !== "ready"
@@ -536,13 +546,7 @@ export const mediaEpisodicActivityFigures = (
 					},
 				]),
 		...(summary.processing === "ready"
-			? [
-					{
-						label: labels.time,
-						detail: text("activity.figure-lifetime"),
-						value: mediaActivityTimeLabel(formatters, summary.minutes),
-					},
-				]
+			? time
 			: [
 					{
 						detail: undefined,
