@@ -18,12 +18,15 @@ type ScreenFrameProps = {
 	readonly safeAreaTop: number;
 	readonly searchRow?: ReactNode;
 	readonly barActions?: ReactNode;
-	readonly width?: "full" | "readable";
 	readonly titleIcon?: string | undefined;
 	readonly hideTitle?: boolean | undefined;
 	readonly scrollRootRef: RefObject<null | HTMLElement>;
+	/** The centred column that holds the title and content; `full` takes the whole screen. */
+	readonly width?: "full" | "wide" | undefined | "readable";
 	readonly hero?: undefined | { readonly height: number; readonly node: ReactNode };
 };
+
+const columnClasses = { wide: "mx-auto w-full max-w-6xl", readable: "mx-auto w-full max-w-2xl" };
 
 const fade = "transition-opacity duration-150 ease-out motion-reduce:transition-none";
 
@@ -57,7 +60,7 @@ export function ScreenFrame({
 	const collapsible = hero !== undefined || searchRow === undefined;
 	const chromeTop = compact ? safeAreaTop + SCREEN_BAR_HEIGHT : 0;
 	const hasTitleBlock = searchRow === undefined && hideTitle !== true;
-	const column = width === "readable" ? "mx-auto w-full max-w-2xl" : undefined;
+	const column = width === undefined || width === "full" ? undefined : columnClasses[width];
 
 	if (!compact && isScrolled) {
 		setIsScrolled(false);
@@ -118,83 +121,72 @@ export function ScreenFrame({
 		</div>
 	);
 
-	if (!compact) {
-		const titleRow =
-			hideTitle === true ? (
-				actions
-			) : (
-				<>
-					<div className="grid min-w-0 grow basis-72 gap-1">
-						{heading}
-						{meta}
-					</div>
-					{actions}
-				</>
-			);
-		return (
-			<>
-				{heroBlock}
-				<div className="relative px-8 pt-8">
-					<div className={column}>
-						{titleRow === undefined ? null : (
-							<header className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-								{titleRow}
-							</header>
-						)}
-						{children}
-					</div>
-				</div>
-			</>
+	const titleBlock = (
+		<div className={compact ? "grid gap-1" : "grid min-w-0 grow basis-72 gap-1"}>
+			{heading}
+			{meta}
+		</div>
+	);
+	let header: ReactNode = null;
+	if (compact) {
+		header = hasTitleBlock ? <div className="px-4 pb-4">{titleBlock}</div> : null;
+	} else if (hideTitle !== true || actions !== undefined) {
+		header = (
+			<header className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+				{hideTitle === true ? null : titleBlock}
+				{actions}
+			</header>
 		);
 	}
 
 	return (
 		<>
-			<div
-				data-scroll-obstruction="top"
-				data-testid="screen-frame-bar"
-				style={{ paddingTop: safeAreaTop }}
-				className="group sticky top-0 z-20 shrink-0"
-				data-solid={isScrolled || searchRow !== undefined ? "" : undefined}
-			>
+			{compact && (
 				<div
-					aria-hidden="true"
-					className={clsx(
-						"absolute inset-0 border-b border-border bg-bg opacity-0 group-data-[solid]:opacity-100",
-						fade,
-					)}
-				/>
-				<div
-					style={{ height: SCREEN_BAR_HEIGHT }}
-					className="relative flex items-center gap-1.5 px-4"
+					data-scroll-obstruction="top"
+					data-testid="screen-frame-bar"
+					style={{ paddingTop: safeAreaTop }}
+					className="group sticky top-0 z-20 shrink-0"
+					data-solid={isScrolled || searchRow !== undefined ? "" : undefined}
 				>
-					{searchRow ?? (
-						<>
-							{leading}
-							<span
-								aria-hidden="true"
-								className="min-w-0 flex-1 translate-y-1.5 truncate font-ui text-heading font-semibold text-text opacity-0 transition-[opacity,transform] duration-150 ease-out group-data-[solid]:translate-y-0 group-data-[solid]:opacity-100 motion-reduce:transition-none"
-							>
-								{title}
-							</span>
-							{barActions}
-						</>
-					)}
-				</div>
-			</div>
-			{heroBlock}
-			<div className={clsx("relative", column)}>
-				{hasTitleBlock && (
-					<div className="grid gap-1 px-4 pb-4">
-						{heading}
-						{meta}
+					<div
+						aria-hidden="true"
+						className={clsx(
+							"absolute inset-0 border-b border-border bg-bg opacity-0 group-data-[solid]:opacity-100",
+							fade,
+						)}
+					/>
+					<div
+						style={{ height: SCREEN_BAR_HEIGHT }}
+						className="relative flex items-center gap-1.5 px-4"
+					>
+						{searchRow ?? (
+							<>
+								{leading}
+								<span
+									aria-hidden="true"
+									className="min-w-0 flex-1 translate-y-1.5 truncate font-ui text-heading font-semibold text-text opacity-0 transition-[opacity,transform] duration-150 ease-out group-data-[solid]:translate-y-0 group-data-[solid]:opacity-100 motion-reduce:transition-none"
+								>
+									{title}
+								</span>
+								{barActions}
+							</>
+						)}
 					</div>
-				)}
-				{searchRow !== undefined && <h1 className="sr-only">{title}</h1>}
-				{hero === undefined && collapsible && (
-					<div className="h-px" ref={setSentinel} aria-hidden="true" />
-				)}
-				<div className={clsx("px-4", !hasTitleBlock && "pt-4")}>{children}</div>
+				</div>
+			)}
+			{heroBlock}
+			<div className={compact ? "relative" : "relative px-8 pt-8"}>
+				<div className={column}>
+					{header}
+					{compact && searchRow !== undefined && <h1 className="sr-only">{title}</h1>}
+					{compact && hero === undefined && collapsible && (
+						<div className="h-px" ref={setSentinel} aria-hidden="true" />
+					)}
+					<div className={compact ? clsx("px-4", !hasTitleBlock && "pt-4") : undefined}>
+						{children}
+					</div>
+				</div>
 			</div>
 		</>
 	);

@@ -299,7 +299,8 @@ the scroller through `scrollRootRef`.
 
 Layout branches use the kernel-provided `compact` boolean, not responsive utilities, because a plugin
 iframe's media queries measure the iframe rather than the outer viewport. The frame accepts no class
-name for its owned layout; use `width="readable"` for a narrow column. Safe-area top is a numeric prop.
+name for its owned layout; use `width="readable"` for a narrow column and
+`width="wide"` for a dashboard, so the title lines up with the centred content. Safe-area top is a numeric prop.
 
 Detail screens pass `hideTitle` and render `DetailHeader` as their first content: one `<h1>` at the
 display size (title size when `compact`), with optional `media` (poster or artwork), a muted `meta`
