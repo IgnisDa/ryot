@@ -834,6 +834,11 @@
 	"client.collections.field-type.number": "Number",
 	"client.collections.field-type.text": "Text",
 	"client.collections.field-type.text-list": "List of text",
+	"client.collections.fill.submit": {
+		"message": "{count, plural, =0 {Choose titles} one {Add # title} other {Add # titles}}",
+		"description": "Button that adds the chosen titles to a collection. {count} is how many are chosen."
+	},
+	"client.collections.fill.title": "Add titles from your library",
 	"client.collections.load.loading": "Loading collection…",
 	"client.collections.load.missing": "This collection no longer exists.",
 	"client.collections.load.title": "Collection",
@@ -1583,6 +1588,13 @@
 		"message": "{count, plural, one {# entry} other {# entries}}",
 		"description": "Accessible name of a map marker grouping nearby entries, and the heading of their list. {count} is the number of entries."
 	},
+	"client.library-picker.empty": "Your library is empty",
+	"client.library-picker.failed": "Couldn't load your library.",
+	"client.library-picker.no-matches": {
+		"message": "Nothing in your library matches “{query}”",
+		"description": "{query} is the text the person typed."
+	},
+	"client.library-picker.search": "Search your library",
 	"client.links.from": {
 		"message": "From",
 		"description": "Label of the optional earliest date used to suggest history entries to link."
@@ -2939,10 +2951,14 @@
 	},
 	"client.provider-add.modal.choose-item": "Choose an item",
 	"client.provider-add.modal.title": "Add to library",
+	"client.provider-add.new": "Add something new",
 	"client.provider-add.no-other-results": {
 		"message": "No other results for \"{query}\".",
 		"description": "{query} is the text the user searched for."
 	},
+	"client.provider-add.own": "In your library",
+	"client.provider-add.preview.back": "All results",
+	"client.provider-add.preview.no-description": "This source has no description. You can add it to see its details.",
 	"client.provider-add.provider-label": "Search source",
 	"client.provider-add.providers.loading": "Loading search sources",
 	"client.provider-add.providers.none": "No search sources are set up for this item type.",
@@ -2969,6 +2985,14 @@
 	"client.provider-add.row.open": {
 		"message": "Open {title}",
 		"description": "{title} is the title of an item in the library."
+	},
+	"client.provider-add.row.open-action": {
+		"message": "Open",
+		"description": "Button that opens the page of a title that was just added."
+	},
+	"client.provider-add.row.preview": {
+		"message": "More about {title}",
+		"description": "Accessible label of a search result that shows its details. {title} is its name."
 	},
 	"client.provider-add.row.progress-label": {
 		"message": "{state, select, importing {Adding {title}} queued {Waiting to add {title}} other {Waiting to add {title}}}",
@@ -4012,6 +4036,7 @@
 	"renderer.calendar.today": "Today",
 	"renderer.calendar.toggle-failed": "Couldn't update {source}. Try again.",
 	"renderer.calendar.truncated": "Showing the first {count, number} items from {source}.",
+	"renderer.collection-detail.add-titles": "Add titles",
 	"renderer.collection-detail.also-in-collection": "Also in collection",
 	"renderer.collection-detail.edit": "Edit collection",
 	"renderer.collection-detail.empty": "This collection is empty.",
