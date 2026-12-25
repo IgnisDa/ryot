@@ -3,7 +3,13 @@ import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { readAllPages } from "@ryot-io/plugin-kit/ryotql";
 
-import { libraryIdsRecipe, libraryLinkChanges, linkRuns } from "../../../exercise-library";
+import {
+	libraryIdsRecipe,
+	libraryLinkChanges,
+	linkRuns,
+	sharedLinksRecipe,
+	withOtherLinks,
+} from "../../../exercise-library";
 import {
 	ExerciseLibraryPageInput,
 	ExerciseLibraryPageOutput,
@@ -26,13 +32,25 @@ export default defineOperation({
 						{ pages: { entries: { after } } },
 					),
 				).pipe(Effect.map(({ items }) => new Map(items.map((item) => [item.externalId, item.id]))));
-			const runs = linkRuns(
-				exerciseLinks(yield* loadExercises(host, execution), {
-					exercises: yield* idsOf("exercise"),
-					targets: yield* idsOf("exercise-target"),
-					equipment: yield* idsOf("exercise-equipment"),
-				}),
+			const library = yield* loadExercises(host, execution);
+			const exercises = yield* idsOf("exercise");
+			const groups = exerciseLinks(library, {
+				exercises,
+				targets: yield* idsOf("exercise-target"),
+				equipment: yield* idsOf("exercise-equipment"),
+			});
+			const { items: sharedLinks } = yield* readAllPages((after) =>
+				executeRyotqlRecipe(
+					host.executeRyotql,
+					sharedLinksRecipe,
+					{},
+					{ pages: { links: { after } } },
+				),
 			);
+			const libraryExerciseIds = new Set(
+				library.flatMap(({ externalId }) => exercises.get(externalId) ?? []),
+			);
+			const runs = linkRuns(withOtherLinks(groups, sharedLinks, libraryExerciseIds));
 			return {
 				changes: libraryLinkChanges(runs[page - 1] ?? []),
 				output: { nextPage: page < runs.length ? page + 1 : null },
