@@ -164,7 +164,7 @@ it.live("remembers page controls across devices without saving a shared link's o
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("continues a title from Home and respects a hidden tracker", () =>
+it.live("continues a title from Home and remembers it without a tracker in the navigation", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const name = `Continued ${yield* randomUuid}`;
@@ -205,7 +205,7 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 				expectedRevision: current.revision,
 			},
 		});
-		expect((yield* apps.journal()).recent).toEqual([]);
+		expect((yield* apps.journal()).recent).toMatchObject([{ title: name }]);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 

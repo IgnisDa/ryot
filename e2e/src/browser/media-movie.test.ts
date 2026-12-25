@@ -462,7 +462,7 @@ it.live("fits an untracked Movie detail and its Log activity sheet to a phone wi
 		expect(unit.x + unit.width).toBeLessThanOrEqual(sheet.x + sheet.width);
 
 		const cancel = yield* box(dialog.getByRole("button", { exact: true, name: "Cancel" }));
-		const save = yield* box(dialog.getByRole("button", { exact: true, name: "Save progress" }));
+		const save = yield* box(dialog.getByRole("button", { exact: true, name: "Start watching" }));
 		expect(cancel.width + save.width).toBeGreaterThan(sheet.width * 0.8);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

@@ -45,7 +45,7 @@ it.live("creates a private genre inline and shows it on a custom movie", () =>
 		const picker = page.getByRole("dialog", { exact: true, name: "Choose Genre" });
 		yield* picker.getByLabel("Search", { exact: true }).fill(genreName);
 		yield* picker.getByRole("button", { exact: true, name: `Create "${genreName}"` }).click();
-		const inlineGenre = page.getByRole("form", { exact: true, name: "Genre" });
+		const inlineGenre = page.getByRole("form", { exact: true, name: "New genre" });
 		expect(yield* inlineGenre.getByLabel("Name", { exact: true }).inputValue()).toBe(genreName);
 		yield* inlineGenre.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* form.getByText(genreName, { exact: true }).waitFor({ state: "visible" });

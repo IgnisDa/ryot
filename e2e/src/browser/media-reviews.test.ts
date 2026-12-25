@@ -5,7 +5,7 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
-import { createAuthenticatedClient, listEventsForEntity } from "~/fixtures/kernel";
+import { createAuthenticatedClient, listEventsForEntity, pollUntil } from "~/fixtures/kernel";
 import {
 	insertLibraryMembership,
 	logMediaActivity,
@@ -76,9 +76,12 @@ it.live("creates, edits and deletes a rating-only review from Movie detail", () 
 			.getByRole("list", { name: "Watch record" })
 			.getByText("82 / 100", { exact: true })
 			.waitFor({ state: "hidden" });
-		expect(
-			yield* listEventsForEntity(client, movie.id, undefined, 100, { eventSchemaSlug: "review" }),
-		).toEqual([]);
+		yield* pollUntil(
+			"the deleted review",
+			listEventsForEntity(client, movie.id, undefined, 100, { eventSchemaSlug: "review" }).pipe(
+				Effect.map((events) => (events.length === 0 ? true : null)),
+			),
+		);
 		expect(
 			(yield* listEventsForEntity(client, movie.id, undefined, 100)).map(
 				(event) => event.eventSchemaSlug,
