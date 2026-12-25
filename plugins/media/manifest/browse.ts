@@ -299,8 +299,9 @@ const titleFields = (
 		kind: "value",
 		key: "releaseDate",
 		sharing: { about: "item" },
-		expression: summary.releaseDate,
+		sortExpression: summary.releaseDate,
 		label: catalogMessage("property.release-date"),
+		expression: propertyDate(subject, "publishDate"),
 		sort: {
 			defaultDirection: "desc",
 			label: catalogMessage("property.release-date"),
