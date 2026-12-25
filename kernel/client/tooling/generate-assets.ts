@@ -116,11 +116,19 @@ const program = Effect.gen(function* () {
 		{ discard: true, concurrency: "unbounded" },
 	);
 
-	// `index.html` links these two directly. `capacitor-assets` only writes into the native projects,
+	// `index.html` and the web app manifest link these directly. `capacitor-assets` only writes into the native projects,
 	// and its `--pwa` mode emits a whole Apple splash set under names of its own.
 	yield* Effect.promise(() => sharp(source).resize(64).png().toFile(path.join(web, "favicon.png")));
 	yield* Effect.promise(() =>
 		sharp(source).resize(180).png().toFile(path.join(web, "apple-touch-icon.png")),
+	);
+	yield* Effect.forEach([192, 512], (size) =>
+		Effect.promise(() =>
+			sharp(source)
+				.resize(size)
+				.png()
+				.toFile(path.join(web, `icon-${size}.png`)),
+		),
 	);
 });
 

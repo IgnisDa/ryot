@@ -13,8 +13,15 @@ export const appManifest = (origin: string, active: AppProfile, apps: readonly A
 	start_url: new URL(launchHref(active), origin).href,
 	shortcuts: apps.map((app) => ({ name: app.name, url: new URL(launchHref(app), origin).href })),
 	icons: [
-		{ sizes: "180x180", type: "image/png", src: new URL("/apple-touch-icon.png", origin).href },
-	],
+		{ size: 192, purpose: "any" },
+		{ size: 512, purpose: "any" },
+		{ size: 512, purpose: "maskable" },
+	].map(({ size, purpose }) => ({
+		purpose,
+		type: "image/png",
+		sizes: `${size}x${size}`,
+		src: new URL(`/icon-${size}.png`, origin).href,
+	})),
 });
 
 export function installAppManifest(head: HTMLElement, manifest: ReturnType<typeof appManifest>) {
