@@ -33,7 +33,7 @@ it.live("creates a private target inline while creating a custom exercise", () =
 		expect(yield* form.getByLabel("Name", { exact: true }).inputValue()).toBe("Rotator Cuff");
 		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* visible(form.getByText("Kind is required", { exact: true }));
-		yield* form.getByRole("radio", { exact: true, name: "tendon" }).click();
+		yield* form.getByRole("radio", { exact: true, name: "Tendon" }).click();
 		yield* form.getByRole("button", { exact: true, name: "Create" }).click();
 		yield* picker.waitFor({ state: "hidden" });
 
