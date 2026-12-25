@@ -270,7 +270,8 @@ and create/edit/delete controls. It returns `changed` after a successful mutatio
 `screens.changeCollectionMembers(request)` changes many memberships at once. `{ kind: "add",
 entityIds }` opens the collection picker, collects the chosen collection's membership fields once
 for every item, and adds items that are not already members. `{ kind: "remove", collectionId,
-entityIds }` confirms and removes those memberships. Both show progress and failures, and return
+entityIds }` confirms and removes those memberships. `{ kind: "fill", collectionId }` first lets the
+person choose several of their own items to add. All show progress and failures, and return
 `changed` when any membership changed, otherwise `cancelled`; `changed` refreshes the page first.
 
 `screens.manageReminders({ entityId, parentEntityId? })` opens the host reminder-management screen
@@ -281,14 +282,16 @@ for an entity, optionally scoped to a parent entity. It returns `{ kind: "change
 the current user and refreshes the page on success. Only the kernel calendar renderer is allowed to
 call it; other documents receive `invalid-request`.
 
-`screens.pickEntity({ schema, initialQuery?, library? })` opens the kernel entity picker. It
+`screens.pickEntity({ schema, initialQuery?, library?, own? })` opens the kernel entity picker. It
 carries an exact `EntitySchemaReference` and returns an Effect with `{ kind: "selected", entityIds }`,
 `{ kind: "cancelled" }`, or `{ kind: "create-requested" }`. With a `library` membership the kernel
 shows provider search with in-library badges and imports. A membership's
 `entryActions` are `{ icon, label, eventSchemaSlug }`, with stamped `Message` labels: the buttons on
 each result not yet in the library. Each imports the item and records its event on it, so the event
 must belong to the picked schema; `null` only imports. An empty list shows one Add button. Without a membership the picker lists visible entities of the
-schema, provider results that are not yet materialized, and a create action. Library picks navigate to
+schema, provider results that are not yet materialized, and a create action. With
+`own: { title, excluding }` the picker instead searches only the person's own items under that title.
+Library picks navigate to
 the schema's catalog-declared `createRoute` when it has one (returning `create-requested`); otherwise,
 and always for plain picks, a schema with a manifest `editor` gets an inline name and properties form
 that saves through the kernel editor save and returns the created entity as selected; otherwise

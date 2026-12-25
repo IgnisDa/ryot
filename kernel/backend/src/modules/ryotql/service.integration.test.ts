@@ -47,6 +47,7 @@ import {
 	not,
 	rows,
 	star,
+	resembles,
 	startsWith,
 	sum,
 	table,
@@ -2414,6 +2415,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 									["h", "yx tail"],
 									["i", "%pct"],
 									["j", "mid a\\%b _x"],
+									["k", "Pet Sematary"],
 								] as const
 							).map(([id, name]) => ({ id, name, userId: "plain", entitySchemaSlug: "probe" })),
 							...mixed.map(([id, name, entitySchemaSlug]) => ({
@@ -2460,6 +2462,10 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							],
 						},
 					];
+					expect(
+						yield* matchingIds("plain", resembles(name, literal("pet semetary"))),
+					).toEqual(ids(["k"]));
+					expect(yield* matchingIds("plain", resembles(name, literal("sea monster")))).toEqual([]);
 					for (const { match, columns, literals, nullNeedle } of cases) {
 						for (const [needle, expected] of literals) {
 							expect(yield* matchingIds("plain", match(name, literal(needle)))).toEqual(

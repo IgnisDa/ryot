@@ -39,9 +39,10 @@ The count uses distinct entity IDs for entity browsers and counts rows for resul
 projection keeps the selection's ordering and returns entity IDs or the table's configured row keys.
 Results and page requests use the authored query name in all modes.
 
-`librarySearchQuery({ source, entity, searchExpressions, search, image?, subtitle? })` authors a ranked
-`librarySearch` query. Global search requests its rows and its count through that same query name.
-`decodeLibrarySearch` shares the hit and count decoding.
+`librarySearchQueries({ source, entity, searchExpressions, search, image?, subtitle? })` authors a ranked
+`librarySearch` query and a `librarySimilar` query for names that `resemble` the text. Global search
+requests the rows and count of the first, and the rows of the second only when no view has a match.
+`decodeLibrarySearch` and `decodeLibrarySimilar` decode them.
 
 Controls declare browse targets, projected-output targets, or a flat composite of both. An outputs
 target can name a rows projection with `query`.

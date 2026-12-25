@@ -12,7 +12,7 @@ Most people run Ryot with [Docker Compose](/getting-started/installation).
 | Requirement      | Details                                                                                                                |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Operating system | Linux on amd64 or arm64. The image is `ignisda/ryot` on Docker Hub, also published as `ghcr.io/ignisda/ryot`.          |
-| Database         | PostgreSQL 15 or later.                                                                                                |
+| Database         | PostgreSQL 15 or later, with the `pg_trgm` extension it ships with. Ryot turns it on itself.                           |
 | Security         | Linux seccomp and, when available, Landlock. See [plugin runtime requirements](#plugin-runtime-requirements).          |
 | Storage          | A persistent volume at `/home/ryot/storage`, or S3-compatible storage. See [File storage](/self-hosting/file-storage). |
 | Processes        | Only one Ryot server for each database. A second one won't start while the first is running.                           |
