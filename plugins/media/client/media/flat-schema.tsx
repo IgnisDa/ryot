@@ -247,7 +247,7 @@ export const defineFlatMediaSchema = <
 		if (row.type === "progress") {
 			return row.position === null
 				? activityCopy.rowLabels.progress(row.percent, row.extra)
-				: mediaPositionLabel(text, row.position);
+				: mediaPositionLabel(copy, row.position);
 		}
 		if (row.type === "snapshot") {
 			return activityCopy.snapshot.label;
@@ -255,7 +255,7 @@ export const defineFlatMediaSchema = <
 		return row.position !== undefined
 			? text("activity.row-with-position", {
 					label: activityCopy.rowLabels.review,
-					position: mediaPositionLabel(text, row.position),
+					position: mediaPositionLabel(copy, row.position),
 				})
 			: activityCopy.rowLabels.review;
 	};
@@ -298,7 +298,7 @@ export const defineFlatMediaSchema = <
 				timeline={view.timeline}
 				render={activityRender(copy)}
 				recordLabel={activityCopy.recordLabel}
-				partial={view.summary.span.bound === "partial"}
+				partial={view.summary.span?.bound === "partial"}
 				figures={mediaFlatActivityFigures(copy, view.summary, {
 					measure: descriptor.measureFigure,
 					completions: activityCopy.completionsLabel,
@@ -414,7 +414,7 @@ export const defineFlatMediaSchema = <
 		const { data } = props;
 		const copy = useMediaCopy();
 		const release = mediaReleaseLabel(data);
-		const progress = data.state === "in_progress" ? mediaProgressLabel(copy.text, data) : undefined;
+		const progress = data.state === "in_progress" ? mediaProgressLabel(copy, data) : undefined;
 		return (
 			<MediaTitleFacts
 				release={release}

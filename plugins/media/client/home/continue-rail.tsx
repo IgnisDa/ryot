@@ -72,7 +72,7 @@ const continueTile = (
 	const { item } = entry;
 	const base = { item, key: item.id, markable: item, aspect: mediaAspectOf(item.schemaSlug) };
 	if (entry.kind === "flat") {
-		return { ...base, lines: [mediaProgressLabel(text, entry.item)] };
+		return { ...base, lines: [mediaProgressLabel({ text, formatters }, entry.item)] };
 	}
 	const { nextUp } = entry.item;
 	if (nextUp === null) {
