@@ -55,7 +55,7 @@ const input = (element: HTMLElement, value: string) =>
 	});
 
 const chooseAbout = (dialog: HTMLElement, label: string) => {
-	clickRyotElement(getByRole(dialog, "combobox", { name: /^About: / }));
+	clickRyotElement(getByRole(dialog, "combobox", { name: /^Which time is this about\?: / }));
 	const option = getByRole(document.body, "option", { name: label });
 	void act(() => fireEvent.pointerDown(option, { pointerType: "mouse" }));
 	clickRyotElement(option);
@@ -107,7 +107,7 @@ describe("review links", () => {
 					yield* eventually(() => expect(queries).toBeGreaterThanOrEqual(2));
 					yield* Effect.sleep("100 millis");
 					expect(
-						getByRole(dialog, "combobox", { name: "About: Not a specific time" }),
+						getByRole(dialog, "combobox", { name: "Which time is this about?: No particular time" }),
 					).toBeDefined();
 				} finally {
 					mounted.unmount();
@@ -159,7 +159,7 @@ describe("review links", () => {
 					);
 					yield* eventually(() =>
 						expect(
-							getByRole(dialog, "combobox", { name: /^About: Finished · May 6, 2020/ }),
+							getByRole(dialog, "combobox", { name: /^Which time is this about\?: Finished · May 6, 2020/ }),
 						).toBeDefined(),
 					);
 				} finally {
@@ -246,14 +246,14 @@ describe("review links", () => {
 					);
 					yield* eventually(() =>
 						expect(
-							getByRole(dialog, "combobox", { name: "About: Not a specific time" }).hasAttribute(
+							getByRole(dialog, "combobox", { name: "Which time is this about?: No particular time" }).hasAttribute(
 								"disabled",
 							),
 						).toBe(false),
 					);
 					chooseAbout(dialog, "Finished · Nov 3, 2026");
 					expect(
-						getByRole(dialog, "combobox", { name: "About: Finished · Nov 3, 2026" }),
+						getByRole(dialog, "combobox", { name: "Which time is this about?: Finished · Nov 3, 2026" }),
 					).toBeDefined();
 					input(getByLabelText(dialog, "Rating (out of 100, optional)"), "75");
 					clickRyotElement(getByRole(dialog, "button", { name: "Save review" }));
@@ -303,14 +303,14 @@ describe("review links", () => {
 					);
 					yield* eventually(() => expect(dialog.textContent).toContain("Saving your activity…"));
 					expect(
-						getByRole(dialog, "combobox", { name: "About: Not a specific time" }),
+						getByRole(dialog, "combobox", { name: "Which time is this about?: No particular time" }),
 					).toBeDefined();
 					settled = true;
 					yield* mounted.client.mutationCompleted.refresh;
 					mounted.rerender(reviewForm("saved"));
 					yield* eventually(() =>
 						expect(
-							getByRole(dialog, "combobox", { name: "About: Finished · Jan 1, 2026" }),
+							getByRole(dialog, "combobox", { name: "Which time is this about?: Finished · Jan 1, 2026" }),
 						).toBeDefined(),
 					);
 					expect(dialog.textContent).not.toContain("Saving your activity…");
