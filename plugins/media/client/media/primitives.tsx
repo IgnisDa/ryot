@@ -25,20 +25,6 @@ export function MediaProgressBar(props: { readonly percent: number }) {
 	);
 }
 
-export function MediaMarkdown(props: { readonly text: string }) {
-	const { error, openLink } = useMediaOpenLink();
-	return (
-		<>
-			<MarkdownContent text={props.text} onOpenLink={openLink} />
-			{error === null ? null : (
-				<p role="alert" className="text-label text-text-muted">
-					{error}
-				</p>
-			)}
-		</>
-	);
-}
-
 export function MediaLoadError(props: { readonly message: Text; readonly onRetry: () => void }) {
 	const text = useMediaMessages();
 	return (
@@ -214,6 +200,20 @@ export function MediaOverviewSection(props: {
 
 function MediaFactDivider() {
 	return <div className="h-9 w-px bg-border" />;
+}
+
+function MediaMarkdown(props: { readonly text: string }) {
+	const { error, openLink } = useMediaOpenLink();
+	return (
+		<>
+			<MarkdownContent text={props.text} onOpenLink={openLink} />
+			{error === null ? null : (
+				<p role="alert" className="text-label text-text-muted">
+					{error}
+				</p>
+			)}
+		</>
+	);
 }
 
 function useMediaOpenLink() {

@@ -33,10 +33,6 @@ const loadPluginUserSettings = (client: Pick<KernelRyotClient, "data">) =>
 		}),
 	);
 
-export const pluginUserSettingsQuery = createRyotQuery<void, readonly PluginUserSetting[]>(
-	({ client }) => loadPluginUserSettings(client),
-);
-
 export const pluginUserSettingQuery = createRyotQuery<
 	{ readonly installationId: string },
 	undefined | PluginUserSetting

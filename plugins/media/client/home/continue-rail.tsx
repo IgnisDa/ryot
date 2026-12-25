@@ -30,7 +30,7 @@ export const IN_PROGRESS = {
 	mediaTypes: continuedMediaSchemaSlugs,
 } as const;
 /** Titles in the library that nobody has started, latest first. */
-export const NOT_STARTED = {
+const NOT_STARTED = {
 	states: ["backlog", "untracked"],
 	mediaTypes: continuedMediaSchemaSlugs,
 } as const;
@@ -41,7 +41,7 @@ type LibraryEntry =
 
 const activityOrder = (entry: LibraryEntry) => entry.item.latestActivityAt ?? "";
 
-export const libraryEntries = (data: LibraryStateData): readonly LibraryEntry[] =>
+const libraryEntries = (data: LibraryStateData): readonly LibraryEntry[] =>
 	[
 		...data.flat.items.map((item) => ({ item, kind: "flat" as const })),
 		...data.show.items.map((item) => ({ item, kind: "episodic" as const })),
@@ -74,14 +74,22 @@ export const libraryStateQuery = createHomeSectionQuery(
 	(data) => libraryEntries(data).map(({ item }) => item.id),
 );
 
+const plainTile = ({ item }: LibraryEntry): HomeTile => ({
+	item,
+	key: item.id,
+	markable: item,
+	aspect: mediaAspectOf(item.schemaSlug),
+});
+
+export const plainTiles = (data: LibraryStateData) => libraryEntries(data).map(plainTile);
+
 const continueTile = (
 	text: MediaText,
 	formatters: Formatters,
 	entry: LibraryEntry,
 	today: string,
 ): HomeTile => {
-	const { item } = entry;
-	const base = { item, key: item.id, markable: item, aspect: mediaAspectOf(item.schemaSlug) };
+	const base = plainTile(entry);
 	if (entry.kind === "flat") {
 		return { ...base, lines: [mediaProgressLabel({ text, formatters }, entry.item)] };
 	}
@@ -97,19 +105,12 @@ export function NotStartedRail(props: { readonly compact: boolean }) {
 	const text = useMediaMessages();
 	return (
 		<HomeRail
+			tiles={plainTiles}
 			compact={props.compact}
 			caption={text("home.not-started")}
 			title={text("home.continue.title")}
 			result={useRyotQuery(libraryStateQuery, NOT_STARTED)}
 			placement={{ kind: "section", empty: text("home.continue.empty") }}
-			tiles={(data) =>
-				libraryEntries(data).map(({ item }) => ({
-					item,
-					key: item.id,
-					markable: item,
-					aspect: mediaAspectOf(item.schemaSlug),
-				}))
-			}
 		/>
 	);
 }

@@ -7,6 +7,7 @@ import { Effect } from "effect";
 import { browserServerOrigin } from "#/api/origin";
 import { CredentialsForm } from "#/modules/auth/forms";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
+import { linkTokenSearch } from "#/modules/auth/link-token";
 import { AuthService } from "#/modules/auth/service";
 import { AuthStatus } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
@@ -15,9 +16,7 @@ import { AuthCard } from "#/modules/ui/standalone-page";
 
 export const Route = createFileRoute("/invite")({
 	component: Invite,
-	validateSearch: (search) => ({
-		token: typeof search.token === "string" && search.token !== "" ? search.token : undefined,
-	}),
+	validateSearch: linkTokenSearch,
 	beforeLoad: ({ context }) =>
 		context.runtime.runPromise(
 			Effect.gen(function* () {

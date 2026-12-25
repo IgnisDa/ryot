@@ -24,7 +24,7 @@ import {
 import type { RyotQLPayload } from "~/fixtures/kernel/ryotql";
 import { requirePresent } from "~/support/assertions";
 
-import { fitnessRecipes } from "./exercises";
+import { fitnessFixtureInstallation, fitnessRecipes } from "./exercises";
 
 export const createMeasurementMetric = (
 	client: Client,
@@ -35,6 +35,20 @@ export const createMeasurementMetric = (
 			entityId: requirePresent(committed.entityId, "Expected the created metric ID"),
 		})),
 	);
+
+/** The Weight metric every new account starts with. */
+export const weightMetricId = Effect.fn(function* (client: Client) {
+	const { id: pluginId } = yield* fitnessFixtureInstallation(client.target);
+	const { items } = yield* fitnessRecipes.execute(
+		client,
+		measurementSummaryRecipe({ reference: { pluginId, kind: "local" } }),
+		{},
+	);
+	return requirePresent(
+		items.find(({ key }) => key === "weight"),
+		"Expected the starting Weight metric",
+	).id;
+});
 
 type SubmissionKeys = "submittedAt" | "submissionId";
 type ReadingLogInput = Extract<

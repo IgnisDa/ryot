@@ -6,7 +6,6 @@ import { Playwright, PlaywrightSpawner } from "effect-playwright";
 import { createAuthenticatedClient, listEventsForEntity } from "~/fixtures/kernel";
 import {
 	createExerciseEntityFixture,
-	createMeasurementMetric,
 	createWorkoutTemplateEntityFixture,
 	discardDraft,
 	draftHeading,
@@ -20,6 +19,7 @@ import {
 	seedExerciseWorkout,
 	submitDraft,
 	updateExerciseOverrides,
+	weightMetricId,
 } from "~/fixtures/plugins/fitness";
 import { requirePresent } from "~/support/assertions";
 import { pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
@@ -134,7 +134,7 @@ it.live("retains a competing historical edit instead of overwriting a newer save
 it.live("keeps independently saved zero measurements when the workout is discarded", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
-		const metric = yield* createMeasurementMetric(client, { name: "Weight" });
+		const metricId = yield* weightMetricId(client);
 		const page = yield* (yield* Playwright.Browser).newPage();
 		yield* signInThroughHostedOAuth(page, email, password);
 		const frame = yield* openFitnessPage(page, "/p/ryot/fitness/workouts/new");
@@ -150,7 +150,7 @@ it.live("keeps independently saved zero measurements when the workout is discard
 			.getByRole("article", { name: "Fitness: Logged Weight" })
 			.getByText("Saved", { exact: true })
 			.waitFor({ state: "visible" });
-		const readings = yield* listEventsForEntity(client, metric.entityId, undefined, 100);
+		const readings = yield* listEventsForEntity(client, metricId, undefined, 100);
 		expect(readings).toMatchObject([{ properties: { value: 0 } }]);
 		yield* page.goto(`${getFrontendUrl()}/v/p/ryot/fitness/all-measurements`);
 		yield* frame.getByText("Saved independently", { exact: true }).waitFor({ state: "visible" });

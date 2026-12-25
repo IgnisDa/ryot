@@ -35,7 +35,7 @@ import {
 } from "~/fixtures/kernel/mcp";
 import { designCode, diary, diaryWithGuest } from "~/fixtures/kernel/trackers";
 import { seedWeeks, weeksCode } from "~/fixtures/kernel/weekly-history";
-import { createMeasurementMetric } from "~/fixtures/plugins/fitness/measurements";
+import { weightMetricId } from "~/fixtures/plugins/fitness/measurements";
 import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl, getFrontendUrl } from "~/support/harness-target";
@@ -116,7 +116,7 @@ describe("MCP Streamable HTTP", () => {
 	it.live("reviews numeric shortcuts, pins, personal tracker forms and reverts", () =>
 		Effect.gen(function* () {
 			const { client } = yield* createAuthenticatedClient();
-			const { entityId } = yield* createMeasurementMetric(client, { unit: "kg", name: "Weight" });
+			const entityId = yield* weightMetricId(client);
 			const apps = yield* client.call((api) => Effect.succeed(api.applications));
 			const { key } = yield* client.call((api) =>
 				api.account.createApiKey({

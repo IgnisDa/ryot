@@ -1,8 +1,7 @@
 import type { RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 
-import { mediaAspectOf } from "../../shared/schema-aspects";
 import { useMediaMessages } from "../messages";
-import { libraryEntries, type LibraryStateData } from "./continue-rail";
+import { type LibraryStateData, plainTiles } from "./continue-rail";
 import { HomeRail } from "./home-rail";
 
 export function BacklogRail(props: {
@@ -12,17 +11,10 @@ export function BacklogRail(props: {
 	const text = useMediaMessages();
 	return (
 		<HomeRail
+			tiles={plainTiles}
 			result={props.result}
 			compact={props.compact}
 			title={text("home.backlog.title")}
-			tiles={(data) =>
-				libraryEntries(data).map(({ item }) => ({
-					item,
-					key: item.id,
-					markable: item,
-					aspect: mediaAspectOf(item.schemaSlug),
-				}))
-			}
 		/>
 	);
 }

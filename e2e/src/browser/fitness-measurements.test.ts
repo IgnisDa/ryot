@@ -21,7 +21,6 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const { email, client, password } = yield* createAuthenticatedClient();
-			yield* createMeasurementMetric(client, { name: "Weight" });
 			yield* createMeasurementMetric(client, { name: "Waist" });
 			const view = yield* findBuiltinSavedView(client, {
 				kind: "plugin",
@@ -70,7 +69,6 @@ it.live(
 it.live("logs a single value from Home on a phone after the response is lost", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
-		yield* createMeasurementMetric(client, { name: "Weight" });
 		yield* createMeasurementMetric(client, { name: "Waist" });
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });

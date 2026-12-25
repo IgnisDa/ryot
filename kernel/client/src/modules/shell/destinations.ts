@@ -19,7 +19,7 @@ export type NavigationItem = Pick<
 	"key" | "href" | "icon" | "name" | "plugin" | "packageId"
 >;
 
-export type NavigationGroup = {
+type NavigationGroup = {
 	/** The plugin the pages belong to, or null for pages of no plugin. */
 	readonly key: null | string;
 	readonly more: readonly NavigationItem[];

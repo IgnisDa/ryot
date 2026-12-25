@@ -20,7 +20,7 @@ import { EntityId } from "@ryot-io/plugin-kit/schema";
 import { catalogMessage } from "../shared/messages.generated";
 
 /** The most links one run writes; a run always writes every link of a muscle or equipment item. */
-export const LINKS_PER_RUN = 1000;
+const LINKS_PER_RUN = 1000;
 
 type LibraryEntity = {
 	readonly name: string;

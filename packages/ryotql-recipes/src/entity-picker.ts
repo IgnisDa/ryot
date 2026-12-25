@@ -43,8 +43,11 @@ export const entityPickerSchemaRecipe = (input: { readonly schema: EntitySchemaR
 				),
 				selection: {
 					name: selectedField(column(definition, "name"), Message),
-					editor: selectedField(column(definition, "editor"), Schema.NullOr(EntityEditorDeclaration)),
 					propertiesSchema: selectedField(column(definition, "propertiesSchema"), PropertySchema),
+					editor: selectedField(
+						column(definition, "editor"),
+						Schema.NullOr(EntityEditorDeclaration),
+					),
 				},
 			}),
 		},

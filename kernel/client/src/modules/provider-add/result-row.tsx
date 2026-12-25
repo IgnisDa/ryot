@@ -21,96 +21,6 @@ const ARTWORK_WIDTHS: Record<EntityArtworkShape, string> = {
 	portrait: "w-11",
 };
 
-export function ResultAction(props: {
-	readonly title: string;
-	readonly ready: boolean;
-	readonly onRetry: () => void;
-	readonly onOpen: undefined | (() => void);
-	readonly entry: ProviderEntityImportEntry;
-	readonly linkedEntityId: EntityId | undefined;
-	readonly onAdd: (eventSchemaSlug?: string) => void;
-	readonly actions: readonly ProviderLibraryEntryAction[];
-}) {
-	const t = useT();
-	if (props.linkedEntityId !== undefined) {
-		return <Added title={props.title} onOpen={props.onOpen} />;
-	}
-	if (props.entry.status === "queued" || props.entry.status === "importing") {
-		const importing = props.entry.status === "importing";
-		return (
-			<span
-				role="status"
-				className="inline-flex h-7 shrink-0 items-center gap-1.5 px-1 text-label whitespace-nowrap text-text-muted"
-				aria-label={t(
-					kernelMessage("client.provider-add.row.progress-label", {
-						title: props.title,
-						state: importing ? "importing" : "queued",
-					}),
-				)}
-			>
-				{importing ? <Spinner className="size-3.5" /> : <AppIcon size="sm" name="clock" />}
-				{t(
-					importing
-						? kernelMessage("client.provider-add.row.adding")
-						: kernelMessage("client.provider-add.row.queued"),
-				)}
-			</span>
-		);
-	}
-	return Match.value(props.entry).pipe(
-		Match.when({ status: "imported" }, () => <Added title={props.title} onOpen={props.onOpen} />),
-		Match.when({ status: "failed" }, () => (
-			<Button
-				variant="link"
-				className="shrink-0"
-				onClick={props.onRetry}
-				aria-label={t(kernelMessage("client.provider-add.row.retry-label", { title: props.title }))}
-			>
-				{t(kernelMessage("common.action.try-again"))}
-			</Button>
-		)),
-		Match.when({ status: "idle" }, () => {
-			if (!props.ready) {
-				return null;
-			}
-			if (props.actions.length === 0) {
-				return (
-					<Button
-						size="sm"
-						variant="secondary"
-						onClick={() => props.onAdd()}
-						aria-label={t(
-							kernelMessage("client.provider-add.row.add-label", { title: props.title }),
-						)}
-					>
-						{t(kernelMessage("common.action.add"))}
-					</Button>
-				);
-			}
-			return (
-				<div className="flex shrink-0 items-center gap-1.5">
-					{props.actions.map((action) => (
-						<IconButton
-							tone="filled"
-							key={action.eventSchemaSlug ?? "add"}
-							onClick={() => props.onAdd(action.eventSchemaSlug ?? undefined)}
-							label={t(
-								kernelMessage("client.provider-add.row.event-label", {
-									title: props.title,
-									action: action.label,
-								}),
-							)}
-						>
-							<AppIcon name={action.icon} />
-						</IconButton>
-					))}
-				</div>
-			);
-		}),
-		Match.exhaustive,
-	);
-}
-
 export function ProviderSearchResultRow(props: {
 	readonly ready: boolean;
 	readonly hideArt?: true;
@@ -231,5 +141,95 @@ function Added(props: { readonly title: string; readonly onOpen: undefined | (()
 				</Button>
 			)}
 		</span>
+	);
+}
+
+function ResultAction(props: {
+	readonly title: string;
+	readonly ready: boolean;
+	readonly onRetry: () => void;
+	readonly onOpen: undefined | (() => void);
+	readonly entry: ProviderEntityImportEntry;
+	readonly linkedEntityId: EntityId | undefined;
+	readonly onAdd: (eventSchemaSlug?: string) => void;
+	readonly actions: readonly ProviderLibraryEntryAction[];
+}) {
+	const t = useT();
+	if (props.linkedEntityId !== undefined) {
+		return <Added title={props.title} onOpen={props.onOpen} />;
+	}
+	if (props.entry.status === "queued" || props.entry.status === "importing") {
+		const importing = props.entry.status === "importing";
+		return (
+			<span
+				role="status"
+				className="inline-flex h-7 shrink-0 items-center gap-1.5 px-1 text-label whitespace-nowrap text-text-muted"
+				aria-label={t(
+					kernelMessage("client.provider-add.row.progress-label", {
+						title: props.title,
+						state: importing ? "importing" : "queued",
+					}),
+				)}
+			>
+				{importing ? <Spinner className="size-3.5" /> : <AppIcon size="sm" name="clock" />}
+				{t(
+					importing
+						? kernelMessage("client.provider-add.row.adding")
+						: kernelMessage("client.provider-add.row.queued"),
+				)}
+			</span>
+		);
+	}
+	return Match.value(props.entry).pipe(
+		Match.when({ status: "imported" }, () => <Added title={props.title} onOpen={props.onOpen} />),
+		Match.when({ status: "failed" }, () => (
+			<Button
+				variant="link"
+				className="shrink-0"
+				onClick={props.onRetry}
+				aria-label={t(kernelMessage("client.provider-add.row.retry-label", { title: props.title }))}
+			>
+				{t(kernelMessage("common.action.try-again"))}
+			</Button>
+		)),
+		Match.when({ status: "idle" }, () => {
+			if (!props.ready) {
+				return null;
+			}
+			if (props.actions.length === 0) {
+				return (
+					<Button
+						size="sm"
+						variant="secondary"
+						onClick={() => props.onAdd()}
+						aria-label={t(
+							kernelMessage("client.provider-add.row.add-label", { title: props.title }),
+						)}
+					>
+						{t(kernelMessage("common.action.add"))}
+					</Button>
+				);
+			}
+			return (
+				<div className="flex shrink-0 items-center gap-1.5">
+					{props.actions.map((action) => (
+						<IconButton
+							tone="filled"
+							key={action.eventSchemaSlug ?? "add"}
+							onClick={() => props.onAdd(action.eventSchemaSlug ?? undefined)}
+							label={t(
+								kernelMessage("client.provider-add.row.event-label", {
+									title: props.title,
+									action: action.label,
+								}),
+							)}
+						>
+							<AppIcon name={action.icon} />
+						</IconButton>
+					))}
+				</div>
+			);
+		}),
+		Match.exhaustive,
 	);
 }

@@ -11,6 +11,7 @@ import type { ServerOrigin } from "#/api/origin";
 import { AuthForm, AuthTextField, useAuthSubmission } from "#/modules/auth/form-fields";
 import { validatePassword } from "#/modules/auth/form-values";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
+import { linkTokenSearch } from "#/modules/auth/link-token";
 import { AuthStatus } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
@@ -20,9 +21,7 @@ import type { ClientRuntime } from "#/runtime";
 
 export const Route = createFileRoute("/reset-password")({
 	component: ResetPassword,
-	validateSearch: (search) => ({
-		token: typeof search.token === "string" && search.token !== "" ? search.token : undefined,
-	}),
+	validateSearch: linkTokenSearch,
 	beforeLoad: ({ search, context }) => {
 		if (search.token === undefined) {
 			return { server: null };

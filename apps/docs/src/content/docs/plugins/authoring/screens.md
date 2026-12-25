@@ -267,6 +267,10 @@ if (location.kind === "entity") {
 
 Ryot keeps scroll position and focus as people move back and forth, so do not reset them yourself.
 
+Back leaves the screen. When a step or an unsaved form should react to Back instead, call
+`useBackGuard(enabled, onBack)` from `@ryot-io/plugin-ui-sdk`: while `enabled`, a Back press runs
+`onBack` and the screen stays open. An open menu or dialog still closes first.
+
 ## Device storage
 
 `useDeviceStorage` keeps a per-device preference, such as a chosen sort order. It is not a cache for
