@@ -11,23 +11,27 @@ import {
 	collectManagedAssetLocators,
 	ManagedAssetProvider,
 	useEntityName,
-	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import type { Message } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
 import type { EntityArtworkShape, EntitySyncState } from "@ryot-io/plugin-kit/schema";
-import { resultCardClass } from "@ryot-io/plugin-ui-sdk";
+import { formatDuration, resultCardClass } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import type { ReactNode } from "react";
 
-import { mediaEntityPresentationSource } from "../../shared/entity-presentations";
+import {
+	mediaEntityPresentationSource,
+	type MediaPresentationData,
+} from "../../shared/entity-presentations";
 import type { MediaImageAsset } from "../../shared/media-image";
-import { mediaMetadata, useMediaMessages } from "../messages";
+import { type MediaCopy, mediaMetadata, useMediaCopy, useMediaMessages } from "../messages";
 import type { MediaActivityLogger } from "./activity-log/state";
 import type { MarkableTitle } from "./activity-log/title-mark";
+import { mediaDateLabel } from "./date";
 import { MediaLibraryTitle } from "./library-title";
+import { mediaCountLabel } from "./summary-state";
 import { TitleCardMenu, TitleCheck } from "./title-mark";
 
 export type MediaPresentationViewData<Data> = Data & {
@@ -406,6 +410,34 @@ export const defineMediaPresentationPair = <Data extends MediaSavedViewPresentat
 	};
 };
 
+const mediaAmountLabel = (copy: MediaCopy, schemaSlug: string, amount: number) => {
+	switch (schemaSlug) {
+		case "manga":
+			return mediaCountLabel(copy.text, amount, "chapter");
+		case "anime":
+		case "podcast":
+			return mediaCountLabel(copy.text, amount, "episode");
+		case "comic-book":
+			return mediaCountLabel(copy.text, amount, "page");
+		default:
+			return formatDuration(copy.formatters, amount * 60, "minute");
+	}
+};
+
+/** What a card says about an entity that anyone may see. */
+export const mediaEntityFacts = (
+	copy: MediaCopy,
+	data: Pick<MediaPresentationData, "year" | "note" | "amount" | "birthDate" | "schemaSlug">,
+): readonly string[] =>
+	[
+		data.year === null ? null : String(data.year),
+		data.birthDate === null
+			? null
+			: copy.text("person.born-on", { date: mediaDateLabel(copy.formatters, data.birthDate) }),
+		data.amount === null ? null : mediaAmountLabel(copy, data.schemaSlug, data.amount),
+		data.note,
+	].filter((fact) => fact !== null);
+
 type EntityMediaData = MediaPresentationViewData<
 	Result.Result.Success<ReturnType<ReturnType<typeof mediaEntityPresentationSource>["decode"]>>
 >;
@@ -413,7 +445,7 @@ const prepareEntityMedia = createMediaPresentationPrepare(mediaEntityPresentatio
 export const mediaEntityPresentation = (aspect: EntityArtworkShape, layout: "grid" | "list") => {
 	const Presentation = ({ data, reference }: EntityPresentationComponentProps<EntityMediaData>) => {
 		const { compact } = useRyotViewport();
-		const t = useT();
+		const copy = useMediaCopy();
 		const Content = layout === "grid" ? MediaCardContent : MediaRowContent;
 		return (
 			<Content
@@ -421,7 +453,7 @@ export const mediaEntityPresentation = (aspect: EntityArtworkShape, layout: "gri
 				aspect={aspect}
 				compact={compact}
 				entityId={reference.entityId}
-				facts={mediaMetadata(t, [data.primary ?? undefined, data.secondary ?? undefined])}
+				facts={mediaMetadata(copy.t, mediaEntityFacts(copy, data))}
 			/>
 		);
 	};

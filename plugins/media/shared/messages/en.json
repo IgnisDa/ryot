@@ -1735,6 +1735,10 @@
 	},
 	"person.birthplace": "Birthplace",
 	"person.born": { "message": "Born", "description": "Label of a person's birth date." },
+	"person.born-on": {
+		"message": "Born {date}",
+		"description": "On a person's card. {date} is their birth date, or only its year."
+	},
 	"person.died": { "message": "Died", "description": "Label of a person's death date." },
 	"plugin.description": "Track media across movies, shows, books, comic books, anime, manga, audiobooks, podcasts, videos, video games, and music.",
 	"plugin.name": {

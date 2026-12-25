@@ -795,6 +795,7 @@
 	"person.aged": " (faleceu aos {years, number} anos)",
 	"person.birthplace": "Local de nascimento",
 	"person.born": "Nascimento",
+	"person.born-on": "Nascimento: {date}",
 	"person.died": "Falecimento",
 	"plugin.description": "Acompanhe filmes, séries, livros, quadrinhos, animes, mangás, audiolivros, podcasts, vídeos, videogames e músicas.",
 	"podcast.add-episode": "Adicionar episódio",

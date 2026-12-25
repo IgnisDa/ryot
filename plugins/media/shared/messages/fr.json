@@ -715,6 +715,7 @@
 	"person.aged": " (à l’âge de {years, number} ans)",
 	"person.birthplace": "Lieu de naissance",
 	"person.born": "Naissance",
+	"person.born-on": "Naissance : {date}",
 	"person.died": "Décès",
 	"plugin.description": "Suivez vos films, séries, livres, bandes dessinées, animes, mangas, livres audio, podcasts, vidéos, jeux vidéo et musiques.",
 	"plugin.name": "Médias",

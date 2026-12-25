@@ -795,6 +795,7 @@
 	"person.aged": "（享年 {years, number} 岁）",
 	"person.birthplace": "出生地",
 	"person.born": "出生",
+	"person.born-on": "出生于{date}",
 	"person.died": "逝世",
 	"plugin.description": "追踪电影、剧集、书籍、美漫、动画、漫画、有声书、播客、视频、电子游戏和音乐。",
 	"podcast.add-episode": "添加单集",
