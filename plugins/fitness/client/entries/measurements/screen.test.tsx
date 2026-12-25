@@ -49,7 +49,17 @@ const summary = (
 	latestValue: number,
 	latestAt: string,
 	pinnedAt: null | string = null,
-) => ({ id, name, unit, key: id, latestAt, pinnedAt, latestValue, firstAt: latestAt });
+) => ({
+	id,
+	name,
+	unit,
+	key: id,
+	latestAt,
+	pinnedAt,
+	latestValue,
+	readingCount: 1,
+	firstAt: latestAt,
+});
 
 const metrics = rows([
 	summary("weight", "Weight", "kg", 73.6, daysAgo(2), daysAgo(30)),
@@ -667,6 +677,7 @@ describe("measurements page", () => {
 						firstAt: null,
 						latestAt: null,
 						pinnedAt: null,
+						readingCount: 0,
 						id: "new-metric",
 						latestValue: null,
 						key: "blood_pressure",
@@ -821,6 +832,7 @@ describe("measurements page", () => {
 					firstAt: null,
 					latestAt: null,
 					pinnedAt: null,
+					readingCount: 0,
 					latestValue: null,
 					id: `metric-${index}`,
 					key: `metric_${index}`,

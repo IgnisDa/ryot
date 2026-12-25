@@ -79,20 +79,15 @@ const latestWorkout = {
 	endedAt: hoursAgo(46),
 	startedAt: hoursAgo(48),
 	previousTemplateWorkoutId: null,
-	sets: rows([
+	exercises: rows([
 		{
-			reps: 5,
-			id: "s1",
-			oneRm: null,
-			setOrder: 0,
-			weight: 100,
-			duration: null,
-			distance: null,
-			exerciseOrder: 0,
-			exerciseId: "squat",
-			personalBests: null,
-			exerciseName: "Back Squat",
-			exerciseKind: "reps_and_weight",
+			id: "e1",
+			setCount: 1,
+			recordSets: 0,
+			name: "Back Squat",
+			best: rows([
+				{ reps: 5, weight: 100, duration: null, distance: null, exerciseKind: "reps_and_weight" },
+			]),
 		},
 	]),
 };
@@ -102,6 +97,7 @@ const pinnedMetric = {
 	id: "weight",
 	key: "weight",
 	name: "Weight",
+	readingCount: 1,
 	latestValue: 73.6,
 	latestAt: hoursAgo(24 * 11),
 	firstAt: hoursAgo(24 * 100),
