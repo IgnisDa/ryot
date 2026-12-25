@@ -348,7 +348,7 @@ export function CoverageBar(props: {
 }
 
 const WEEKDAY_LABEL_WIDTH = 28;
-const MONTH_LABEL_HEIGHT = 16;
+const MONTH_LABEL_HEIGHT = 20;
 const CALENDAR_RIGHT_PADDING = 24;
 const MAX_CELL_PITCH = 26;
 const FIRST_SUNDAY = Date.UTC(2023, 0, 1);
@@ -924,8 +924,14 @@ const yScale = (
 	values: ReadonlyArray<number>,
 	unit: MetricUnit,
 	compact: boolean,
+	/** Bars measure from zero; a line shows change, so its axis fits the values. */
+	mark: "bar" | "line" = "bar",
 ) => {
-	const ticks = axisTicks(Math.min(0, ...values), Math.max(0, ...values), unit, compact ? 3 : 4);
+	const [low, high] =
+		mark === "line" && values.length > 0
+			? [Math.min(...values), Math.max(...values)]
+			: [Math.min(0, ...values), Math.max(0, ...values)];
+	const ticks = axisTicks(low, high, unit, compact ? 3 : 4);
 	return {
 		grid: true,
 		scale: scaleLinear().domain([ticks[0] ?? 0, ticks.at(-1) ?? 1]),
@@ -1074,7 +1080,7 @@ export function PeriodTrendChart<Point extends PeriodTrendPoint>({
 				},
 			},
 			scales: {
-				y: yScale(format, known, unit, compact),
+				y: yScale(format, known, unit, compact, mark),
 				x: {
 					scale:
 						mark === "bar"

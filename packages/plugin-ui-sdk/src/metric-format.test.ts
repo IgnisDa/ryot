@@ -76,6 +76,7 @@ describe("axisTicks", () => {
 		expect(axisTicks(0, 347, plural("entry", "entries"), 4)).toEqual([0, 100, 200, 300, 400]);
 		expect(axisTicks(0, 1, measureUnit("km"), 4)).toEqual([0, 0.25, 0.5, 0.75, 1]);
 		expect(axisTicks(-5, 10, measureUnit("°C"), 3)).toEqual([-5, 0, 5, 10]);
+		expect(axisTicks(78.3, 80.1, measureUnit("kg"), 4)).toEqual([78, 78.5, 79, 79.5, 80, 80.5]);
 	});
 });
 

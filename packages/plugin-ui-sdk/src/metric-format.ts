@@ -252,14 +252,13 @@ export const useMetricFormat = () => {
 
 const NICE_STEPS = [1, 2, 2.5, 5, 10] as const;
 
-/** Evenly spaced ticks from zero (or the minimum) that cover `max`; counts never get fractional steps. */
+/** Evenly spaced ticks that cover `min` to `max`; counts never get fractional steps. */
 export const axisTicks = (
-	min: number,
+	low: number,
 	max: number,
 	unit: MetricUnit,
 	count: number,
 ): ReadonlyArray<number> => {
-	const low = Math.min(0, min);
 	const high = Math.max(low + 1, max);
 	const raw = (high - low) / Math.max(1, count);
 	const magnitude = 10 ** Math.floor(Math.log10(raw));

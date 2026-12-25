@@ -55,7 +55,7 @@ describe("CalendarHeatmap", () => {
 
 		expect(cellsOf(container)).toHaveLength(2);
 		expect(screen.getByRole("img", { name: "Activity" }).getAttribute("viewBox")).toBe(
-			"0 0 112 121",
+			"0 0 112 125",
 		);
 	});
 
@@ -70,9 +70,9 @@ describe("CalendarHeatmap", () => {
 		sundayStart.unmount();
 		const mondayStart = renderHeatmap(week, 1);
 
-		expect(sundayViewBox).toBe("0 0 67 121");
-		expect(sundayFirstRow).toBe("17.5");
-		expect(screen.getByRole("img").getAttribute("viewBox")).toBe("0 0 82 121");
+		expect(sundayViewBox).toBe("0 0 67 125");
+		expect(sundayFirstRow).toBe("21.5");
+		expect(screen.getByRole("img").getAttribute("viewBox")).toBe("0 0 82 125");
 		expect(cellOn(mondayStart.container, "2026-09-20")?.getAttribute("y")).toBe("107.5");
 	});
 
