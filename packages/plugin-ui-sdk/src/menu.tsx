@@ -5,6 +5,7 @@ import { type ReactElement, type ReactNode, useRef, useState } from "react";
 
 import { AppIcon } from "./icon";
 import { popupFadeClass } from "./popup-motion";
+import { returnFocusTo } from "./return-focus";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
 export type MenuItem = {
@@ -29,6 +30,7 @@ export function Menu(props: {
 	readonly matchTriggerWidth?: boolean | undefined;
 }) {
 	const [open, setOpen] = useState(false);
+	const trigger = useRef<HTMLButtonElement>(null);
 	const actions = useRef<BaseMenu.Root.Actions>(null);
 	const overlay = useOverlayScope(open, () => actions.current?.close(), { popover: true });
 	const checkedKey = props.items.find((item) => item.checked === true)?.key;
@@ -71,7 +73,7 @@ export function Menu(props: {
 			actionsRef={actions}
 			onOpenChange={(next) => setOpen(next)}
 		>
-			<BaseMenu.Trigger render={props.trigger} />
+			<BaseMenu.Trigger ref={trigger} render={props.trigger} />
 			<BaseMenu.Portal>
 				<ShortcutScopeContext value={overlay.scope}>
 					<BaseMenu.Positioner
@@ -82,6 +84,7 @@ export function Menu(props: {
 					>
 						<BaseMenu.Popup
 							aria-label={props.label}
+							finalFocus={() => returnFocusTo(trigger)}
 							className={clsx(
 								popupFadeClass,
 								"flex max-h-(--available-height) max-w-(--available-width) flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-raised p-1 shadow-raised outline-none",
