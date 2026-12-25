@@ -155,6 +155,34 @@ describe("workout editor controller", () => {
 	);
 
 	it.live(
+		"saves a change while the device has yet to answer about alerts",
+		() =>
+			Effect.gen(function* () {
+				const saved = yield* Deferred.make<void>();
+				const asked = yield* Deferred.make<void>();
+				const harness = createController({
+					device: ({ action }) =>
+						action === "schedule"
+							? Deferred.succeed(asked, undefined).pipe(Effect.andThen(Effect.never))
+							: Effect.succeed({ status: "done" }),
+					onWrite: (value) => {
+						const decoded = decodeWorkoutEditorDraft(value);
+						return decoded._tag === "Success" && decoded.success.name === "Updated"
+							? Effect.asVoid(Deferred.succeed(saved, undefined))
+							: Effect.void;
+					},
+				});
+				yield* harness.controller.load();
+				yield* harness.controller.start(timerDraft()).pipe(Effect.forkChild);
+				yield* Deferred.await(asked);
+				harness.controller.change((current) => ({ ...current, name: "Updated" }));
+				yield* harness.controller.flush().pipe(Effect.forkChild);
+				yield* Deferred.await(saved);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"admits one caller before persistence and stays busy through acknowledged cleanup",
 		() =>
 			Effect.gen(function* () {
