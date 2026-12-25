@@ -24,6 +24,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { useMediaMessages } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
 import { EpisodeChoice } from "../episode-picker";
+import { useTitleArguments } from "../title-name";
 import { ActivityDetailFields } from "./details";
 import {
 	activityLogContextQuery,
@@ -150,6 +151,7 @@ function EditForm(
 ) {
 	const { logger, record, context } = props;
 	const text = useMediaMessages();
+	const title = useTitleArguments();
 	const schedule = useRyotSchedule();
 	const update = useBackgroundSubmission(updateActivitySubmission);
 	const [defaultValues] = useState(() => ({
@@ -185,7 +187,7 @@ function EditForm(
 								{
 									patch,
 									eventId: record.id,
-									label: catalogMessage("log.edit.title"),
+									label: catalogMessage("log.edit.saved", title),
 									expected: eventPrecondition(record, mediaActivityPatchableKeys),
 								},
 								{

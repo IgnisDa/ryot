@@ -66,7 +66,7 @@ export const useEpisodeMark = (props: {
 			if (watches.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete").length > 1) {
 				setOverlay({ label, watches, kind: "unmark" });
 			} else if (watches.length > 0) {
-				removing.submit({ label, eventIds: watches.map(({ id }) => id) });
+				removing.submit({ label, withReviews: false, eventIds: watches.map(({ id }) => id) });
 			}
 		});
 	const edit = () =>

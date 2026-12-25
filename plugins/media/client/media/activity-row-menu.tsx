@@ -1,11 +1,17 @@
-import { useBackgroundSubmission } from "@ryot-io/plugin-client-sdk/react";
+import { useBackgroundSubmission, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { DestructiveConfirmation, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	Checkbox,
+	DestructiveConfirmation,
+	MenuButton,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { createContext, type RefObject, useContext, useRef, useState } from "react";
 
 import { mediaActivityPatchableKeys } from "../../shared/media-activity-fields";
 import { catalogMessage } from "../../shared/messages.generated";
-import { type MediaText, useMediaMessages } from "../messages";
+import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
+import { mediaReviewOccurrenceChoiceLabel } from "./activity-copy";
 import { MediaActivityEditSheet } from "./activity-log/edit-sheet";
 import { deleteActivitySubmission } from "./activity-log/queries";
 import {
@@ -20,6 +26,8 @@ import type {
 	MediaActivityRowBase,
 } from "./activity-timeline";
 import { deleteReviewSubmission, MediaReviewEditForm } from "./review";
+import { reviewLinksQuery } from "./review-about";
+import { useTitleArguments } from "./title-name";
 
 type MediaActivityActions = {
 	readonly entityId: string;
@@ -101,15 +109,23 @@ export function MediaActivityRowMenu(props: { readonly row: MediaActivityRowBase
 
 export function DeleteRecords(props: {
 	readonly onClose: () => void;
-	/** Names the finished delete; the number of records by default. */
+	/** Names the finished delete; what was deleted by default. */
 	readonly label?: LocalMessage;
 	readonly events: readonly MediaActivityEventRef[];
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
-	const text = useMediaMessages();
+	const copy = useMediaCopy();
+	const { text } = copy;
+	const title = useTitleArguments();
 	const remove = useBackgroundSubmission(deleteActivitySubmission);
+	const eventIds = props.events.map(({ id }) => id);
+	const links = useRyotQuery(reviewLinksQuery, { eventIds });
+	const [withReviews, setWithReviews] = useState(false);
 	const [only] = props.events;
-	const count = props.events.length;
+	const count = eventIds.length;
+	const [occurrence] = links.data?.occurrences ?? [];
+	const reviews = links.data?.reviews ?? [];
+	const written = reviews.some((review) => (review.text ?? "") !== "");
 	return (
 		<DestructiveConfirmation
 			onClose={props.onClose}
@@ -119,12 +135,17 @@ export function DeleteRecords(props: {
 			errorMessage={failureMessage(text, remove.error)}
 			actionLabel={text("record.delete-records", { count })}
 			title={text("record.delete-records-title", { count })}
-			detail={text("record.delete-records-detail", { count })}
+			detail={
+				count > 1 || occurrence === undefined
+					? text("record.delete-records-detail", { count })
+					: mediaReviewOccurrenceChoiceLabel(copy, occurrence)
+			}
 			onConfirm={() =>
 				remove.submit(
 					{
-						eventIds: props.events.map(({ id }) => id),
-						label: props.label ?? catalogMessage("record.delete-records", { count }),
+						eventIds,
+						withReviews: withReviews && reviews.length > 0,
+						label: props.label ?? catalogMessage("record.deleted", { count, ...title }),
 						...(count === 1 && only !== undefined
 							? { expected: eventPrecondition(only, mediaActivityPatchableKeys) }
 							: {}),
@@ -132,7 +153,19 @@ export function DeleteRecords(props: {
 					{ onAccepted: props.onClose },
 				)
 			}
-		/>
+		>
+			{reviews.length === 0 ? null : (
+				<Checkbox
+					checked={withReviews}
+					onChange={setWithReviews}
+					disabled={remove.isSending}
+					label={text("record.delete-reviews", {
+						count: reviews.length,
+						kind: written ? "review" : "rating",
+					})}
+				/>
+			)}
+		</DestructiveConfirmation>
 	);
 }
 
@@ -170,6 +203,7 @@ function DeleteReview(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const text = useMediaMessages();
+	const title = useTitleArguments();
 	const remove = useBackgroundSubmission(deleteReviewSubmission);
 	return (
 		<DestructiveConfirmation
@@ -183,7 +217,7 @@ function DeleteReview(props: {
 			errorMessage={failureMessage(text, remove.error)}
 			onConfirm={() =>
 				remove.submit(
-					{ eventId: props.eventId, label: catalogMessage("record.delete-review") },
+					{ eventId: props.eventId, label: catalogMessage("record.review-deleted", title) },
 					{ onAccepted: props.onClose },
 				)
 			}

@@ -1237,6 +1237,10 @@
 	"log.edit.item-unit": "Unit",
 	"log.edit.not-editable": "This activity can't be edited.",
 	"log.edit.save": "Save changes",
+	"log.edit.saved": {
+		"message": "{named, select, yes {{name} entry updated.} no {Entry updated.} other {Entry updated.}}",
+		"description": "Notice after changing an entry of a title's history. {name} is the title; {named} says whether it is known."
+	},
 	"log.edit.title": "Edit activity",
 	"log.episode-code": {
 		"message": "E{episode, number}",
@@ -2344,21 +2348,33 @@
 	"record.actions": "Record actions",
 	"record.delete-failed": "Couldn't delete. Try again.",
 	"record.delete-records": {
-		"message": "{count, plural, one {Delete record} other {Delete # records}}",
-		"description": "{count} is the number of records."
+		"message": "{count, plural, one {Delete entry} other {Delete # entries}}",
+		"description": "Button that permanently deletes entries of a title's history. {count} is the number of entries."
 	},
 	"record.delete-records-detail": {
-		"message": "{count, plural, one {This record will be removed from your history permanently. Any private answers on it stay in History, where you can erase them. Importing again may bring the record back without its answers.} other {This row stands for # records. All of them will be removed from your history permanently. Any private answers on them stay in History, where you can erase them. Importing again may bring the records back without their answers.}}",
-		"description": "{count} is the number of records. History is the app section that lists entries and keeps private answers after an entry is deleted."
+		"message": "{count, plural, one {It will be removed from your history.} other {This row stands for # entries. All of them will be removed from your history.}}",
+		"description": "{count} is the number of entries."
 	},
 	"record.delete-records-title": {
-		"message": "{count, plural, one {Delete this record?} other {Delete # records?}}",
-		"description": "{count} is the number of records."
+		"message": "{count, plural, one {Delete this entry?} other {Delete # entries?}}",
+		"description": "{count} is the number of entries."
 	},
 	"record.delete-review": "Delete review",
 	"record.delete-review-detail": "This review will be removed permanently.",
 	"record.delete-review-title": "Delete this review?",
+	"record.delete-reviews": {
+		"message": "{kind, select, rating {{count, plural, one {Delete its rating too} other {Delete their # ratings too}}} review {{count, plural, one {Delete its review too} other {Delete their # reviews too}}} other {{count, plural, one {Delete its review too} other {Delete their # reviews too}}}}",
+		"description": "Checkbox in the dialog that deletes entries. {count} is how many ratings or reviews belong to those entries."
+	},
+	"record.deleted": {
+		"message": "{named, select, yes {{count, plural, one {{name} entry deleted.} other {# {name} entries deleted.}}} no {{count, plural, one {Entry deleted.} other {# entries deleted.}}} other {{count, plural, one {Entry deleted.} other {# entries deleted.}}}}",
+		"description": "Notice after deleting entries of a title's history. {name} is the title; {named} says whether it is known."
+	},
 	"record.edit": "Edit",
+	"record.review-deleted": {
+		"message": "{named, select, yes {Your review of {name} was deleted.} no {Review deleted.} other {Review deleted.}}",
+		"description": "Notice after deleting a review. {name} is the title; {named} says whether it is known."
+	},
 	"refresh.failed": "Couldn't refresh. Try again.",
 	"refresh.idle-label": "Refresh details",
 	"refresh.last-checked": {
@@ -2541,10 +2557,10 @@
 	"reminders.menu": "Reminders",
 	"report.menu": "Report or hide…",
 	"review.about": {
-		"message": "About",
-		"description": "Label of the control that selects which record a review is about."
+		"message": "Which time is this about?",
+		"description": "Label of the control that picks which watch, read or play a review is about."
 	},
-	"review.about-none": "Not a specific time",
+	"review.about-none": "No particular time",
 	"review.about-pending": "Saving your activity…",
 	"review.button": {
 		"message": "Rate or review",
@@ -2552,10 +2568,6 @@
 	},
 	"review.edit": "Edit review",
 	"review.episodes-none": "There are no episodes to review yet.",
-	"review.label": {
-		"message": "Review",
-		"description": "Short name of a review, shown while it is saved."
-	},
 	"review.mode": {
 		"message": "{mode, select, season {Season} episode {Episode} position {Specific part} other {Whole title}}",
 		"description": "Choice of what a review is about. {mode} is the choice."
@@ -2579,6 +2591,10 @@
 		"description": "Badge on a record that has a review."
 	},
 	"review.save-failed": "Couldn't save your review. Try again.",
+	"review.saved": {
+		"message": "{kind, select, rating {{named, select, yes {Your rating of {name} was saved.} no {Rating saved.} other {Rating saved.}}} review {{named, select, yes {Your review of {name} was saved.} no {Review saved.} other {Review saved.}}} other {{named, select, yes {Your review of {name} was saved.} no {Review saved.} other {Review saved.}}}}",
+		"description": "Notice after saving a rating or review. {name} is the title; {named} says whether it is known."
+	},
 	"review.spoiler-label": "Spoiler — show review",
 	"review.spoiler-show": "Show spoiler review",
 	"saved-view.all-anime.name": "Anime",

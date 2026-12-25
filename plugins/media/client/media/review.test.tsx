@@ -90,7 +90,7 @@ it.live(
 						submittedAt: anyOf(String),
 						slug: "media-review-create",
 						idempotencyKey: anyOf(String),
-						label: { key: "review.label" },
+						label: { key: "review.saved", params: { name: "", named: "no", kind: "review" } },
 						input: { rating: 82, isSpoiler: true, entityId: "media-1", text: "Great ending" },
 					},
 				]);
@@ -151,8 +151,8 @@ it.live(
 						submittedAt: anyOf(String),
 						slug: "media-review-create",
 						idempotencyKey: anyOf(String),
-						label: { key: "review.label" },
 						input: { rating: 80, text: "Thoughts", isSpoiler: false, entityId: "media-1" },
+						label: { key: "review.saved", params: { name: "", named: "no", kind: "review" } },
 					},
 				]);
 			} finally {
@@ -244,8 +244,8 @@ for (const invalidRating of ["not a number", "1e", "-1", "101", "82.5"]) {
 							submittedAt: anyOf(String),
 							slug: "media-review-create",
 							idempotencyKey: anyOf(String),
-							label: { key: "review.label" },
 							input: { rating: 0, text: "Thoughts", isSpoiler: false, entityId: "media-1" },
+							label: { key: "review.saved", params: { name: "", named: "no", kind: "review" } },
 						},
 					]);
 				} finally {
@@ -298,7 +298,7 @@ it.live(
 						submittedAt: anyOf(String),
 						slug: "media-review-create",
 						idempotencyKey: anyOf(String),
-						label: { key: "review.label" },
+						label: { key: "review.saved", params: { name: "", named: "no", kind: "review" } },
 						input: { rating: null, text: "Thoughts", isSpoiler: false, entityId: "creator-1" },
 					})),
 				);

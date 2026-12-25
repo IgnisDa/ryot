@@ -4,6 +4,7 @@ import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/test
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import {
+	findByRole,
 	fireEvent,
 	getAllByRole,
 	getByLabelText,
@@ -15,7 +16,11 @@ import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
 import { mediaActivityPatchableKeys } from "../../shared/media-activity-fields";
-import { activityLogQuery, contextTarget } from "../../tests/client/activity-log/fixtures";
+import {
+	type ActivityLogFake,
+	activityLogQuery,
+	contextTarget,
+} from "../../tests/client/activity-log/fixtures";
 import {
 	decodeFlatActivity,
 	flatBacklogEventRow,
@@ -42,14 +47,17 @@ const sameDayProgress = (id: string, hour: number) => ({
 	occurredAt: `2025-11-04T${hour}:00:00.000Z`,
 });
 
-const mount = (events: readonly Record<string, unknown>[]) => {
+const mount = (
+	events: readonly Record<string, unknown>[],
+	reviewLinks?: ActivityLogFake["reviewLinks"],
+) => {
 	const background = createTestBackgroundSubmissions();
 	const view = mountRyotClient(
 		{
 			...background.adapter,
 			watchEntities,
 			readUserSettings: () => Effect.succeed({}),
-			query: activityLogQuery({ target: contextTarget({ id: "entity-1" }) }),
+			query: activityLogQuery({ reviewLinks, target: contextTarget({ id: "entity-1" }) }),
 		},
 		<fixtureSchema.Activity
 			compact
@@ -124,21 +132,21 @@ describe("activity row menu", () => {
 				}
 				expect(menuItems(menu)).toEqual(["Edit", "Delete"]);
 				choose(menu, "Delete");
-				const dialog = getByRole(document.body, "alertdialog", { name: "Delete 3 records?" });
-				clickRyotElement(getByRole(dialog, "button", { name: "Delete 3 records" }));
+				const dialog = getByRole(document.body, "alertdialog", { name: "Delete 3 entries?" });
+				clickRyotElement(getByRole(dialog, "button", { name: "Delete 3 entries" }));
 				yield* eventually(() => expect(background.requests).toHaveLength(1));
 				const [request] = background.requests;
 				expect(request).toMatchObject({
 					packageId: "ryot/media",
 					slug: "media-activity-delete",
-					label: { params: { count: 3 }, key: "record.delete-records" },
+					label: { params: { count: 3 }, key: "record.deleted" },
 					input: { eventIds: ["media-complete", "progress-late", "progress-early"] },
 				});
 				expect(request?.input).not.toHaveProperty("expected");
 				expect(request?.input).toMatchObject({ submissionId: request?.idempotencyKey });
 				yield* eventually(() =>
 					expect(
-						queryByRole(document.body, "alertdialog", { name: "Delete 3 records?" }),
+						queryByRole(document.body, "alertdialog", { name: "Delete 3 entries?" }),
 					).toBeNull(),
 				);
 				background.settle("submission-1", { status: "failed", reason: "transport" });
@@ -160,15 +168,63 @@ describe("activity row menu", () => {
 				choose(menu, "Delete");
 				clickRyotElement(
 					getByRole(
-						getByRole(document.body, "alertdialog", { name: "Delete this record?" }),
+						getByRole(document.body, "alertdialog", { name: "Delete this entry?" }),
 						"button",
-						{ name: "Delete record" },
+						{ name: "Delete entry" },
 					),
 				);
 				yield* eventually(() => expect(background.requests).toHaveLength(1));
 				expect(background.requests[0]?.input).toMatchObject({
 					eventIds: ["media-backlog"],
 					expected: snapshot(flatBacklogEventRow, {}),
+				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"says which entry a delete is about and takes its rating along only when asked",
+		() =>
+			Effect.gen(function* () {
+				const { view, background } = mount([flatCompletionEventRow], {
+					occurrences: [
+						{
+							position: null,
+							dateUnknown: null,
+							id: "media-complete",
+							calendarDate: "2025-11-04",
+							eventSchemaSlug: "complete",
+							createdAt: "2025-11-04T12:00:00.000Z",
+							occurredAt: "2025-11-04T12:00:00.000Z",
+						},
+					],
+					reviews: [
+						{
+							...flatReviewEventRow,
+							text: null,
+							position: null,
+							consumptionEventId: "media-complete",
+							createdAt: "2025-11-04T12:00:00.000Z",
+							occurredAt: "2025-11-04T12:00:00.000Z",
+						},
+					],
+				});
+				const [menu] = menus(view.container);
+				if (menu === undefined) {
+					throw new Error("Expected a completion row menu");
+				}
+				choose(menu, "Delete");
+				const rating = yield* Effect.promise(() =>
+					findByRole(document.body, "checkbox", { name: "Delete its rating too" }),
+				);
+				const dialog = getByRole(document.body, "alertdialog", { name: "Delete this entry?" });
+				expect(dialog.textContent).toContain("Nov 4");
+				clickRyotElement(rating);
+				clickRyotElement(getByRole(dialog, "button", { name: "Delete entry" }));
+				yield* eventually(() => expect(background.requests).toHaveLength(1));
+				expect(background.requests[0]?.input).toMatchObject({
+					withReviews: true,
+					eventIds: ["media-complete"],
 				});
 			}),
 		testTimeout,

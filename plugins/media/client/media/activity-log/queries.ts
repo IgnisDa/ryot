@@ -143,12 +143,14 @@ export const deleteActivitySubmission = createRyotBackgroundSubmission({
 		submissionId,
 	}: RyotSubmission<{
 		readonly label: LocalMessage;
+		readonly withReviews: boolean;
 		readonly eventIds: readonly string[];
 		readonly expected?: undefined | MediaEventSnapshot;
 	}>) => ({
 		submittedAt,
 		submissionId,
 		eventIds: input.eventIds,
+		withReviews: input.withReviews,
 		...(input.expected === undefined ? {} : { expected: input.expected }),
 	}),
 });

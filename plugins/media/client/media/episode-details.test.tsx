@@ -463,10 +463,10 @@ describe("episode details actions", () => {
 				const twice = mountDetails({ state: "complete", watches: ["listen-2", "listen-1"] });
 				clickUnmark(yield* openDetails(twice));
 				const confirmation = yield* Effect.promise(() =>
-					findByRole(document.body, "alertdialog", { name: "Delete 2 records?" }),
+					findByRole(document.body, "alertdialog", { name: "Delete 2 entries?" }),
 				);
 				expect(twice.requests).toEqual([]);
-				clickRyotElement(getByRole(confirmation, "button", { name: "Delete 2 records" }));
+				clickRyotElement(getByRole(confirmation, "button", { name: "Delete 2 entries" }));
 				yield* Effect.promise(() => waitFor(() => expect(twice.requests).toHaveLength(1)));
 				expect(twice.requests[0]).toMatchObject({
 					label: { key: "episode.unmarked" },

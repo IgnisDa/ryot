@@ -92,6 +92,7 @@ export type ActivityLogFake = {
 	readonly consumedOn?: readonly string[];
 	readonly earlier?: Readonly<Record<string, Pages>>;
 	readonly seasons?: Readonly<Record<number, Pages>>;
+	readonly reviewLinks?: { readonly reviews: readonly Row[]; readonly occurrences: readonly Row[] };
 };
 
 const pagedRows = (pages: Pages, after: string | undefined) => {
@@ -181,6 +182,16 @@ export const activityLogQuery =
 						fake.earlier?.[anchor ?? ""] ?? [],
 						rowsPagination(document, "episodes")?.after,
 					),
+				},
+			});
+		}
+		if (reads("reviewLinkReview")) {
+			const { reviews = [], occurrences = [] } = fake.reviewLinks ?? {};
+			const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
+			return Effect.succeed({
+				data: {
+					reviews: rowsResult(reviews, pageInfo),
+					occurrences: rowsResult(occurrences, pageInfo),
 				},
 			});
 		}

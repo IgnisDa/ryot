@@ -33,6 +33,7 @@ import {
 	reviewTarget,
 	WHOLE_REVIEW_SUBJECT,
 } from "./review-subject-state";
+import { useTitleArguments } from "./title-name";
 
 export const RatingOnlyContext = createContext(false);
 
@@ -74,6 +75,8 @@ export const deleteReviewSubmission = createRyotBackgroundSubmission({
 		eventId: input.eventId,
 	}),
 });
+
+const hasText = (draft: { readonly text?: null | string }) => (draft.text ?? "").trim() !== "";
 
 type FixedReviewSubject = { readonly entityId: string; readonly label: string | LocalMessage };
 
@@ -191,6 +194,7 @@ function MediaReviewFormBody(
 	props: MediaReviewFormProps & { readonly scale: PluginUserPreferences["ratingScale"] },
 ) {
 	const text = useMediaMessages();
+	const title = useTitleArguments();
 	const ratingOnly = useContext(RatingOnlyContext);
 	const review = useBackgroundSubmission(createReview);
 	const { scale } = props;
@@ -226,19 +230,6 @@ function MediaReviewFormBody(
 			canSave={target !== undefined}
 			title={text(ratingOnly ? "review.rate" : "review.rate-or-review")}
 			errorMessage={review.error === null ? undefined : text("review.save-failed")}
-			onSave={(draft) =>
-				target === undefined
-					? undefined
-					: review.submit(
-							{
-								...draft,
-								...target,
-								label: catalogMessage("review.label"),
-								...(about === null ? {} : { consumptionEventId: about }),
-							},
-							{ onAccepted: props.onClose },
-						)
-			}
 			subject={
 				<ReviewSubjectAndAbout picker={picker}>
 					{target === undefined ? null : (
@@ -252,6 +243,22 @@ function MediaReviewFormBody(
 					)}
 				</ReviewSubjectAndAbout>
 			}
+			onSave={(draft) =>
+				target === undefined
+					? undefined
+					: review.submit(
+							{
+								...draft,
+								...target,
+								label: catalogMessage("review.saved", {
+									...title,
+									kind: hasText(draft) ? "review" : "rating",
+								}),
+								...(about === null ? {} : { consumptionEventId: about }),
+							},
+							{ onAccepted: props.onClose },
+						)
+			}
 		/>
 	);
 }
@@ -260,6 +267,7 @@ function MediaReviewEditFormBody(
 	props: MediaReviewEditFormProps & { readonly scale: PluginUserPreferences["ratingScale"] },
 ) {
 	const text = useMediaMessages();
+	const title = useTitleArguments();
 	const ratingOnly = useContext(RatingOnlyContext);
 	const review = useBackgroundSubmission(updateReview);
 	const { scale } = props;
@@ -305,7 +313,10 @@ function MediaReviewEditFormBody(
 						ratingOnly,
 						eventId: props.record.id,
 						consumptionEventId: about,
-						label: catalogMessage("review.edit"),
+						label: catalogMessage("review.saved", {
+							...title,
+							kind: hasText(draft) ? "review" : "rating",
+						}),
 						...(positional ? { position: target?.position ?? null } : {}),
 						expected: eventPrecondition(props.record, [
 							...(ratingOnly ? ["rating"] : reviewPropertyKeys),
