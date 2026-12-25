@@ -2,7 +2,6 @@ import type { Result } from "@ryot-io/plugin-kit/effect";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
-	castDate,
 	column,
 	eq,
 	latestEventField,
@@ -14,9 +13,11 @@ import {
 	selectedField,
 	selectedRowsSource,
 	table,
-	titleCase,
 } from "@ryot-io/plugin-kit/ryotql";
 import { LocalAssetLocator, RemoteAssetLocator, S3AssetLocator } from "@ryot-io/plugin-kit/schema";
+
+import { exerciseKindSchema } from "./exercise-kinds";
+import { exercisePrimaryTargetInclude } from "./taxonomy-recipes";
 
 type Table = Parameters<typeof column>[0];
 
@@ -37,67 +38,73 @@ const latestMetricReading = (
 	});
 };
 
-const presentationPrimary = (slug: string, entity: Table) => {
-	if (slug === "exercise") {
-		return titleCase(property(entity, "kind"));
-	}
-	if (slug === "measurement-metric") {
-		return propertyText(entity, "unit");
-	}
-	return castDate(column(entity, "createdAt"));
-};
-
-const fitnessSelection = (slug: string) => {
-	const entity = table("entity", "entity");
+const fitnessEntitySelection = (slug: string, entity: Table) => {
 	const isExercise = slug === "exercise";
 	const isMetric = slug === "measurement-metric";
-	const primary = presentationPrimary(slug, entity);
 	return {
 		presentationId: selectedField(column(entity, "id"), Schema.String),
 		presentationName: selectedField(column(entity, "name"), Schema.String),
-		presentationPrimary: selectedField(primary, Schema.NullOr(Schema.String)),
+		presentationUnit: selectedField(
+			isMetric ? propertyText(entity, "unit") : literal(null),
+			Schema.NullOr(Schema.String),
+		),
 		presentationImage: selectedField(
 			isExercise ? property(entity, "images", 0) : literal(null),
 			Schema.NullOr(AssetLocator),
 		),
-		presentationCallout: selectedField(
-			isExercise ? titleCase(property(entity, "level")) : literal(null),
+		presentationKind: selectedField(
+			isExercise ? propertyText(entity, "kind") : literal(null),
+			Schema.NullOr(exerciseKindSchema),
+		),
+		presentationCreatedAt: selectedField(
+			isExercise || isMetric ? literal(null) : column(entity, "createdAt"),
 			Schema.NullOr(Schema.String),
 		),
-		presentationSecondary: selectedField(
+		presentationComment: selectedField(
 			isExercise || isMetric ? literal(null) : propertyText(entity, "comment"),
-			Schema.NullOr(Schema.String),
-		),
-		presentationLatestValue: selectedField(
-			isMetric
-				? latestMetricReading(entity, (reading) => propertyNumber(reading, "value"))
-				: literal(null),
-			NullableNumber,
-		),
-		presentationLatestAt: selectedField(
-			isMetric
-				? latestMetricReading(entity, (reading) => column(reading, "occurredAt"))
-				: literal(null),
 			Schema.NullOr(Schema.String),
 		),
 	};
 };
 
-export const fitnessPresentationSource = (slug: string) =>
-	selectedRowsSource(table("entity", "entity"), { selection: fitnessSelection(slug) });
+/** A fitness card as anyone may see it. */
 export const fitnessEntityPresentationSource = (slug: string) => {
-	const {
-		presentationLatestAt: _at,
-		presentationLatestValue: _value,
-		...selection
-	} = fitnessSelection(slug);
-	return selectedRowsSource(table("entity", "entity"), { selection });
+	const entity = table("entity", "entity");
+	return selectedRowsSource(entity, { selection: fitnessEntitySelection(slug, entity) });
 };
 
-export type FitnessPresentationSourceData = Result.Result.Success<
-	ReturnType<ReturnType<typeof fitnessPresentationSource>["decode"]>
->;
+export const fitnessPresentationSource = (slug: string) => {
+	const entity = table("entity", "entity");
+	const latest = (select: Parameters<typeof latestMetricReading>[1]) =>
+		slug === "measurement-metric" ? latestMetricReading(entity, select) : literal(null);
+	return selectedRowsSource(entity, {
+		selection: {
+			...fitnessEntitySelection(slug, entity),
+			presentationLatestValue: selectedField(
+				latest((reading) => propertyNumber(reading, "value")),
+				NullableNumber,
+			),
+			presentationLatestAt: selectedField(
+				latest((reading) => column(reading, "occurredAt")),
+				Schema.NullOr(Schema.String),
+			),
+		},
+	});
+};
 
-export type FitnessEntityPresentationData = Result.Result.Success<
-	ReturnType<ReturnType<typeof fitnessEntityPresentationSource>["decode"]>
->;
+export const exercisePresentationSource = () => {
+	const entity = table("entity", "entity");
+	return selectedRowsSource(entity, {
+		selection: fitnessEntitySelection("exercise", entity),
+		include: { muscles: exercisePrimaryTargetInclude(entity) },
+	});
+};
+
+export type FitnessPresentationSourceData = SourceData<typeof fitnessPresentationSource>;
+
+export type ExercisePresentationSourceData = SourceData<typeof exercisePresentationSource>;
+export type FitnessEntityPresentationData = SourceData<typeof fitnessEntityPresentationSource>;
+type SourceData<Source extends (...input: never) => { readonly decode: unknown }> =
+	ReturnType<Source>["decode"] extends (row: unknown) => Result.Result<infer Data, unknown>
+		? Data
+		: never;

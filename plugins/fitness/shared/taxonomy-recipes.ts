@@ -81,18 +81,21 @@ const exerciseLink = (
 /** Links an exercise read carries inline; a workout freezes the rest from paged reads. */
 const EXERCISE_LINK_INCLUDE_LIMIT = 100;
 
+const exerciseTargetLink = (exercise: Table, relationship: Table, target: Table) =>
+	exerciseLink(
+		"target",
+		relationship,
+		target,
+		column(exercise, "id"),
+		column(exercise, "entitySchemaPluginId"),
+	);
+
 export const exerciseTargetInclude = (exercise: Table) => {
 	const relationship = table("relationship", "exerciseTargetRelationship");
 	const target = table("entity", "exerciseTarget");
 	return selectedInclude(relationship, {
 		limit: EXERCISE_LINK_INCLUDE_LIMIT,
-		...exerciseLink(
-			"target",
-			relationship,
-			target,
-			column(exercise, "id"),
-			column(exercise, "entitySchemaPluginId"),
-		),
+		...exerciseTargetLink(exercise, relationship, target),
 		orderBy: [ascending(column(target, "name")), ascending(column(relationship, "id"))],
 		selection: {
 			id: selectedField(column(target, "id"), Schema.String),
@@ -102,6 +105,20 @@ export const exerciseTargetInclude = (exercise: Table) => {
 				Schema.NullOr(exerciseTargetRoleSchema),
 			),
 		},
+	});
+};
+
+/** The few muscles an exercise mainly works, by name. */
+export const exercisePrimaryTargetInclude = (exercise: Table) => {
+	const relationship = table("relationship", "primaryTargetRelationship");
+	const target = table("entity", "primaryTarget");
+	const { joins, where } = exerciseTargetLink(exercise, relationship, target);
+	return selectedInclude(relationship, {
+		joins,
+		limit: 3,
+		selection: { name: selectedField(column(target, "name"), Schema.String) },
+		where: and(where, eq(propertyText(relationship, "role"), literal("primary"))),
+		orderBy: [ascending(column(target, "name")), ascending(column(relationship, "id"))],
 	});
 };
 

@@ -13,7 +13,6 @@ import {
 	type Formatters,
 	ManagedAssetProvider,
 	useAssetUrl,
-	useEntitySchemaName,
 	useFormatters,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
@@ -30,28 +29,36 @@ import {
 import clsx from "clsx";
 
 import {
+	exercisePresentationSource,
+	type ExercisePresentationSourceData,
 	type FitnessEntityPresentationData,
 	fitnessEntityPresentationSource,
 	fitnessPresentationSource,
 	type FitnessPresentationSourceData,
 } from "../shared/entity-presentations";
+import type { ExerciseKind } from "../shared/exercise-kinds";
 import { formatValue } from "./measurements/model";
-import { useFitnessMessages } from "./messages";
+import { useExerciseLabels, useFitnessMessages } from "./messages";
+
+type FitnessPresentationRow =
+	FitnessEntityPresentationData | FitnessPresentationSourceData | ExercisePresentationSourceData;
 
 type FitnessPresentationViewData = {
 	readonly name: string;
-	readonly callout: null | string;
-	readonly primary: null | string;
-	readonly secondary: null | string;
+	readonly unit: null | string;
+	readonly comment: null | string;
+	readonly createdOn: null | string;
+	readonly kind: null | ExerciseKind;
+	readonly muscles: readonly string[];
 	readonly batchAssets: readonly ManagedAssetLocator[];
-	readonly image: FitnessPresentationSourceData["presentationImage"];
+	readonly image: FitnessPresentationRow["presentationImage"];
 	readonly latest: null | { readonly day: string; readonly value: number };
 };
 
 const buildFitnessPresentations = (
 	formatters: Formatters,
 	references: readonly EntityReference[],
-	sources: readonly (FitnessPresentationSourceData | FitnessEntityPresentationData)[],
+	sources: readonly FitnessPresentationRow[],
 	timeZone: TimeZone,
 ) => {
 	const byId = new Map(sources.map((source) => [source.presentationId, source]));
@@ -76,10 +83,15 @@ const buildFitnessPresentations = (
 					{
 						batchAssets,
 						name: source.presentationName,
+						kind: source.presentationKind,
+						unit: source.presentationUnit,
 						image: source.presentationImage,
-						callout: source.presentationCallout,
-						primary: source.presentationPrimary,
-						secondary: source.presentationSecondary,
+						comment: source.presentationComment,
+						muscles: "muscles" in source ? source.muscles.items.map((muscle) => muscle.name) : [],
+						createdOn:
+							source.presentationCreatedAt === null
+								? null
+								: formatDate(formatters, "date", source.presentationCreatedAt, timeZone),
 						latest:
 							"presentationLatestAt" in source &&
 							"presentationLatestValue" in source &&
@@ -100,9 +112,13 @@ const buildFitnessPresentations = (
 export const prepareFitnessPresentations: EntityPresentationPrepare<
 	FitnessPresentationViewData
 > = ({ sources, context, references, formatters }) => {
-	const source = fitnessPresentationSource(references[0]?.entitySchemaSlug ?? "");
+	const slug = references[0]?.entitySchemaSlug ?? "";
+	const decode: (row: unknown) => Result.Result<FitnessPresentationRow, unknown> =
+		slug === "exercise"
+			? exercisePresentationSource().decode
+			: fitnessPresentationSource(slug).decode;
 	return Result.flatMap(
-		Result.all(references.map((reference) => source.decode(sources.get(reference.entityId)))),
+		Result.all(references.map((reference) => decode(sources.get(reference.entityId)))),
 		(rows) =>
 			buildFitnessPresentations(
 				formatters,
@@ -147,6 +163,48 @@ function FitnessArtwork(props: {
 	);
 }
 
+function FitnessFacts(props: {
+	readonly reference: EntityReference;
+	readonly data: FitnessPresentationViewData;
+}) {
+	const text = useFitnessMessages();
+	const formatters = useFormatters();
+	const labels = useExerciseLabels();
+	const { data } = props;
+	const latest =
+		data.latest &&
+		text("client.presentation.latest", {
+			day: data.latest.day,
+			value: formatValue(formatters, text, data.latest.value, data.unit),
+		});
+	const lines = [
+		formatters.list().format(data.muscles),
+		data.kind && labels.kind(data.kind),
+		latest ?? data.unit,
+		data.createdOn,
+		data.comment,
+	];
+	return (
+		<div className="grid min-w-0 gap-1">
+			<span className="flex min-w-0 items-baseline gap-1.5">
+				<PluginLink className="min-w-0" to={{ kind: "entity", entityId: props.reference.entityId }}>
+					<span className="line-clamp-2 min-w-0 text-body font-semibold text-text">
+						{props.data.name}
+					</span>
+				</PluginLink>
+				{isTitleProvisional(props.reference) && <SyncPip reason="translating" />}
+			</span>
+			{lines.map((line) =>
+				line ? (
+					<span key={line} className="truncate text-label text-text-muted">
+						{line}
+					</span>
+				) : null,
+			)}
+		</div>
+	);
+}
+
 function FitnessPresentation(props: {
 	readonly compact: boolean;
 	readonly layout: "grid" | "list";
@@ -186,45 +244,6 @@ function FitnessPresentation(props: {
 				</div>
 			</article>
 		</ManagedAssetProvider>
-	);
-}
-
-function FitnessFacts(props: {
-	readonly reference: EntityReference;
-	readonly data: FitnessPresentationViewData;
-}) {
-	const text = useFitnessMessages();
-	const formatters = useFormatters();
-	const schemaName = useEntitySchemaName();
-	const { data } = props;
-	const primary =
-		data.latest === null
-			? data.primary
-			: text("client.presentation.latest", {
-					day: data.latest.day,
-					value: formatValue(formatters, text, data.latest.value, data.primary),
-				});
-	return (
-		<div className="grid min-w-0 gap-1">
-			<span className="flex min-w-0 items-baseline gap-1.5">
-				<PluginLink className="min-w-0" to={{ kind: "entity", entityId: props.reference.entityId }}>
-					<span className="line-clamp-2 min-w-0 text-body font-semibold text-text">
-						{props.data.name}
-					</span>
-				</PluginLink>
-				{isTitleProvisional(props.reference) && <SyncPip reason="translating" />}
-			</span>
-			<span className="truncate text-label text-text-muted">{schemaName(props.reference)}</span>
-			{primary !== null && <span className="truncate text-label text-text-muted">{primary}</span>}
-			{props.data.secondary !== null && (
-				<span className="truncate text-label text-text-muted">{props.data.secondary}</span>
-			)}
-			{props.data.callout !== null && (
-				<span className="truncate text-label font-semibold text-accent-text">
-					{props.data.callout}
-				</span>
-			)}
-		</div>
 	);
 }
 

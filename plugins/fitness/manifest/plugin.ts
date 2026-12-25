@@ -1,6 +1,7 @@
 import { definePlugin, publishingFields } from "@ryot-io/plugin-kit/manifest";
 
 import {
+	exercisePresentationSource,
 	fitnessEntityPresentationSource,
 	fitnessPresentationSource,
 } from "../shared/entity-presentations";
@@ -164,7 +165,8 @@ export const fitnessPlugin = definePlugin({
 				listPresentation: "entity-row",
 				gridPresentation: "entity-card",
 				presentation: {
-					owner: fitnessPresentationSource("exercise").fields,
+					owner: exercisePresentationSource().fields,
+					ownerIncludes: exercisePresentationSource().include,
 					...publishingFields(fitnessEntityPresentationSource("exercise"), {
 						image: "presentationImage",
 					}),
