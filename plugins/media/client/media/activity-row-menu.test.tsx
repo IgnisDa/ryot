@@ -187,6 +187,16 @@ describe("activity row menu", () => {
 		() =>
 			Effect.gen(function* () {
 				const { view, background } = mount([flatCompletionEventRow], {
+					reviews: [
+						{
+							...flatReviewEventRow,
+							text: null,
+							position: null,
+							consumptionEventId: "media-complete",
+							createdAt: "2025-11-04T12:00:00.000Z",
+							occurredAt: "2025-11-04T12:00:00.000Z",
+						},
+					],
 					occurrences: [
 						{
 							position: null,
@@ -194,16 +204,6 @@ describe("activity row menu", () => {
 							id: "media-complete",
 							calendarDate: "2025-11-04",
 							eventSchemaSlug: "complete",
-							createdAt: "2025-11-04T12:00:00.000Z",
-							occurredAt: "2025-11-04T12:00:00.000Z",
-						},
-					],
-					reviews: [
-						{
-							...flatReviewEventRow,
-							text: null,
-							position: null,
-							consumptionEventId: "media-complete",
 							createdAt: "2025-11-04T12:00:00.000Z",
 							occurredAt: "2025-11-04T12:00:00.000Z",
 						},

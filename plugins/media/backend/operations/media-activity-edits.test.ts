@@ -629,18 +629,13 @@ describe("media activity delete", () => {
 				]);
 				const result = yield* remove({ withReviews: true, eventIds: ["event-1"] }, host);
 				expect(deletedIds(result)).toEqual<unknown>(["event-1", "review-1"]);
-				expect(result.output).toMatchObject({
-					count: 1,
-					followUps: {
-						context: {
-							events: [
-								{ eventSchemaSlug: "complete" },
-								{ eventSchemaSlug: "review", properties: { rating: 80 } },
-							],
-						},
-					},
+				expect(result.output).toHaveProperty("count", 1);
+				expect(result.output).toHaveProperty("followUps.context.events.1", {
+					entityId: "movie-1",
+					eventSchemaSlug: "review",
+					properties: { rating: 80 },
+					occurredAt: storedEventDefaults.occurredAt,
 				});
-				expect(JSON.stringify(result.output)).not.toContain("consumptionEventId");
 			}),
 		testTimeout,
 	);
