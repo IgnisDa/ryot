@@ -112,7 +112,7 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 	});
 	const journalMoments = Effect.fnUntraced(function* (
 		userId: UserId,
-		/** What the totals call each scope; a scope left out goes by its own name. */
+		/** What the totals call each scope; a scope left out goes by its schema's `totalName` or name. */
 		names: ReadonlyMap<string, HistoryRow["label"]>,
 		trackerIds: readonly string[],
 		zone: TimeZone,
@@ -179,7 +179,7 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 				sql`
  with dates as (select (now() at time zone ${zone})::date-i as day from generate_series(0,6) i),
  moments as (
- select case when e.properties->>(d.history->>'calendarDate') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (e.properties->>(d.history->>'calendarDate'))::date else (e.occurred_at at time zone ${zone})::date end as day,p.package_id||':'||de.slug as scope,de.name
+ select case when e.properties->>(d.history->>'calendarDate') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (e.properties->>(d.history->>'calendarDate'))::date else (e.occurred_at at time zone ${zone})::date end as day,p.package_id||':'||de.slug as scope,de.name||coalesce(d.history->'totalName','{}'::jsonb) as name
  from event e join entity x on x.id=e.entity_id join plugin p on p.id=e.event_schema_plugin_id
  join plugin_installation i on i.plugin_id=p.id and i.user_id=e.user_id
  join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id and de.slug=x.entity_schema_slug

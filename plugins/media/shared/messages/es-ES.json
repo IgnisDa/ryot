@@ -342,6 +342,8 @@
 	"event-schema.on-hold.name": "En pausa",
 	"event-schema.progress.name": "Progreso",
 	"event-schema.review.name": "Reseña",
+	"event-schema.total.show-episodes": "Episodios de series",
+	"event-schema.total.podcast-episodes": "Episodios de pódcast",
 	"fact.compilation": "Recopilación",
 	"fact.format": "Formato",
 	"fact.length": "Extensión",

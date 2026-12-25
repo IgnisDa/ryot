@@ -342,6 +342,8 @@
 	"event-schema.on-hold.name": "Pausiert",
 	"event-schema.progress.name": "Fortschritt",
 	"event-schema.review.name": "Rezension",
+	"event-schema.total.show-episodes": "Serienfolgen",
+	"event-schema.total.podcast-episodes": "Podcast-Folgen",
 	"fact.compilation": "Sammelband",
 	"fact.format": "Format",
 	"fact.length": "Länge",

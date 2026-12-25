@@ -1,5 +1,7 @@
 {
 	"event-schema.review.name": "Avaliação",
+	"event-schema.total.show-episodes": "Episódios de séries",
+	"event-schema.total.podcast-episodes": "Episódios de podcast",
 	"getting-started.add.action": "Adicionar",
 	"getting-started.add.title": "Adicione algo que viu ou leu",
 	"getting-started.rate.action": "Avaliar",

@@ -5,6 +5,8 @@
 	"choice.main-and-extras": "主线 + 支线",
 	"choice.main-story": "主线剧情",
 	"event-schema.review.name": "评价",
+	"event-schema.total.show-episodes": "剧集分集",
+	"event-schema.total.podcast-episodes": "播客单集",
 	"getting-started.add.action": "添加",
 	"getting-started.add.title": "添加你看过或读过的内容",
 	"getting-started.rate.action": "评分",

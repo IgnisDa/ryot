@@ -894,6 +894,14 @@
 		"message": "Review",
 		"description": "Name of a user's written review of a media item; noun."
 	},
+	"event-schema.total.show-episodes": {
+		"message": "Show episodes",
+		"description": "Label under the number of these logged in the last 7 days."
+	},
+	"event-schema.total.podcast-episodes": {
+		"message": "Podcast episodes",
+		"description": "Label under the number of these logged in the last 7 days."
+	},
 	"fact.compilation": {
 		"message": "Compilation",
 		"description": "Shown on a book that collects several works."

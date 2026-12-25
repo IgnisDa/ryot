@@ -531,6 +531,8 @@ const EventHistoryDetail = Schema.Union([
 ]);
 
 export const EventHistory = strictStruct({
+	/** Plural name for a count of these entities, for schemas no navigation destination names. */
+	totalName: Schema.optionalKey(ManifestText),
 	component: Schema.optionalKey(Schema.Boolean),
 	percentage: Schema.optionalKey(Schema.NonEmptyString),
 	importedBy: Schema.optionalKey(Schema.NonEmptyString),

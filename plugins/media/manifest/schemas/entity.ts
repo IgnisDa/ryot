@@ -250,8 +250,16 @@ const reviewPropertiesSchemaByEntity = (
 			};
 };
 
+const episodeTotalNames: Readonly<Record<string, ManifestText>> = {
+	"show-episode": catalogMessage("event-schema.total.show-episodes"),
+	"podcast-episode": catalogMessage("event-schema.total.podcast-episodes"),
+};
+
 const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 	const units = itemUnitsOf(entitySchemaSlug);
+	const totalName =
+		entitySchemaSlug === undefined ? undefined : episodeTotalNames[entitySchemaSlug];
+	const totals = totalName === undefined ? {} : { totalName };
 	return [
 		libraryEventSchema(),
 		{
@@ -263,6 +271,7 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 			slug: "progress",
 			name: catalogMessage("event-schema.progress.name"),
 			history: {
+				...totals,
 				importedBy: "sourceRun",
 				unknownDate: "dateUnknown",
 				calendarDate: "calendarDate",
@@ -311,6 +320,7 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 			slug: "complete",
 			name: catalogMessage("event-schema.complete.name"),
 			history: {
+				...totals,
 				importedBy: "sourceRun",
 				unknownDate: "dateUnknown",
 				role: "completion" as const,
@@ -591,7 +601,7 @@ export const mediaEntitySchemas = () => [
 		eventSchemas: [
 			lifecycleEventSchemaBySlug("progress", "show-episode"),
 			lifecycleEventSchemaBySlug("review"),
-			lifecycleEventSchemaBySlug("complete"),
+			lifecycleEventSchemaBySlug("complete", "show-episode"),
 			lifecycleEventSchemaBySlug("add-to-media-library"),
 		],
 	},
@@ -651,7 +661,7 @@ export const mediaEntitySchemas = () => [
 		eventSchemas: [
 			lifecycleEventSchemaBySlug("progress", "podcast-episode"),
 			lifecycleEventSchemaBySlug("review"),
-			lifecycleEventSchemaBySlug("complete"),
+			lifecycleEventSchemaBySlug("complete", "podcast-episode"),
 			lifecycleEventSchemaBySlug("add-to-media-library"),
 		],
 	},
