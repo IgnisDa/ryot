@@ -759,9 +759,9 @@ export const saveWorkoutEditor = Effect.fn("saveWorkoutEditor")(function* (
 		creates.push(
 			createEventChange("complete", {
 				entity: rootEntity,
-				occurredAt: submittedAt,
 				eventSchemaSlug: "workout-completed",
 				properties: { workoutName: data.name },
+				occurredAt: data.endedAt ?? submittedAt,
 			}),
 		);
 	}

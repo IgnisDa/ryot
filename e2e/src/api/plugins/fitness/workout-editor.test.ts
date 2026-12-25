@@ -152,50 +152,63 @@ const updateImportedWorkoutData = (input: {
 const lift = (weight: number, reps: number) => workoutSet({ measurements: { reps, weight } });
 
 describe("Workout editor E2E", () => {
-	it.live("retries a confirmed zero-value workout save without duplicate entities or events", () =>
-		Effect.gen(function* () {
-			const { client } = yield* createAuthenticatedClient(target);
-			const { exerciseId } = yield* createExerciseEntityFixture(client);
-			const name = `Workout Editor Retry ${yield* randomUuid}`;
-			const submissionId = yield* randomUuid;
-			const input = operationInput(
-				workoutData({ name, occurrences: [workoutOccurrence(exerciseId, [workoutSet()])] }),
-				submissionId,
-			);
+	it.live(
+		"saves a zero-value workout once however often it is retried, and completes it at its corrected end",
+		() =>
+			Effect.gen(function* () {
+				const { client } = yield* createAuthenticatedClient(target);
+				const { exerciseId } = yield* createExerciseEntityFixture(client);
+				const name = `Workout Editor Retry ${yield* randomUuid}`;
+				const submissionId = yield* randomUuid;
+				const input = operationInput(
+					workoutData({ name, occurrences: [workoutOccurrence(exerciseId, [workoutSet()])] }),
+					submissionId,
+				);
 
-			const saved = yield* saveWorkoutEditor(client, input);
-			const [retry, concurrent] = yield* Effect.all(
-				[saveWorkoutEditor(client, input), saveWorkoutEditor(client, input)],
-				{ concurrency: "unbounded" },
-			);
-			const savedSet = requirePresent(saved.sets[0], "Expected the saved set");
-			expect(saved.committed.events.map(({ eventId }) => eventId)).toContain(
-				EventId.make(savedSet.eventId),
-			);
-			expect(retry.committed).toEqual(saved.committed);
-			expect(concurrent.committed).toEqual(saved.committed);
+				const saved = yield* saveWorkoutEditor(client, input);
+				const [retry, concurrent] = yield* Effect.all(
+					[saveWorkoutEditor(client, input), saveWorkoutEditor(client, input)],
+					{ concurrency: "unbounded" },
+				);
+				const savedSet = requirePresent(saved.sets[0], "Expected the saved set");
+				expect(saved.committed.events.map(({ eventId }) => eventId)).toContain(
+					EventId.make(savedSet.eventId),
+				);
+				expect(retry.committed).toEqual(saved.committed);
+				expect(concurrent.committed).toEqual(saved.committed);
 
-			const changed = { ...input, data: { ...input.data, name: `${name} changed` } };
-			const rejected = yield* Effect.flip(saveWorkoutEditor(client, changed));
-			assertTaggedError(rejected, "PluginRequestError");
-			expect(rejected.reason).toMatchObject({
-				code: "validation-failed",
-				diagnostics: [{ code: "operation-idempotency-conflict" }],
-			});
+				const changed = { ...input, data: { ...input.data, name: `${name} changed` } };
+				const rejected = yield* Effect.flip(saveWorkoutEditor(client, changed));
+				assertTaggedError(rejected, "PluginRequestError");
+				expect(rejected.reason).toMatchObject({
+					code: "validation-failed",
+					diagnostics: [{ code: "operation-idempotency-conflict" }],
+				});
 
-			const reference = yield* workoutReference(client);
-			const workouts = yield* fitnessRecipes.execute(client, workoutCardsRecipe({ reference }), {
-				search: name,
-			});
-			expect(workouts.items.filter(({ name: itemName }) => itemName === name)).toHaveLength(1);
-			const baseline = yield* loadWorkoutBaseline(client, saved.entityId);
-			expect(baseline.baseline.sets).toHaveLength(1);
-			expect(baseline.baseline.sets[0]?.id).toBe(saved.sets[0]?.eventId);
-			const completedEvents = yield* listEventsForEntity(client, saved.entityId, undefined, 100);
-			expect(
-				completedEvents.filter(({ eventSchemaSlug }) => eventSchemaSlug === "workout-completed"),
-			).toHaveLength(1);
-		}),
+				const reference = yield* workoutReference(client);
+				const workouts = yield* fitnessRecipes.execute(client, workoutCardsRecipe({ reference }), {
+					search: name,
+				});
+				expect(workouts.items.filter(({ name: itemName }) => itemName === name)).toHaveLength(1);
+				const baseline = yield* loadWorkoutBaseline(client, saved.entityId);
+				expect(baseline.baseline.sets).toHaveLength(1);
+				expect(baseline.baseline.sets[0]?.id).toBe(saved.sets[0]?.eventId);
+				yield* correctWorkoutTimes(client, {
+					endedAt,
+					startedAt,
+					entityId: saved.entityId,
+					submissionId: yield* randomUuid,
+					activeDuration: { kind: "preserve" },
+					conflictToken: baseline.conflictToken,
+					submittedAt: DateTime.formatIso(yield* DateTime.now),
+				});
+				const savedEvents = yield* listEventsForEntity(client, saved.entityId, undefined, 100);
+				expect(
+					savedEvents
+						.filter(({ eventSchemaSlug }) => eventSchemaSlug === "workout-completed")
+						.map(({ occurredAt }) => occurredAt),
+				).toEqual([endedAt]);
+			}),
 	);
 
 	it.live("summarizes each exercise of a listed workout with its best set", () =>

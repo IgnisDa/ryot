@@ -24,6 +24,7 @@ import {
 	schemaOwnerPredicate,
 	selectedField,
 	selectedInclude,
+	selectedOptionalRow,
 	selectedRows,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
@@ -124,6 +125,47 @@ export const workoutOccurrencesRecipe = (input: {
 		},
 	});
 };
+
+export const workoutCompletionRecipe = (input: { readonly reference: PluginIdentityReference }) => {
+	const inputParameters = parameters({
+		fields: {
+			workoutId: {
+				type: "string",
+				validation: { required: true },
+				description: "Workout Id for this selection",
+				label: catalogMessage("query-parameter.workout"),
+			},
+		},
+	});
+	const completion = table("event", "workoutCompletion");
+	return defineRecipe({
+		parameters: inputParameters.schema,
+		map: ({ completion: row }) => Result.succeed(row),
+		queries: {
+			completion: selectedOptionalRow(completion, {
+				where: and(
+					schemaOwnerPredicate(completion, "eventSchemaPluginId", input.reference),
+					eq(column(completion, "eventSchemaSlug"), literal("workout-completed")),
+					eq(column(completion, "entityId"), inputParameters.value("workoutId")),
+				),
+				selection: {
+					id: selectedField(column(completion, "id"), EventId),
+					entityId: selectedField(column(completion, "entityId"), EntityId),
+					occurredAt: selectedField(column(completion, "occurredAt"), Schema.String),
+					sessionEntityId: selectedField(
+						column(completion, "sessionEntityId"),
+						Schema.NullOr(EntityId),
+					),
+					properties: selectedField(
+						column(completion, "properties"),
+						Schema.Struct({ workoutName: Schema.String }),
+					),
+				},
+			}),
+		},
+	});
+};
+
 export const workoutTaxonomyRecipe = (input: { readonly reference: PluginIdentityReference }) => {
 	const inputParameters = parameters({
 		fields: {
