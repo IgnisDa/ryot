@@ -38,7 +38,7 @@ it.live(
 			const fillReading = Effect.gen(function* () {
 				yield* dialog.getByLabel("Weight (kg)", { exact: true }).fill("0");
 				yield* dialog.getByLabel("Waist (cm)", { exact: true }).fill("80.5");
-				yield* dialog.getByLabel("Comment (optional)").fill("Morning browser entry");
+				yield* dialog.getByLabel("Note (optional)").fill("Morning browser entry");
 			});
 			yield* fillReading;
 			yield* dialog.getByRole("button", { exact: true, name: "Cancel" }).click();
