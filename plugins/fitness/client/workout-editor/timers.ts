@@ -394,6 +394,14 @@ export const pauseStopwatch = (draft: WorkoutEditorDraft, now: number): TimerTra
 	});
 };
 
+export const hasDockTimers = (draft: WorkoutEditorDraft, now: number) =>
+	draft.occurrences.length > 0 ||
+	draft.pendingRest !== undefined ||
+	draft.restCountdown !== undefined ||
+	draft.executionCountdown !== undefined ||
+	draft.stopwatchStartedAt !== undefined ||
+	stopwatchSeconds(draft, now) > 0;
+
 export const resetStopwatch = (draft: WorkoutEditorDraft): TimerTransition =>
 	draft.mode.kind !== "live"
 		? unchanged(draft)

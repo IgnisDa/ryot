@@ -46,7 +46,13 @@ import type { PickerExercise } from "./picker-model";
 import { editorExercisesQuery } from "./queries";
 import { useEditorScroll } from "./scroll";
 import { occurrenceSegments, SupersetGroup } from "./superset-group";
-import { resetStopwatch, stopwatchSeconds, toggleStopwatch, toggleWorkoutPause } from "./timers";
+import {
+	hasDockTimers,
+	resetStopwatch,
+	stopwatchSeconds,
+	toggleStopwatch,
+	toggleWorkoutPause,
+} from "./timers";
 import { type RemovedExercise, UndoRemoval } from "./undo-removal";
 import { type SavedEntityId, useEditorActions } from "./use-editor-actions";
 import { type PrepareDraft, useInitialDraft } from "./use-initial-draft";
@@ -450,7 +456,7 @@ export function WorkoutEditorScreen(props: {
 			hideTitle={ready}
 			title={screenTitleText}
 			floatingAction={
-				ready && compact ? (
+				ready && compact && (!live || hasDockTimers(editorDraft, now)) ? (
 					<CompactDock
 						live={live}
 						locked={locked}
