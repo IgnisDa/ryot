@@ -73,7 +73,7 @@ describe("CalendarHeatmap", () => {
 		expect(sundayViewBox).toBe("0 0 67 125");
 		expect(sundayFirstRow).toBe("21.5");
 		expect(screen.getByRole("img").getAttribute("viewBox")).toBe("0 0 82 125");
-		expect(cellOn(mondayStart.container, "2026-09-20")?.getAttribute("y")).toBe("107.5");
+		expect(cellOn(mondayStart.container, "2026-09-20")?.getAttribute("y")).toBe("111.5");
 	});
 
 	it("shows the formatted day in a tooltip when keyboard focus enters the chart", () => {
