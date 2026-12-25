@@ -17,7 +17,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { trackerPageQuery, type TrackerRecordItem } from "./records-service";
 import { recordFailureMessage, useRecordWrite } from "./records-write";
@@ -71,6 +71,8 @@ export function ItemPicker(props: {
 }) {
 	const t = useT();
 	const [query, setQuery] = useState("");
+	const [naming, setNaming] = useState(false);
+	const inputRef = useRef<HTMLInputElement>(null);
 	if (props.value !== null) {
 		return (
 			<div className="grid min-w-0 gap-1.5">
@@ -85,6 +87,7 @@ export function ItemPicker(props: {
 						disabled={props.disabled}
 						onClick={() => {
 							setQuery("");
+							setNaming(false);
 							props.onChange(null);
 						}}
 						aria-label={t(
@@ -105,11 +108,23 @@ export function ItemPicker(props: {
 			<SearchField
 				autoFocus
 				value={query}
+				inputRef={inputRef}
 				label={props.label}
 				onChange={setQuery}
-				placeholder={t(kernelMessage("client.records.search.placeholder"))}
+				placeholder={t(
+					naming
+						? kernelMessage("client.records.item.new-placeholder")
+						: kernelMessage("client.records.search.placeholder"),
+				)}
 			/>
-			<ItemResults {...props} query={query} />
+			<ItemResults
+				{...props}
+				query={query}
+				onNew={() => {
+					setNaming(true);
+					inputRef.current?.focus();
+				}}
+			/>
 		</div>
 	);
 }
@@ -307,6 +322,8 @@ export function ItemNameDialog(props: {
 function ItemResults(props: {
 	readonly query: string;
 	readonly allowNew: boolean;
+	/** Has the person type the name of a new item. */
+	readonly onNew: () => void;
 	readonly disabled?: boolean;
 	readonly excludeId?: string;
 	readonly definition: TrackerDefinition;
@@ -323,7 +340,7 @@ function ItemResults(props: {
 	const items = (result.data?.items ?? []).filter((item) => item.id !== props.excludeId);
 	const typed = props.query.trim().slice(0, NAME_LIMIT);
 	const exact = items.some((item) => formatters.compareText(item.name, typed) === 0);
-	const offerNew = props.allowNew && typed !== "" && !exact;
+	const offerNew = props.allowNew && !exact;
 	if (result.isError && result.data === undefined) {
 		return (
 			<StatusMessage
@@ -346,6 +363,19 @@ function ItemResults(props: {
 			</div>
 		);
 	}
+	const addNew = () => {
+		if (typed === "") {
+			props.onNew();
+			return;
+		}
+		props.onChange({
+			id: newId,
+			name: typed,
+			revision: 0,
+			isNew: true,
+			itemTypeId: props.definition.itemTypeId,
+		});
+	};
 	if (items.length === 0 && !offerNew) {
 		return (
 			<p className="px-1 text-label text-text-muted">
@@ -374,21 +404,19 @@ function ItemResults(props: {
 					<li>
 						<button
 							type="button"
+							onClick={addNew}
 							disabled={props.disabled}
 							className={rowButtonClassName}
-							onClick={() =>
-								props.onChange({
-									id: newId,
-									name: typed,
-									revision: 0,
-									isNew: true,
-									itemTypeId: props.definition.itemTypeId,
-								})
-							}
 						>
 							<AppIcon name="plus" className="shrink-0 text-accent-text" />
 							<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
-								{t(kernelMessage("client.records.item.add-named", { name: typed }))}
+								{t(
+									typed === ""
+										? kernelMessage("client.records.item.add-label", {
+												name: props.definition.itemName,
+											})
+										: kernelMessage("client.records.item.add-named", { name: typed }),
+								)}
 							</span>
 						</button>
 					</li>

@@ -161,7 +161,7 @@ describe("location input", () => {
 		fireEvent.blur(longitude());
 		expect(changes.at(-1)).toBeUndefined();
 		expect(screen.getByText("Enter a longitude from -180 to 180.")).toBeTruthy();
-		expect(latitude().value).toBe("-33,8688");
+		expect(latitude().value).toBe("-33.8688");
 	});
 
 	it("places the pin at the map center from the keyboard and removes it", () => {

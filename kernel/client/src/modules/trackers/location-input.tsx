@@ -46,7 +46,7 @@ const drafts = (value: undefined | TrackerLocation): Drafts => ({
 });
 
 const readCoordinate = (text: string, range: number) => {
-	const trimmed = text.trim().replace(",", ".");
+	const trimmed = text.trim();
 	const value = Number(trimmed);
 	return trimmed === "" || !Number.isFinite(value) || Math.abs(value) > range ? null : value;
 };
