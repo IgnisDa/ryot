@@ -206,8 +206,6 @@ const isHostScreen = (type: string): type is HostScreenType => type.endsWith("-s
 const hostScreenTypes = Object.keys(bridgeRequests).filter(isHostScreen);
 const cancelTypes = Object.values(bridgeRequests).flatMap(([, cancel]) => (cancel ? [cancel] : []));
 
-type PageOverlayState = Pick<PluginBridgeOverlayState, "count" | "guarded">;
-
 export type PluginBridgeHostHandlers = PluginBridgeCallbacks & {
 	readonly documentKey: string;
 	readonly compositionHash: string;
@@ -226,6 +224,8 @@ export type PluginBridgeHostHandlers = PluginBridgeCallbacks & {
 		binding: BackgroundSubmissionBinding,
 	) => Effect.Effect<BackgroundOperationAcceptance>;
 };
+
+type PageOverlayState = Pick<PluginBridgeOverlayState, "count" | "guarded">;
 
 type BackgroundOperationAcceptance =
 	| Extract<PluginBackgroundOperationAcceptance, { readonly outcome: "failure" }>
