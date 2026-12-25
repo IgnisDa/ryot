@@ -249,8 +249,11 @@ search:
 | `image`    | A projected managed-asset field, or `null`                                                     |
 | `subtitle` | A projected field with a `text`, `date`, `number`, `year` or `boolean` display kind, or `null` |
 
-- Table columns additionally support the `rating` display kind: a nullable stored 0–100 rating shown
-  in the viewer's rating scale.
+- Table columns additionally support the `rating` display kind, a nullable stored 0–100 rating shown
+  in the viewer's rating scale, and `duration`, a nullable number of minutes shown as hours and
+  minutes.
+- A column's `sort` names the sort its header applies: a browse field's key, or `name`.
+- A `text` column that holds one of a fixed set can list `choices` to show each value's label.
 - Installation rejects search, column and summary fields that the source query does not project.
 - Filters and sorts come from the subject schemas' [browse fields](#browse-fields), not view
   settings. The view query's `orderBy` is the default order.
@@ -264,7 +267,7 @@ avoid the reserved `collections` and `name`.
 | `kind`          | Declares                                                                                                 |
 | --------------- | -------------------------------------------------------------------------------------------------------- |
 | `value`         | A typed filter with a RyotQL `expression`. Add `sort` to also offer it as a sort; list types can't sort. |
-| `sort`          | A sort-only `expression` with the same `sort` metadata                                                   |
+| `sort`          | A sort-only `expression` with a `type` and the same `sort` metadata                                      |
 | `relationship`  | The linked-entity filter shape                                                                           |
 | `session-event` | The session-event filter shape                                                                           |
 
@@ -272,6 +275,12 @@ avoid the reserved `collections` and `name`.
 `text-list`. Enum types list unique `choices`. A `rating` expression is a stored 0–100 number:
 browsers accept and summarize its bounds in the user's rating scale (a three-point choice covers its
 whole bucket) and offer range operators but not equality.
+
+A `sort` field's `type` is `text`, `date`, `year`, `number`, `rating` or `boolean`. While a list is
+sorted by a field, each item shows that value.
+
+Set `filter: false` on a `value` field that is there only to sort by or to [share](#fields), so it
+isn't offered as a filter.
 
 ### Sort metadata
 

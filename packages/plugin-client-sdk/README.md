@@ -506,14 +506,16 @@ missing-data, refresh-error and retry states.
 
 `@ryot-io/plugin-client-sdk/browser` is the shared browsing screen used by kernel renderers and plugin
 pages. `EntityBrowserController` owns search, layout, sort, filters and their URL state, the result
-and sync count line, Count all, pagination, empty and error states, and the screen chrome. Callers
+and sync count line, pagination, empty and error states, and the screen chrome. Callers
 supply an infinite query whose pages contain `items` with `entityId`, `name`, and optional `sync`,
 and render results for every layout; `EntityBrowserResults` renders entity presentations and the
 declared table columns for saved-view items. `EntityCard` is the default grid and list card: artwork
 well, linked title, and an optional muted type name (`typeName`) and detail line; omit `typeName`
 where every card has the same type. `errorTitle` is the whole message of a failed load, above Try
-again; pass `emptyMessage` only for what an empty list's title and `add` button don't say. `count`
-reads the total for the current search and filter on demand. An `add` action names its button and
+again. `emptyTitle` names an empty list, such as “No collections yet”; pass `emptyMessage` only for
+what that title and the `add` button don't say. A list that holds nothing shows neither search nor
+filters. `count` reads the total for the current search and filter once a page shows there is more.
+While a sort is chosen, results receive `sorting` and show each item's value for it. An `add` action names its button and
 states whether it searches online; only online-search actions offer "Search online" from empty and no-match states.
 
 Caller `menuActions` and **Select** share the frame's **More actions** menu. Passing `selection` adds **Select**. Items become toggles that block their own links and actions,
@@ -618,8 +620,8 @@ The active screen reports its content height (its children's extent plus bottom 
 bridge whenever its children or their sizes change. A host that embeds a document inline, such as
 Home's sections, sizes the frame to that height; full-page hosts ignore it.
 
-`PluginScreenFrame` composes one toolbar from caller `actions`, `viewOptions`, `menuActions`, and
-`primaryAction`, in that order, and the compact bar from `barActions`, a view-options button, and the
+`PluginScreenFrame` composes one toolbar from caller `actions`, `viewOptions`, `primaryAction` and
+`menuActions`, in that order, and the compact bar from `barActions`, a view-options button, and the
 overflow menu. `viewOptions` is controlled by its caller and owns its triggers, the `F` shortcut, and
 the filters sheet (titled `compactTitle` in compact layouts). `menuActions` renders as a single
 **More actions** menu so secondary screen actions never widen the toolbar. Its `title` (and
