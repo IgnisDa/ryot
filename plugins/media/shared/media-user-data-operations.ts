@@ -12,6 +12,13 @@ export const MediaUserDataInput = Schema.Union([
 		action: Schema.Literal("remove"),
 		entitySchemaSlug: MediaLibraryMemberEntitySchemaSlug,
 	}),
+	/** Deletes a title its owner created, with its seasons, episodes and everyone's data on them. */
+	Schema.Struct({
+		...SubmissionEnvelope.fields,
+		entityId: Schema.NonEmptyString,
+		action: Schema.Literal("delete"),
+		entitySchemaSlug: MediaLibraryMemberEntitySchemaSlug,
+	}),
 	Schema.Struct({
 		...SubmissionEnvelope.fields,
 		action: Schema.Literal("merge"),
@@ -27,7 +34,7 @@ export type MediaUserDataAction =
 			keyof typeof SubmissionEnvelope.fields
 	  >
 	| Omit<
-			Extract<MediaUserDataInput, { readonly action: "remove" }>,
+			Extract<MediaUserDataInput, { readonly action: "remove" | "delete" }>,
 			keyof typeof SubmissionEnvelope.fields
 	  >;
 
