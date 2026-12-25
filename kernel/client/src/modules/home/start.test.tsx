@@ -91,7 +91,14 @@ const mountStart = (options: {
 	const pages: string[] = [];
 	const view = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
-			<HomeScreen compact catalog={[]} sections={null} readOnly={options.readOnly === true} />
+			<HomeScreen
+				compact
+				catalog={[]}
+				sections={null}
+				addingShortcut={false}
+				onAddingShortcutChange={() => {}}
+				readOnly={options.readOnly === true}
+			/>
 		</EdgeContext.Provider>,
 		{
 			query: () => Effect.succeed({ data: {} }),

@@ -18,7 +18,7 @@ import type { UserSettingsResult } from "@ryot-io/ryotql-recipes/user-settings";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer } from "effect";
-import type { ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
@@ -28,9 +28,26 @@ import { EdgeContext } from "#/modules/shell/authenticated-shell-context";
 import { fakeClientStorageLayer } from "#/persistence/storage.test-layer";
 
 import { HomeScreen } from "./home-screen";
+import { HomeLogButton } from "./log-button";
 
 type Application = typeof ApplicationHome.Type;
+
 type Arrangement = typeof ApplicationArrangement.Type;
+function HomePage(
+	props: Omit<ComponentProps<typeof HomeScreen>, "addingShortcut" | "onAddingShortcutChange">,
+) {
+	const [addingShortcut, setAddingShortcut] = useState(false);
+	return (
+		<>
+			<HomeLogButton readOnly={props.readOnly} onAddShortcut={() => setAddingShortcut(true)} />
+			<HomeScreen
+				{...props}
+				addingShortcut={addingShortcut}
+				onAddingShortcutChange={setAddingShortcut}
+			/>
+		</>
+	);
+}
 
 const packageId = PluginPackageId.make("test/garden");
 const destination = (
@@ -110,7 +127,7 @@ const mountHome = (
 	globalThis.history.replaceState(null, "", options.personal === true ? "/" : "/?app=garden");
 	const hosted = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
-			<HomeScreen
+			<HomePage
 				compact={false}
 				catalog={options.plugins ?? []}
 				sections={options.sections ?? null}
