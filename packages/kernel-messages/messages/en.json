@@ -669,7 +669,7 @@
 	"client.background-submissions.tray-label": "Background activity",
 	"client.backups.confirm.back-aria": "Back to choosing a file",
 	"client.backups.confirm.intro": "Before this starts, check each of these.",
-	"client.backups.confirm.precondition.empty": "This account must be new and empty. If it already holds anything, the restore stops without changing it.",
+	"client.backups.file.empty-account": "This account must be new and empty. If it already holds anything, the restore stops without changing it.",
 	"client.backups.confirm.precondition.integrations": "Integrations come back without their secrets. Any that need one stay off until you add it again, and integrations that receive webhooks get new URLs. Notification channels aren't restored.",
 	"client.backups.confirm.precondition.irreversible": "This can't be undone, and it can't be repeated without resetting the account first.",
 	"client.backups.confirm.precondition.plugins": "The same plugins and providers this backup was made with must be available on this server.",
@@ -712,6 +712,7 @@
 	"client.backups.failure.upload-expired.label": "Upload expired",
 	"client.backups.file.continue-aria": "Continue to confirm the restore",
 	"client.backups.file.label": "Backup archive",
+	"client.backups.file.not-a-backup": "This isn't a Ryot backup. Choose the ZIP file you downloaded from Backups.",
 	"client.backups.intro": "A backup is a portable copy of everything in this account. It doesn't include your password, notification channels, or the secrets your integrations use. Download links expire 24 hours after the backup is made.",
 	"client.backups.kind.export": "Backup",
 	"client.backups.kind.restore": "Restore",
@@ -2683,6 +2684,10 @@
 	"client.trackers.shown": "Shown trackers",
 	"client.trackers.title": "Trackers",
 	"client.trackers.unpin": "Remove from Home",
+	"client.upgrade-report.count": {
+		"message": "{count, plural, one {# record} other {# records}}",
+		"description": "How many records from before the upgrade had one outcome."
+	},
 	"client.upgrade-report.empty.all": "Nothing from before the upgrade",
 	"client.upgrade-report.empty.attention": "Nothing needs attention",
 	"client.upgrade-report.empty.omitted": "Nothing omitted",
@@ -4830,41 +4835,41 @@
 	"error.validation.unexpected-key": "This field isn't allowed.",
 	"recipe.parameter.file": "File",
 	"upgrade.label.activity": {
-		"message": "Activity · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your history of {name}",
+		"description": "A record moved in an upgrade. {name} is the item it is about, with its position, such as Dark · S1 · E2."
 	},
 	"upgrade.label.review": {
-		"message": "Review · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your review of {name}",
+		"description": "A record moved in an upgrade. {name} is the item it is about, with its position, such as Dark · S1 · E2."
 	},
-	"upgrade.label.preferences": "Preferences",
+	"upgrade.label.preferences": "Your preferences",
 	"upgrade.label.measurement": {
-		"message": "Measurement · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your measurement from {date, date, medium}",
+		"description": "A record moved in an upgrade. {date} is when it was taken."
 	},
 	"upgrade.label.session": {
-		"message": "Session · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your session {name}",
+		"description": "A record moved in an upgrade. {name} is what the person called it."
 	},
 	"upgrade.label.item": {
-		"message": "Item · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your own item {name}",
+		"description": "A record moved in an upgrade: an item the person added by hand."
 	},
 	"upgrade.label.link": {
-		"message": "Link · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your saved item {name}",
+		"description": "A record moved in an upgrade. {name} is the item, with the collection it was saved in when there is one."
 	},
 	"upgrade.label.list": {
-		"message": "List · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your list {name}",
+		"description": "A record moved in an upgrade. {name} is what the person called it."
 	},
 	"upgrade.label.integration": {
-		"message": "Integration · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your {name} integration",
+		"description": "A record moved in an upgrade. {name} is the service or what the person called it."
 	},
 	"upgrade.label.template": {
-		"message": "Template · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your template {name}",
+		"description": "A record moved in an upgrade. {name} is what the person called it."
 	},
 	"upgrade.reason.partial": "Your status was saved. Open the item to add the missing details manually.",
 	"upgrade.reason.setup": "Ask your server administrator to check the import settings and restart the server.",

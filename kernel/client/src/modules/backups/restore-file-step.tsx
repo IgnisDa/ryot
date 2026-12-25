@@ -16,6 +16,9 @@ export function BackupRestoreFileStep(props: {
 	const t = useT();
 	return (
 		<div className="flex flex-col gap-4">
+			<p className="text-body leading-6 text-text-muted">
+				{t(kernelMessage("client.backups.file.empty-account"))}
+			</p>
 			<SchemaFileField
 				value={props.uploadToken}
 				uploadFile={props.uploadFile}

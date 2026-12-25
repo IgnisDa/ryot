@@ -43,7 +43,9 @@ const conflict = (reason: BackupConflict["reason"]) =>
 	new AuthenticatedApiError({ cause: new BackupConflict({ reason }) });
 
 const zipArchive = () =>
-	new File([new Uint8Array([80, 75, 3, 4])], "ryot-backup.zip", { type: "application/zip" });
+	new File(["PK\u0003\u0004", new Uint8Array(26), "manifest.json"], "ryot-backup.zip", {
+		type: "application/zip",
+	});
 
 const fileListOf = (file: File) => ({
 	0: file,
@@ -127,7 +129,7 @@ const attachArchive = () => {
 				}),
 			);
 			fireEvent.change(input, { target: { files: fileListOf(zipArchive()) } });
-			yield* Effect.promise(() => screen.findByText("4B"));
+			yield* Effect.promise(() => screen.findByText("43B"));
 		}),
 	);
 };
