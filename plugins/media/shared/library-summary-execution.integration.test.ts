@@ -784,4 +784,22 @@ layer(mediaDatabaseLayer("media_library_summary"), { excludeTestServices: true }
 				expect(yield* unlisted(["show"])).toEqual({ titles: 0, state: "ready", rebuilding: false });
 			}),
 	);
+
+	test.effect("dates a title by its release day, else by the start of its release year", () =>
+		Effect.gen(function* () {
+			yield* insertEntities([
+				{ slug: "movie", id: "release-day", properties: { publishDate: "2024-03-01" } },
+				{ slug: "movie", id: "release-none" },
+				{ slug: "movie", id: "release-year", properties: { publishYear: 2023 } },
+			]);
+			const rows = yield* executeRecipe("owner", librarySummarySourceRecipe({ kind: "flat" }), {
+				entityIds: ["release-day", "release-none", "release-year"],
+			});
+			expect(rows.map(({ id, releaseDate }) => ({ id, releaseDate }))).toEqual([
+				{ id: "release-day", releaseDate: "2024-03-01T00:00:00.000Z" },
+				{ releaseDate: null, id: "release-none" },
+				{ id: "release-year", releaseDate: "2023-01-01T00:00:00.000Z" },
+			]);
+		}),
+	);
 });
