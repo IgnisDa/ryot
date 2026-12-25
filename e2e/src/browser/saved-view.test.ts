@@ -29,7 +29,11 @@ import {
 	findFitnessEntitySchema,
 	findFitnessRelationshipSchema,
 } from "~/fixtures/plugins/fitness";
-import { signInThroughHostedOAuth, waitForSearchParam } from "~/support/browser";
+import {
+	activePluginIframe,
+	signInThroughHostedOAuth,
+	waitForSearchParam,
+} from "~/support/browser";
 import { afterAll, beforeAll, expect, it, runPromise } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 import { runFileOnIsolatedServer } from "~/support/isolated-harness";
@@ -307,6 +311,7 @@ it.live("chooses an item type from global search and keeps the query when switch
 		yield* signInThroughHostedOAuth(page, email, password);
 		yield* page.goto(`${getFrontendUrl()}/home`);
 		yield* page.getByRole("link", { exact: true, name: "Books" }).first().waitFor();
+		yield* activePluginIframe(page).first().waitFor();
 		yield* page.keyboard.press("ControlOrMeta+K");
 		const center = page.getByRole("dialog", { name: "Command center" });
 		const query = "roadside picnic";
