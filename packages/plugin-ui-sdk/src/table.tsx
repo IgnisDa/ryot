@@ -105,7 +105,7 @@ const headerCellClassName = <T,>(column: DataTableColumn<T>) =>
 
 const bodyCellClassName = <T,>(column: DataTableColumn<T>) =>
 	clsx(
-		"px-3 py-2.5 align-baseline",
+		"px-3 py-2.5 align-middle",
 		column.align === "end" ? "text-right whitespace-nowrap" : "text-left",
 		column.cellClassName,
 	);

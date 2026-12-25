@@ -81,9 +81,9 @@ export function RemovableChip(props: {
 	readonly onOpen?: () => void;
 	readonly onRemove: () => void;
 }) {
-	const chip = <Chip checked label={props.label} className="max-w-44" />;
+	const chip = <Chip checked label={props.label} className="max-w-full" />;
 	return (
-		<span className="flex min-w-0 shrink-0 items-center">
+		<span className="flex max-w-full min-w-0 items-center">
 			{props.onOpen === undefined ? (
 				chip
 			) : (
