@@ -16,16 +16,19 @@ type ConsentProps = {
 	readonly plugins: readonly ConsentPlugin[];
 };
 
-const consentTitle = (plugins: readonly ConsentPlugin[]) =>
-	plugins.length === 1
-		? kernelMessage("client.permissions.consent.plugin", { name: plugins[0].name })
-		: kernelMessage("client.permissions.consent.shared");
+const useConsentTitle = (plugins: readonly ConsentPlugin[]) => {
+	const formatters = useFormatters();
+	return kernelMessage("client.permissions.consent.title", {
+		names: formatters.list().format(plugins.map(({ name }) => name)),
+	});
+};
 
 export function PluginDataConsent(
 	props: ConsentProps & { readonly draft: boolean; readonly onDecline: undefined | (() => void) },
 ) {
 	const t = useT();
 	const { plugins } = props;
+	const title = useConsentTitle(plugins);
 	const Heading = props.onDecline ? "h1" : "h2";
 	return (
 		<Card padding="lg" className="mx-auto grid w-full max-w-md gap-5 text-body text-text md:mt-12">
@@ -34,13 +37,9 @@ export function PluginDataConsent(
 					<AppIcon size="2xl" name={plugins[0].icon} className="text-text-muted" />
 				) : null}
 				<Heading className="text-heading font-semibold text-balance wrap-anywhere">
-					{t(
-						props.draft
-							? kernelMessage("client.permissions.consent.preview")
-							: consentTitle(plugins),
-					)}
+					{t(props.draft ? kernelMessage("client.permissions.consent.preview") : title)}
 				</Heading>
-				{plugins.length > 1 ? <PluginNames plugins={plugins} /> : null}
+				{props.draft ? null : <Reason count={plugins.length} />}
 			</div>
 			<Abilities draft={props.draft} count={plugins.length} />
 			{props.error}
@@ -75,6 +74,7 @@ export function HomeDataConsent(
 	const t = useT();
 	const formatters = useFormatters();
 	const { plugins } = props;
+	const title = useConsentTitle(plugins);
 	const [reviewing, setReviewing] = useState(props.open);
 	const close = () => {
 		setReviewing(false);
@@ -106,8 +106,8 @@ export function HomeDataConsent(
 			{reviewing ? (
 				<Dialog
 					onClose={close}
+					title={t(title)}
 					closeButton={false}
-					title={t(consentTitle(plugins))}
 					placement={props.compact ? "sheet" : "center"}
 					closeLabel={t(kernelMessage("common.action.close"))}
 					footer={
@@ -127,7 +127,7 @@ export function HomeDataConsent(
 					}
 				>
 					<div className="grid gap-5">
-						{plugins.length > 1 ? <PluginNames plugins={plugins} /> : null}
+						<Reason count={plugins.length} />
 						<Abilities count={plugins.length} />
 						{props.error}
 						<ChangeLater />
@@ -147,16 +147,12 @@ function ChangeLater() {
 	);
 }
 
-function PluginNames(props: { readonly plugins: readonly ConsentPlugin[] }) {
+function Reason(props: { readonly count: number }) {
+	const t = useT();
 	return (
-		<ul className="flex flex-wrap gap-x-5 gap-y-2">
-			{props.plugins.map((plugin) => (
-				<li key={plugin.id} className="flex min-w-0 items-center gap-2 font-medium">
-					<AppIcon name={plugin.icon} className="shrink-0 text-text-muted" />
-					<span className="min-w-0 wrap-anywhere">{plugin.name}</span>
-				</li>
-			))}
-		</ul>
+		<p className="text-text-muted">
+			{t(kernelMessage("client.permissions.consent.reason", { count: props.count }))}
+		</p>
 	);
 }
 
@@ -169,7 +165,9 @@ function Abilities(props: { readonly count: number; readonly draft?: boolean }) 
 			? []
 			: [
 					{ icon: "pencil", label: kernelMessage("client.permissions.consent.changes") },
-					{ icon: "eye", label: kernelMessage("client.permissions.consent.others") },
+					...(props.count > 1
+						? [{ icon: "eye", label: kernelMessage("client.permissions.consent.others") }]
+						: []),
 				]),
 	];
 	return (

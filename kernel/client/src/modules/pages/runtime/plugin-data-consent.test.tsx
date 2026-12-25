@@ -48,22 +48,18 @@ const mountHome = (count: number, open = false) => {
 
 test("Home asks for a review before plugins can be allowed", () => {
 	const actions = mountHome(2);
-	expect(screen.getByText("Garden and Climate need access to your data")).not.toBeNull();
+	expect(screen.getByText("Garden and Climate are off")).not.toBeNull();
 	expect(screen.queryByRole("button", { name: "Allow" })).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Review" }));
-	const dialog = within(
-		screen.getByRole("dialog", { name: "Allow these plugins to use your data?" }),
-	);
-	expect(dialog.getByText("Garden")).not.toBeNull();
-	expect(dialog.getByText("Climate")).not.toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+	const dialog = within(screen.getByRole("dialog", { name: "Turn on Garden and Climate?" }));
 	fireEvent.click(dialog.getByRole("button", { name: "Allow" }));
 	expect(actions).toEqual(["allow"]);
 });
 
 test("a question that opened by itself stays closed after Not now", () => {
 	const actions = mountHome(1, true);
-	expect(screen.getByText("Garden needs access to your data")).not.toBeNull();
-	expect(screen.getByRole("dialog", { name: "Allow Garden to use your data?" })).not.toBeNull();
+	expect(screen.getByText("Garden is off")).not.toBeNull();
+	expect(screen.getByRole("dialog", { name: "Turn on Garden?" })).not.toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Not now" }));
 	expect(screen.queryByRole("dialog")).toBeNull();
 	expect(actions).toEqual(["decline"]);

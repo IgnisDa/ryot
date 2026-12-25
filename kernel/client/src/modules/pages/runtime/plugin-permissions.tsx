@@ -63,6 +63,19 @@ export function deviceOwner(identity: Identity, catalog: PluginClientCatalog) {
 			row.contentHash === owner.contentHash,
 	);
 }
+/** The installed plugins behind a page that the person has not allowed to use their data yet. */
+const awaitingData = (identity: Identity, catalog: PluginClientCatalog) => {
+	const allowed = new Set(catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])));
+	return identity.contributors.flatMap((row) =>
+		row.kind !== "plugin" || row.installationId === null || allowed.has(row.installationId)
+			? []
+			: [row.installationId],
+	);
+};
+
+export const awaitsDataConsent = (identity: Identity, catalog: PluginClientCatalog) =>
+	awaitingData(identity, catalog).length > 0;
+
 export function usePluginPermissions(input: {
 	scope: ApiScope;
 	active: boolean;
@@ -87,9 +100,7 @@ export function usePluginPermissions(input: {
 	const [acceptedPreview, setAcceptedPreview] = useState<string>();
 	const dataAccess = usePluginDataAccess();
 	const allowed = new Set(catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])));
-	const missing = plugins.flatMap(({ installationId }) =>
-		installationId === null || allowed.has(installationId) ? [] : [installationId],
-	);
+	const missing = awaitingData(identity, catalog);
 	const consented = () =>
 		plugins.length === 0 ||
 		(preview

@@ -2869,11 +2869,6 @@
 	"client.permissions.draft": "Draft preview",
 	"client.permissions.access": "Data access",
 	"client.permissions.access-detail": "See your account details, records and files, and change your records.",
-	"client.permissions.consent.plugin": {
-		"message": "Allow {name} to use your data?",
-		"description": "{name} is the plugin requesting access."
-	},
-	"client.permissions.consent.shared": "Allow these plugins to use your data?",
 	"client.permissions.consent.preview": "Allow this preview to use your data?",
 	"client.permissions.consent.abilities": {
 		"message": "{count, plural, one {It will be able to:} other {Each one will be able to:}}",
@@ -2882,14 +2877,28 @@
 	"client.permissions.consent.account": "See your account details",
 	"client.permissions.consent.records": "See your records and files",
 	"client.permissions.consent.changes": "Add, change and delete records",
-	"client.permissions.consent.others": "See what other plugins show on the same page",
-	"client.permissions.consent.needed": {
-		"message": "{count, plural, =1 {{names} needs access to your data} =2 {{names} need access to your data} other {# plugins need access to your data}}",
-		"description": "A row on Home. {names} is a formatted list of plugin names, used when {count}, the number of plugins, is one or two."
+	"client.permissions.consent.others": {
+		"message": "See each other's data on the pages they share",
+		"description": "One of the things several plugins may do once allowed."
 	},
-	"client.permissions.consent.review": "Review",
+	"client.permissions.consent.needed": {
+		"message": "{count, plural, =1 {{names} is off} =2 {{names} are off} other {# plugins are off}}",
+		"description": "Row on Home while plugins have no access yet, beside a button that asks for it. {names} is a formatted list of plugin names."
+	},
+	"client.permissions.consent.review": {
+		"message": "Turn on",
+		"description": "Button beside plugins that are off; it asks for permission."
+	},
 	"client.permissions.consent.not-now": "Not now",
 	"client.permissions.consent.later": "You can change this in Settings, under Plugin preferences.",
+	"client.permissions.consent.reason": {
+		"message": "{count, plural, one {It can't show or save anything until you allow it.} other {They can't show or save anything until you allow them.}}",
+		"description": "Says why a plugin asks for access. {count} is the number of plugins."
+	},
+	"client.permissions.consent.title": {
+		"message": "Turn on {names}?",
+		"description": "Asked before plugins may use the account. {names} is a formatted list of plugin names, such as Media and Fitness."
+	},
 	"client.provider-add.type-title": "What are you adding?",
 	"client.provider-add.filter-types": "Filter item types",
 	"client.provider-add.apply": "Apply",

@@ -20,10 +20,12 @@ import {
 	type SavedViewDocument,
 	validateSavedViewSearch,
 } from "#/modules/pages/preparation/saved-view";
+import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/library";
 import { useHostScreenSession } from "#/modules/ui/host-screen-session";
 
 import { navigatePageSearch } from "./page-search";
+import { awaitsDataConsent } from "./plugin-permissions";
 
 export function useSavedViewPicker(
 	loaded: undefined | SavedViewDocument,
@@ -43,7 +45,13 @@ export function useSavedViewPicker(
 		loaded?.savedView.entityBrowser?.subject.schemas.length === 1
 			? { slug: subject.slug, owner: subject.owner }
 			: undefined;
-	const addOpen = add === true && schema !== undefined && library !== undefined;
+	const { catalog } = usePluginCatalog();
+	const addOpen =
+		add === true &&
+		schema !== undefined &&
+		library !== undefined &&
+		loaded !== undefined &&
+		!awaitsDataConsent(loaded.prepared.identity, catalog);
 
 	const destinations = useLibraryDestinations(addOpen);
 	const navigateAddSearch = (update: Record<string, null | string>, replace: boolean) =>
