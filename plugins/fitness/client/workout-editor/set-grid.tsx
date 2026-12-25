@@ -61,27 +61,28 @@ const enteredMeasureUnit = (unit: NonNullable<ReturnType<typeof measurementUnit>
 	return unit === "minutes" ? "min" : unit;
 };
 
-export const previousSummary = (
-	t: FitnessT,
+const previousValues = (
 	formatters: Formatters,
 	text: FitnessText,
 	previous: undefined | WorkoutEditorSet,
 	occurrence: WorkoutEditorOccurrence,
 ) => {
 	if (previous === undefined) {
-		return undefined;
+		return [];
 	}
 	if (occurrence.exerciseKind === "reps_and_weight" && has(previous.weight) && has(previous.reps)) {
-		return text("client.format.weight-reps", {
-			reps: previous.reps ?? "",
-			weight: formatEnteredUnitValue(
-				formatters,
-				previous.weight ?? "",
-				enteredMeasureUnit(occurrenceDisplay(occurrence).weightUnit),
-			),
-		});
+		return [
+			text("client.format.weight-reps", {
+				reps: previous.reps ?? "",
+				weight: formatEnteredUnitValue(
+					formatters,
+					previous.weight ?? "",
+					enteredMeasureUnit(occurrenceDisplay(occurrence).weightUnit),
+				),
+			}),
+		];
 	}
-	const parts = requiredWorkoutMeasurementsByKind[occurrence.exerciseKind].flatMap((field) => {
+	return requiredWorkoutMeasurementsByKind[occurrence.exerciseKind].flatMap((field) => {
 		const value = previous[field];
 		if (!has(value)) {
 			return [];
@@ -92,7 +93,17 @@ export const previousSummary = (
 		}
 		return [formatEnteredUnitValue(formatters, value ?? "", enteredMeasureUnit(unit))];
 	});
-	return parts.length === 0 ? undefined : joinMeta(t, parts);
+};
+
+export const previousSummary = (
+	t: FitnessT,
+	formatters: Formatters,
+	text: FitnessText,
+	previous: undefined | WorkoutEditorSet,
+	occurrence: WorkoutEditorOccurrence,
+) => {
+	const values = previousValues(formatters, text, previous, occurrence);
+	return values.length === 0 ? undefined : joinMeta(t, values);
 };
 
 export function SetGrid(props: {
@@ -235,7 +246,13 @@ export function SetGrid(props: {
 												: text("client.grid.copy-previous", { summary, index: number })
 										}
 									>
-										{summary ?? "—"}
+										{compact && summary !== undefined
+											? previousValues(formatters, text, previous, occurrence).map((value) => (
+													<span key={value} className="block truncate">
+														{value}
+													</span>
+												))
+											: (summary ?? "—")}
 										{!compact && previous?.rpe !== undefined ? (
 											<span className="ml-1.5 font-semibold text-text-muted">
 												{text("client.grid.rpe-value", { rpe: previous.rpe })}

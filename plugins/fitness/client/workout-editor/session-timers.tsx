@@ -1,4 +1,4 @@
-import { useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotSchedule, useT } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -14,6 +14,7 @@ import clsx from "clsx";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { type FitnessText, useFitnessMessages } from "../messages";
+import { joinMeta } from "../workout/format";
 import type { DraftChange } from "./draft-ops";
 import {
 	activeDurationSeconds,
@@ -30,7 +31,7 @@ import {
 type CountdownKey = "restCountdown" | "executionCountdown";
 type Countdown = NonNullable<WorkoutEditorDraft["restCountdown"]>;
 
-type NextSet = { readonly name: string; readonly setId: string; readonly number: number };
+type NextSet = { readonly name: string; readonly setId: string; readonly title: string };
 
 const timeClass = (dock: boolean) =>
 	clsx("font-display tabular-nums", dock ? "text-metric" : "text-timer");
@@ -389,6 +390,7 @@ export function DockTimers(
 		readonly onJumpToSet: (setId: string) => void;
 	},
 ) {
+	const t = useT();
 	const text = useFitnessMessages();
 	const schedule = useRyotSchedule();
 	const active = activeTimer(text, props, true);
@@ -397,6 +399,7 @@ export function DockTimers(
 	}
 	const running = props.draft.stopwatchStartedAt !== undefined;
 	const stopwatch = stopwatchSeconds(props.draft, props.now);
+	const hasSets = props.draft.occurrences.some(({ sets }) => sets.length > 0);
 	return (
 		<MotionSwap stateKey="idle">
 			<div className="flex items-center gap-2">
@@ -415,7 +418,9 @@ export function DockTimers(
 					</ChipButton>
 				) : null}
 				{props.nextSet === undefined ? (
-					<p className="min-w-0 flex-1 text-body font-semibold">{text("client.timers.all-done")}</p>
+					<p className="min-w-0 flex-1 text-body font-semibold">
+						{hasSets ? text("client.timers.all-done") : null}
+					</p>
 				) : (
 					<button
 						type="button"
@@ -430,10 +435,7 @@ export function DockTimers(
 							{text("client.timers.up-next")}
 						</span>
 						<span className="block truncate text-body font-semibold">
-							{text("client.timers.next-set", {
-								name: props.nextSet.name,
-								number: props.nextSet.number,
-							})}
+							{joinMeta(t, [props.nextSet.name, props.nextSet.title])}
 						</span>
 					</button>
 				)}
