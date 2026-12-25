@@ -1,6 +1,7 @@
 import type {
 	ApplicationActionReference,
 	ApplicationHome,
+	NumericActionOption,
 } from "@ryot-io/contract/modules/applications/schemas";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
@@ -13,12 +14,14 @@ import {
 	EmptyState,
 	Notice,
 	RadioList,
+	RowGroup,
 	Skeleton,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useState } from "react";
 
+import { RecordMark } from "./record-mark";
 import { actionOptionsQuery } from "./service";
 
 export type HomeAction = (typeof ApplicationHome.Type)["actions"][number];
@@ -28,11 +31,55 @@ type Choice = { readonly id: string; readonly name: string };
 const actionKey = (action: ApplicationActionReference) =>
 	JSON.stringify([action.installationId, action.operationSlug]);
 
+/** Asks what an action should record; the pick itself leads on, with nothing more to confirm. */
+export function PickOptionDialog(props: {
+	readonly compact: boolean;
+	readonly action: HomeAction;
+	readonly onClose: () => void;
+	readonly onPick: (optionId: string) => void;
+}) {
+	const t = useT();
+	const title = t(props.action.title);
+	return (
+		<Dialog
+			title={title}
+			onClose={props.onClose}
+			placement={props.compact ? "sheet" : "center"}
+			closeLabel={t(kernelMessage("common.action.close"))}
+		>
+			<ActionOptions action={props.action.action}>
+				{(options) => (
+					<RowGroup>
+						<ul aria-label={title} className="divide-y divide-border">
+							{options.map((option) => (
+								<li key={option.id}>
+									<button
+										type="button"
+										onClick={() => props.onPick(option.id)}
+										className="group flex min-h-12 w-full min-w-0 items-center gap-3 px-4 py-2 text-left transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
+									>
+										<span className="min-w-0 flex-1 truncate text-body font-medium text-text">
+											{option.name}
+										</span>
+										{option.unit === null ? null : (
+											<span className="shrink-0 text-label text-text-muted">{option.unit}</span>
+										)}
+										<RecordMark />
+									</button>
+								</li>
+							))}
+						</ul>
+					</RowGroup>
+				)}
+			</ActionOptions>
+		</Dialog>
+	);
+}
+
 export function AddShortcutDialog(props: {
 	readonly compact: boolean;
 	readonly pending: boolean;
 	readonly readOnly: boolean;
-	readonly immediate?: boolean;
 	readonly onClose: () => void;
 	readonly failure: null | Message;
 	readonly actions: readonly HomeAction[];
@@ -49,12 +96,8 @@ export function AddShortcutDialog(props: {
 			onClose={props.onClose}
 			dismissible={!props.pending}
 			placement={props.compact ? "sheet" : "center"}
+			title={t(kernelMessage("client.home.add.title"))}
 			closeLabel={t(kernelMessage("common.action.close"))}
-			title={
-				props.immediate
-					? t(kernelMessage("client.home.journal.log"))
-					: t(kernelMessage("client.home.add.title"))
-			}
 			footer={
 				props.actions.length === 0 ? undefined : (
 					<>
@@ -73,9 +116,7 @@ export function AddShortcutDialog(props: {
 								props.onAdd(selected.action, choice.id, choice.name);
 							}}
 						>
-							{props.immediate
-								? t(kernelMessage("client.home.journal.log"))
-								: t(kernelMessage("client.home.add.submit"))}
+							{t(kernelMessage("client.home.add.submit"))}
 						</Button>
 					</>
 				)
@@ -138,6 +179,38 @@ function ActionChoices(props: {
 	readonly action: ApplicationActionReference;
 	readonly onChange: (choice: Choice) => void;
 }) {
+	const label = useT()(kernelMessage("client.home.add.choice"));
+	return (
+		<ActionOptions action={props.action}>
+			{(options) => (
+				<ChoiceList label={label}>
+					<RadioList
+						label={label}
+						variant="card"
+						value={props.value}
+						className="max-h-72 overflow-y-auto overscroll-contain"
+						options={options.map((option) => ({
+							value: option.id,
+							label: Text(option.name),
+							description: option.unit === null ? undefined : Text(option.unit),
+						}))}
+						onChange={(id) => {
+							const option = options.find((candidate) => candidate.id === id);
+							if (option !== undefined) {
+								props.onChange({ id, name: option.name });
+							}
+						}}
+					/>
+				</ChoiceList>
+			)}
+		</ActionOptions>
+	);
+}
+
+function ActionOptions(props: {
+	readonly action: ApplicationActionReference;
+	readonly children: (options: readonly NumericActionOption[]) => ReactNode;
+}) {
 	const t = useT();
 	const query = useRyotQuery(actionOptionsQuery, props.action);
 	if (query.isPending) {
@@ -170,26 +243,5 @@ function ActionChoices(props: {
 			<p className="text-body text-text-muted">{t(kernelMessage("client.home.add.no-choices"))}</p>
 		);
 	}
-	const label = t(kernelMessage("client.home.add.choice"));
-	return (
-		<ChoiceList label={label}>
-			<RadioList
-				label={label}
-				variant="card"
-				value={props.value}
-				className="max-h-72 overflow-y-auto overscroll-contain"
-				options={query.data.options.map((option) => ({
-					value: option.id,
-					label: Text(option.name),
-					description: option.unit === null ? undefined : Text(option.unit),
-				}))}
-				onChange={(id) => {
-					const option = query.data?.options.find((candidate) => candidate.id === id);
-					if (option !== undefined) {
-						props.onChange({ id, name: option.name });
-					}
-				}}
-			/>
-		</ChoiceList>
-	);
+	return props.children(query.data.options);
 }

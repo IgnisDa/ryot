@@ -53,7 +53,7 @@ export const fitnessDeclaredQueries = {
 		title: "List measurement metrics",
 		document: measurementSummaryRecipe({ reference }).document,
 		description:
-			"List the account's measurement metrics, such as body weight, with their IDs, keys, units, latest values, first and latest reading times, and pin times. Use these IDs with measurement-series and the measurement reading operations.",
+			"List the account's measurement metrics, such as body weight, latest reading first, with their IDs, keys, units, latest values, first and latest reading times, and pin times. Use these IDs with measurement-series and the measurement reading operations.",
 	},
 	"personal-bests": {
 		kind: "document" as const,

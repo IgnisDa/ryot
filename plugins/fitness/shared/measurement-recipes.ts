@@ -8,6 +8,7 @@ import {
 	dateAdd,
 	dateBucket,
 	defineRecipe,
+	descending,
 	entitySchemaPredicate,
 	eq,
 	eventSchemaPredicate,
@@ -62,27 +63,29 @@ export const measurementSummaryRecipe = (input: {
 		eq(column(reading, "entityId"), column(metric, "id")),
 		eq(column(reading, "eventSchemaSlug"), literal("measurement-reading")),
 	);
+	const latestAt = latestEventField(reading, {
+		where: metricReadings,
+		select: column(reading, "occurredAt"),
+	});
 	return defineRecipe({
 		map: ({ metrics }) => Result.succeed(metrics),
 		queries: {
 			metrics: selectedRows(metric, {
 				limit: 100,
 				where: entitySchemaPredicate(metric, "measurement-metric", input.reference),
-				orderBy: [ascending(column(metric, "name")), ascending(column(metric, "id"))],
+				orderBy: [
+					descending(latestAt),
+					ascending(column(metric, "name")),
+					ascending(column(metric, "id")),
+				],
 				selection: {
+					latestAt: selectedField(latestAt, nullableString),
 					id: selectedField(column(metric, "id"), Schema.String),
 					name: selectedField(column(metric, "name"), Schema.String),
 					key: selectedField(propertyText(metric, "key"), nullableString),
 					unit: selectedField(propertyText(metric, "unit"), nullableString),
 					firstAt: selectedField(
 						minimum(reading, column(reading, "occurredAt"), { where: metricReadings }),
-						nullableString,
-					),
-					latestAt: selectedField(
-						latestEventField(reading, {
-							where: metricReadings,
-							select: column(reading, "occurredAt"),
-						}),
 						nullableString,
 					),
 					latestValue: selectedField(

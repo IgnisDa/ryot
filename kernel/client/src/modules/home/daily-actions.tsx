@@ -14,7 +14,7 @@ import { type ReactNode, useId, useState } from "react";
 
 import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
-import { AddShortcutDialog, type HomeAction } from "./add-shortcut";
+import { type HomeAction, PickOptionDialog } from "./add-shortcut";
 import { HomeLink } from "./home-link";
 import { LogShortcutSheet } from "./log-sheet";
 import { pendingEntriesQuery } from "./service";
@@ -147,17 +147,13 @@ function QuickReading(props: {
 				{props.children}
 			</button>
 			{open ? (
-				<AddShortcutDialog
-					immediate
-					failure={null}
-					pending={false}
-					readOnly={false}
+				<PickOptionDialog
 					compact={compact}
-					actions={[props.action]}
+					action={props.action}
 					onClose={() => setOpen(false)}
-					onAdd={(action, optionId) => {
+					onPick={(optionId) => {
 						setOpen(false);
-						setShortcut({ action, optionId, id: createUuid() });
+						setShortcut({ optionId, id: createUuid(), action: props.action.action });
 					}}
 				/>
 			) : null}
