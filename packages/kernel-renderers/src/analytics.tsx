@@ -100,13 +100,11 @@ export default function AnalyticsPage() {
 		);
 	return (
 		<PluginScreenFrame
+			width="wide"
 			titleIcon={page.view?.icon ?? "chart-column"}
 			title={page.view ? page.view.name : kernelMessage("definition.saved-view.analytics")}
 		>
-			<div
-				style={{ paddingBottom: safeAreaBottom + 48 }}
-				className="mx-auto grid w-full max-w-5xl gap-5 p-4"
-			>
+			<div className="grid w-full gap-5" style={{ paddingBottom: safeAreaBottom + 48 }}>
 				<QueryStatus query={preferences} onRetry={preferences.refetch}>
 					{({ timeZone, weekStart }) => (
 						<AnalyticsControls

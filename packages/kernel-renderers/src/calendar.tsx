@@ -1058,6 +1058,7 @@ function Calendar({
 				/>
 			))}
 			<PluginScreenFrame
+				width="wide"
 				title={name}
 				titleIcon={icon}
 				actions={
@@ -1097,10 +1098,7 @@ function Calendar({
 					</>
 				}
 			>
-				<div
-					className="mx-auto grid w-full max-w-5xl"
-					style={{ paddingBottom: safeAreaBottom + 48 }}
-				>
+				<div className="grid w-full" style={{ paddingBottom: safeAreaBottom + 48 }}>
 					{!compact && sources.length > 0 && (
 						<SourceChips
 							counts={counts}

@@ -80,7 +80,7 @@ function PersonalHome(props: HomeProps) {
 	);
 }
 
-const homeClassName = "@container mx-auto grid w-full max-w-6xl min-w-0 grid-cols-1 gap-6";
+const homeClassName = "@container grid w-full min-w-0 grid-cols-1 gap-6";
 /** In one column, pages someone pinned come first and the sections come before everything else. */
 const columnsClassName =
 	"grid min-w-0 grid-cols-1 items-start gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_auto_1fr] @4xl:gap-x-8";

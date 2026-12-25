@@ -19,7 +19,7 @@ function HomeRoute() {
 	const { server, runtime } = Route.useRouteContext();
 	const readOnly = useIsDemoSession(runtime.runSync(AuthService).session(server));
 	return (
-		<AppScreen width="full" title={t(kernelMessage("client.shell.home"))}>
+		<AppScreen width="wide" title={t(kernelMessage("client.shell.home"))}>
 			<HomeScreen
 				catalog={catalog}
 				readOnly={readOnly}
