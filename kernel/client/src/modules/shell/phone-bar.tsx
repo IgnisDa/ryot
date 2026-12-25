@@ -15,6 +15,8 @@ const cell = "flex min-w-0 flex-auto";
 
 const control = "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5";
 
+const icon = "flex h-7 w-12 items-center justify-center rounded-pill";
+
 const label = "max-w-24 truncate px-1 text-micro font-medium";
 
 export function PhoneBar(props: {
@@ -75,7 +77,9 @@ function PhoneBarButton(props: {
 	return (
 		<li className={cell}>
 			<button type="button" onClick={props.onClick} className={clsx(control, "text-text-muted")}>
-				<AppIcon name={props.icon} />
+				<span className={icon}>
+					<AppIcon name={props.icon} />
+				</span>
 				<span className={label}>{formatDisplayText(t, props.name)}</span>
 			</button>
 		</li>
@@ -98,12 +102,7 @@ function PhoneBarLink(props: {
 				onClick={activateLink(() => props.onNavigate(props.href))}
 				className={clsx(control, props.active ? "text-text" : "text-text-muted")}
 			>
-				<span
-					className={clsx(
-						"flex h-7 w-12 items-center justify-center rounded-pill",
-						props.active && "bg-nav-indicator",
-					)}
-				>
+				<span className={clsx(icon, props.active && "bg-nav-indicator")}>
 					<AppIcon name={props.icon} />
 				</span>
 				<span className={label}>{formatDisplayText(t, props.name)}</span>
