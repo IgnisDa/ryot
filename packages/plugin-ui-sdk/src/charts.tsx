@@ -13,6 +13,7 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { areaY, barY, defineChart, dot, lineY } from "@tanstack/charts";
 import { serializeChartSvg } from "@tanstack/charts/export";
+import { group } from "@tanstack/charts/group";
 import { decorative } from "@tanstack/charts/mark/decorative";
 import { Chart } from "@tanstack/charts/react/tooltip";
 import { cell } from "@tanstack/charts/rect";
@@ -973,6 +974,10 @@ const periodRows = <Point extends PeriodTrendPoint>(
 ): ReadonlyArray<PeriodChartRow<Point>> =>
 	points.map((point, index) => ({ point, index, period, value: point.value }));
 
+/** A line runs on past a bucket with nothing recorded; the dots show which ones have a value. */
+const recordedRows = <Row extends { readonly value: null | number }>(rows: readonly Row[]) =>
+	rows.filter(({ value }) => value !== null);
+
 export function PeriodTrendChart<Point extends PeriodTrendPoint>({
 	unit,
 	label,
@@ -1028,26 +1033,19 @@ export function PeriodTrendChart<Point extends PeriodTrendPoint>({
 		const marks =
 			mark === "bar"
 				? [
-						barY(previousRows, {
-							inset: 1,
-							radius: 3,
-							x: "index",
-							y: "value",
-							maxThickness: 44,
-							fill: COMPARE_FILL,
-						}),
-						barY(currentRows, {
+						barY([...previousRows, ...currentRows], {
 							radius: 3,
 							x: "index",
 							y: "value",
 							maxThickness: 32,
-							fill: ACCENT_COLOR,
-							inset: previousRows.length > 0 ? 4 : 1.5,
+							inset: length > 24 ? 0.5 : 1.5,
+							...(previousRows.length > 0 ? { z: "period", layout: group({ padding: 0 }) } : {}),
+							fill: ({ period }) => (period === "current" ? ACCENT_COLOR : COMPARE_FILL),
 						}),
 					]
 				: [
 						decorative(
-							lineY(previousRows, {
+							lineY(recordedRows(previousRows), {
 								x: "index",
 								y: "value",
 								strokeWidth: 1.5,
@@ -1056,7 +1054,7 @@ export function PeriodTrendChart<Point extends PeriodTrendPoint>({
 							}),
 						),
 						decorative(
-							lineY(currentRows, {
+							lineY(recordedRows(currentRows), {
 								x: "index",
 								y: "value",
 								strokeWidth: 2.5,
