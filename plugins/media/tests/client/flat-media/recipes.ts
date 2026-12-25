@@ -11,6 +11,7 @@ export const flatFixtureRecipes = mediaFlatRecipes({
 	alias: "fixture",
 	summaryFields: () => ({}),
 	groupSlug: "fixture-group",
+	summaryIncludes: () => ({}),
 	presentationFields: () => ({}),
 	activityEventFields: () => ({}),
 	extraOverviewQueries: mediaUnlinkedCreatorsOverviewQueries,
@@ -20,6 +21,7 @@ export const flatUngroupedFixtureRecipes = mediaFlatRecipes({
 	slug: "ungrouped",
 	alias: "ungrouped",
 	summaryFields: () => ({}),
+	summaryIncludes: () => ({}),
 	presentationFields: () => ({}),
 	extraOverviewQueries: () => ({}),
 	activityEventFields: (event) => ({

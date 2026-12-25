@@ -11,6 +11,7 @@ export const bookRecipes = mediaFlatRecipes({
 	slug: "book",
 	alias: "book",
 	groupSlug: "book-group",
+	summaryIncludes: () => ({}),
 	activityEventFields: () => ({}),
 	extraOverviewQueries: mediaUnlinkedCreatorsOverviewQueries,
 	presentationFields: (entity) => ({ pages: mediaNumberField(entity, "pages") }),

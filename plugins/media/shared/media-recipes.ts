@@ -134,6 +134,37 @@ export const mediaGenresInclude = (
 	});
 };
 
+/** The first people credited on a title of `slug`, enough to name them in one line. */
+export const leadPeopleInclude = (
+	entity: Table,
+	slug: string,
+	reference: PluginIdentityReference,
+	limit: number,
+) => {
+	const person = table("entity", "leadPerson");
+	const relationship = table("relationship", "leadPersonRelationship");
+	return selectedInclude(person, {
+		limit,
+		joins: [
+			join("inner", relationship, eq(column(relationship, "sourceEntityId"), column(person, "id"))),
+		],
+		selection: {
+			id: selectedField(column(person, "id"), EntityId),
+			name: selectedField(column(person, "name"), Schema.String),
+		},
+		orderBy: [
+			ascending(propertyNumber(relationship, "order")),
+			ascending(column(person, "name")),
+			ascending(column(person, "id")),
+		],
+		where: and(
+			entitySchemaPredicate(person, "person", reference),
+			eq(column(relationship, "targetEntityId"), column(entity, "id")),
+			relationshipSchemaPredicate(relationship, `person-to-${slug}`, reference),
+		),
+	});
+};
+
 export type MediaGenresList = SelectedIncludeValue<ReturnType<typeof mediaGenresInclude>>;
 const requestedSchemaQuery = (id: ScalarExpression) => {
 	const requested = table("entity", "requested");
@@ -1019,6 +1050,7 @@ export const mediaFlatRecipes = <
 	const PresentationFields extends SelectedSelection,
 	const ActivityEventFields extends SelectedSelection,
 	const ExtraOverviewQueries extends MediaExtraQueries,
+	const SummaryIncludes extends SelectedIncludes,
 >(config: {
 	readonly slug: string;
 	readonly alias: string;
@@ -1027,6 +1059,7 @@ export const mediaFlatRecipes = <
 	readonly presentationFields: (entity: Table) => PresentationFields;
 	readonly activityEventFields: (event: Table) => ActivityEventFields;
 	readonly extraOverviewQueries: (input: MediaFlatOverviewInput) => ExtraOverviewQueries;
+	readonly summaryIncludes: (entity: Table, reference: PluginIdentityReference) => SummaryIncludes;
 }) => {
 	const summaryRecipe = (structural: { readonly reference: PluginIdentityReference }) => {
 		const input = {
@@ -1041,7 +1074,10 @@ export const mediaFlatRecipes = <
 			queries: mediaSummaryQueries({
 				...input,
 				slug: config.slug,
-				include: (entity) => ({ genres: mediaGenresInclude(entity, config.slug, input.reference) }),
+				include: (entity) => ({
+					genres: mediaGenresInclude(entity, config.slug, input.reference),
+					...config.summaryIncludes(entity, input.reference),
+				}),
 				selection: (entity, provider) => {
 					const lifecycle = mediaLifecycleExpressions(entity, `${config.alias}SummaryLifecycle`);
 					return {

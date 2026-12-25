@@ -112,6 +112,7 @@ export const videoGameDerivativesRecipe = (input: {
 export const videoGameRecipes = mediaFlatRecipes({
 	slug: "video-game",
 	alias: "videoGame",
+	summaryIncludes: () => ({}),
 	groupSlug: "video-game-group",
 	activityEventFields: () => ({}),
 	extraOverviewQueries: videoGameRelatedOverviewQueries,

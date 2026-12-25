@@ -19,18 +19,37 @@ type MusicSummary = MediaSummaryOf<typeof musicRecipes>;
 
 type MusicPresentation = MediaPresentationDataOf<typeof musicRecipes>;
 
-const musicSummaryFacts = (music: MusicSummary, copy: MediaCopy): readonly MediaSummaryFact[] => {
-	const { text } = copy;
-	return [
-		mediaLengthFact(copy, music.duration),
-		explicitLanguageFact(text, music.explicitLanguage),
-		music.byVariousArtists === true
+const NAMED_ARTISTS = 2;
+
+const artistsFact = (music: MusicSummary, copy: MediaCopy): undefined | MediaSummaryFact => {
+	const { text, formatters } = copy;
+	const names = music.artists.items.map(({ name }) => name);
+	if (names.length === 0) {
+		return music.byVariousArtists === true
 			? {
 					inline: true,
 					label: text("property.various-artists"),
 					value: text("property.various-artists"),
 				}
-			: undefined,
+			: undefined;
+	}
+	const named = names.slice(0, NAMED_ARTISTS);
+	return {
+		inline: true,
+		label: text("music.artists-label"),
+		value:
+			names.length > named.length
+				? text("music.artists-more", { names: formatters.list({ style: "narrow" }).format(named) })
+				: formatters.list().format(named),
+	};
+};
+
+const musicSummaryFacts = (music: MusicSummary, copy: MediaCopy): readonly MediaSummaryFact[] => {
+	const { text } = copy;
+	return [
+		artistsFact(music, copy),
+		mediaLengthFact(copy, music.duration),
+		explicitLanguageFact(text, music.explicitLanguage),
 	].filter((fact) => fact !== undefined);
 };
 

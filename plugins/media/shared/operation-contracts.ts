@@ -21,6 +21,7 @@ import {
 	MediaReviewOutput,
 	MediaReviewUpdateInput,
 } from "./media-review-operations";
+import { MediaTitlesBulkInput, MediaTitlesBulkOutput } from "./media-titles-bulk-operations";
 import { MediaUserDataInput, MediaUserDataOutput } from "./media-user-data-operations";
 import { PLUGIN_PACKAGE_ID } from "./plugin-identity";
 import { ShortVideosSetInput, ShortVideosSetOutput } from "./short-videos";
@@ -100,6 +101,13 @@ export const mediaUserDataContract = defineOperationContract({
 	output: MediaUserDataOutput,
 	packageId: PLUGIN_PACKAGE_ID,
 	operationSlug: "media-user-data",
+});
+
+export const mediaTitlesBulkContract = defineOperationContract({
+	input: MediaTitlesBulkInput,
+	packageId: PLUGIN_PACKAGE_ID,
+	output: MediaTitlesBulkOutput,
+	operationSlug: "media-titles-bulk",
 });
 
 export const shortVideosSetContract = defineOperationContract({

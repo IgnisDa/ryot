@@ -7,6 +7,7 @@ import {
 export const audiobookRecipes = mediaFlatRecipes({
 	slug: "audiobook",
 	alias: "audiobook",
+	summaryIncludes: () => ({}),
 	groupSlug: "audiobook-group",
 	activityEventFields: () => ({}),
 	extraOverviewQueries: mediaUnlinkedCreatorsOverviewQueries,

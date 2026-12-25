@@ -1413,6 +1413,8 @@
 		"description": "{verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"library.add-to-backlog": "Add to backlog",
+	"library.bulk-remove": "Remove from library",
+	"library.bulk-remove-warning": "Everything you recorded on the selected titles is deleted: history, ratings, reviews and copies. You can't undo this.",
 	"library.mark-finished": "Mark as finished",
 	"log.submit.status": {
 		"message": "{status, select, on_hold {Put on hold} dropped {Mark as dropped} backlog {Add to backlog} other {Add to backlog}}",
@@ -1690,15 +1692,21 @@
 	"ownership.choice.ac3": "Dolby Digital (AC-3)",
 	"ownership.choice.eac3": "Dolby Digital Plus (E-AC-3)",
 	"ownership.choice.aac": "AAC",
+	"ownership.choice.cassette": "Cassette",
+	"ownership.choice.cd": "CD",
 	"ownership.choice.flac": "FLAC",
 	"ownership.choice.opus": "Opus",
 	"ownership.choice.mp3": "MP3",
 	"ownership.choice.dolby-atmos": "Dolby Atmos",
 	"ownership.choice.dts-x": "DTS:X",
 	"ownership.choice.digital": "Digital",
+	"ownership.choice.ebook": "Ebook",
+	"ownership.choice.hardcover": "Hardcover",
 	"ownership.choice.physical": "Physical media",
 	"ownership.choice.progressive": "Progressive",
 	"ownership.choice.interlaced": "Interlaced",
+	"ownership.choice.paperback": "Paperback",
+	"ownership.choice.vinyl": "Vinyl",
 	"ownership.delete-copy": "Delete copy",
 	"ownership.delete-title": "Delete this copy?",
 	"person.age": {
@@ -3089,5 +3097,10 @@
 	"editor.credits.publishers": {
 		"message": "Publishers",
 		"description": "Section of a form where someone links the companies that published a book."
+	},
+	"music.artists-label": "Artists",
+	"music.artists-more": {
+		"message": "{names} and more",
+		"description": "A song's first artists when it has others too. {names} is a list of names."
 	}
 }

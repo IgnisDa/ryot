@@ -36,10 +36,11 @@ export function AddTitleMenu(props: { readonly variant: "icon" | "button" }) {
 	const text = useMediaMessages();
 	const message = useMediaMessageBuilder();
 	const titleLibrary = (slug: string) => {
-		const library = mediaTitleLibraryMembership(slug);
+		const { entryActions, relationshipSlug, librarySchemaSlug } = mediaTitleLibraryMembership(slug);
 		return {
-			...library,
-			entryActions: library.entryActions.map(({ icon, label, eventSchemaSlug }) => ({
+			relationshipSlug,
+			librarySchemaSlug,
+			entryActions: entryActions.map(({ icon, label, eventSchemaSlug }) => ({
 				icon,
 				eventSchemaSlug,
 				label: message(label.key),
