@@ -675,7 +675,8 @@ renders nested SDK links as static content, including table rows and imported pr
 
 ## Analytics image export
 
-`AnalyticsReport` supplies the active report's Save image action and report context. Each action
+`AnalyticsReport` supplies report context and the active report's Save image action, which it renders
+into the `actionSlot` element. Each action
 freezes displayed values and chart output before PNG rendering. Pending work is cancelled on unmount;
 failed saves retry the captured report/image while the report remains unchanged. Changes to displayed
 values or controls invalidate that capture. Successful saves release it. When sharing is unavailable or denied, the report opens as an image for manual saving.

@@ -216,10 +216,7 @@
 		"message": "{count, plural, one {# reading} other {# readings}}",
 		"description": "Count of readings shown so far."
 	},
-	"client.analytics.measurements.readings-table-label": {
-		"message": "Measurement readings in {timeZone}",
-		"description": "Table label. {timeZone} is the reporting time zone."
-	},
+	"client.analytics.measurements.readings-table-label": "Measurement readings",
 	"client.analytics.measurements.smooth-label": "Smooth line",
 	"client.analytics.measurements.smooth-note": "Smooths short-term swings.",
 	"client.analytics.measurements.trend-heading": "Measurement trend",
@@ -228,8 +225,6 @@
 		"description": "Name of a fitness analytics metric. {metric} is the metric code."
 	},
 	"client.analytics.rankings.append-failed": "Couldn't load more {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}.",
-	"client.analytics.rankings.column-occurrences": "Times done",
-	"client.analytics.rankings.column-workouts": "Workouts",
 	"client.analytics.rankings.count-loaded": {
 		"message": "{count, number} {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}",
 		"description": "Count of ranked rows loaded so far. {kind} is what is ranked."
@@ -246,26 +241,14 @@
 	"client.analytics.rankings.label": "Historical rankings",
 	"client.analytics.rankings.load-failed": "Couldn't load the {kind, select, exercises {exercise} equipment {equipment} targets {muscle} other {muscle}} rankings.",
 	"client.analytics.rankings.loading": "Loading rankings…",
-	"client.analytics.rankings.preview-empty": "No sets to rank yet.",
-	"client.analytics.rankings.preview-note": "Top 10",
-	"client.analytics.rankings.preview-title": "Most sets",
 	"client.analytics.rankings.refresh-failed": "Couldn't refresh the {kind, select, exercises {exercise} equipment {equipment} targets {muscle} other {muscle}} rankings.",
 	"client.analytics.rankings.refreshing": "Refreshing rankings…",
 	"client.analytics.rankings.show-more": "Show more {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}",
-	"client.analytics.rankings.table-label": "{kind, select, exercises {Exercise} equipment {Equipment} targets {Muscle} other {Muscle}} rankings",
-	"client.analytics.rankings.view-workouts": "View workouts",
-	"client.analytics.rankings.view-workouts-label": {
-		"message": "View workouts contributing to {name}",
-		"description": "Button label. {name} is the name of the target, exercise or equipment."
-	},
+	"client.analytics.rankings.list-label": "{kind, select, exercises {Exercise} equipment {Equipment} targets {Muscle} other {Muscle}} rankings",
 	"client.analytics.section.preferences-invalid": "Couldn't load your Fitness settings.",
 	"client.analytics.section.tab-rankings": "Rankings",
 	"client.analytics.section.tabs-label": "Fitness analytics",
 	"client.analytics.summary.active-days": "Active days",
-	"client.analytics.summary.compared": {
-		"message": "{current}; compared with {previous}",
-		"description": "Reporting period caption. {current} and {previous} are formatted period captions."
-	},
 	"client.analytics.summary.comparison-tiles": "vs previous period",
 	"client.analytics.summary.coverage": {
 		"message": "{known, number} of {total, plural, one {# workout} other {# workouts}} {qualifier, select, energy {with energy} timed {timed} other {timed}}",
@@ -314,10 +297,6 @@
 	},
 	"client.analytics.workouts.start-times": "Start times",
 	"client.analytics.workouts.start-times-description": "Workout starts by hour",
-	"client.analytics.workouts.start-times-description-zone": {
-		"message": "Workout starts by hour, in {timeZone}",
-		"description": "Chart description. {timeZone} is the reporting time zone."
-	},
 	"client.analytics.workouts.start-times-label": "Workout starts by hour",
 	"client.analytics.workouts.trend": "Workout trend",
 	"client.analytics.workouts.trend-description": "Grouped by workout start date",

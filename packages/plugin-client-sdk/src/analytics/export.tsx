@@ -16,6 +16,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { Effect, Schema } from "effect";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useEntitlement } from "../queries/account";
 import { useRyot, useRyotSchedule } from "../queries/provider";
@@ -29,11 +30,18 @@ export function AnalyticsReport(props: {
 	readonly title: Text;
 	readonly subtitle: Text;
 	readonly children: ReactNode;
+	/** Where the Save image button goes; it is left out while there is no such place. */
+	readonly actionSlot: null | HTMLElement;
 }) {
 	const report = useMemo(() => createReport(), []);
 	return (
 		<>
-			<ReportExport report={report} title={props.title} subtitle={props.subtitle} />
+			<ReportExport
+				report={report}
+				title={props.title}
+				subtitle={props.subtitle}
+				actionSlot={props.actionSlot}
+			/>
 			<ReportProvider report={report}>{props.children}</ReportProvider>
 		</>
 	);
@@ -42,6 +50,7 @@ export function AnalyticsReport(props: {
 function ReportExport(props: {
 	readonly title: Text;
 	readonly subtitle: Text;
+	readonly actionSlot: null | HTMLElement;
 	readonly report: ReturnType<typeof createReport>;
 }) {
 	const t = useT();
@@ -129,11 +138,21 @@ function ReportExport(props: {
 		? t(kernelMessage("sdk.analytics-export.saving"))
 		: entitlementActionLabel(t, t(kernelMessage("sdk.analytics-export.save")), "pro", pro.granted);
 	return (
-		<div className="flex flex-wrap items-center justify-end gap-3">
+		<>
 			{error === undefined ? null : <StatusMessage tone="error">{error}</StatusMessage>}
-			<Button onClick={save} disabled={!ready || pending || !pro.granted}>
-				{error && !pending ? t(kernelMessage("common.action.try-again")) : label}
-			</Button>
+			{props.actionSlot === null
+				? null
+				: createPortal(
+						<Button
+							size="sm"
+							onClick={save}
+							variant="secondary"
+							disabled={!ready || pending || !pro.granted}
+						>
+							{error && !pending ? t(kernelMessage("common.action.try-again")) : label}
+						</Button>,
+						props.actionSlot,
+					)}
 			{preview === undefined ? null : (
 				<Modal
 					label={props.title}
@@ -153,6 +172,6 @@ function ReportExport(props: {
 					</div>
 				</Modal>
 			)}
-		</div>
+		</>
 	);
 }

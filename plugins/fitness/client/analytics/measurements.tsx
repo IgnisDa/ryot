@@ -266,9 +266,7 @@ function ReadingsTable(props: {
 					minWidth="md"
 					data={readings}
 					getRowId={(reading) => reading.id}
-					aria-label={text("client.analytics.measurements.readings-table-label", {
-						timeZone: firstPage.reporting.resolved.timeZone,
-					})}
+					aria-label={text("client.analytics.measurements.readings-table-label")}
 					bodyEndRows={
 						readings.length === 0
 							? [

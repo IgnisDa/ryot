@@ -4034,7 +4034,7 @@
 	},
 	"renderer.analytics.compare": "Compare",
 	"renderer.analytics.compared-with": {
-		"message": "Compared with {period}.",
+		"message": "Compared with {period}",
 		"description": "Shown after the reporting period. {period} is the comparison period, such as Sep 1 – 30, 2026."
 	},
 	"renderer.analytics.comparison": {
@@ -4052,19 +4052,15 @@
 	},
 	"renderer.analytics.invalid-dates": "Enter valid dates with the start date on or before the end date.",
 	"renderer.analytics.range": "Range",
-	"renderer.analytics.report-subtitle": {
-		"message": "Reporting time zone: {zone}",
-		"description": "{zone} is an IANA time zone name."
-	},
 	"renderer.analytics.report-title": {
 		"message": "{section} analytics",
 		"description": "Title of an exported analytics image. {section} is the section's name, such as Journal."
 	},
 	"renderer.analytics.sections": "Analytics sections",
 	"renderer.analytics.start-date": "Start date",
-	"renderer.analytics.times-in": {
-		"message": "Times in {zone}.",
-		"description": "{zone} is an IANA time zone name."
+	"renderer.analytics.time-zone": {
+		"message": "Time zone: {zone}",
+		"description": "{zone} is the name of a time zone in words, such as India Standard Time."
 	},
 	"renderer.calendar.agenda": "Agenda",
 	"renderer.calendar.day-items": "{count, plural, one {{day}, # item} other {{day}, # items}}",
