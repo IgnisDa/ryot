@@ -124,7 +124,10 @@ const tileLines = (container: HTMLElement) =>
 	Array.from(container.querySelectorAll("a[aria-label]"), (tile) => [
 		tile.getAttribute("aria-label"),
 		...Array.from(tile.querySelectorAll(":scope > span, :scope > p"), (line) => line.textContent),
-		...Array.from(tile.querySelectorAll(":scope > div span"), (badge) => badge.textContent),
+		...Array.from(
+			tile.querySelectorAll(":scope > div span:not([aria-hidden])"),
+			(badge) => badge.textContent,
+		),
 	]);
 
 afterEach(() => {
