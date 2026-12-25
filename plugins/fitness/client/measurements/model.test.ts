@@ -157,6 +157,12 @@ describe("selectPinnedMetrics", () => {
 		]);
 		expect(pinned.map(({ id }) => id)).toEqual(["c", "d", "e"]);
 	});
+
+	it("falls back to a lone metric while nothing is pinned", () => {
+		const weight = summary("weight");
+		expect(selectPinnedMetrics([weight])).toEqual([weight]);
+		expect(selectPinnedMetrics([weight, summary("waist")])).toEqual([]);
+	});
 });
 
 describe("sortMetricRows", () => {

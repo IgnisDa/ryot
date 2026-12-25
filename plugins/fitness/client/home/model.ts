@@ -295,7 +295,7 @@ export const draftBanner = (
 
 export const setupSteps = (
 	text: FitnessText,
-	input: { readonly goalSet: boolean; readonly hasMetric: boolean; readonly hasTemplate: boolean },
+	input: { readonly goalSet: boolean; readonly hasReading: boolean; readonly hasTemplate: boolean },
 ) => [
 	{
 		key: "goal",
@@ -312,10 +312,10 @@ export const setupSteps = (
 	},
 	{
 		key: "metric",
-		done: input.hasMetric,
+		done: input.hasReading,
+		action: text("client.measurements.log"),
 		hint: text("client.home.setup.metric-hint"),
 		title: text("client.home.setup.metric-title"),
-		action: text("client.measurements.add-metric"),
 	},
 ];
 

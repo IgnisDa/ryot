@@ -28,19 +28,13 @@ const rootEntity = (name: string, properties: Readonly<Record<string, string>>) 
 	entitySchemaSlug: "measurement-metric",
 });
 
-const pinRoot = {
-	relationships: {
-		upserts: [
-			{
-				properties: {},
-				propertiesMode: "merge",
-				source: { kind: "root" },
-				target: { kind: "existing", entityId: "library" },
-				relationshipSchemaSlug: "measurement-metric-pinned",
-			},
-		],
-	},
-};
+const pin = (source: Readonly<Record<string, string>>) => ({
+	source,
+	properties: {},
+	propertiesMode: "merge",
+	target: { kind: "existing", entityId: "library" },
+	relationshipSchemaSlug: "measurement-metric-pinned",
+});
 
 describe("measurement metric create operation", () => {
 	it.live(
@@ -71,7 +65,7 @@ describe("measurement metric create operation", () => {
 	);
 
 	it.live(
-		"pins the new metric only while the user has fewer than two metrics",
+		"pins the first two metrics, along with one the user started with",
 		() =>
 			Effect.gen(function* () {
 				const oneMetric = {
@@ -79,7 +73,25 @@ describe("measurement metric create operation", () => {
 					entity: (measurementTables.entity ?? []).filter(({ id }) => id !== "waist"),
 				};
 
-				expect((yield* create({ name: "Hip" }, oneMetric)).changes).toMatchObject(pinRoot);
+				const pinnedWeight = {
+					...oneMetric,
+					relationship: [
+						{
+							id: "pin-weight",
+							sourceEntityId: "weight",
+							targetEntityId: "library",
+							relationshipSchemaPluginId: "fitness-owner",
+							relationshipSchemaSlug: "measurement-metric-pinned",
+						},
+					],
+				};
+
+				expect((yield* create({ name: "Hip" }, oneMetric)).changes?.relationships).toEqual<unknown>(
+					{ upserts: [pin({ kind: "existing", entityId: "weight" }), pin({ kind: "root" })] },
+				);
+				expect(
+					(yield* create({ name: "Hip" }, pinnedWeight)).changes?.relationships,
+				).toEqual<unknown>({ upserts: [pin({ kind: "root" })] });
 				expect((yield* create({ name: "Hip" })).changes?.relationships).toBeUndefined();
 			}),
 		testTimeout,

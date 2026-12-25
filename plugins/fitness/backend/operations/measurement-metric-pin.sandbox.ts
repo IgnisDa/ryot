@@ -35,7 +35,7 @@ export default defineOperation({
 				);
 			}
 			const changes = yield* measurementMetricPinChanges(
-				{ pinned: input.pinned, metric: existingEntity(EntityId.make(input.metricId)) },
+				{ pinned: input.pinned, metrics: [existingEntity(EntityId.make(input.metricId))] },
 				host.executeRyotql,
 			);
 			return { output, changes };

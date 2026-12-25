@@ -74,8 +74,9 @@ export const seriesWindow = (
 	};
 };
 
-export const selectPinnedMetrics = (summaries: readonly MeasurementSummary[]) =>
-	summaries
+/** The pinned metrics, or the only one there is while nothing is pinned. */
+export const selectPinnedMetrics = (summaries: readonly MeasurementSummary[]) => {
+	const pinned = summaries
 		.flatMap((summary) =>
 			summary.pinnedAt === null ? [] : [{ summary, pinnedAt: Date.parse(summary.pinnedAt) }],
 		)
@@ -85,6 +86,8 @@ export const selectPinnedMetrics = (summaries: readonly MeasurementSummary[]) =>
 		)
 		.slice(0, MEASUREMENT_PIN_LIMIT)
 		.map(({ summary }) => summary);
+	return pinned.length === 0 && summaries.length === 1 ? summaries : pinned;
+};
 
 export const isStale = (latestAt: string, now: number) =>
 	DateTime.isGreaterThan(

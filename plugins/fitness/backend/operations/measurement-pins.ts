@@ -18,7 +18,7 @@ type ExecuteRyotql = ScriptHost["executeRyotql"];
 export const pinnedMeasurementMetricIds = (executeRyotql: ExecuteRyotql) =>
 	executeRyotqlRecipe(executeRyotql, pinnedMeasurementMetricIdsRecipe, {});
 export const measurementMetricPinChanges = Effect.fn("measurementMetricPinChanges")(function* (
-	input: { readonly pinned: boolean; readonly metric: ChangeSetEntityReference },
+	input: { readonly pinned: boolean; readonly metrics: readonly ChangeSetEntityReference[] },
 	executeRyotql: ExecuteRyotql,
 ) {
 	const fitnessLibrary = yield* executeRyotqlRecipe(
@@ -26,16 +26,18 @@ export const measurementMetricPinChanges = Effect.fn("measurementMetricPinChange
 		userFitnessLibraryRecipe({ kind: "self" }),
 		{},
 	);
-	const identity = {
-		source: input.metric,
+	const identities = input.metrics.map((source) => ({
+		source,
 		relationshipSchemaSlug: measurementPinRelationshipSchemaSlug,
 		target: existingEntity(EntityId.make(fitnessLibrary.entityId)),
-	};
+	}));
 	return input.pinned
 		? {
 				relationships: {
-					upserts: [{ ...identity, properties: {}, propertiesMode: "merge" as const }],
+					upserts: identities.map((identity) =>
+						Object.assign({}, identity, { properties: {}, propertiesMode: "merge" as const }),
+					),
 				},
 			}
-		: { relationships: { deletes: [identity] } };
+		: { relationships: { deletes: identities } };
 });
