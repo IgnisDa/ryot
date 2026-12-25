@@ -333,10 +333,10 @@ const validateDefinitionSource = (
 			throw new Error(`Entity schema ${entitySchema.slug} has duplicate occursAt properties`);
 		}
 		for (const occursAt of occursAtProperties) {
-			const field = entitySchema.propertiesSchema.fields[occursAt];
-			if (field?.type !== "string" && field?.type !== "datetime") {
+			const type = entitySchema.propertiesSchema.fields[occursAt]?.type;
+			if (type !== "date" && type !== "datetime" && type !== "string") {
 				throw new Error(
-					`Entity schema ${entitySchema.slug} occursAt property '${occursAt}' must be a declared string or datetime property`,
+					`Entity schema ${entitySchema.slug} occursAt property '${occursAt}' must be a declared date, datetime or string property`,
 				);
 			}
 		}

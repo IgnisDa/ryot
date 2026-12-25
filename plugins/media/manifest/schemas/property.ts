@@ -30,6 +30,9 @@ const originalLanguageFields = {
 const booleanField = (label: ManifestText, description: string) =>
 	({ label, description, type: "boolean" }) as const;
 
+const dateField = (label: ManifestText, description: string) =>
+	({ label, description, type: "date" }) as const;
+
 const required = <Field extends AppPropertyDefinition<AuthoredSchemaText>>(field: Field) => ({
 	...field,
 	validation: { required: true as const },
@@ -134,6 +137,10 @@ const explicitLanguageField = booleanField(
 
 const mediaBaseFields = {
 	sexualContent: sexualContentField("Whether this media contains sexually explicit content"),
+	publishDate: dateField(
+		catalogMessage("property.publish-date"),
+		"Date this media was first published or released",
+	),
 	publishYear: integerField(
 		catalogMessage("property.publish-year"),
 		"Year this media was first published or released",
@@ -141,10 +148,6 @@ const mediaBaseFields = {
 	sourceUrl: stringField(
 		catalogMessage("property.source-link"),
 		"Link to the original source or external provider page",
-	),
-	publishDate: stringField(
-		catalogMessage("property.publish-date"),
-		"Date this media was first published or released, as YYYY-MM-DD",
 	),
 	description: translatableStringField(
 		catalogMessage("property.description"),
@@ -260,11 +263,8 @@ export const showSeasonPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		images: mediaImagesField("Cover and promotional images for this season"),
+		releaseDate: dateField(catalogMessage("property.release-date"), "Season release date"),
 		sexualContent: sexualContentField("Whether the show contains sexually explicit content"),
-		releaseDate: stringField(
-			catalogMessage("property.release-date"),
-			"Season release date, as YYYY-MM-DD",
-		),
 		parentShowExternalId: stringField(
 			catalogMessage("property.parent-show-external-id"),
 			"Provider external id of the parent show",
@@ -296,11 +296,8 @@ export const showEpisodePropertiesSchema: AuthoredPropertySchema = {
 		airingAt: episodeAiringAt,
 		images: mediaImagesField("Cover and promotional images for this episode"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),
+		publishDate: dateField(catalogMessage("property.publish-date"), "Episode air date"),
 		sexualContent: sexualContentField("Whether the show contains sexually explicit content"),
-		publishDate: stringField(
-			catalogMessage("property.publish-date"),
-			"Episode air date, as YYYY-MM-DD",
-		),
 		airingSourceUrl: stringField(
 			catalogMessage("property.source-link"),
 			"Source of the episode airtime",
@@ -341,10 +338,7 @@ export const podcastEpisodePropertiesSchema: AuthoredPropertySchema = {
 		airingAt: episodeAiringAt,
 		images: mediaImagesField("Cover and promotional images for this episode"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),
-		publishDate: stringField(
-			catalogMessage("property.publish-date"),
-			"Episode publish date, as YYYY-MM-DD",
-		),
+		publishDate: dateField(catalogMessage("property.publish-date"), "Episode publish date"),
 		parentPodcastExternalId: stringField(
 			catalogMessage("property.parent-podcast-external-id"),
 			"Provider external id of the parent podcast",
