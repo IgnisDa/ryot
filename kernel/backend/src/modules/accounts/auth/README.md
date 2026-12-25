@@ -31,6 +31,13 @@ required, and limited to 100 characters. The protected application endpoint uses
 adapter and demo/lifecycle guards; web and native clients refresh UserInfo after saving. External
 OIDC does not enable profile overrides on subsequent sign-ins, so local name edits persist.
 
+Email sign-up is open while `USERS_ALLOW_REGISTRATION` is true. An invitation admits one more account
+whatever that setting says: `POST /instance-admin/invitations` returns a link to `/invite`, and only
+the token's hash is stored, as a `verification` row that expires after 7 days. A sign-up that
+carries a token is turned away before any other check when the token is not live, and the row is
+deleted in the transaction that creates the account, so a failed sign-up keeps the link and two
+sign-ups cannot share it.
+
 `POST /account/password` changes the password of an account that has one, given the current password.
 Only a first-party session may call it: API keys, approved apps, demo sessions and impersonation get
 `denied`, as does every account while local sign-in is disabled. Five wrong passwords within 15

@@ -27,10 +27,12 @@ import {
 	createCollection,
 	createEntity,
 	createKodiIntegration,
+	createTestAuthClient,
 	createTestUser,
 	executeRyotQL,
 	executeRyotQLRecipe,
 	findPluginInstallationByPackage,
+	getApiClient,
 	getApiKeys,
 	getUserSettings,
 	listEventSchemas,
@@ -219,6 +221,19 @@ const getDemoToken = (sessionCookie: string) =>
 		return tokens.access_token;
 	});
 
+const signUp = (invitation?: string) =>
+	Effect.gen(function* () {
+		const email = `${yield* randomUuid}@example.com`;
+		return yield* Effect.promise(() =>
+			createTestAuthClient(apiUrl).signUp.email(
+				Object.assign(
+					{ email, name: "Guest", password: "guest-password-123" },
+					invitation === undefined ? {} : { invitation },
+				),
+			),
+		);
+	});
+
 beforeAll(() =>
 	runPromise(
 		resources.run(
@@ -264,6 +279,20 @@ beforeAll(() =>
 afterAll(() => runPromise(resources.close));
 
 describe("shared demo access acceptance", () => {
+	it.live("lets one person per invitation join while registration is closed", () =>
+		Effect.gen(function* () {
+			const { inviteUrl } = yield* getApiClient(harnessTarget).adminCall((c) =>
+				c.instanceAdmin.createInvitation(),
+			);
+			const token = requirePresent(new URL(inviteUrl).searchParams.get("token"), "missing token");
+
+			expect((yield* signUp()).error?.code).toBe("EMAIL_PASSWORD_SIGN_UP_DISABLED");
+			expect((yield* signUp("unknown")).error?.code).toBe("INVITATION_INVALID");
+			expect((yield* signUp(token)).error).toBeNull();
+			expect((yield* signUp(token)).error?.code).toBe("INVITATION_INVALID");
+		}),
+	);
+
 	it.live("enters the configured account and issues restricted demo OAuth authority", () =>
 		Effect.gen(function* () {
 			const config = yield* makeSession(harnessTarget).call((c) => c.system.config());

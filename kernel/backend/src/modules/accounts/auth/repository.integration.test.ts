@@ -8,7 +8,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { layer } from "@voila.dev/effect-bun-test";
 import { eq, inArray, sql } from "drizzle-orm";
-import { Deferred, Effect, Layer } from "effect";
+import { DateTime, Deferred, Effect, Layer } from "effect";
 
 import { IntegrationsRepository } from "#modules/integrations/repository";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
@@ -34,6 +34,25 @@ const testLayer = Layer.mergeAll(AuthRepository.layer, PluginConfigEncryptionKey
 );
 
 layer(testLayer)((test) => {
+	test.effect(
+		"admits one sign-up per invitation and none after it expires",
+		() =>
+			Effect.gen(function* () {
+				const repository = yield* AuthRepository;
+				yield* repository.createInvitation(
+					"live-hash",
+					DateTime.toDateUtc(DateTime.makeUnsafe("2999-01-01T00:00:00.000Z")),
+				);
+				yield* repository.createInvitation("expired-hash", grantTime);
+				expect(yield* repository.invitationExists("live-hash")).toBe(true);
+				expect(yield* repository.consumeInvitation("live-hash")).toBe(true);
+				expect(yield* repository.consumeInvitation("live-hash")).toBe(false);
+				expect(yield* repository.invitationExists("expired-hash")).toBe(false);
+				expect(yield* repository.consumeInvitation("expired-hash")).toBe(false);
+			}),
+		testTimeout,
+	);
+
 	test.effect(
 		"revokes one connected app's consent and tokens without touching other apps or users",
 		() =>

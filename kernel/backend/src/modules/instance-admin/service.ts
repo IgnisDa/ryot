@@ -39,6 +39,7 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 			const repository = yield* makeInstanceAdminRepository;
 			const lifecycle = yield* UserLifecycleService;
 			const {
+				createInvitation,
 				revokeUserAccess,
 				createProvisionedUser,
 				updateAuthUserDisabled,
@@ -190,14 +191,14 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				return { id: userId };
 			});
 
+			const requireLocalAuth = config.users.disableLocalAuth
+				? Effect.fail(new InstanceAdminRequestFailure({ reason: { code: "local-auth-disabled" } }))
+				: Effect.void;
+
 			const resetUserPassword = Effect.fn("InstanceAdminService.resetUserPassword")(function* (
 				userId: UserId,
 			) {
-				if (config.users.disableLocalAuth) {
-					return yield* new InstanceAdminRequestFailure({
-						reason: { code: "local-auth-disabled" },
-					});
-				}
+				yield* requireLocalAuth;
 
 				const userRow = yield* repository.findUserById(userId);
 				const userData = userRow
@@ -234,6 +235,7 @@ export class InstanceAdminService extends Context.Service<InstanceAdminService>(
 				deleteUser: lifecycle.deleteUser,
 				deletionStatus: lifecycle.deletionStatus,
 				resolveDeletionTicket: lifecycle.resolveDeletionTicket,
+				createInvitation: Effect.andThen(requireLocalAuth, createInvitation),
 			};
 		}),
 	},

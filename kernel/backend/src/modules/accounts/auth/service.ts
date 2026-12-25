@@ -89,6 +89,7 @@ import { makeImpersonationHandoffs } from "./impersonation-handoffs";
 import { impersonationOAuthExtension, isImpersonationClient } from "./impersonation-oauth";
 import { impersonationPlugin } from "./impersonation-plugin";
 import { makeImpersonationSessions } from "./impersonation-sessions";
+import { isSignUpPath, makeInvitations } from "./invitations";
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { mcpOAuthPlugin } from "./mcp-oauth-plugin";
 import { oauthProviderOptions, requiredScopesForResource } from "./oauth-policy";
@@ -249,6 +250,7 @@ const makeAuthInstance = (args: {
 	readonly repository: AuthRepository["Service"];
 	readonly lifecycle: LifecycleWriteGuard["Service"];
 	readonly runtime: Context.Context<DatabaseSession>;
+	readonly invitations: ReturnType<typeof makeInvitations>;
 	readonly handoffs: Effect.Success<typeof makeImpersonationHandoffs>;
 	readonly sessionGate: Effect.Success<typeof makeSessionCreationGate>;
 	readonly revokeResetToken: (token: string) => Effect.Effect<void, DbError>;
@@ -335,8 +337,8 @@ const makeAuthInstance = (args: {
 			enabled: true,
 			autoSignIn: true,
 			revokeSessionsOnPasswordReset: true,
+			disableSignUp: args.config.users.disableLocalAuth,
 			resetPasswordTokenExpiresIn: RESET_PASSWORD_TOKEN_TTL_SECONDS,
-			disableSignUp: !args.config.users.allowRegistration || args.config.users.disableLocalAuth,
 			onPasswordReset: ({ user }) =>
 				Effect.runPromiseWith(args.runtime)(args.revokePasswordResetAccess(UserId.make(user.id))),
 			sendResetPassword: ({ user, token }, request) =>
@@ -411,6 +413,10 @@ const makeAuthInstance = (args: {
 				create: {
 					after: (user, context) =>
 						Effect.runPromiseWith(args.runtime)(initializeUser(user.id, context)),
+					before: (_user, context) =>
+						isSignUpPath(context?.path)
+							? database.runInCurrentContext(context, args.invitations.consume(context.body))
+							: Promise.resolve(undefined),
 				},
 			},
 			session: {
@@ -458,6 +464,9 @@ const makeAuthInstance = (args: {
 			before: createAuthMiddleware((ctx) =>
 				Effect.runPromiseWith(args.runtime)(
 					Effect.gen(function* () {
+						if (isSignUpPath(ctx.path)) {
+							return yield* args.invitations.admit(ctx.body);
+						}
 						const needsSession =
 							demoProtectedAuthPaths.has(ctx.path) ||
 							ctx.path === "/oauth2/authorize" ||
@@ -827,6 +836,7 @@ export class AuthService extends Context.Service<AuthService>()(
 			const sessionGate = yield* makeSessionCreationGate;
 			const impersonationSessions = yield* makeImpersonationSessions;
 			const handoffs = yield* makeImpersonationHandoffs;
+			const invitations = makeInvitations({ config, repository });
 			const runtime = yield* Effect.context<DatabaseSession>();
 			const auth = makeAuthInstance({
 				config,
@@ -836,6 +846,7 @@ export class AuthService extends Context.Service<AuthService>()(
 				lifecycle,
 				repository,
 				sessionGate,
+				invitations,
 				resetTransport,
 				impersonationSessions,
 				scheduleUserBootstrap: userBootstrap.schedule,
@@ -1075,6 +1086,7 @@ export class AuthService extends Context.Service<AuthService>()(
 				requestPasswordResetLink,
 				resolveRequestCredential,
 				writableApp: repository.writableApp,
+				createInvitation: invitations.create,
 				startUserImpersonation: handoffs.create,
 				releaseNotesState: repository.releaseNotesState,
 				updateAuthUserDisabled: repository.updateUserDisabled,

@@ -43,6 +43,11 @@ export const InstanceAdminRoutesLive = HttpApiBuilder.group(
 					mapPersistenceFailure(service.revokeProvisioning(payload)),
 				),
 			)
+			.handle("createInvitation", () =>
+				Effect.flatMap(InstanceAdminService, (service) =>
+					mapPersistenceFailure(service.createInvitation),
+				),
+			)
 			.handle("resetUserPassword", ({ params }) =>
 				Effect.gen(function* () {
 					const service = yield* InstanceAdminService;

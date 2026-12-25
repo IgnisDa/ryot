@@ -5,7 +5,7 @@ import {
 	UserPreferences,
 	type UserPreferencesPatch,
 } from "@ryot-io/contract/schema/user-preferences";
-import { and, asc, eq, inArray, isNull, like, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, like, ne, or, type SQL, sql } from "drizzle-orm";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 
 import { DatabaseSession } from "#platform/db/session";
@@ -59,6 +59,15 @@ export type InternalOAuthClient = Pick<
 type OAuthTokenTable = typeof schema.oauthAccessToken | typeof schema.oauthRefreshToken;
 
 export const PASSWORD_RESET_IDENTIFIER_PREFIX = "reset-password:";
+
+const INVITATION_VALUE = "invitation";
+const invitationIdentifier = (tokenHash: string) => `invitation:${tokenHash}`;
+
+const liveInvitation = (tokenHash: string) =>
+	and(
+		eq(schema.verification.identifier, invitationIdentifier(tokenHash)),
+		gt(schema.verification.expiresAt, sql`now()`),
+	);
 
 export class AuthRepository extends Context.Service<AuthRepository>()(
 	"@ryot-io/kernel-backend/modules/accounts/auth/repository/AuthRepository",
@@ -378,6 +387,42 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				},
 			);
 
+			const createInvitation = Effect.fn("AuthRepository.createInvitation")(function* (
+				tokenHash: string,
+				expiresAt: Date,
+			) {
+				const identifier = invitationIdentifier(tokenHash);
+				yield* database.run((db) =>
+					db
+						.insert(schema.verification)
+						.values({ expiresAt, identifier, id: identifier, value: INVITATION_VALUE }),
+				);
+			});
+
+			const invitationExists = Effect.fn("AuthRepository.invitationExists")(function* (
+				tokenHash: string,
+			) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({ id: schema.verification.id })
+						.from(schema.verification)
+						.where(liveInvitation(tokenHash)),
+				);
+				return rows.length > 0;
+			});
+
+			const consumeInvitation = Effect.fn("AuthRepository.consumeInvitation")(function* (
+				tokenHash: string,
+			) {
+				const rows = yield* database.run((db) =>
+					db
+						.delete(schema.verification)
+						.where(liveInvitation(tokenHash))
+						.returning({ id: schema.verification.id }),
+				);
+				return rows.length > 0;
+			});
+
 			// Returns the ids of the impersonation sessions it ended.
 			const deleteSessions = Effect.fnUntraced(function* (matches: SQL | undefined) {
 				const sessions = yield* database.run((db) =>
@@ -616,8 +661,11 @@ export class AuthRepository extends Context.Service<AuthRepository>()(
 				replacePassword,
 				deleteUserApiKey,
 				revokeUserAccess,
+				createInvitation,
+				invitationExists,
 				deleteUserApiKeys,
 				releaseNotesState,
+				consumeInvitation,
 				deleteUserPasskeys,
 				updateUserDisabled,
 				getUserPreferences,

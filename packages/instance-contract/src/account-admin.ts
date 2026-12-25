@@ -90,6 +90,8 @@ const ProvisionUserResponse = Schema.Struct({ userId: UserId });
 
 const ResetPasswordResponse = Schema.Struct({ email: Schema.String, resetUrl: Schema.String });
 
+const InvitationResponse = Schema.Struct({ expiresAt: Schema.String, inviteUrl: Schema.String });
+
 const SetDisabledBody = Schema.Struct({ disabled: Schema.Boolean });
 
 const SetDisabledResponse = Schema.Struct({ id: UserId });
@@ -137,6 +139,17 @@ export const AccountAdminGroup = HttpApiGroup.make("instanceAdmin")
 			.annotate(
 				OpenApi.Description,
 				"Disables a provisioned account and fences cancelled requests",
+			),
+	)
+	.add(
+		HttpApiEndpoint.post("createInvitation", "/instance-admin/invitations", {
+			success: InvitationResponse.pipe(HttpApiSchema.status(201)),
+			error: [InstanceAdminRequestFailure, InstanceAdminInternalFailure],
+		})
+			.middleware(AdminMiddleware)
+			.annotate(
+				OpenApi.Description,
+				"Creates a one-time link for one new account, also while registration is closed",
 			),
 	)
 	.add(
