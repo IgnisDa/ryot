@@ -966,7 +966,7 @@ describe("WorkoutEditorScreen", () => {
 
 					click(within(set).getByRole("button", { name: "Complete set 1" }));
 					expect(within(set).getByRole("alert").textContent).toBe(
-						"Enter reps and weight to complete this set. Zero is allowed.",
+						"Enter weight and reps to complete this set. Zero is allowed.",
 					);
 					expect(
 						within(set)

@@ -16,7 +16,7 @@ export const requiredWorkoutMeasurementsByKind: Record<
 > = {
 	reps: ["reps"],
 	duration: ["duration"],
-	reps_and_weight: ["reps", "weight"],
+	reps_and_weight: ["weight", "reps"],
 	reps_and_duration: ["reps", "duration"],
 	distance_and_duration: ["distance", "duration"],
 	reps_and_duration_and_distance: ["reps", "duration", "distance"],
