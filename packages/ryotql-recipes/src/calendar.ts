@@ -1,6 +1,7 @@
 import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import {
+	CountText,
 	RowSourcePrecision,
 	RowSourceQuery,
 	RowText,
@@ -67,6 +68,8 @@ export const calendarSourcesRecipe = defineRecipe({
 				done: selectedField(column(calendarSource, "done"), Schema.NullOr(Schema.String)),
 				precision: selectedField(column(calendarSource, "precision"), RowSourcePrecision),
 				caption: selectedField(column(calendarSource, "caption"), Schema.NullOr(RowText)),
+				opens: selectedField(column(calendarSource, "opens"), Schema.NullOr(Schema.String)),
+				together: selectedField(column(calendarSource, "together"), Schema.NullOr(CountText)),
 				instantAt: selectedField(column(calendarSource, "instantAt"), Schema.NullOr(Schema.String)),
 			},
 		}),
@@ -104,6 +107,8 @@ export type CalendarOccurrence = {
 	readonly key: string;
 	readonly done: boolean;
 	readonly startAt: string;
+	/** The entity its row opens. */
+	readonly opensId: string;
 	readonly sourceKey: string;
 	readonly caption: null | Message;
 	readonly art: null | AssetLocator;
@@ -165,6 +170,7 @@ export const calendarOccurrencesPageRecipe = (input: { readonly source: Calendar
 	const named = new Set([
 		source.art,
 		source.done,
+		source.opens,
 		source.startAt,
 		source.instantAt,
 		...captionFields,
@@ -209,9 +215,11 @@ export const calendarOccurrencesPageRecipe = (input: { readonly source: Calendar
 			const start = timed ?? (yield* textValue(row, source.startAt));
 			const subjectId = yield* textValue(row, idKey);
 			const caption = captionValue(row, source.caption);
+			const opensId = source.opens === null ? subjectId : yield* textValue(row, source.opens);
 			const art = decodeArt(rowValue(row, source.art));
 			return {
 				caption,
+				opensId,
 				startAt: start,
 				sourceKey: source.sourceKey,
 				done: rowValue(row, source.done) === true,

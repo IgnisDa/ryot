@@ -20,6 +20,7 @@ import type {
 } from "@ryot-io/contract/modules/plugins/manifest";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type {
+	CountText,
 	RowSourcePrecision,
 	RowSourceQuery,
 	RowText,
@@ -180,10 +181,12 @@ export const definitionCalendarSource = snakeCase.table(
 		...definitionColumns(),
 		art: text(),
 		done: text(),
+		opens: text(),
 		instantAt: text(),
 		icon: text().notNull(),
 		startAt: text().notNull(),
 		caption: jsonb().$type<RowText>(),
+		together: jsonb().$type<CountText>(),
 		query: jsonb().$type<RowSourceQuery>().notNull(),
 		subject: jsonb().$type<SavedViewSubject>().notNull(),
 		precision: text().$type<RowSourcePrecision>().notNull(),

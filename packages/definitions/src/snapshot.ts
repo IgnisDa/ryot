@@ -26,6 +26,7 @@ import {
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
+	CountText,
 	RowSourcePrecision,
 	RowSourceQuery,
 	RowText,
@@ -149,6 +150,8 @@ export const CalendarSourceDefinition = Schema.Struct({
 	caption: Schema.NullOr(RowText),
 	art: Schema.NullOr(Schema.String),
 	done: Schema.NullOr(Schema.String),
+	together: Schema.NullOr(CountText),
+	opens: Schema.NullOr(Schema.String),
 	instantAt: Schema.optional(Schema.String),
 });
 

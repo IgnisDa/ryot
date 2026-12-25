@@ -37,6 +37,7 @@ import {
 import { OutputFieldKey } from "../ryotql/language";
 import { PluginParameterSchema } from "../ryotql/parameters";
 import {
+	AuthoredCountText,
 	AuthoredRowText,
 	rowSourceAliases,
 	rowSourceDocument,
@@ -549,6 +550,8 @@ export const EventHistory = strictStruct({
 	/** Plural name for a count of these entities, for schemas no navigation destination names. */
 	totalName: Schema.optionalKey(ManifestText),
 	component: Schema.optionalKey(Schema.Boolean),
+	/** Says how many items a day's records are on, in place of a line for each. */
+	together: Schema.optionalKey(AuthoredCountText),
 	importedBy: Schema.optionalKey(Schema.NonEmptyString),
 	unknownDate: Schema.optionalKey(Schema.NonEmptyString),
 	sessionStart: Schema.optionalKey(Schema.NonEmptyString),
@@ -557,10 +560,6 @@ export const EventHistory = strictStruct({
 	/** The first sentence whose properties the record has replaces the event's name. */
 	sentences: Schema.optionalKey(Schema.Array(HistorySentence)),
 	role: Schema.optionalKey(Schema.Literals(["completion", "session"])),
-	/** Says how many items a day's records are on, in place of a line for each. */
-	together: Schema.optionalKey(
-		strictStruct({ text: ManifestText, params: strictStruct({ count: Schema.Literal("count") }) }),
-	),
 });
 export type EventHistory = typeof EventHistory.Type;
 
@@ -821,8 +820,12 @@ export const PluginCalendarSource = strictStruct({
 	art: Schema.optional(OutputFieldKey),
 	query: Schema.toType(RowSourceQuery),
 	done: Schema.optional(OutputFieldKey),
+	/** The entity an occurrence opens, where that is not its subject. */
+	opens: Schema.optional(OutputFieldKey),
 	caption: Schema.optional(AuthoredRowText),
 	instantAt: Schema.optional(OutputFieldKey),
+	/** Says how many occurrences one subject has in a day, in place of a line for each. */
+	together: Schema.optional(AuthoredCountText),
 });
 
 export type PluginCalendarSource = Schema.Schema.Type<typeof PluginCalendarSource>;
@@ -1985,6 +1988,7 @@ const uniqueSlugs = (declarations: readonly { readonly slug: string }[]) =>
 const hasValidCalendarSource = ({
 	art,
 	done,
+	opens,
 	query,
 	caption,
 	startAt,
@@ -1993,7 +1997,7 @@ const hasValidCalendarSource = ({
 	const projected = rowSourceProjectedKeys(query);
 	return (
 		rowSourceAliases(query).has(subject.entityAlias) &&
-		[startAt, art, done, ...Object.values(caption?.params ?? {})].every(
+		[startAt, art, done, opens, ...Object.values(caption?.params ?? {})].every(
 			(key) => key === undefined || projected.has(key),
 		)
 	);
@@ -2693,6 +2697,17 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 						text: caption.text,
 						arguments: Object.keys(caption.params),
 						path: `calendarSources.${slug}.caption.text`,
+					},
+				],
+	),
+	...(manifest.calendarSources ?? []).flatMap(({ slug, together }) =>
+		together === undefined
+			? []
+			: [
+					{
+						text: together.text,
+						arguments: ["count"],
+						path: `calendarSources.${slug}.together.text`,
 					},
 				],
 	),

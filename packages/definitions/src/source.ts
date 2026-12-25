@@ -134,6 +134,7 @@ export const materializeCalendarSource = (
 	...(definition.instantAt === undefined ? {} : { instantAt: definition.instantAt }),
 	art: definition.art ?? null,
 	done: definition.done ?? null,
+	opens: definition.opens ?? null,
 	precision: definition.precision,
 	query: mapRowSourceQueryReferences(definition.query, resolveSelfReference(pluginId)),
 	caption:
@@ -142,6 +143,13 @@ export const materializeCalendarSource = (
 			: {
 					params: definition.caption.params,
 					text: stampNamespace(pluginId, definition.caption.text),
+				},
+	together:
+		definition.together === undefined
+			? null
+			: {
+					params: definition.together.params,
+					text: stampNamespace(pluginId, definition.together.text),
 				},
 	subject: {
 		entityAlias: definition.subject.entityAlias,

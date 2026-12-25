@@ -36,6 +36,15 @@ export type RowText = typeof RowText.Type;
 export const AuthoredRowText = rowText(ManifestText);
 export type AuthoredRowText = typeof AuthoredRowText.Type;
 
+const countText = <Text extends Schema.Top>(text: Text) =>
+	strictStruct({ text, params: strictStruct({ count: Schema.Literal("count") }) });
+
+/** A message that says how many rows one line stands for. */
+export const CountText = countText(Message);
+export type CountText = typeof CountText.Type;
+
+export const AuthoredCountText = countText(ManifestText);
+
 export const RowSourcePrecision = Schema.Literals(["date", "instant"]);
 export type RowSourcePrecision = typeof RowSourcePrecision.Type;
 

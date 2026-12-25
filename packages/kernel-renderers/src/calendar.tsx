@@ -69,15 +69,6 @@ type SourceFeedData = {
 	readonly items: readonly CalendarOccurrence[];
 };
 
-type Entry = {
-	readonly key: string;
-	readonly day: string;
-	readonly source: Source;
-	readonly color: GroupColor;
-	readonly caption: null | string;
-	readonly occurrence: CalendarOccurrence;
-};
-
 type FeedState = {
 	readonly failed: boolean;
 	readonly pending: boolean;
@@ -85,6 +76,17 @@ type FeedState = {
 	readonly retry: () => void;
 	readonly truncated: boolean;
 	readonly items: readonly CalendarOccurrence[];
+};
+
+type Entry = {
+	readonly key: string;
+	readonly day: string;
+	readonly done: boolean;
+	readonly source: Source;
+	readonly opensId: string;
+	readonly color: GroupColor;
+	readonly caption: null | string;
+	readonly occurrence: CalendarOccurrence;
 };
 
 const utcDay = (date: Date) => date.toISOString().slice(0, 10);
@@ -151,6 +153,39 @@ const compareEntries = (compareText: Formatters["compareText"]) => (left: Entry,
 	compareText(left.source.label, right.source.label) ||
 	compareText(left.occurrence.subject.name, right.occurrence.subject.name) ||
 	compareCodeUnits(left.caption ?? "", right.caption ?? "");
+
+const joinGroup = (
+	key: string,
+	group: readonly [Entry, ...Entry[]],
+	t: ReturnType<typeof useT>,
+): Entry => {
+	const [first] = group;
+	const { together } = first.source;
+	return group.length === 1 || together === null
+		? first
+		: {
+				...first,
+				key,
+				opensId: first.occurrence.subject.id,
+				done: group.every(({ done }) => done),
+				caption: t({ ...together.text, params: { count: group.length } }),
+			};
+};
+
+/** Joins the occurrences one subject has in a day into one row, where the source can count them. */
+const joinSubjects = (entries: readonly Entry[], t: ReturnType<typeof useT>): readonly Entry[] => {
+	const groups = new Map<string, readonly [Entry, ...Entry[]]>();
+	for (const entry of entries) {
+		const { source, occurrence } = entry;
+		const key =
+			source.together === null
+				? entry.key
+				: JSON.stringify([source.sourceKey, entry.day, occurrence.subject.id]);
+		const [first, ...rest] = groups.get(key) ?? [entry];
+		groups.set(key, first === entry ? [entry] : [first, ...rest, entry]);
+	}
+	return [...groups].map(([key, group]) => joinGroup(key, group, t));
+};
 
 const sourcesQuery = createRyotQuery(({ client }) => client.data.query(calendarSourcesRecipe, {}), {
 	cancelOnUnmount: true,
@@ -292,7 +327,7 @@ function AgendaRow({
 		<li className="border-t border-border first:border-t-0">
 			<PluginLink
 				data-past={past ? "" : undefined}
-				to={{ kind: "entity", entityId: occurrence.subject.id }}
+				to={{ kind: "entity", entityId: entry.opensId }}
 				className={clsx(
 					"flex min-h-11 items-center gap-3.5 px-3.5 py-2.5 text-text hover:bg-hover",
 					past && "opacity-70",
@@ -302,7 +337,7 @@ function AgendaRow({
 				<span className="grid min-w-0 flex-1 gap-0.5">
 					<span className="flex min-w-0 items-center gap-1.5">
 						<span className="truncate text-body font-semibold">{occurrence.subject.name}</span>
-						{occurrence.done && <DoneMark />}
+						{entry.done && <DoneMark />}
 					</span>
 					{(compact || entry.caption !== null) && (
 						<span className="flex min-w-0 items-center gap-1.5 text-label text-text-muted">
@@ -685,11 +720,21 @@ function MonthGrid({
 									{visible.map((entry) => (
 										<PluginLink
 											key={entry.key}
-											to={{ kind: "entity", entityId: entry.occurrence.subject.id }}
+											to={{ kind: "entity", entityId: entry.opensId }}
 											className={clsx(
 												"flex min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-label text-text hover:bg-hover",
 												day < today && "opacity-70",
 											)}
+											title={
+												entry.caption === null
+													? entry.occurrence.subject.name
+													: t(
+															kernelMessage("renderer.calendar.entry-caption", {
+																caption: entry.caption,
+																name: entry.occurrence.subject.name,
+															}),
+														)
+											}
 										>
 											<SourceDot size="size-1.5" color={entry.color} />
 											{entry.occurrence.precision === "instant" && (
@@ -697,16 +742,12 @@ function MonthGrid({
 													{labels.time(entry.occurrence)}
 												</span>
 											)}
-											<span className="truncate">
-												{entry.caption === null
-													? entry.occurrence.subject.name
-													: t(
-															kernelMessage("renderer.calendar.entry-caption", {
-																caption: entry.caption,
-																name: entry.occurrence.subject.name,
-															}),
-														)}
-											</span>
+											<span className="min-w-0 truncate">{entry.occurrence.subject.name}</span>
+											{entry.caption !== null && (
+												<span className="max-w-1/2 shrink-0 truncate text-text-muted">
+													{entry.caption}
+												</span>
+											)}
 										</PluginLink>
 									))}
 									{hidden > 0 && (
@@ -815,6 +856,8 @@ function Calendar({
 					day,
 					source,
 					occurrence,
+					done: occurrence.done,
+					opensId: occurrence.opensId,
 					color: colors.get(source.sourceKey) ?? "blue",
 					key: JSON.stringify([source.sourceKey, occurrence.key, repeat]),
 					caption: occurrence.caption === null ? null : t(occurrence.caption),
@@ -827,7 +870,7 @@ function Calendar({
 			compareCodeUnits(left.day, right.day) || compareEntries(formatters.compareText)(left, right),
 	);
 	const byDay = new Map<string, Entry[]>();
-	for (const entry of entries) {
+	for (const entry of joinSubjects(entries, t)) {
 		byDay.set(entry.day, [...(byDay.get(entry.day) ?? []), entry]);
 	}
 	const counts = new Map<string, number>();

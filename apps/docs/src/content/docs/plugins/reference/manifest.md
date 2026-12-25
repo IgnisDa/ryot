@@ -341,7 +341,9 @@ isn't offered as a filter.
 | `instantAt` | No       | Date precision only: a projected field that supplies the occurrence time when non-null                                |
 | `art`       | No       | A projected JSON field                                                                                                |
 | `done`      | No       | A projected boolean field                                                                                             |
+| `opens`     | No       | A projected text field with the ID of the item a row opens, when that isn't the subject                               |
 | `caption`   | No       | Row text from `catalogRowText(key, params)`                                                                           |
+| `together`  | No       | Text with a `count` argument that joins one subject's occurrences on a day into one row                               |
 
 The kernel owns ordering, paging and the calendar window, so a query can't declare `orderBy` or
 `pagination`.
@@ -360,6 +362,15 @@ caption: catalogRowText("calendar-source.deadlines.caption", { kind: "kind" }),
 {
   "calendar-source.deadlines.caption": "{kind, select, task {Task due} course {Course due} other {Due}}"
 }
+```
+
+### Several in a day
+
+A show can release a whole season at once. With `together`, Ryot lists a subject's occurrences on one
+day as a single row that opens the subject, and shows `together` in place of the caption.
+
+```ts title="manifest/calendar-sources.ts"
+together: catalogRowText("calendar-source.deadlines.together", { count: "count" }),
 ```
 
 ### Timed rows
