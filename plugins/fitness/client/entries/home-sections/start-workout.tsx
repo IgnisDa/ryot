@@ -8,7 +8,7 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Card } from "@ryot-io/plugin-ui-sdk";
+import { Card, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import { fitnessRoute } from "../../../shared/workout-editor-routes";
@@ -62,6 +62,7 @@ function StartWorkout(props: { readonly timeZone: TimeZone }) {
 			: buildStartChoices(t, formatters, text, { ...data, now, timeZone: props.timeZone });
 	return (
 		<Card className="grid gap-1 p-2">
+			{data === undefined ? <Skeleton className="h-24 rounded-lg" /> : null}
 			{choices.map((choice) => (
 				<StartRow
 					key={choice.key}

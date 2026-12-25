@@ -20,6 +20,7 @@ import { hasActivity, RecentMoments, Week } from "./journal";
 import { journalQuery } from "./journal-service";
 import { Composer } from "./note";
 import { PinnedActions } from "./pinned-actions";
+import { HomeSectionsSkeleton } from "./sections-skeleton";
 import { homeQuery } from "./service";
 import { ShortcutList } from "./shortcut-list";
 import { PhotoStart, SessionStart } from "./start";
@@ -36,13 +37,18 @@ type HomeProps = {
 const profileOf = (apps: readonly AppProfile[], id: null | string) =>
 	apps.find((app) => (id === null ? app.isDefault : app.id === id)) ?? null;
 
-type JournalState = { readonly retry: () => void; readonly data: Journal | undefined };
+type JournalState = {
+	readonly pending: boolean;
+	readonly retry: () => void;
+	readonly data: Journal | undefined;
+};
 
 export function HomeScreen(props: HomeProps) {
 	const directory = useRyotQuery(directoryQuery);
 	const arrangement = useRyotQuery(arrangementQuery);
 	if (directory.isPending) {
-		return null;
+		// An app of the person's own can open on another start page, so only Personal shows its layout.
+		return readAppId() === null ? <HomeLoading /> : null;
 	}
 	const profile = profileOf(directory.data?.apps ?? [], readAppId());
 	const readOnly = props.readOnly || profile?.readOnly === true;
@@ -66,23 +72,60 @@ export function HomeScreen(props: HomeProps) {
 
 function PersonalHome(props: HomeProps) {
 	const journal = useRyotQuery(journalQuery, undefined);
-	if (journal.isPending) {
-		return <HomeLoading />;
-	}
-	return <Home {...props} journal={{ data: journal.data, retry: journal.refetch }} />;
+	return (
+		<Home
+			{...props}
+			journal={{ data: journal.data, retry: journal.refetch, pending: journal.isPending }}
+		/>
+	);
+}
+
+const homeClassName = "@container mx-auto grid w-full max-w-6xl min-w-0 grid-cols-1 gap-6";
+/** In one column, pages someone pinned come first and the sections come before everything else. */
+const columnsClassName =
+	"grid min-w-0 grid-cols-1 items-start gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_auto_1fr] @4xl:gap-x-8";
+const sectionsClassName = "min-w-0 @4xl:col-start-1 @4xl:row-span-3 @4xl:row-start-1";
+
+function LogButtonLoading() {
+	return (
+		<div className="flex justify-end">
+			<Skeleton className="h-8 w-20 rounded-md" />
+		</div>
+	);
 }
 
 function HomeLoading() {
+	return (
+		<div className={homeClassName}>
+			<LogButtonLoading />
+			<div className={columnsClassName}>
+				<div className={sectionsClassName}>
+					<HomeSectionsSkeleton />
+				</div>
+				<AsideLoading />
+			</div>
+		</div>
+	);
+}
+
+/** Everything around the sections: the Log button, a note, the daily actions and the week. */
+function AsideLoading() {
 	const t = useT();
 	return (
-		<div role="status" className="grid gap-3" aria-label={t(kernelMessage("client.home.loading"))}>
-			<Skeleton className="h-4 w-24 rounded-md" />
-			<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-				<Skeleton className="h-14 rounded-lg" />
-				<Skeleton className="h-14 rounded-lg" />
-				<Skeleton className="h-14 rounded-lg" />
+		<div
+			role="status"
+			aria-label={t(kernelMessage("client.home.loading"))}
+			className="grid min-w-0 gap-6 @4xl:col-start-2 @4xl:row-start-1"
+		>
+			<Skeleton className="h-44 rounded-xl" />
+			<div className="grid gap-3">
+				<Skeleton className="h-5 w-24 rounded-md" />
+				<Skeleton className="h-24 rounded-lg" />
 			</div>
-			<Skeleton className="h-24 rounded-lg" />
+			<div className="grid gap-3">
+				<Skeleton className="h-5 w-24 rounded-md" />
+				<Skeleton className="h-16 rounded-lg" />
+			</div>
 		</div>
 	);
 }
@@ -94,8 +137,23 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const steps = useGettingStarted(props.catalog);
 	const [logging, setLogging] = useState(false);
 	const data = arrangement.data;
-	if (arrangement.isPending || home.isPending || steps.isPending) {
-		return <HomeLoading />;
+	if (
+		arrangement.isPending ||
+		home.isPending ||
+		steps.isPending ||
+		props.journal?.pending === true
+	) {
+		return (
+			<div className={homeClassName}>
+				{props.readOnly ? null : <LogButtonLoading />}
+				<div key="columns" className={columnsClassName}>
+					<div key="sections" className={sectionsClassName}>
+						{props.sections}
+					</div>
+					<AsideLoading />
+				</div>
+			</div>
+		);
 	}
 	const journal = props.journal?.data;
 	const actions = data === undefined ? [] : dailyActions(data);
@@ -138,7 +196,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 		</div>
 	);
 	return (
-		<div className="@container mx-auto grid w-full max-w-6xl min-w-0 grid-cols-1 gap-6">
+		<div className={homeClassName}>
 			{canLog ? (
 				<div className="flex justify-end">
 					<Button size="sm" onClick={() => setLogging(true)}>
@@ -170,10 +228,9 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 			{welcoming ? (
 				<GetStarted actions={actions} numeric={numeric} readOnly={props.readOnly} />
 			) : null}
-			{/* In one column, pages someone pinned come first and the sections come before everything else. */}
-			<div className="grid min-w-0 grid-cols-1 items-start gap-6 @4xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] @4xl:grid-rows-[auto_auto_1fr] @4xl:gap-x-8">
+			<div key="columns" className={columnsClassName}>
 				{pins.length > 0 ? tools : null}
-				<div className="min-w-0 @4xl:col-start-1 @4xl:row-span-3 @4xl:row-start-1">
+				<div key="sections" className={sectionsClassName}>
 					{props.sections}
 				</div>
 				{pins.length > 0 ? null : tools}

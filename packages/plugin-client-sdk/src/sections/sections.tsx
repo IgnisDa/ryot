@@ -4,7 +4,7 @@ import type { PluginId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { Effect, Schema } from "effect";
 import {
 	Component,
@@ -130,9 +130,9 @@ const SectionContent = <Props extends object>({
 	}
 	if (loaded.state === "loading") {
 		return (
-			<StatusMessage blocked tone="pending">
-				{t(kernelMessage("sdk.section.loading"))}
-			</StatusMessage>
+			<div role="status" aria-label={t(kernelMessage("sdk.section.loading"))}>
+				<Skeleton className="h-44 rounded-xl" />
+			</div>
 		);
 	}
 	if (loaded.state === "failed") {

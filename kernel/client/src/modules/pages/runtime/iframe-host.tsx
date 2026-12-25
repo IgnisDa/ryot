@@ -18,7 +18,6 @@ import {
 	Button,
 	EmptyState,
 	ScreenFrame,
-	Skeleton,
 	StatusMessage,
 	useShortcut,
 } from "@ryot-io/plugin-ui-sdk";
@@ -38,6 +37,7 @@ import {
 
 import type { ServerOrigin } from "#/api/origin";
 import { subscribeNativeResume } from "#/modules/entity-watches/transport";
+import { HomeSectionsSkeleton } from "#/modules/home/sections-skeleton";
 import { useI18nSnapshot } from "#/modules/i18n/provider";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
 import type { PluginOperationDispatchOutcome } from "#/modules/pages/bridge/operations";
@@ -804,7 +804,7 @@ function EmbeddedFrameLoading(props: { readonly inline: boolean }) {
 	return props.inline ? (
 		<div role="status">
 			<span className="sr-only">{t(kernelMessage("client.pages.host.inline-loading"))}</span>
-			<Skeleton className="h-40 rounded-lg" />
+			<HomeSectionsSkeleton />
 		</div>
 	) : (
 		<StatusMessage tone="pending">{t(kernelMessage("client.pages.preview.loading"))}</StatusMessage>
