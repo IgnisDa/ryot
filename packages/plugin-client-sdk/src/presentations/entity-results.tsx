@@ -791,11 +791,7 @@ export const EntityResults = ({
 													<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
 												</div>
 												<div
-													className={
-														layout === "grid"
-															? "absolute top-2 right-2 rounded-sm bg-raised/90 shadow-small backdrop-blur-sm"
-															: undefined
-													}
+													className={layout === "grid" ? "absolute top-1.5 left-1.5" : undefined}
 												>
 													{renderItemActions(item.reference)}
 												</div>
