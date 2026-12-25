@@ -30,6 +30,8 @@ import { mapRowSourceQueryReferences } from "@ryot-io/contract/modules/ryotql/ro
 import {
 	AuthoredEntityBrowserSavedViewSettings,
 	AuthoredResultsTableSavedViewSettings,
+	type AuthoredSavedViewTableColumn,
+	mapColumnTexts,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
@@ -78,9 +80,8 @@ export const materializeSavedView = (
 	const rendererName = definition.renderer.name;
 	const invalidSettings = () =>
 		new Error(`Invalid saved view ${definition.slug}: invalid ${rendererName} settings`);
-	const stampColumns = <Column extends { readonly label: ManifestText }>(
-		columns: Arr.NonEmptyReadonlyArray<Column>,
-	) => Arr.map(columns, (column) => ({ ...column, label: stampNamespace(pluginId, column.label) }));
+	const stampColumns = (columns: Arr.NonEmptyReadonlyArray<AuthoredSavedViewTableColumn>) =>
+		Arr.map(columns, (column) => mapColumnTexts(column, (text) => stampNamespace(pluginId, text)));
 	let settings: typeof definition.settings;
 	if (rendererName === "entity-browser" || rendererName === "collection-browser") {
 		const decoded = Schema.decodeUnknownResult(AuthoredEntityBrowserSavedViewSettings)(
