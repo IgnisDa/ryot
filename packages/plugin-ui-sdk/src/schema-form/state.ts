@@ -5,6 +5,7 @@ import {
 	type AppChoices,
 	type AppPropertyDefinition,
 	getOrderedPropertySchemaFieldEntries,
+	getPropertySchemaValueAtPath,
 	isPropertySchemaPathEffectivelyRequired,
 	isPropertySchemaPathHidden,
 	type PropertySchema,
@@ -258,6 +259,13 @@ export const initialSchemaFormValues = (
 	),
 });
 
+const emptiedText = (defaultValue: unknown) => {
+	if (defaultValue === undefined) {
+		return undefined;
+	}
+	return defaultValue === "" ? "" : null;
+};
+
 const propertyPayload = (
 	property: AppPropertyDefinition,
 	value: unknown,
@@ -288,8 +296,9 @@ const propertyPayload = (
 	if (value === null) {
 		return null;
 	}
-	if (property.secret && value === "" && mode === "edit") {
-		return undefined;
+	// A text field someone emptied holds no answer: it is left out, or cleared where a default would return.
+	if (property.type === "string" && value === "") {
+		return emptiedText(property.defaultValue);
 	}
 	if (property.type === "object" && isJsonObjectValue(value)) {
 		const entries: [string, JsonValue][] = [];
@@ -318,18 +327,19 @@ const propertyPayload = (
 		return Object.fromEntries(entries);
 	}
 	if (property.type === "array" && Array.isArray(value)) {
-		return value.map(
-			(item, index) =>
-				propertyPayload(
-					property.items,
-					item,
-					[...path, String(index)],
-					schema,
-					input,
-					false,
-					"create",
-					undefined,
-				) ?? null,
+		return value.map((item, index) =>
+			item === ""
+				? ""
+				: (propertyPayload(
+						property.items,
+						item,
+						[...path, String(index)],
+						schema,
+						input,
+						false,
+						"create",
+						undefined,
+					) ?? null),
 		);
 	}
 	return isJsonValue(value) ? value : undefined;
@@ -458,6 +468,77 @@ const schemaFormSubmission = (
 	return { parsed, payload };
 };
 
+const numberMessage = (
+	property: Extract<AppPropertyDefinition, { readonly type: "number" | "integer" }>,
+	value: unknown,
+) => {
+	const { minimum, maximum } = property.validation ?? {};
+	const number = property.type === "integer" ? Number.isInteger(value) : Number.isFinite(value);
+	if (!number || (minimum === undefined && maximum === undefined)) {
+		return kernelMessage(
+			property.type === "integer" ? "ui.schema-form.whole-number" : "ui.schema-form.number",
+		);
+	}
+	if (minimum === undefined) {
+		return kernelMessage("ui.schema-form.at-most", { maximum: maximum ?? 0 });
+	}
+	return maximum === undefined
+		? kernelMessage("ui.schema-form.at-least", { minimum })
+		: kernelMessage("ui.schema-form.between", { minimum, maximum });
+};
+
+const stringMessage = (
+	property: Extract<AppPropertyDefinition, { readonly type: "string" }>,
+	value: unknown,
+) => {
+	const length = typeof value === "string" ? value.length : 0;
+	const { minLength, maxLength } = property.validation ?? {};
+	if (minLength !== undefined && length < minLength) {
+		return kernelMessage("ui.schema-form.too-short", { count: minLength });
+	}
+	if (maxLength !== undefined && length > maxLength) {
+		return kernelMessage("ui.schema-form.too-long", { count: maxLength });
+	}
+	const format = property.format?.kind;
+	if (format === "url" || format === "server-url") {
+		return kernelMessage("ui.schema-form.url");
+	}
+	return kernelMessage(format === "email" ? "ui.schema-form.email" : "ui.schema-form.invalid");
+};
+
+/** Says what a field takes, in place of the validator's own words for what it was given. */
+const issueMessage = (property: undefined | AppPropertyDefinition, value: unknown): Message => {
+	if (property === undefined) {
+		return kernelMessage("ui.schema-form.invalid");
+	}
+	if (value === undefined || value === null || value === "") {
+		return kernelMessage("ui.schema-form.required", { label: property.label });
+	}
+	if (property.type === "number" || property.type === "integer") {
+		return numberMessage(property, value);
+	}
+	if (property.type === "string") {
+		return stringMessage(property, value);
+	}
+	if (property.type === "date" || property.type === "datetime") {
+		return kernelMessage("ui.schema-form.date");
+	}
+	if (property.type === "enum") {
+		return kernelMessage("ui.schema-form.choice");
+	}
+	if (property.type === "array" || property.type === "enum-array") {
+		const { minItems, maxItems } = property.validation ?? {};
+		const count = Array.isArray(value) ? value.length : 0;
+		if (minItems !== undefined && count < minItems) {
+			return kernelMessage("ui.schema-form.too-few", { count: minItems });
+		}
+		if (maxItems !== undefined && count > maxItems) {
+			return kernelMessage("ui.schema-form.too-many", { count: maxItems });
+		}
+	}
+	return kernelMessage("ui.schema-form.invalid");
+};
+
 export const schemaFormIssues = (
 	schema: PropertySchema,
 	values: SchemaFormValues,
@@ -465,7 +546,7 @@ export const schemaFormIssues = (
 	mode: SchemaFormMode = "create",
 	original: SchemaFormValues = {},
 ): readonly PropertyValidationIssue[] => {
-	const { parsed: result } = schemaFormSubmission(schema, values, mode, original);
+	const { payload, parsed: result } = schemaFormSubmission(schema, values, mode, original);
 	return result.success
 		? []
 		: result.issues.map((issue) => {
@@ -479,12 +560,10 @@ export const schemaFormIssues = (
 						property = undefined;
 					}
 				}
-				return issue.message === "is missing" && property !== undefined
-					? {
-							path: issue.path,
-							message: t(kernelMessage("ui.schema-form.required", { label: property.label })),
-						}
-					: issue;
+				return {
+					path: issue.path,
+					message: t(issueMessage(property, getPropertySchemaValueAtPath(payload, issue.path))),
+				};
 			});
 };
 

@@ -4697,8 +4697,18 @@
 		"message": "Add {label}",
 		"description": "Accessible name of the Add button of an optional group of fields. {label} is the group's label."
 	},
+	"ui.schema-form.at-least": "Enter {minimum, number} or more.",
+	"ui.schema-form.at-most": "Enter {maximum, number} or less.",
+	"ui.schema-form.between": "Enter a number from {minimum, number} to {maximum, number}.",
+	"ui.schema-form.choice": "Choose one of the options.",
 	"ui.schema-form.choices-unresolved": "Couldn't load the options.",
+	"ui.schema-form.date": "Enter a valid date.",
+	"ui.schema-form.email": "Enter an email address.",
 	"ui.schema-form.immutable": "Can't be changed after creation",
+	"ui.schema-form.invalid": {
+		"message": "This value can't be used here.",
+		"description": "Validation error under a form field whose value has the wrong format."
+	},
 	"ui.schema-form.list-item": {
 		"message": "{label} item {position, number}",
 		"description": "Name of one entry in a list field. {label} is the list field's label; {position} is the entry's position."
@@ -4711,6 +4721,7 @@
 		"message": "Move {label} item {position, number} up",
 		"description": "{label} is the list field's label; {position} is the entry's position."
 	},
+	"ui.schema-form.number": "Enter a number.",
 	"ui.schema-form.oauth-unavailable": "Connecting accounts isn't available here.",
 	"ui.schema-form.remove-item": {
 		"message": "Remove {label} item {position, number}",
@@ -4730,7 +4741,13 @@
 		"message": "Time zone: {zone}",
 		"description": "{zone} is an IANA time zone name, such as Europe/Berlin."
 	},
+	"ui.schema-form.too-few": "{count, plural, one {Add at least # entry.} other {Add at least # entries.}}",
+	"ui.schema-form.too-long": "{count, plural, one {Enter at most # character.} other {Enter at most # characters.}}",
+	"ui.schema-form.too-many": "{count, plural, one {Keep only # entry.} other {Keep at most # entries.}}",
+	"ui.schema-form.too-short": "{count, plural, one {Enter at least # character.} other {Enter at least # characters.}}",
 	"ui.schema-form.uploads-unavailable": "Uploads aren't available here.",
+	"ui.schema-form.url": "Enter a web address that starts with https:// or http://.",
+	"ui.schema-form.whole-number": "Enter a whole number.",
 	"ui.search-field.clear": "Clear search",
 	"ui.select.no-matches": "No matching options.",
 	"ui.select.placeholder": "Select an option",

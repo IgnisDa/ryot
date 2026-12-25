@@ -148,6 +148,34 @@ const clearableControls: ReadonlySet<SchemaFormControl> = new Set<SchemaFormCont
 const samePath = (left: readonly string[], right: readonly string[]) =>
 	left.length === right.length && left.every((part, index) => part === right[index]);
 
+/** Keeps the text as typed, such as "22." on the way to "22.5", while its number goes to the form. */
+function NumberControl(props: {
+	readonly label: Text;
+	readonly value: string;
+	readonly whole: boolean;
+	readonly onChange: (value: SchemaFormValue) => void;
+}) {
+	const [draft, setDraft] = useState<string>();
+	return (
+		<TextField
+			density="compact"
+			aria-label={props.label}
+			value={draft ?? props.value}
+			onBlur={() => setDraft(undefined)}
+			inputMode={props.whole ? "numeric" : "decimal"}
+			onChange={(event) => {
+				const text = event.currentTarget.value;
+				setDraft(text);
+				if (text.trim() === "") {
+					props.onChange(null);
+				} else {
+					props.onChange(Number.isFinite(Number(text)) ? Number(text) : text);
+				}
+			}}
+		/>
+	);
+}
+
 function ObjectControl(props: NodeProps & { readonly excluded?: readonly string[] }) {
 	if (props.property.type !== "object") {
 		return null;
@@ -620,23 +648,26 @@ function NodeControl(props: NodeProps) {
 			} else if (field.format !== undefined) {
 				inputType = field.format;
 			}
+			if (numeric) {
+				return (
+					<NumberControl
+						value={value}
+						label={field.label}
+						onChange={props.onChange}
+						whole={property.type === "integer"}
+					/>
+				);
+			}
 			return (
 				<TextField
 					value={value}
 					type={inputType}
 					density="compact"
 					aria-label={field.label}
-					inputMode={numeric ? "decimal" : undefined}
 					autoComplete={property.secret ? "off" : undefined}
 					onChange={(event) => {
 						const text = event.currentTarget.value;
-						if (numeric) {
-							let number: JsonValue = null;
-							if (text.trim() !== "") {
-								number = Number.isFinite(Number(text)) ? Number(text) : text;
-							}
-							props.onChange(number);
-						} else if (field.format === "date") {
+						if (field.format === "date") {
 							props.onChange(text === "" ? null : text);
 						} else {
 							props.onChange(text);

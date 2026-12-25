@@ -80,7 +80,7 @@ describe("recursive schema form state", () => {
 		});
 		expect(
 			toSchemaFormPayload(schema, { options: { name: "" }, groups: [{ name: "", dates: [] }] }),
-		).toEqual({ options: { name: "" }, groups: [{ name: "", order: 0, dates: [] }] });
+		).toEqual({ options: { name: null }, groups: [{ order: 0, dates: [] }] });
 	});
 
 	it("applies nested visibility and required rules without dropping unrelated siblings", () => {
