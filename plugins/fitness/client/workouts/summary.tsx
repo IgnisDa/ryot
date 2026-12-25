@@ -113,6 +113,9 @@ function Heatmap(props: {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const { weeks, streak } = buildHeatmap(formatters, props.summary, props.now, props.calendar);
+	const columns = {
+		gridTemplateColumns: `repeat(${weeks.length}, minmax(0, calc(var(--spacing) * 2.75)))`,
+	};
 	return (
 		<Card className="flex min-w-0 flex-[1_1_400px] flex-col gap-3">
 			<div className="flex items-baseline justify-between gap-2 text-label">
@@ -127,17 +130,17 @@ function Heatmap(props: {
 			</div>
 			<div
 				role="img"
-				className="flex flex-col gap-1 overflow-x-auto"
+				className="flex flex-col gap-1"
 				aria-label={text("client.workouts.summary.heatmap-label", { weeks: weeks.length })}
 			>
-				<div className="flex gap-0.75">
+				<div style={columns} className="grid gap-0.75">
 					{weeks.map((week) => (
 						<div key={week.key} className="flex flex-col gap-0.75">
 							{week.cells.map((cell) => (
 								<span
 									key={cell.key}
 									className={clsx(
-										"size-2.75 rounded-sm",
+										"aspect-square rounded-sm",
 										cell.level === null ? "bg-transparent" : levelClasses[cell.level],
 									)}
 								/>
@@ -145,9 +148,13 @@ function Heatmap(props: {
 						</div>
 					))}
 				</div>
-				<div aria-hidden="true" className="flex gap-0.75 text-micro text-text-muted">
+				<div
+					style={columns}
+					aria-hidden="true"
+					className="grid gap-0.75 text-micro text-text-muted"
+				>
 					{weeks.map(({ key, month }) => (
-						<span key={key} className="w-2.75 shrink-0 whitespace-nowrap">
+						<span key={key} className="whitespace-nowrap">
 							{month}
 						</span>
 					))}

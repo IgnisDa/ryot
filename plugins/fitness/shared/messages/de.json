@@ -847,7 +847,7 @@
 	"client.workouts.summary.average": "Ø {average}",
 	"client.workouts.summary.average-partial": "Ø {average}, {timed, number} von {workouts, number} mit Zeitangabe",
 	"client.workouts.summary.awards": "Persönliche Bestleistungen",
-	"client.workouts.summary.awards-latest": "neueste: {name} {set}",
+	"client.workouts.summary.awards-latest": "Neueste: {name} {set}",
 	"client.workouts.summary.awards-none": "Keine in diesem Zeitraum",
 	"client.workouts.summary.consistency": "Regelmäßigkeit über {weeks, plural, one {# Woche} other {# Wochen}}",
 	"client.workouts.summary.failed": "Deine Trainingsübersicht konnte nicht geladen werden.",

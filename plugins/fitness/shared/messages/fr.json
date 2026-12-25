@@ -847,7 +847,7 @@
 	"client.workouts.summary.average": "moy. {average}",
 	"client.workouts.summary.average-partial": "moy. {average}, {timed, number} sur {workouts, number} chronométrés",
 	"client.workouts.summary.awards": "Records personnels",
-	"client.workouts.summary.awards-latest": "dernier : {name} {set}",
+	"client.workouts.summary.awards-latest": "Dernier : {name} {set}",
 	"client.workouts.summary.awards-none": "Aucun sur cette période",
 	"client.workouts.summary.consistency": "Régularité sur {weeks, plural, one {# semaine} other {# semaines}}",
 	"client.workouts.summary.failed": "Impossible de charger votre résumé d’entraînement.",

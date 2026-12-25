@@ -1490,7 +1490,7 @@
 	},
 	"client.workouts.summary.awards": "Personal bests",
 	"client.workouts.summary.awards-latest": {
-		"message": "latest: {name} {set}",
+		"message": "Latest: {name} {set}",
 		"description": "{name} is the exercise's name and {set} is the formatted record set."
 	},
 	"client.workouts.summary.awards-none": "None in this period",

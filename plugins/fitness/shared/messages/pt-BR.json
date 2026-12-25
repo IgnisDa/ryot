@@ -879,7 +879,7 @@
 	"client.workouts.summary.average": "média {average}",
 	"client.workouts.summary.average-partial": "média {average}, {timed, number} de {workouts, number} cronometrados",
 	"client.workouts.summary.awards": "Recordes pessoais",
-	"client.workouts.summary.awards-latest": "mais recente: {name} {set}",
+	"client.workouts.summary.awards-latest": "Mais recente: {name} {set}",
 	"client.workouts.summary.awards-none": "Nenhum neste período",
 	"client.workouts.summary.consistency": "Consistência em {weeks, plural, one {# semana} other {# semanas}}",
 	"client.workouts.summary.failed": "Não foi possível carregar seu resumo de treinamento.",

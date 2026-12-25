@@ -127,7 +127,7 @@ export function MeasurementChart(props: {
 				}
 				controls={
 					<div className="flex items-center gap-2 text-label text-text-muted">
-						<span>{text("client.measurements.compare-with")}</span>
+						<span className="whitespace-nowrap">{text("client.measurements.compare-with")}</span>
 						<Select
 							onChange={onCompareChange}
 							value={compare?.summary.id ?? ""}
