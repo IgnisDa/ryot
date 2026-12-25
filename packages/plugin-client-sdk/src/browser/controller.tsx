@@ -741,7 +741,10 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						}
 			}
 		>
-			<section aria-busy={result.isFetching} className="@container grid w-full content-start gap-5">
+			<section
+				aria-busy={result.isFetching}
+				className="@container grid w-full grid-cols-1 content-start gap-5"
+			>
 				{renderSummary?.(listState)}
 				{content}
 				{!initial && result.isError && (
