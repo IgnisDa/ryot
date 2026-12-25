@@ -173,7 +173,17 @@ it.live(
 					),
 				);
 				expect(picks).toEqual([
-					{ schema: { slug: "movie", owner: { kind: "plugin", pluginId: "media-owner" } } },
+					{
+						schema: { slug: "movie", owner: { kind: "plugin", pluginId: "media-owner" } },
+						own: {
+							excluding: ["media-1"],
+							title: {
+								namespace: "media-owner",
+								key: "user-data.merge-into",
+								params: { name: "Source Film" },
+							},
+						},
+					},
 				]);
 				const detail = getByRole(document.body, "alertdialog").textContent;
 				expect(detail).toContain("Source Film");

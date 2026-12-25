@@ -25,7 +25,7 @@ import type {
 import { mediaUserDataDestinationRecipe } from "../../shared/media-user-data-recipes";
 import { mediaUserDataContract } from "../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { type MediaText, useMediaMessages } from "../messages";
+import { type MediaText, useMediaMessageBuilder, useMediaMessages } from "../messages";
 import { useMediaReminders } from "./reminders";
 import { useMediaReportItem } from "./report";
 import type { MediaEntitySummaryValue } from "./summary-state";
@@ -86,6 +86,7 @@ export function MediaUserDataControl(props: {
 	const triggerRef = props.triggerRef ?? ownTriggerRef;
 	const t = useT();
 	const text = useMediaMessages();
+	const message = useMediaMessageBuilder();
 	const name = useEntityName()(media);
 	const reminders = useMediaReminders({ entityId: media.id });
 	const share = useShareAction({ kind: "item", entityId: media.id });
@@ -138,6 +139,10 @@ export function MediaUserDataControl(props: {
 		schedule.run(
 			client.screens
 				.pickEntity({
+					own: {
+						excluding: [media.id],
+						title: message("user-data.merge-into", { name: media.name }),
+					},
 					schema: {
 						slug: EntitySchemaSlug.make(entitySchemaSlug),
 						owner: { kind: "plugin", pluginId: identity.pluginId },

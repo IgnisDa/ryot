@@ -1312,6 +1312,7 @@
 	"user-data.delete-action": "Excluir dados",
 	"user-data.delete-detail": "Excluir todos os seus dados de “{name}”? Isso exclui permanentemente seu histórico, avaliações, cópias adquiridas e monitoramento, e remove o título das suas coleções. Os detalhes do título não são afetados. Apps conectados podem adicionar dados de volta.",
 	"user-data.delete-title": "Excluir seus dados?",
+	"user-data.merge-into": "Mesclar “{name}” com",
 	"user-setting.consumed-on.anime": "Fontes de anime",
 	"user-setting.consumed-on.anime-hint": "Sugeridas ao registrar anime.",
 	"user-setting.consumed-on.audiobook": "Fontes de audiolivros",

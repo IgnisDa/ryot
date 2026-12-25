@@ -1312,6 +1312,7 @@
 	"user-data.delete-action": "删除数据",
 	"user-data.delete-detail": "删除你在“{name}”中的所有数据？这将永久删除你的记录、评价、已拥有的副本和关注，并将该作品从你的收藏集中移除。作品详情不受影响。已连接的应用可能会重新添加数据。",
 	"user-data.delete-title": "删除你的数据？",
+	"user-data.merge-into": "将“{name}”合并到",
 	"user-setting.consumed-on.anime": "动画来源",
 	"user-setting.consumed-on.anime-hint": "记录动画时建议。",
 	"user-setting.consumed-on.audiobook": "有声书来源",

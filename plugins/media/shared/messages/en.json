@@ -2825,6 +2825,10 @@
 	},
 	"user-data.delete-title": "Delete your data?",
 	"user-data.deleting": "Deleting…",
+	"user-data.merge-into": {
+		"message": "Merge “{name}” into",
+		"description": "Title of the picker that chooses which title receives the data of {name}."
+	},
 	"user-setting.consumed-on.anime": "Anime sources",
 	"user-setting.consumed-on.anime-hint": "Suggested when you log anime.",
 	"user-setting.consumed-on.audiobook": "Audiobook sources",

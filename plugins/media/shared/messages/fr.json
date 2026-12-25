@@ -1307,6 +1307,7 @@
 	"user-data.delete-detail": "Supprimer toutes vos données pour « {name} » ? Votre historique, vos avis, vos exemplaires possédés et le suivi seront définitivement supprimés, et le titre sera retiré de vos collections. Les détails du titre ne sont pas modifiés. Les applications connectées peuvent rajouter des données.",
 	"user-data.delete-title": "Supprimer vos données ?",
 	"user-data.deleting": "Suppression…",
+	"user-data.merge-into": "Fusionner « {name} » avec",
 	"user-setting.consumed-on.anime": "Sources d’anime",
 	"user-setting.consumed-on.anime-hint": "Proposées quand vous enregistrez un anime.",
 	"user-setting.consumed-on.audiobook": "Sources de livres audio",
