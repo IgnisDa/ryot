@@ -77,6 +77,7 @@ import {
 import { librarySummary, ownLibraryLink } from "./library-summary";
 import {
 	entitySchemaIs,
+	currentCycleEpisodeProgressSelection,
 	episodeDisplayStateExpression,
 	episodeHasAired,
 	episodeIsUpcoming,
@@ -160,6 +161,7 @@ export const episodicEpisodeSelection = (
 ) => ({
 	...syncedMediaPresentationSelection(episode, kind === "show" ? "still" : "cover"),
 	...entityAssetSelection(episode),
+	...currentCycleEpisodeProgressSelection(episode, parent, `${alias}Progress`),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 	runtime: selectedField(propertyNumber(episode, "runtime"), Schema.NullOr(Schema.Finite)),
 	airingAt: selectedField(episodeReleaseTime(episode).instant, Schema.NullOr(IsoDateString)),

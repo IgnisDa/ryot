@@ -2,6 +2,7 @@ import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	CalendarDate,
 	EntityId,
+	EventId,
 	FollowUpInput,
 	IsoTimestamp,
 	NonBlankString,
@@ -47,6 +48,8 @@ export const MediaActivityEntry = Schema.Union([
 		when: MediaActivityWhen,
 		entityId: NonBlankString,
 		kind: Schema.Literal("complete"),
+		/** Finishes the run in progress even when its last progress is dated later. */
+		endsRun: Schema.optionalKey(Schema.Literal(true)),
 		details: Schema.optionalKey(MediaActivityDetails),
 	}),
 	Schema.Struct({
@@ -56,6 +59,8 @@ export const MediaActivityEntry = Schema.Union([
 		position: Schema.optional(MediaPosition),
 		details: Schema.optionalKey(MediaActivityDetails),
 		progressPercent: Schema.optional(ProgressPercent),
+		/** The show or podcast when `entityId` is one of its episodes. */
+		parentEntityId: Schema.optionalKey(NonBlankString),
 	}).pipe(
 		Schema.check(
 			Schema.makeFilter(
@@ -238,6 +243,16 @@ const MediaActivityFollowUpContext = Schema.Union([
 	Schema.Struct({
 		kind: Schema.Literal("logged"),
 		rateEntityId: Schema.optionalKey(EntityId),
+		/** Progress dated after a finish that was moved to it, as it was before. */
+		moved: Schema.optionalKey(
+			Schema.Array(
+				Schema.Struct({
+					id: EventId,
+					occurredAt: IsoTimestamp,
+					calendarDate: Schema.NullOr(CalendarDate),
+				}),
+			),
+		),
 		earlier: Schema.optionalKey(
 			Schema.Struct({
 				when: MediaActivityWhen,

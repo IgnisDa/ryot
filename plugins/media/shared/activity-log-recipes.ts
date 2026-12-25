@@ -38,12 +38,14 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import {
 	EntityId,
+	IsoTimestamp,
 	type PluginIdentityReference,
 	uniqueIgnoringCase,
 } from "@ryot-io/plugin-kit/schema";
 
 import { entityId, syncedEntityIdentitySelection, type Table } from "./entity-selections";
 import {
+	currentCycleEpisodeProgressSelection,
 	entitySchemaIs,
 	episodeDisplayStateExpression,
 	EpisodeLifecycleStateSchema,
@@ -71,7 +73,9 @@ const NextUpSeasonNumber = Schema.NullOr(Schema.Finite);
 
 const ENTITY_DETAIL_VALUE_LIMIT = 10;
 const RECENT_DETAIL_VALUE_LIMIT = 5;
-const nextUpSelection = (config: EpisodicKindConfig) => (episode: Table) => ({
+const nextUpSelection = (config: EpisodicKindConfig, parent: Table) => (episode: Table) => ({
+	...currentCycleEpisodeProgressSelection(episode, parent, "logNextUpProgress"),
+	runtime: mediaNumberField(episode, "runtime"),
 	id: selectedField(column(episode, "id"), EntityId),
 	name: selectedField(column(episode, "name"), Schema.String),
 	episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
@@ -237,6 +241,11 @@ export const mediaActivityLogContextRecipe = (structural: {
 					episodes: mediaNumberField(entity, "episodes"),
 					chapters: mediaNumberField(entity, "chapters"),
 					...mediaProgressSelection(lifecycle),
+					timeSpent: selectedField(lifecycle.timeSpent, Schema.NullOr(Schema.Finite)),
+					latestActivityAt: selectedField(
+						lifecycle.latestSignal.occurredAt,
+						Schema.NullOr(IsoTimestamp),
+					),
 					platformReleases: selectedField(
 						propertyJson(entity, "platformReleases"),
 						PlatformReleaseListSchema,
@@ -254,13 +263,13 @@ export const mediaActivityLogContextRecipe = (structural: {
 					showNextUp: episodicNextUpInclude(
 						showEpisodicKindConfig,
 						entity,
-						nextUpSelection(showEpisodicKindConfig),
+						nextUpSelection(showEpisodicKindConfig, entity),
 						"logShowNextUp",
 					),
 					podcastNextUp: episodicNextUpInclude(
 						podcastEpisodicKindConfig,
 						entity,
-						nextUpSelection(podcastEpisodicKindConfig),
+						nextUpSelection(podcastEpisodicKindConfig, entity),
 						"logPodcastNextUp",
 					),
 					seasons: selectedInclude(season, {
@@ -427,8 +436,10 @@ export const showSeasonEpisodeChoicesRecipe = (structural: {
 					eq(propertyNumber(episode, "seasonNumber"), input.seasonNumber),
 				),
 				selection: {
+					runtime: mediaNumberField(episode, "runtime"),
 					id: selectedField(column(episode, "id"), EntityId),
 					name: selectedField(column(episode, "name"), Schema.String),
+					...currentCycleEpisodeProgressSelection(episode, show, "choiceProgress"),
 					episodeNumber: selectedField(propertyNumber(episode, "episodeNumber"), Schema.Finite),
 					publishDate: selectedField(
 						propertyText(episode, "publishDate"),

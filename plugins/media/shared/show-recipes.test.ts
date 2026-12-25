@@ -65,9 +65,9 @@ const WATCH_DAY_ROW = {
 	runtime: 31,
 	seasonNumber: 1,
 	episodeNumber: 1,
+	day: "2024-02-01",
 	episodeId: "episode-1",
 	episodeName: "The Arrest",
-	day: "2024-02-01T00:00:00.000Z",
 	lastWatchedAt: "2024-02-01T20:00:00.000Z",
 };
 
@@ -125,6 +125,7 @@ const decodeActivity = (
 const SHOW_SUMMARY_ROW = {
 	owned: false,
 	id: "show-1",
+	userRating: null,
 	ownedEpisodes: 0,
 
 	totalSeasons: 1,
@@ -388,6 +389,8 @@ describe("media show query recipes", () => {
 			"relatedPopulationStatus",
 			"image",
 			"assetStatus",
+			"position",
+			"progressPercent",
 			"episodeNumber",
 			"runtime",
 			"airingAt",
@@ -406,6 +409,7 @@ describe("media show query recipes", () => {
 		const nextUp = {
 			runtime: 58,
 			image: null,
+			position: null,
 			airingAt: null,
 			id: "episode-5",
 			seasonNumber: 2,
@@ -414,6 +418,7 @@ describe("media show query recipes", () => {
 			restriction: null,
 			state: "untracked",
 			name: "The Return",
+			progressPercent: null,
 			airingSourceUrl: null,
 			publishDate: "2025-04-01",
 			schemaSlug: "show-episode",

@@ -83,6 +83,7 @@ import { mediaHasCopies } from "./media-copy-recipes";
 import type { MediaImage } from "./media-image";
 import { mediaDetailLimits, mediaEntityParameters } from "./query-parameters";
 import { TrailerListSchema } from "./trailer";
+import { latestUserRating } from "./user-rating";
 import { WatchProviderListSchema } from "./watch-provider";
 
 const collectionMembershipInclude = (collectionLimit: number) => {
@@ -187,6 +188,10 @@ export const mediaSummarySelection = (entity: Table, provider: Table) => ({
 	productionStatus: selectedField(
 		propertyText(entity, "productionStatus"),
 		Schema.NullOr(Schema.String),
+	),
+	userRating: selectedField(
+		latestUserRating("summaryRating", column(entity, "id"), column(entity, "entitySchemaPluginId")),
+		Schema.NullOr(Schema.Finite),
 	),
 });
 
