@@ -112,11 +112,11 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 	});
 	const journalMoments = Effect.fnUntraced(function* (
 		userId: UserId,
+		/** What the totals call each scope; a scope left out goes by its own name. */
 		names: ReadonlyMap<string, HistoryRow["label"]>,
-		ids: readonly string[],
+		trackerIds: readonly string[],
 		zone: TimeZone,
 	) {
-		const scopes = [...names.keys()].filter((key) => !key.startsWith("t:"));
 		const limit = 6;
 		const window = sql`and e.occurred_at<=now() order by e.occurred_at desc,e.id desc limit 32`;
 		const seen = new Set<string>();
@@ -125,9 +125,10 @@ export const historyRepository = (session: DatabaseSession["Service"]) => {
 				sql`
 with sources as (
 select p.id,d.slug,array_agg(de.slug) as types
-from plugin p join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id
+from plugin p join plugin_installation i on i.plugin_id=p.id and i.user_id=${userId}
+join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id
 join definition_event_schema d on d.entity_schema_id=de.id
-where d.history is not null and (d.history->>'component') is distinct from 'true' and ${inArray(sql`p.package_id||':'||de.slug`, scopes)}
+where d.history is not null and (d.history->>'component') is distinct from 'true'
 group by p.id,d.slug
 ), candidates as materialized (
 select recent.id from sources s cross join lateral (
@@ -135,7 +136,7 @@ select e.id from event e where e.user_id=${userId} and e.event_schema_plugin_id=
 and e.occurred_at<=now() and exists(select 1 from entity x where x.id=e.entity_id and x.entity_schema_slug=any(s.types))
 order by e.occurred_at desc,e.created_at desc,e.id collate "C" desc limit 12) recent)
 select records.* from ((${occurrences(userId)} and e.id in (select id from candidates))
-union all (${personal(userId)} and ${inArray(sql`t.id`, ids)} ${window})) records
+union all (${personal(userId)} and ${inArray(sql`t.id`, trackerIds)} ${window})) records
 where href is not null and "occurredAt" is not null order by "sortTime" desc,key desc`,
 				"objects",
 			),
@@ -169,11 +170,16 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 		}
 		const recent = moments.concat(overflow.slice(0, limit - moments.length));
 		const groups = yield* session.run((db) =>
-			db.execute<{ date: string; count: number; scope: null | string }>(
+			db.execute<{
+				date: string;
+				count: number;
+				scope: null | string;
+				name: null | HistoryRow["label"];
+			}>(
 				sql`
  with dates as (select (now() at time zone ${zone})::date-i as day from generate_series(0,6) i),
  moments as (
- select case when e.properties->>(d.history->>'calendarDate') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (e.properties->>(d.history->>'calendarDate'))::date else (e.occurred_at at time zone ${zone})::date end as day,p.package_id||':'||de.slug as scope
+ select case when e.properties->>(d.history->>'calendarDate') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (e.properties->>(d.history->>'calendarDate'))::date else (e.occurred_at at time zone ${zone})::date end as day,p.package_id||':'||de.slug as scope,de.name
  from event e join entity x on x.id=e.entity_id join plugin p on p.id=e.event_schema_plugin_id
  join plugin_installation i on i.plugin_id=p.id and i.user_id=e.user_id
  join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id and de.slug=x.entity_schema_slug
@@ -182,18 +188,17 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
  and (e.properties->>(d.history->>'unknownDate')) is distinct from 'true'
  and e.user_id=${userId} and e.occurred_at>=now()-interval '8 days' and e.occurred_at<=now()
  and (x.user_id is null or x.user_id=${userId}) and d.history is not null and (d.history->>'component') is distinct from 'true'
- and ${inArray(sql`p.package_id||':'||de.slug`, scopes)}
- union all select coalesce(local_date::date,(occurred_at at time zone ${zone})::date), 't:'||e.tracker_id from personal_entry e
- where e.user_id=${userId} and occurred_at<=now() and ${inArray(sql`e.tracker_id`, ids)}
+ union all select coalesce(local_date::date,(occurred_at at time zone ${zone})::date), 't:'||e.tracker_id,null::jsonb from personal_entry e
+ where e.user_id=${userId} and occurred_at<=now() and ${inArray(sql`e.tracker_id`, trackerIds)}
  )
- select to_char(d.day,'YYYY-MM-DD') as date,m.scope,count(m.day)::int as count from dates d left join moments m on m.day=d.day group by d.day,m.scope order by d.day,m.scope`,
+ select to_char(d.day,'YYYY-MM-DD') as date,m.scope,m.name,count(m.day)::int as count from dates d left join moments m on m.day=d.day group by d.day,m.scope,m.name order by d.day,m.scope`,
 				"objects",
 			),
 		);
 		const days = new Map<string, { date: string; count: number }>();
 		const totals = new Map<string, { count: number; label: HistoryRow["label"] }>();
-		for (const { date, scope, count } of groups) {
-			const label = scope ? names.get(scope) : undefined;
+		for (const { date, name, scope, count } of groups) {
+			const label = scope ? (names.get(scope) ?? name) : undefined;
 			days.set(date, { date, count: (days.get(date)?.count ?? 0) + count });
 			if (label && count) {
 				const key = stableStringify(label);

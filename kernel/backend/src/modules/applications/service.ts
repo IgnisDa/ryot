@@ -895,27 +895,18 @@ export class ApplicationsService extends Context.Service<ApplicationsService>()(
 					return yield* unavailable();
 				}
 				const { data, installed, definitions } = yield* catalogFor(user);
-				const { active, catalog } = destinations(
-					data,
-					installed,
-					current?.selection ?? null,
-					definitions,
-				);
-				const selected = catalog.filter((row) => row.tracker && active.includes(row.key));
+				const { catalog } = destinations(data, installed, current?.selection ?? null, definitions);
 				return yield* repository.journalMoments(
 					user.id,
 					new Map([
-						...selected.flatMap((row) =>
-							row.search.map((slug) => [row.packageId + ":" + slug, row.name] as const),
-						),
+						...catalog
+							.filter((row) => row.tracker !== undefined)
+							.flatMap((row) =>
+								row.search.map((slug) => [row.packageId + ":" + slug, row.name] as const),
+							),
 						...definitions.map((row) => ["t:" + row.id, row.name] as const),
 					]),
-					[
-						...new Set([
-							...selected.filter((row) => row.kind === "tracker").map((row) => row.slug),
-							...definitions.filter((d) => d.id === JOURNAL_ID && !d.retired).map((d) => d.id),
-						]),
-					],
+					definitions.filter((row) => !row.retired).map((row) => row.id),
 					user.preferences.reportingTimeZone,
 				);
 			});
