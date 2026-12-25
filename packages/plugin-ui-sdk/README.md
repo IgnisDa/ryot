@@ -14,7 +14,8 @@ a component using `outline-none` must provide an equivalent focus indicator.
 
 Touch-layout text inputs stay at least 16px to prevent persistent iOS page zoom.
 
-`ActionForm` provides named form semantics and Enter-to-submit behavior without native form submission.
+`ActionForm` provides named form semantics without native form submission. Enter submits from a one-line
+field, and Command or Control with Enter submits from anywhere, including multiline text.
 Use it in plugin documents, whose iframe sandbox does not grant the `allow-forms` capability.
 
 Heavy or optional surfaces remain on subpaths:
