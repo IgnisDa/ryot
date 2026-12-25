@@ -4,6 +4,7 @@ import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { column, inArray, isNull, literal, type Recipe, table } from "@ryot-io/plugin-kit/ryotql";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { arrayContaining } from "@ryot-io/testing/matchers";
 
 import { movieRecipes } from "./movie-recipes";
 
@@ -49,14 +50,20 @@ describe("media movie query recipes", () => {
 		}
 		const boundary = table("event", "movieSummaryLifecycleProgressBoundary");
 		const [boundaryJoin] = progress.query.joins ?? [];
-		expect(boundaryJoin).toMatchObject({ type: "left", target: boundary });
-		expect(JSON.stringify(boundaryJoin)).toContain(
-			JSON.stringify(
-				inArray(column(boundary, "eventSchemaSlug"), [literal("complete"), literal("list-state")]),
-			),
-		);
-		expect(JSON.stringify(progress.query.where)).toContain(
-			JSON.stringify(isNull(column(boundary, "id"))),
-		);
+		expect(boundaryJoin).toMatchObject({
+			type: "left",
+			table: boundary,
+			on: {
+				predicates: arrayContaining([
+					inArray(column(boundary, "eventSchemaSlug"), [
+						literal("complete"),
+						literal("list-state"),
+					]),
+				]),
+			},
+		});
+		expect(progress.query.where).toMatchObject({
+			predicates: arrayContaining([isNull(column(boundary, "id"))]),
+		});
 	});
 });
