@@ -41,6 +41,7 @@ const metric = (id: string, name: string, unit: null | string) => ({
 	firstAt: null,
 	latestAt: null,
 	pinnedAt: null,
+	readingCount: 0,
 	latestValue: null,
 });
 const pageResponse = (

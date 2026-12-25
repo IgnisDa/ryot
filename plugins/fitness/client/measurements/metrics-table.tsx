@@ -1,18 +1,32 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
-import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import {
+	formatError,
+	useFormatters,
+	useRyotMutation,
+	useT,
+} from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	DestructiveConfirmation,
+	MenuButton,
+	SegmentedControl,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { Sparkline } from "@ryot-io/plugin-ui-sdk/charts";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { DataTable } from "@ryot-io/plugin-ui-sdk/table";
 import clsx from "clsx";
+import { useRef, useState } from "react";
 
 import { MEASUREMENT_PIN_LIMIT } from "../../shared/measurement-metric-operations";
 import type { MetricRow, MetricSort } from "../../shared/measurement-metrics";
+import type { MeasurementSummary } from "../../shared/measurement-recipes";
 import { sectionHeadingClass } from "../exercise/styles";
 import { type FitnessText, useFitnessMessages } from "../messages";
+import { MetricDialog } from "./metric-dialog";
 import { formatChange, formatValue, type RangeKey } from "./model";
+import { deleteMetricMutation } from "./mutations";
 
 const sortOptions = (text: FitnessText) =>
 	[
@@ -53,6 +67,7 @@ export function MetricsTable(props: {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const { rows, sort, range, timeZone, onSelect, selectedId, onSortChange } = props;
+	const metrics = rows.map(({ summary }) => summary);
 	const pinLimitReached = props.pinnedIds.size >= MEASUREMENT_PIN_LIMIT;
 	return (
 		<section
@@ -90,6 +105,11 @@ export function MetricsTable(props: {
 					},
 					{ id: "trend", header: text("client.measurements.column-trend") },
 					{ id: "last", align: "end", header: text("client.measurements.column-last-logged") },
+					{
+						id: "actions",
+						headerClassName: "w-9",
+						header: <span className="sr-only">{text("client.measurements.column-actions")}</span>,
+					},
 				]}
 				renderRow={({ trend, change, summary, readingCount }) => {
 					const { id, name, unit, latestAt, latestValue } = summary;
@@ -149,10 +169,69 @@ export function MetricsTable(props: {
 							<td className="px-3 py-2.5 text-right whitespace-nowrap text-text-muted">
 								{latestAt === null ? "—" : formatDate(formatters, "date", latestAt, timeZone)}
 							</td>
+							<td className="px-1.5 py-2.5 text-right">
+								<MetricMenu metric={summary} metrics={metrics} />
+							</td>
 						</tr>
 					);
 				}}
 			/>
 		</section>
+	);
+}
+
+function MetricMenu(props: {
+	readonly metric: MeasurementSummary;
+	readonly metrics: readonly MeasurementSummary[];
+}) {
+	const t = useT();
+	const text = useFitnessMessages();
+	const { metric, metrics } = props;
+	const { id, name, readingCount } = metric;
+	const trigger = useRef<HTMLButtonElement>(null);
+	const [dialog, setDialog] = useState<"edit" | "delete">();
+	const remove = useRyotMutation(deleteMetricMutation);
+	const close = () => setDialog(undefined);
+	return (
+		<>
+			<MenuButton
+				triggerRef={trigger}
+				label={text("client.measurements.metric-options", { name })}
+				items={[
+					{
+						key: "edit",
+						icon: "pencil",
+						onSelect: () => setDialog("edit"),
+						label: text("common.action.edit"),
+					},
+					{
+						key: "delete",
+						icon: "trash-2",
+						onSelect: () => setDialog("delete"),
+						label: text("common.action.delete"),
+					},
+				]}
+			/>
+			{dialog === "edit" ? (
+				<MetricDialog metric={metric} onClose={close} metrics={metrics} triggerRef={trigger} />
+			) : null}
+			{dialog === "delete" ? (
+				<DestructiveConfirmation
+					onClose={close}
+					triggerRef={trigger}
+					pending={remove.isPending}
+					actionLabel={text("common.action.delete")}
+					pendingLabel={text("common.status.deleting")}
+					onConfirm={() => remove.mutate({ metricId: id })}
+					title={text("client.measurements.delete-metric-title", { name })}
+					detail={text("client.measurements.delete-metric-detail", { count: readingCount })}
+					errorMessage={
+						remove.error === null
+							? undefined
+							: formatError(t, remove.error, text("client.measurements.delete-metric-failed"))
+					}
+				/>
+			) : null}
+		</>
 	);
 }

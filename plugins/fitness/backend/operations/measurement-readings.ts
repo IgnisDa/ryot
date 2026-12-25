@@ -9,6 +9,7 @@ import {
 	measurementEntryReadingsRecipe,
 	measurementEntryRecipe,
 	measurementMetricIdsRecipe,
+	storedMeasurementMetricsRecipe,
 } from "../../shared/measurement-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 
@@ -36,6 +37,20 @@ export const readMeasurementEntryReadings = (entryId: string, executeRyotql: Exe
 			{ pages: { readings: { after: after } } },
 		),
 	).pipe(Effect.map(({ items }) => items));
+
+export const storedMeasurementMetrics = (executeRyotql: ExecuteRyotql) =>
+	executeRyotqlRecipe(executeRyotql, storedMeasurementMetricsRecipe, {}).pipe(
+		Effect.map(({ items }) => items),
+	);
+
+/** Refuses a name another metric already goes by, however either is spaced or punctuated. */
+export const requireFreeMetricKey = (
+	metrics: readonly { readonly key: null | string }[],
+	key: string,
+) =>
+	metrics.some((metric) => metric.key === key)
+		? reject(catalogMessage("rejection.measurement-metric.duplicate"))
+		: Effect.void;
 
 export const requireMeasurementMetrics = Effect.fn("requireMeasurementMetrics")(function* (
 	metricIds: readonly string[],

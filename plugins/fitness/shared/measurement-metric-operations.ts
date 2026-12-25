@@ -5,7 +5,7 @@ import { measurementMetricKey, measurementMetricUnit } from "./measurement-metri
 
 export const MEASUREMENT_PIN_LIMIT = 3;
 
-export const MeasurementMetricCreateInput = Schema.Struct({
+const metricFields = {
 	unit: Schema.optional(Schema.Trim),
 	name: Schema.Trim.pipe(
 		Schema.check(
@@ -15,18 +15,33 @@ export const MeasurementMetricCreateInput = Schema.Struct({
 			),
 		),
 	),
-}).pipe(
-	Schema.check(
-		Schema.makeFilter(({ name, unit }) => {
-			const canonical = measurementMetricUnit(measurementMetricKey(name));
-			return canonical === undefined || !unit || unit === canonical || `Unit must be ${canonical}`;
-		}),
-	),
+};
+
+const hasCanonicalUnit = Schema.makeFilter(
+	({ name, unit }: { readonly name: string; readonly unit?: string | undefined }) => {
+		const canonical = measurementMetricUnit(measurementMetricKey(name));
+		return canonical === undefined || !unit || unit === canonical || `Unit must be ${canonical}`;
+	},
+);
+
+export const MeasurementMetricCreateInput = Schema.Struct(metricFields).pipe(
+	Schema.check(hasCanonicalUnit),
 );
 
 export type MeasurementMetricCreateInput = typeof MeasurementMetricCreateInput.Type;
 
 export const MeasurementMetricCreateOutput = Schema.Struct({});
+
+export const MeasurementMetricUpdateInput = Schema.Struct({
+	...metricFields,
+	metricId: NonBlankString,
+}).pipe(Schema.check(hasCanonicalUnit));
+
+export const MeasurementMetricUpdateOutput = Schema.Struct({});
+
+export const MeasurementMetricDeleteInput = Schema.Struct({ metricId: NonBlankString });
+
+export const MeasurementMetricDeleteOutput = Schema.Struct({});
 
 export const MeasurementMetricPinInput = Schema.Struct({
 	pinned: Schema.Boolean,

@@ -2,8 +2,8 @@ import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { type RefObject, useRef, useState } from "react";
 
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
-import { AddMetricDialog } from "./add-metric";
 import { LogMeasurementDialog } from "./log-measurement-dialog";
+import { MetricDialog } from "./metric-dialog";
 import { summaryQuery } from "./queries";
 
 export type MeasurementDialogState = {
@@ -44,7 +44,7 @@ export function MeasurementDialogs(props: {
 		return null;
 	}
 	return props.dialog.kind === "add-metric" ? (
-		<AddMetricDialog
+		<MetricDialog
 			onClose={props.onClose}
 			triggerRef={props.trigger}
 			metrics={props.dialog.metrics}

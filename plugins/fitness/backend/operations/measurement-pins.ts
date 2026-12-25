@@ -9,7 +9,6 @@ import { EntityId } from "@ryot-io/plugin-kit/schema";
 
 import { userFitnessLibraryRecipe } from "../../shared/library-recipes";
 import {
-	allMeasurementMetricIdsRecipe,
 	measurementPinRelationshipSchemaSlug,
 	pinnedMeasurementMetricIdsRecipe,
 } from "../../shared/measurement-recipes";
@@ -18,8 +17,6 @@ type ExecuteRyotql = ScriptHost["executeRyotql"];
 
 export const pinnedMeasurementMetricIds = (executeRyotql: ExecuteRyotql) =>
 	executeRyotqlRecipe(executeRyotql, pinnedMeasurementMetricIdsRecipe, {});
-export const measurementMetricIds = (executeRyotql: ExecuteRyotql) =>
-	executeRyotqlRecipe(executeRyotql, allMeasurementMetricIdsRecipe, {});
 export const measurementMetricPinChanges = Effect.fn("measurementMetricPinChanges")(function* (
 	input: { readonly pinned: boolean; readonly metric: ChangeSetEntityReference },
 	executeRyotql: ExecuteRyotql,

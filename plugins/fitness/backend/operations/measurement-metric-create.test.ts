@@ -60,11 +60,11 @@ describe("measurement metric create operation", () => {
 		"normalizes whitespace and punctuation before applying a known metric unit",
 		() =>
 			Effect.gen(function* () {
-				expect(yield* create({ name: " Waist " })).toMatchObject({
-					changes: { entity: rootEntity("Waist", { unit: "cm", key: "waist" }) },
+				expect(yield* create({ name: " Hip " })).toMatchObject({
+					changes: { entity: rootEntity("Hip", { unit: "cm", key: "hip" }) },
 				});
-				expect(yield* create({ name: "Waist!" })).toMatchObject({
-					changes: { entity: rootEntity("Waist!", { unit: "cm", key: "waist" }) },
+				expect(yield* create({ name: "Hip!" })).toMatchObject({
+					changes: { entity: rootEntity("Hip!", { unit: "cm", key: "hip" }) },
 				});
 			}),
 		testTimeout,

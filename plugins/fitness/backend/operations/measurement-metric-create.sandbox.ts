@@ -5,7 +5,8 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { measurementMetricKey, measurementMetricUnit } from "../../shared/measurement-metrics";
 import { measurementMetricProperties } from "../../shared/measurement-properties";
 import { measurementMetricCreateContract } from "../../shared/operation-contracts";
-import { measurementMetricIds, measurementMetricPinChanges } from "./measurement-pins";
+import { measurementMetricPinChanges } from "./measurement-pins";
+import { requireFreeMetricKey, storedMeasurementMetrics } from "./measurement-readings";
 
 const AUTO_PINNED_METRICS = 2;
 
@@ -23,7 +24,8 @@ export default defineOperation({
 		Effect.gen(function* () {
 			const key = measurementMetricKey(name);
 			const storedUnit = measurementMetricUnit(key) ?? unit;
-			const existing = yield* measurementMetricIds(host.executeRyotql);
+			const existing = yield* storedMeasurementMetrics(host.executeRyotql);
+			yield* requireFreeMetricKey(existing, key);
 			const pin =
 				existing.length < AUTO_PINNED_METRICS
 					? yield* measurementMetricPinChanges(
