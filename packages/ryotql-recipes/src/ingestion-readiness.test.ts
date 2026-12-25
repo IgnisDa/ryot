@@ -112,6 +112,14 @@ it("uses the same catalog snapshot for unconditional and settings-selected impor
 		blockReasons: [],
 		plan: { operation: "import", selection: { collector: "export" } },
 	});
+	const { mode } = source.inputSchema.fields;
+	assert(mode?.type === "enum");
+	expect(
+		evaluateImportSourceReadiness(
+			{ ...source, inputSchema: { fields: { mode: { ...mode, defaultValue: undefined } } } },
+			{},
+		),
+	).toEqual({ plan: null, ready: true, blockReasons: [] });
 	expect(evaluateImportSourceReadiness(source, { mode: "api" }).blockReasons).toEqual([
 		{ key: "token", code: "configuration-required" },
 	]);
