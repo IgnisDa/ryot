@@ -448,6 +448,14 @@
 	"browse.field.genres": "Genres",
 	"browse.field.last-completed": "Last completed",
 	"browse.field.monitored": "Monitored",
+	"browse.field.public-rating": {
+		"message": "Public rating",
+		"description": "The average rating from the site a title's details come from, not the person's own rating."
+	},
+	"browse.field.source": {
+		"message": "Details from",
+		"description": "Filter by the site a title's details come from, such as TMDB."
+	},
 	"browse.field.times-completed": "Times completed",
 	"browse.field.user-rating": "Your rating",
 	"browse.sort.fewest-first": "Fewest first",

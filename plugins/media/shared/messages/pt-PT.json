@@ -266,6 +266,8 @@
 	"browse.field.genres": "Géneros",
 	"browse.field.last-completed": "Última conclusão",
 	"browse.field.monitored": "Monitorado",
+	"browse.field.public-rating": "Classificação pública",
+	"browse.field.source": "Detalhes de",
 	"browse.field.times-completed": "Vezes concluído",
 	"browse.field.user-rating": "A sua avaliação",
 	"browse.sort.fewest-first": "Menores quantidades primeiro",

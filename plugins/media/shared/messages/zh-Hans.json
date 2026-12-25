@@ -273,6 +273,8 @@
 	"browse.field.genres": "类型",
 	"browse.field.last-completed": "上次完成",
 	"browse.field.monitored": "已关注",
+	"browse.field.public-rating": "公众评分",
+	"browse.field.source": "资料来源",
 	"browse.field.times-completed": "完成次数",
 	"browse.field.user-rating": "你的评分",
 	"browse.sort.fewest-first": "最少在前",

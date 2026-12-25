@@ -175,6 +175,8 @@
 	"browse.field.genres": "Genres",
 	"browse.field.last-completed": "Zuletzt abgeschlossen",
 	"browse.field.monitored": "Überwacht",
+	"browse.field.public-rating": "Öffentliche Bewertung",
+	"browse.field.source": "Details von",
 	"browse.field.times-completed": "Anzahl Abschlüsse",
 	"browse.field.user-rating": "Deine Bewertung",
 	"browse.sort.fewest-first": "Wenigste zuerst",

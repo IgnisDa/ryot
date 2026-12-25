@@ -175,6 +175,8 @@
 	"browse.field.genres": "Géneros",
 	"browse.field.last-completed": "Última finalización",
 	"browse.field.monitored": "En seguimiento",
+	"browse.field.public-rating": "Puntuación pública",
+	"browse.field.source": "Datos de",
 	"browse.field.times-completed": "Veces completado",
 	"browse.field.user-rating": "Tu puntuación",
 	"browse.sort.fewest-first": "Menor cantidad primero",

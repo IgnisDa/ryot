@@ -175,6 +175,8 @@
 	"browse.field.genres": "Genres",
 	"browse.field.last-completed": "Dernier achèvement",
 	"browse.field.monitored": "Suivi",
+	"browse.field.public-rating": "Note du public",
+	"browse.field.source": "Informations de",
 	"browse.field.times-completed": "Nombre d’achèvements",
 	"browse.field.user-rating": "Votre note",
 	"browse.sort.fewest-first": "Les moins nombreux d’abord",
