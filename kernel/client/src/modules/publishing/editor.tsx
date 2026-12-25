@@ -1,7 +1,6 @@
 import {
 	MAX_PAGE_SECTIONS,
 	MAX_TITLE_LENGTH,
-	type OwnedPage,
 	type PageDraft,
 	type PageSection,
 	type PublishedContent,
@@ -49,7 +48,7 @@ import { useScreenLeadingControl } from "#/modules/shell/app-screen";
 import { useEdge, useShellChrome } from "#/modules/shell/authenticated-shell-context";
 import { SheetModal } from "#/modules/ui/sheet-modal";
 
-import { PageAccess } from "./access";
+import { FirstAudience, PageAccess, type SharedAudience } from "./access";
 import { SharingFailure } from "./controls";
 import {
 	createDraftSession,
@@ -63,6 +62,7 @@ import { accentStyle, Byline, PageContent, PageCover } from "./page";
 import { type Picked, SectionPicker } from "./picker";
 import { SectionContent } from "./sections";
 import {
+	createPageMutation,
 	publishMutation,
 	reloadPageMutation,
 	saveMutation,
@@ -249,20 +249,29 @@ export function PageEditor({
 	panels,
 	origin,
 	summary,
+	onCreated,
 }: {
 	readonly origin: string;
-	readonly page: OwnedPage;
 	readonly panels: EditorPanels;
-	readonly summary: SharedPageSummary;
+	readonly onCreated?: (page: string) => void;
 	readonly pages: readonly SharedPageSummary[];
+	/** Missing until a new page is saved. */
+	readonly summary: undefined | SharedPageSummary;
+	readonly page: Parameters<typeof createDraftSession>[0]["page"];
 }) {
 	const t = useT();
 	const edge = useEdge();
 	const chrome = useShellChrome();
 	const pro = useEntitlement("pro");
 	const leading = useScreenLeadingControl("/shared-pages");
-	const { state, session } = useSession(page, summary.page);
-	const { draft, settled } = state;
+	const { state, session } = useSession(page);
+	const { draft, settled, page: pageId } = state;
+	const created = useEffectEvent((saved: string) => onCreated?.(saved));
+	useEffect(() => {
+		if (pageId !== undefined) {
+			created(pageId);
+		}
+	}, [pageId]);
 	const { shown, error, digest, refetch } = usePreview(settled);
 	const publish = useRyotMutation(publishMutation);
 	const reload = useRyotMutation(reloadPageMutation);
@@ -275,7 +284,10 @@ export function PageEditor({
 	}>(null);
 	const previews = shown?.sections ?? [];
 	const sectionName = useSectionName(previews);
-	const shared = summary.audience !== "private";
+	const shared = summary !== undefined && summary.audience !== "private";
+	const [firstAudience, setFirstAudience] = useState<SharedAudience>("link");
+	/** A blank page has nothing to share yet. */
+	const started = pageId !== undefined || !isSaved(state);
 	const changed = shared && (summary.changed || state.edited || !isSaved(state));
 	const stale = sharingCode(state.error) === "stale";
 	const title = draft.title || t(kernelMessage("client.shared-pages.untitled"));
@@ -283,6 +295,9 @@ export function PageEditor({
 
 	const edit = (next: PageDraft, typing = false) => {
 		setRemoved(null);
+		if (publish.error) {
+			publish.reset();
+		}
 		session.edit(next, typing);
 	};
 	const setSections = (sections: readonly PageSection[]) => edit({ ...draft, sections });
@@ -343,26 +358,24 @@ export function PageEditor({
 	if (publishing && failed) {
 		setPublishing(false);
 	}
+	if (shared && firstAudience !== "link" && panels.view !== "access") {
+		setFirstAudience("link");
+	}
 	const finish = useEffectEvent((due: boolean) => {
-		if (!due || digest === undefined || publish.isPending) {
+		if (!due || pageId === undefined || digest === undefined || publish.isPending) {
 			return;
 		}
 		const first = !shared;
 		void Effect.runPromise(
 			publish
-				.mutateEffect({
-					digest,
-					page: summary.page,
-					onProgress: setProgress,
-					revision: state.revision,
-				})
+				.mutateEffect({ digest, page: pageId, onProgress: setProgress, revision: state.revision })
 				.pipe(
 					Effect.match({
 						onFailure: refetch,
 						onSuccess: () => {
 							session.published();
 							if (first) {
-								panels.open({ view: "access" });
+								panels.swap({ view: "access" });
 							}
 						},
 					}),
@@ -378,12 +391,17 @@ export function PageEditor({
 	const due = publishing && ready;
 	useEffect(() => finish(due), [due]);
 
-	const load = () =>
+	const load = (saved: string) =>
 		void Effect.runPromise(
 			reload
-				.mutateEffect(summary.page)
+				.mutateEffect(saved)
 				.pipe(Effect.match({ onFailure: () => undefined, onSuccess: session.replace })),
 		);
+	const startPublishing = () => {
+		publish.reset();
+		session.flush();
+		setPublishing(true);
+	};
 
 	const blocked = !pro && shown?.requiresPro === true;
 	const full = draft.sections.length >= MAX_PAGE_SECTIONS;
@@ -416,7 +434,7 @@ export function PageEditor({
 			link: kernelMessage("client.shared-pages.audience.link"),
 			public: kernelMessage("client.shared-pages.audience.public"),
 			private: kernelMessage("client.shared-pages.audience.private"),
-		}[summary.audience],
+		}[summary?.audience ?? "private"],
 	);
 	const visitor = t(kernelMessage("client.shared-pages.as-visitor"));
 
@@ -495,17 +513,13 @@ export function PageEditor({
 					)}
 					<Button
 						loading={publishing}
-						disabled={blocked || stale || (shared && !changed)}
-						onClick={() => {
-							publish.reset();
-							session.flush();
-							setPublishing(true);
-						}}
+						disabled={blocked || stale || (shared ? !changed : !started)}
+						onClick={shared ? startPublishing : () => panels.open({ view: "access" })}
 					>
 						{t(
 							shared
 								? kernelMessage("client.shared-pages.publish")
-								: kernelMessage("client.shared-pages.create-link"),
+								: kernelMessage("common.action.share"),
 						)}
 					</Button>
 				</div>
@@ -526,7 +540,7 @@ export function PageEditor({
 										className="mt-2"
 										variant="secondary"
 										loading={reload.isPending}
-										onClick={stale ? load : session.flush}
+										onClick={stale && pageId !== undefined ? () => load(pageId) : session.flush}
 									>
 										{t(
 											stale
@@ -543,7 +557,7 @@ export function PageEditor({
 									detail={t(kernelMessage("error.publishing.pro"))}
 								/>
 							) : null}
-							{summary.attention ? (
+							{summary?.attention ? (
 								<Notice tone="warning" title={t(kernelMessage("client.shared-pages.attention"))}>
 									{t(kernelMessage("client.shared-pages.attention-detail"))}
 								</Notice>
@@ -682,7 +696,34 @@ export function PageEditor({
 					closeLabel={t(kernelMessage("common.action.close"))}
 					title={t(kernelMessage("client.shared-pages.share", { name: title }))}
 				>
-					<PageAccess page={summary} origin={origin} suggested={usedHandle(pages)} />
+					<PageAccess
+						page={summary}
+						origin={origin}
+						onPrivate={panels.close}
+						suggested={usedHandle(pages)}
+						addressFirst={firstAudience === "public" && summary.audience === "link"}
+					/>
+				</Dialog>
+			) : null}
+			{panels.view === "access" && !shared && started ? (
+				<Dialog
+					onClose={panels.close}
+					dismissible={!publishing}
+					closeLabel={t(kernelMessage("common.action.close"))}
+					title={t(kernelMessage("client.shared-pages.share", { name: title }))}
+					footer={
+						<Button loading={publishing} onClick={startPublishing} disabled={blocked || stale}>
+							{t(kernelMessage("client.shared-pages.publish-first"))}
+						</Button>
+					}
+				>
+					<div className="grid gap-4">
+						<h3 className="text-label font-semibold">
+							{t(kernelMessage("client.shared-pages.audience"))}
+						</h3>
+						<FirstAudience value={firstAudience} onChange={setFirstAudience} />
+						<SharingFailure error={publish.error ?? state.error ?? error} />
+					</div>
 				</Dialog>
 			) : null}
 		</ActiveScreenContext.Provider>
@@ -720,11 +761,17 @@ function InsertPoint({ name, onAdd }: { readonly name: string; readonly onAdd: (
 	);
 }
 
-function useSession(page: OwnedPage, id: string) {
+function useSession(page: Parameters<typeof createDraftSession>[0]["page"]) {
 	const schedule = useRyotSchedule();
 	const save = useRyotMutation(saveMutation);
+	const create = useRyotMutation(createPageMutation);
 	const [session] = useState<DraftSession>(() =>
-		createDraftSession({ schedule, page: { ...page, id }, save: save.mutateEffect }),
+		createDraftSession({
+			page,
+			schedule,
+			save: (input) =>
+				input.page === undefined ? create.mutateEffect(input) : save.mutateEffect(input),
+		}),
 	);
 	const state = useSyncExternalStore(session.subscribe, session.current);
 	useEffect(() => {

@@ -28,6 +28,7 @@ import { AppScreen } from "#/modules/shell/app-screen";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 
 import { SharingFailure } from "./controls";
+import { blankPage, NEW_PAGE } from "./draft";
 import { accentStyle } from "./page";
 import { itemSchema, SectionPicker } from "./picker";
 import { Artwork } from "./sections";
@@ -52,8 +53,6 @@ const audienceNames = {
 	public: kernelMessage("client.shared-pages.audience.public"),
 	private: kernelMessage("client.shared-pages.audience.private"),
 } as const;
-
-const blankPage: PageDraft = { title: "", sections: [], byline: true, accent: "default" };
 
 const settle = <A,>(effect: Effect.Effect<A, unknown>, then: (value: A) => void) =>
 	void Effect.runPromise(
@@ -91,6 +90,7 @@ export function SharedPagesScreen() {
 					...(entityId === undefined ? {} : { entityId }),
 				});
 	const label = t(kernelMessage("client.shared-pages.new"));
+	const openNew = () => void navigate({ to: "/shared-pages/$id", params: { id: NEW_PAGE } });
 	const points = sources.data?.startingPoints ?? [];
 	const lists = sources.data?.lists ?? [];
 	const item = choosing?.kind === "item" ? choosing.point : undefined;
@@ -99,13 +99,13 @@ export function SharedPagesScreen() {
 		<AppScreen
 			title={t(kernelMessage("client.shared-pages.title"))}
 			actions={
-				<Button loading={create.isPending} onClick={() => edit(blankPage)}>
+				<Button onClick={openNew}>
 					<AppIcon name="plus" />
 					{label}
 				</Button>
 			}
 			barActions={
-				<ScreenBarButton label={label} disabled={busy} onClick={() => edit(blankPage)}>
+				<ScreenBarButton label={label} onClick={openNew}>
 					<AppIcon size="lg" name="plus" />
 				</ScreenBarButton>
 			}

@@ -132,7 +132,7 @@ it.live("shares a collection with a link, edits the page, makes it public and ta
 
 		yield* access.getByRole("radio", { name: "Only me" }).click();
 		yield* owner.getByRole("alertdialog").getByRole("button", { name: "Make private" }).click();
-		yield* owner.getByRole("button", { name: "Create link" }).waitFor({ state: "visible" });
+		yield* owner.getByRole("button", { exact: true, name: "Share" }).waitFor({ state: "visible" });
 		expect(yield* Effect.isFailure(readShared(grant))).toBe(true);
 		expect(yield* Effect.isFailure(openLink(page, url))).toBe(true);
 	}).pipe(PlaywrightSpawner.withBrowser),

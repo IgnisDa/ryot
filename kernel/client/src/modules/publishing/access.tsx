@@ -5,6 +5,7 @@ import {
 	type SharedPageSummary,
 } from "@ryot-io/contract/modules/publishing/schemas";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
+import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
@@ -45,10 +46,11 @@ const done = (effect: Effect.Effect<unknown, unknown>, then: () => void = () => 
 		effect.pipe(Effect.match({ onSuccess: then, onFailure: () => undefined })),
 	);
 
+export type SharedAudience = Exclude<PageAudience, "private">;
+
 type Change = Removal | { readonly kind: "private" };
 
 type Removal = { readonly link: PageLink; readonly kind: "reset" | "delete" };
-
 function LinkDates({ link }: { readonly link: PageLink }) {
 	const t = useT();
 	const format = useFormatters().dateTime({ timeStyle: "short", dateStyle: "medium" });
@@ -75,6 +77,7 @@ function LinkDates({ link }: { readonly link: PageLink }) {
 		</>
 	);
 }
+
 /** One link to the page, ready to send. */
 function PageLinkField({ link, page }: { readonly page: string; readonly link: PageLink }) {
 	const t = useT();
@@ -96,6 +99,28 @@ function PageLinkField({ link, page }: { readonly page: string; readonly link: P
 	);
 }
 
+const sharedAudiences = (
+	t: ReturnType<typeof useT>,
+	pro: boolean,
+	current?: PageAudience,
+): readonly {
+	readonly label: Text;
+	readonly disabled?: boolean;
+	readonly value: SharedAudience;
+}[] => [
+	{ value: "link", label: t(kernelMessage("client.shared-pages.audience.link")) },
+	{
+		value: "public",
+		disabled: !pro && current !== "public",
+		label: entitlementActionLabel(
+			t,
+			t(kernelMessage("client.shared-pages.audience.public")),
+			"pro",
+			pro,
+		),
+	},
+];
+
 const confirmations = {
 	reset: {
 		action: kernelMessage("client.shared-pages.reset"),
@@ -114,15 +139,37 @@ const confirmations = {
 	},
 } as const;
 
+/** Who will be able to open a page once it is published. */
+export function FirstAudience(props: {
+	readonly value: SharedAudience;
+	readonly onChange: (audience: SharedAudience) => void;
+}) {
+	const t = useT();
+	const pro = useEntitlement("pro");
+	return (
+		<RadioList
+			value={props.value}
+			onChange={props.onChange}
+			options={sharedAudiences(t, pro)}
+			label={t(kernelMessage("client.shared-pages.audience"))}
+		/>
+	);
+}
+
 /** Who can open a published page, and the links they use. */
 export function PageAccess({
 	page,
 	origin,
 	suggested,
+	onPrivate,
+	addressFirst,
 }: {
 	readonly origin: string;
 	/** The profile name the owner already uses for another page. */
 	readonly suggested: string;
+	readonly onPrivate?: () => void;
+	/** Opens on the address a page for everyone needs. */
+	readonly addressFirst?: boolean;
 	readonly page: SharedPageSummary;
 }) {
 	const t = useT();
@@ -131,7 +178,7 @@ export function PageAccess({
 	const reset = useRyotMutation(resetLinkMutation);
 	const remove = useRyotMutation(removeLinkMutation);
 	const [adding, setAdding] = useState(false);
-	const [addressing, setAddressing] = useState(false);
+	const [addressing, setAddressing] = useState(addressFirst === true);
 	const [change, setChange] = useState<null | Change>(null);
 	const shared = { reset, delete: remove, private: audience }[change?.kind ?? "private"];
 	const choose = (next: PageAudience) => {
@@ -151,7 +198,10 @@ export function PageAccess({
 			return;
 		}
 		if (change.kind === "private") {
-			done(audience.mutateEffect({ page: page.page, audience: "private" }), closeChange);
+			done(audience.mutateEffect({ page: page.page, audience: "private" }), () => {
+				closeChange();
+				onPrivate?.();
+			});
 		} else {
 			const input = { page: page.page, link: change.link.id };
 			done(
@@ -204,20 +254,7 @@ export function PageAccess({
 							value: "private" as const,
 							label: t(kernelMessage("client.shared-pages.audience.private")),
 						},
-						{
-							value: "link" as const,
-							label: t(kernelMessage("client.shared-pages.audience.link")),
-						},
-						{
-							value: "public" as const,
-							disabled: !pro && page.audience !== "public",
-							label: entitlementActionLabel(
-								t,
-								t(kernelMessage("client.shared-pages.audience.public")),
-								"pro",
-								pro,
-							),
-						},
+						...sharedAudiences(t, pro, page.audience),
 					]}
 				/>
 				{page.audience === "public" && pro && !addressing ? (
