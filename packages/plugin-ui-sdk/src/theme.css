@@ -84,6 +84,7 @@
 	--animate-appear: appear 200ms ease-out;
 	--animate-appear-late: appear 200ms ease-out 400ms backwards;
 	--animate-sync-pulse: sync-pulse 1.4s ease-in-out infinite;
+	--animate-settle-done: settle-done 400ms ease-out;
 	--animate-settle-ring: settle-ring 900ms ease-out forwards;
 	--animate-sync-sweep: sync-sweep 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
@@ -118,6 +119,22 @@
 
 	to {
 		transform: translateX(100%);
+	}
+}
+
+@keyframes settle-done {
+	from {
+		transform: scale(0.85);
+		box-shadow: 0 0 0 0 var(--brand);
+	}
+
+	45% {
+		transform: scale(1.1);
+	}
+
+	to {
+		transform: scale(1);
+		box-shadow: 0 0 0 8px transparent;
 	}
 }
 

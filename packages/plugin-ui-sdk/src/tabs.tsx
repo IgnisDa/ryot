@@ -32,18 +32,19 @@ export function Tabs<T extends string>(props: {
 			ref={report}
 			activateOnFocus
 			aria-label={props.label}
-			className="flex gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]"
+			className="relative flex gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]"
 		>
 			{props.options.map((option) => (
 				<BaseTabs.Tab
 					key={option.value}
 					value={option.value}
-					className="flex shrink-0 items-center gap-1.5 border-b-2 border-transparent py-2.5 text-body font-medium whitespace-nowrap text-text-muted transition-colors duration-100 hover:text-text data-active:border-brand data-active:text-text motion-reduce:transition-none"
+					className="flex shrink-0 items-center gap-1.5 py-3 text-body font-medium whitespace-nowrap text-text-muted transition-colors duration-100 hover:text-text data-active:text-text motion-reduce:transition-none"
 				>
 					{option.label}
 					{option.trailing}
 				</BaseTabs.Tab>
 			))}
+			<BaseTabs.Indicator className="absolute bottom-0 left-(--active-tab-left) h-0.5 w-(--active-tab-width) bg-brand transition-[left,width] duration-200 ease-out motion-reduce:transition-none" />
 		</BaseTabs.List>
 	);
 

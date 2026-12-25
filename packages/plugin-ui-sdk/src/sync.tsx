@@ -115,39 +115,37 @@ export const entityArtworkClassName = (layout: "grid" | "list", compact = false)
 	return compact ? "h-24 w-16 rounded-sm" : "h-16 w-11 rounded-sm";
 };
 
-export function EntityArtWell(props: {
-	readonly monogram: string;
-	readonly className: string;
-	readonly state: FieldSyncState;
-	readonly url: string | undefined;
+type ArtImageProps = {
 	readonly fit?: ArtFit | undefined;
-	/** Shown instead of the monogram, for an entity whose identity is withheld. */
-	readonly icon?: string | undefined;
-	readonly shape?: ArtShape | undefined;
 	readonly sizes?: ImgHTMLAttributes<HTMLImageElement>["sizes"];
 	readonly srcSet?: ImgHTMLAttributes<HTMLImageElement>["srcSet"];
 	readonly loading?: ImgHTMLAttributes<HTMLImageElement>["loading"];
 	readonly referrerPolicy?: ImgHTMLAttributes<HTMLImageElement>["referrerPolicy"];
-}) {
+};
+
+export function EntityArtWell(
+	props: ArtImageProps & {
+		readonly monogram: string;
+		readonly className: string;
+		readonly state: FieldSyncState;
+		readonly url: string | undefined;
+		/** Shown instead of the monogram, for an entity whose identity is withheld. */
+		readonly icon?: string | undefined;
+		readonly shape?: ArtShape | undefined;
+	},
+) {
 	const [failedUrl, setFailedUrl] = useState<string>();
 	if (props.url !== undefined && failedUrl !== props.url) {
 		return (
-			<img
-				alt=""
-				key={props.url}
-				src={props.url}
-				sizes={props.sizes}
-				srcSet={props.srcSet}
-				loading={props.loading ?? "lazy"}
-				referrerPolicy={props.referrerPolicy}
-				onError={() => setFailedUrl(props.url)}
+			<div
 				className={clsx(
 					props.className,
 					"overflow-hidden bg-surface-2",
-					fitClassName(props.fit),
 					shapeClassName(props.shape),
 				)}
-			/>
+			>
+				<ArtImage {...props} url={props.url} key={props.url} onError={setFailedUrl} />
+			</div>
 		);
 	}
 	const pending = props.state === "pending";
@@ -174,5 +172,35 @@ export function EntityArtWell(props: {
 			)}
 			{pending && <SyncPip reason="populating" className="absolute top-1 right-1" />}
 		</div>
+	);
+}
+
+/** Fades a picture in as it arrives; one the browser already holds is simply there. */
+function ArtImage(
+	props: ArtImageProps & { readonly url: string; readonly onError: (url: string) => void },
+) {
+	const [state, setState] = useState<"held" | "arrived" | "waiting">("waiting");
+	return (
+		<img
+			alt=""
+			src={props.url}
+			sizes={props.sizes}
+			srcSet={props.srcSet}
+			loading={props.loading ?? "lazy"}
+			referrerPolicy={props.referrerPolicy}
+			onError={() => props.onError(props.url)}
+			onLoad={() => setState((current) => (current === "held" ? current : "arrived"))}
+			ref={(node) => {
+				if (node?.complete === true) {
+					setState((current) => (current === "waiting" ? "held" : current));
+				}
+			}}
+			className={clsx(
+				"size-full",
+				fitClassName(props.fit),
+				state === "waiting" && "opacity-0",
+				state === "arrived" && "animate-appear",
+			)}
+		/>
 	);
 }

@@ -11,6 +11,7 @@ import {
 	CheckButton,
 	formatDuration,
 	MenuButton,
+	SettleOnDone,
 	StatusMessage,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
@@ -55,15 +56,17 @@ export function TitleCheck(props: TitleProps & { readonly tone?: "glass" | "plai
 		return null;
 	}
 	return (
-		<CheckButton
-			done={pending}
-			disabled={pending}
-			onClick={() => save(mark)}
-			tone={props.tone ?? "plain"}
-			progress={titleProgress(title)}
-			aria-description={failed ? text("log.save-failed") : undefined}
-			label={text("log.quick.named", { name: title.name, action: local(mark.action) })}
-		/>
+		<SettleOnDone done={pending}>
+			<CheckButton
+				done={pending}
+				disabled={pending}
+				onClick={() => save(mark)}
+				tone={props.tone ?? "plain"}
+				progress={titleProgress(title)}
+				aria-description={failed ? text("log.save-failed") : undefined}
+				label={text("log.quick.named", { name: title.name, action: local(mark.action) })}
+			/>
+		</SettleOnDone>
 	);
 }
 

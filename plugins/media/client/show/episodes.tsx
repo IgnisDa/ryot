@@ -18,6 +18,7 @@ import {
 	EmptyState,
 	LoadMoreButton,
 	Select,
+	SettleOnDone,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
@@ -330,27 +331,29 @@ function ShowSeasonCheck(props: {
 	}
 	return (
 		<div className="flex shrink-0 flex-col items-end">
-			<CheckButton
-				done={done}
-				disabled={done}
-				progress={season.watchedTotal / season.episodeTotal}
-				label={
-					done
-						? text("show.season-watched", { season: props.label })
-						: text("show.season-mark", { season: props.label })
-				}
-				onClick={() =>
-					saving.submit({
-						label: catalogMessage("show.season-watched", { season: props.label }),
-						entry: {
-							kind: "season",
-							when: { kind: "now" },
-							seasonEntityId: season.id,
-							parentEntityId: props.entityId,
-						},
-					})
-				}
-			/>
+			<SettleOnDone done={done}>
+				<CheckButton
+					done={done}
+					disabled={done}
+					progress={season.watchedTotal / season.episodeTotal}
+					label={
+						done
+							? text("show.season-watched", { season: props.label })
+							: text("show.season-mark", { season: props.label })
+					}
+					onClick={() =>
+						saving.submit({
+							label: catalogMessage("show.season-watched", { season: props.label }),
+							entry: {
+								kind: "season",
+								when: { kind: "now" },
+								seasonEntityId: season.id,
+								parentEntityId: props.entityId,
+							},
+						})
+					}
+				/>
+			</SettleOnDone>
 			{saving.error === null ? null : (
 				<p role="alert" className="text-label text-danger">
 					{text("log.save-failed")}

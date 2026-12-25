@@ -19,7 +19,6 @@ export { ProgressBar } from "./progress-bar";
 export type { SelectChoice } from "./select";
 export { SearchField } from "./search-field";
 export { QueryStatus } from "./query-status";
-export { CheckButton } from "./check-button";
 export { DetailHeader } from "./detail-header";
 export { ShortcutHint } from "./shortcut-hint";
 export { ActivityTray } from "./activity-tray";
@@ -44,6 +43,7 @@ export { JsonSchemaValues } from "./json-schema-values";
 export type { ActivityTrayEntry } from "./activity-tray";
 export { Chip, ChipButton, RemovableChip } from "./chips";
 export { Notice, Skeleton, EmptyState } from "./feedback";
+export { CheckButton, SettleOnDone } from "./check-button";
 export type { HotkeyChord } from "@tanstack/react-hotkeys";
 export { FileButton, chooseBrowserFile } from "./file-button";
 export { ScreenFrame, ScreenBarButton } from "./screen-frame";
@@ -60,7 +60,6 @@ export type { MetricUnit, MetricDelta, MetricFormat } from "./metric-format";
 export { Disclosure, DisclosurePanel, DisclosureTrigger } from "./disclosure";
 export { SelectionBar, SelectableItem, type ItemSelection } from "./selection";
 export { ActionSearch, ActionSearchInput, ActionSearchResults } from "./action-search";
-export { resultCardClass, resultFrameClass, resultsLayoutClasses } from "./results-layout";
 export { PagedReport, type PagedReportCopy, type PagedReportResult } from "./paged-report";
 export { revealOffset, editableSelector, useFocusedFieldVisibility } from "./focused-field";
 export { Field, Checkbox, TextArea, CellInput, TextField, FieldMessage } from "./text-field";
@@ -70,6 +69,12 @@ export {
 	entitlementActionLabel,
 	entitlementRequiredMessage,
 } from "./entitlement";
+export {
+	liftClass,
+	resultCardClass,
+	resultFrameClass,
+	resultsLayoutClasses,
+} from "./results-layout";
 export {
 	Collapse,
 	MotionList,

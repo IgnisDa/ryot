@@ -1,8 +1,9 @@
 import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
-import type { ComponentProps } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { AppIcon } from "./icon";
+import { useValueChange } from "./value-change";
 
 const RING_RADIUS = 19.5;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
@@ -29,6 +30,31 @@ type CheckButtonProps = Omit<ComponentProps<"button">, "children" | "aria-label"
 	/** `glass` sits on artwork. */
 	readonly tone?: keyof typeof toneClasses;
 };
+
+/** Settles a check once each time `done` turns true on screen, also when the check is swapped then. */
+export function SettleOnDone(props: { readonly done: boolean; readonly children: ReactNode }) {
+	const [settling, setSettling] = useState(false);
+	useValueChange(props.done, (done) => {
+		if (done) {
+			setSettling(true);
+		}
+	});
+	return (
+		<span
+			onAnimationEnd={(event) => {
+				if (event.target === event.currentTarget) {
+					setSettling(false);
+				}
+			}}
+			className={clsx(
+				"inline-flex shrink-0 rounded-pill",
+				settling && "animate-settle-done motion-reduce:animate-none",
+			)}
+		>
+			{props.children}
+		</span>
+	);
+}
 
 /** A round check that marks its subject done; it fills once done. */
 export function CheckButton({

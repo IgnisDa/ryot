@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { type ReactElement, type ReactNode, useRef, useState } from "react";
 
 import { AppIcon } from "./icon";
+import { popupFadeClass } from "./popup-motion";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
 export type MenuItem = {
@@ -82,6 +83,7 @@ export function Menu(props: {
 						<BaseMenu.Popup
 							aria-label={props.label}
 							className={clsx(
+								popupFadeClass,
 								"flex max-h-(--available-height) max-w-(--available-width) flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-raised p-1 shadow-raised outline-none",
 								props.matchTriggerWidth === true ? "w-(--anchor-width)" : "w-56",
 							)}

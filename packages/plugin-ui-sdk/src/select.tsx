@@ -8,6 +8,7 @@ import { type ReactElement, type ReactNode, useId, useMemo, useRef, useState } f
 
 import { ChipTrigger } from "./chips";
 import { AppIcon } from "./icon";
+import { popupFadeClass } from "./popup-motion";
 import { useReportBlock } from "./report";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
@@ -37,8 +38,10 @@ const fieldClassName =
 	"flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 transition-colors duration-100 hover:border-text-muted motion-reduce:transition-none pointer-coarse:h-11";
 const compactClassName =
 	"inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-label whitespace-nowrap shadow-small transition-colors duration-100 hover:border-border-emphasis hover:bg-hover disabled:opacity-60 motion-reduce:transition-none pointer-coarse:h-11";
-const popupClassName =
-	"max-h-(--available-height) max-w-(--available-width) min-w-[min(var(--anchor-width),var(--available-width))] overflow-hidden rounded-lg border border-border bg-raised shadow-raised outline-none";
+const popupClassName = clsx(
+	popupFadeClass,
+	"max-h-(--available-height) max-w-(--available-width) min-w-[min(var(--anchor-width),var(--available-width))] overflow-hidden rounded-lg border border-border bg-raised shadow-raised outline-none",
+);
 const listClassName = "min-h-0 overflow-y-auto overscroll-contain p-1";
 const itemClassName =
 	"flex min-h-8 cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-body text-text outline-none data-highlighted:bg-hover data-disabled:text-text-muted pointer-coarse:min-h-11";

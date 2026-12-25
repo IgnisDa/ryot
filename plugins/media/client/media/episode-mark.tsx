@@ -5,7 +5,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { localDateOf, type TimeZone, UTC } from "@ryot-io/plugin-kit/schema";
-import { CheckButton, MenuButton, type MenuItem } from "@ryot-io/plugin-ui-sdk";
+import { CheckButton, MenuButton, type MenuItem, SettleOnDone } from "@ryot-io/plugin-ui-sdk";
 import { type RefObject, useRef, useState } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";
@@ -141,31 +141,33 @@ export function MediaEpisodeCheck(props: {
 	}
 	return (
 		<div className="flex shrink-0 flex-col items-end">
-			{mark.done && !mark.busy ? (
-				<MenuButton
-					label={text("episode.done-actions", { code, verb })}
-					items={[
-						mark.edit,
-						mark.again,
-						{ key: "unmark", onSelect: mark.unmark, label: text("episode.unmark", { verb }) },
-					]}
-					triggerElement={
-						<CheckButton
-							done
-							ref={triggerRef}
-							label={text("episode.done-actions", { code, verb })}
-						/>
-					}
-				/>
-			) : (
-				<CheckButton
-					done={mark.done}
-					ref={triggerRef}
-					onClick={mark.mark}
-					disabled={mark.busy}
-					label={text("log.submit.episode", { code, verb })}
-				/>
-			)}
+			<SettleOnDone done={mark.done}>
+				{mark.done && !mark.busy ? (
+					<MenuButton
+						label={text("episode.done-actions", { code, verb })}
+						items={[
+							mark.edit,
+							mark.again,
+							{ key: "unmark", onSelect: mark.unmark, label: text("episode.unmark", { verb }) },
+						]}
+						triggerElement={
+							<CheckButton
+								done
+								ref={triggerRef}
+								label={text("episode.done-actions", { code, verb })}
+							/>
+						}
+					/>
+				) : (
+					<CheckButton
+						done={mark.done}
+						ref={triggerRef}
+						onClick={mark.mark}
+						disabled={mark.busy}
+						label={text("log.submit.episode", { code, verb })}
+					/>
+				)}
+			</SettleOnDone>
 			{mark.failure === undefined ? null : (
 				<p role="alert" className="text-label text-danger">
 					{mark.failure}

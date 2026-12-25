@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
-import { Button, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import { Button, liftClass, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { Children, type ReactNode } from "react";
@@ -162,6 +162,7 @@ export function MediaEntityTile(props: {
 			aria-label={text("common.open-named", { name })}
 			aria-description={props.isInMediaLibrary ? text("library.in-library") : undefined}
 			className={clsx(
+				props.markable === undefined && liftClass,
 				"group flex flex-col gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-accent",
 				mediaRailWidthClass({ aspect: props.aspect, compact: props.compact }),
 			)}
@@ -192,7 +193,7 @@ export function MediaEntityTile(props: {
 	return props.markable === undefined || logger === undefined ? (
 		link
 	) : (
-		<div className="relative">
+		<div className={clsx("relative", liftClass)}>
 			{link}
 			<MediaCardActions
 				logger={logger}
