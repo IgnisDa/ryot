@@ -13,6 +13,12 @@ import {
 	scheduleNativeAlert,
 } from "#/modules/device/native-alerts";
 import { DevicePlatform, platformError } from "#/modules/device/service";
+import {
+	alertWorker,
+	closeWebAlerts,
+	listenWebAlertTaps,
+	showWebAlert,
+} from "#/modules/device/web-alerts";
 
 export const DevicePlatformLive = Layer.effect(
 	DevicePlatform,
@@ -22,7 +28,6 @@ export const DevicePlatformLive = Layer.effect(
 		const native = Capacitor.isNativePlatform();
 		const android = Capacitor.getPlatform() === "android";
 		const callbacks = new Map<number, Fiber.Fiber<void>>();
-		const delivered = new Map<number, Notification>();
 		let onTap: undefined | ((id: number) => void);
 		let wakeLock: undefined | WakeLockSentinel;
 		let askedForNotifications = false;
@@ -34,8 +39,7 @@ export const DevicePlatformLive = Layer.effect(
 				runFork(Fiber.interrupt(callback));
 			}
 			callbacks.delete(id);
-			delivered.get(id)?.close();
-			delivered.delete(id);
+			runFork(closeWebAlerts(id).pipe(Effect.ignore));
 		};
 		return {
 			haptic: (kind) => (kind === "selection" ? selectionHaptic : impactHaptic),
@@ -54,6 +58,12 @@ export const DevicePlatformLive = Layer.effect(
 								onTap = undefined;
 							}),
 					);
+					if (!native) {
+						yield* Effect.acquireRelease(
+							Effect.sync(() => listenWebAlertTaps(tap)),
+							(release) => Effect.sync(release),
+						);
+					}
 					yield* listenDeviceEvents(
 						{ native, app: App, document, notifications: LocalNotifications },
 						tap,
@@ -65,10 +75,7 @@ export const DevicePlatformLive = Layer.effect(
 							if (native) {
 								runFork(removeDeliveredNativeAlerts(LocalNotifications).pipe(Effect.ignore));
 							} else {
-								for (const notification of delivered.values()) {
-									notification.close();
-								}
-								delivered.clear();
+								runFork(closeWebAlerts().pipe(Effect.ignore));
 							}
 						},
 						receivedAlert,
@@ -124,22 +131,16 @@ export const DevicePlatformLive = Layer.effect(
 							return { status: "denied" } as const;
 						}
 						cancelWeb(id);
-						const deliver = Effect.sync(() => {
+						// Registered now, since a tab in the background may be too slow to do it on time.
+						yield* alertWorker;
+						const deliver = Effect.suspend(() => {
 							callbacks.delete(id);
-							if (document.visibilityState === "visible" || Notification.permission !== "granted") {
-								return;
-							}
-							const notification = new Notification(request.title, {
-								tag: String(id),
-								body: request.body,
-								silent: !request.audible,
-							});
-							delivered.set(id, notification);
-							notification.addEventListener("click", () => {
-								window.focus();
-								onTap?.(id);
-								notification.close();
-							});
+							return document.visibilityState === "visible" || Notification.permission !== "granted"
+								? Effect.void
+								: showWebAlert(id, request, () => onTap?.(id)).pipe(
+										Effect.tapError((error) => Effect.logError("Web alert failed", error)),
+										Effect.ignore,
+									);
 						});
 						callbacks.set(
 							id,
