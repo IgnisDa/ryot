@@ -11,6 +11,7 @@ import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { ProgressBar } from "@ryot-io/plugin-ui-sdk";
 import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
+import { isValidElement, type ReactElement } from "react";
 
 import type { MediaImageAsset } from "../../shared/media-image";
 import { mediaActivityLoggerOf } from "../media/activity-log/loggers";
@@ -30,7 +31,7 @@ import { useMediaMessages } from "../messages";
  * or as a Home section, whose title the host shows and which says when it is empty.
  */
 export type HomeRailPlacement =
-	{ readonly kind: "screen" } | { readonly empty: Text; readonly kind: "section" };
+	{ readonly kind: "screen" } | { readonly kind: "section"; readonly empty: Text | ReactElement };
 
 export type HomeTile = {
 	readonly key: string;
@@ -46,9 +47,11 @@ export type HomeTile = {
 type HomeMarkable = MarkableTitle & { readonly schemaSlug: string };
 
 function HomeRailEmpty(props: { readonly placement?: undefined | HomeRailPlacement }) {
-	return props.placement?.kind === "section" ? (
-		<p className="text-label text-text-muted">{props.placement.empty}</p>
-	) : null;
+	if (props.placement?.kind !== "section") {
+		return null;
+	}
+	const { empty } = props.placement;
+	return isValidElement(empty) ? empty : <p className="text-label text-text-muted">{empty}</p>;
 }
 
 const tileArt = (tile: HomeTile) => tile.art ?? tile.item.image ?? undefined;
@@ -57,6 +60,8 @@ const syncItem = (tile: HomeTile) => ({ ...tile.item, art: tileArt(tile) });
 export function HomeRail<Data>(props: {
 	readonly title: Text;
 	readonly compact: boolean;
+	/** A line above the tiles that says which titles these are. */
+	readonly caption?: Text | undefined;
 	readonly result: RyotQueryResult<Data>;
 	readonly placement?: undefined | HomeRailPlacement;
 	readonly tiles: (data: Data) => readonly HomeTile[];
@@ -91,7 +96,12 @@ export function HomeRail<Data>(props: {
 				status={{ kind: "ready" }}
 				sync={mediaSyncCounts(shown.map(syncItem), (item) => item.art)}
 				lead={
-					feature === undefined ? undefined : <HomeFeature tile={feature} compact={props.compact} />
+					<>
+						{props.caption === undefined ? null : (
+							<p className="text-label text-text-muted">{props.caption}</p>
+						)}
+						{feature === undefined ? null : <HomeFeature tile={feature} compact={props.compact} />}
+					</>
 				}
 			>
 				{tiles.map((tile) => (

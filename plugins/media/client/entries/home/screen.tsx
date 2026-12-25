@@ -24,7 +24,7 @@ const libraryCountQuery = createRyotQuery(({ client }) =>
 	client.data.query(libraryMediaCountRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
 );
 
-const BACKLOG = { state: "backlog" } as const;
+const BACKLOG = { states: ["backlog"] } as const;
 
 const SKELETON_RAILS = 3;
 

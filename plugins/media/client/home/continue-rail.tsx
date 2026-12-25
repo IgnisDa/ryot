@@ -1,4 +1,4 @@
-import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { Formatters, RyotQueryResult } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { addCalendarDays, compareCodeUnits } from "@ryot-io/plugin-kit/schema";
@@ -22,7 +22,18 @@ const RAIL_LIMIT = 20;
 /** Untouched for longer, a title someone once started stops being one to continue. */
 const CONTINUE_WITHIN_DAYS = 90;
 
-export const IN_PROGRESS = { state: "in_progress", mediaTypes: followedMediaSchemaSlugs } as const;
+/** Songs start by themselves on every play, so an unfinished one is nothing to return to. */
+const continuedMediaSchemaSlugs = followedMediaSchemaSlugs.filter((slug) => slug !== "music");
+
+export const IN_PROGRESS = {
+	states: ["in_progress"],
+	mediaTypes: continuedMediaSchemaSlugs,
+} as const;
+/** Titles in the library that nobody has started, latest first. */
+export const NOT_STARTED = {
+	states: ["backlog", "untracked"],
+	mediaTypes: continuedMediaSchemaSlugs,
+} as const;
 export type LibraryStateData = Recipe.Success<ReturnType<typeof libraryByLifecycleStateRecipe>>;
 type LibraryEntry =
 	| { readonly kind: "flat"; readonly item: FlatByLifecycleStateResult["items"][number] }
@@ -41,15 +52,15 @@ export const libraryEntries = (data: LibraryStateData): readonly LibraryEntry[] 
 export const libraryStateQuery = createHomeSectionQuery(
 	(
 		input: {
-			readonly state: "backlog" | "in_progress";
-			readonly mediaTypes?: typeof followedMediaSchemaSlugs;
+			readonly mediaTypes?: typeof continuedMediaSchemaSlugs;
+			readonly states: readonly ("backlog" | "untracked" | "in_progress")[];
 		},
 		client,
 	) =>
 		client.data.query(
 			libraryByLifecycleStateRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)),
 			{
-				states: [input.state],
+				states: input.states,
 				...(input.mediaTypes === undefined ? {} : { mediaTypes: input.mediaTypes }),
 			},
 			{
@@ -80,6 +91,28 @@ const continueTile = (
 	}
 	return { ...base, lines: [episodePositionLabel(text, nextUp), nextUp.name] };
 };
+
+/** What Continue offers while nothing is under way: titles the person added and has yet to start. */
+export function NotStartedRail(props: { readonly compact: boolean }) {
+	const text = useMediaMessages();
+	return (
+		<HomeRail
+			compact={props.compact}
+			caption={text("home.not-started")}
+			title={text("home.continue.title")}
+			result={useRyotQuery(libraryStateQuery, NOT_STARTED)}
+			placement={{ kind: "section", empty: text("home.continue.empty") }}
+			tiles={(data) =>
+				libraryEntries(data).map(({ item }) => ({
+					item,
+					key: item.id,
+					markable: item,
+					aspect: mediaAspectOf(item.schemaSlug),
+				}))
+			}
+		/>
+	);
+}
 
 export function ContinueRail(props: {
 	readonly today: string;
