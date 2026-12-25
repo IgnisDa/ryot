@@ -13,6 +13,7 @@ import {
 } from "#/api/authenticated";
 import { classifyRyotQLFailure } from "#/api/ryotql";
 import type { ApiScope } from "#/api/scope";
+import { executeSendingDocumentOnce } from "#/modules/pages/bridge/document-uploads";
 
 export const pluginQueryOutcome = Effect.fn("pluginQueryOutcome")(function* (
 	api: AuthenticatedApi["Service"],
@@ -23,6 +24,7 @@ export const pluginQueryOutcome = Effect.fn("pluginQueryOutcome")(function* (
 		/** The plugin draft a preview document reads through, which binds its inline and plugin sources. */
 		readonly draft?: PluginDraftIdentity;
 		readonly request: PluginRyotQLRequest;
+		readonly storage: Parameters<typeof executeSendingDocumentOnce>[0]["storage"];
 	},
 ) {
 	const runRyotQL = bindAuthenticatedGroup(api, "ryotql");
@@ -48,7 +50,13 @@ export const pluginQueryOutcome = Effect.fn("pluginQueryOutcome")(function* (
 	> =
 		request.action === "describe"
 			? runRyotQL(invocation.scope, (group) => group.describePlugin({ payload }))
-			: runRyotQL(invocation.scope, (group) => group.executePlugin({ payload }));
+			: executeSendingDocumentOnce({
+					request: payload,
+					scope: invocation.scope,
+					storage: invocation.storage,
+					execute: (sent) =>
+						runRyotQL(invocation.scope, (group) => group.executePlugin({ payload: sent })),
+				});
 	const outcome = yield* program.pipe(
 		Effect.match({
 			onSuccess: (response) => ({ response, outcome: "success" }) as const,

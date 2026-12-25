@@ -314,20 +314,21 @@ export function PageDocumentHost(props: {
 						currentScope: () => frameScope.current,
 					})
 				}
-				onQuery={(request) =>
-					pluginQueryOutcome(api, {
-						scope,
-						request,
-						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
-						...(draft === undefined ? {} : { draft: draft.identity }),
-					})
-				}
 				onCalendarSourceVisibility={(request) =>
 					calendarSourceVisibilityOutcome(api, scope, identity, request).pipe(
 						Effect.tap((outcome) =>
 							outcome.outcome === "success" ? ryot.mutationCompleted.refresh : Effect.void,
 						),
 					)
+				}
+				onQuery={(request) =>
+					pluginQueryOutcome(api, {
+						scope,
+						storage,
+						request,
+						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
+						...(draft === undefined ? {} : { draft: draft.identity }),
+					})
 				}
 				onAccount={() =>
 					accountOutcome({
