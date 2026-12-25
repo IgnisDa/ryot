@@ -1,4 +1,4 @@
-import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import { joinMetadata, useT, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import type { RatingScale } from "@ryot-io/plugin-kit/schema";
 import {
@@ -16,7 +16,7 @@ import { CoverageBar } from "@ryot-io/plugin-ui-sdk/charts";
 import { DataTable } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
-import { consumptionMeasureUnits } from "../../shared/consumption-allocation";
+import { consumptionAmountUnits } from "../../shared/consumption-allocation";
 import { type MediaT, useMediaMessages } from "../messages";
 import {
 	measureLabel,
@@ -38,7 +38,7 @@ const typeAmounts = (
 ) =>
 	joinMetadata(
 		t,
-		consumptionMeasureUnits
+		consumptionAmountUnits
 			.filter((unit) => unit !== "minutes" && row.quantities[unit].value !== null)
 			.map((unit) => format.formatMetric(row.quantities[unit].value, units.measureUnits[unit])),
 	);
@@ -56,7 +56,6 @@ const useReviewUnits = () => {
 };
 
 export function MediaAnalyticsSummary(props: SummaryChartsProps) {
-	const periodCaption = usePeriodCaption();
 	const format = useMetricFormat();
 	const { formatMetric, formatNumber } = format;
 	const { compact } = useRyotViewport();
@@ -105,7 +104,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 			hint: formatMetric(current.activeObservations, entryUnit),
 		},
 	];
-	const amounts = consumptionMeasureUnits.filter((unit) => current.quantities[unit].value !== null);
+	const amounts = consumptionAmountUnits.filter((unit) => current.quantities[unit].value !== null);
 	const types = current.types
 		.filter(
 			(row) =>
@@ -121,18 +120,6 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 			className="flex min-w-0 flex-col gap-4"
 			aria-label={text("analytics.summary.aria-label")}
 		>
-			<ReportText>
-				<p className="flex flex-wrap gap-x-3 text-label text-text-muted">
-					<span>{periodCaption(props.summary.reporting.resolved.current)}</span>
-					{props.summary.reporting.resolved.previous === null ? null : (
-						<span>
-							{text("analytics.summary.compares-with", {
-								period: periodCaption(props.summary.reporting.resolved.previous),
-							})}
-						</span>
-					)}
-				</p>
-			</ReportText>
 			<MetricGrid
 				variant="tiles"
 				compact={compact}
@@ -231,7 +218,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 							{
 								align: "end",
 								id: "episodes",
-								header: measureLabel(text, "episodes"),
+								header: text("property.episodes"),
 								cell: (row) => formatNumber(row.episodeCompletions),
 							},
 							{

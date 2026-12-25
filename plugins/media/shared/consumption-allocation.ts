@@ -48,6 +48,10 @@ export const consumptionMeasureUnits = [
 const ConsumptionMeasureUnit = Schema.Literals(consumptionMeasureUnits);
 export type ConsumptionMeasureUnit = typeof ConsumptionMeasureUnit.Type;
 
+/** The units reported as amounts; episodes are reported as episodes finished. */
+export const consumptionAmountUnits = ["minutes", "pages", "chapters", "volumes"] as const;
+export type ConsumptionAmountUnit = (typeof consumptionAmountUnits)[number];
+
 export type ConsumptionAllocationState = {
 	readonly index: number;
 	readonly units: Readonly<

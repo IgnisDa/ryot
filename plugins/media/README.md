@@ -1176,9 +1176,9 @@ index serves. Records and title activity read contributions this way.
 
 `shared/consumption-rollup.ts` declares the `consumption` rollup on every Media fold and builds its
 row from a contribution: the event's entity schema slug as `mediaType` and its own entity as
-`entityId`; per unit the `Known`, `Missing` and `Superseded` counts and the `Recorded` and `Estimated`
+`entityId`; per unit but episodes the `Known`, `Missing` and `Superseded` counts and the `Recorded` and `Estimated`
 amounts (zero without that unit); and `activeObservations`, `titleCompletions` and
-`episodeCompletions`. Its bucket follows attribution: date-only evidence counts on its date, an
+`episodeCompletions`, which joins finished episodes with the episodes counted on a title, as with anime. Its bucket follows attribution: date-only evidence counts on its date, an
 instant on its day in the reporting time zone, and unknown dates only in all-time totals. Summary
 types, active days and distinct titles, trends, hours and rankings sum these rows, filtering the
 period on their reporting day, so they read one stored row per contribution. Once folds have

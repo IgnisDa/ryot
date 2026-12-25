@@ -62,7 +62,7 @@ it.live("accepts Media summary and exact charts on desktop and compact viewports
 		expect(yield* frame.getByRole("heading", { level: 1 }).count).toBe(1);
 		expect(yield* summary.getByRole("heading", { level: 1 }).count).toBe(0);
 		expect(yield* page.getByRole("heading", { level: 1, name: "Analytics" }).count).toBe(0);
-		yield* frame.getByText("Times in UTC.", { exact: true }).waitFor();
+		yield* frame.getByText("Time zone: Coordinated Universal Time", { exact: true }).waitFor();
 
 		for (const [label, value] of [
 			["Titles completed", /^2\s*titles$/],
@@ -243,14 +243,11 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 		const { page, frame, summary, fixture, section } = yield* openMediaAnalytics();
 		const rankingsTab = frame.getByRole("tab", { exact: true, name: "Rankings" });
 		yield* rankingsTab.click();
-		const rankingTable = frame.getByRole("table", { exact: true, name: "Title rankings" });
-		yield* rankingTable.waitForFunction((table) => table.querySelectorAll("tbody tr").length === 3);
-		const initialRankings = yield* rankingTable.innerText();
+		const rankingList = frame.getByRole("list", { exact: true, name: "Title rankings" });
+		yield* rankingList.waitForFunction((list) => list.childElementCount === 3);
+		const initialRankings = yield* rankingList.innerText();
 
-		const bookDrill = rankingTable.getByRole("button", {
-			exact: true,
-			name: `View records contributing to ${fixture.entities.book.name}`,
-		});
+		const bookDrill = rankingList.getByRole("button", { name: fixture.entities.book.name });
 		yield* bookDrill.click();
 		const dialog = frame.getByRole("dialog");
 		yield* dialog.getByText("2 records", { exact: true }).waitFor();
@@ -305,8 +302,8 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 			})
 			.waitFor();
 		yield* rankingsTab.click();
-		yield* rankingTable.waitForFunction((table) => table.querySelectorAll("tbody tr").length === 3);
-		expect(yield* rankingTable.innerText()).toBe(initialRankings);
+		yield* rankingList.waitForFunction((list) => list.childElementCount === 3);
+		expect(yield* rankingList.innerText()).toBe(initialRankings);
 		yield* bookDrill.click();
 		yield* dialog.getByText("2 records", { exact: true }).waitFor();
 		for (const [date, amount] of [

@@ -1,9 +1,9 @@
 import type { PluginFoldRollup } from "@ryot-io/plugin-kit/schema";
 
-import type { ConsumptionMeasureUnit } from "./consumption-allocation";
+import type { ConsumptionAmountUnit } from "./consumption-allocation";
 import type { ConsumptionContribution } from "./consumption-projection";
 
-const unitMeasures = <const Unit extends ConsumptionMeasureUnit>(unit: Unit) =>
+const unitMeasures = <const Unit extends ConsumptionAmountUnit>(unit: Unit) =>
 	[
 		{ type: "count", name: `${unit}Known` },
 		{ type: "count", name: `${unit}Missing` },
@@ -22,15 +22,14 @@ export const consumptionRollup = {
 		...unitMeasures("pages"),
 		...unitMeasures("minutes"),
 		...unitMeasures("volumes"),
-		...unitMeasures("episodes"),
 		...unitMeasures("chapters"),
 		{ type: "count", name: "activeObservations" },
 		{ type: "count", name: "titleCompletions" },
-		{ type: "count", name: "episodeCompletions" },
+		{ type: "number", name: "episodeCompletions" },
 	],
 } as const satisfies PluginFoldRollup;
 
-type Quantity = Contribution[ConsumptionMeasureUnit];
+type Quantity = Contribution[ConsumptionAmountUnit];
 type Contribution = typeof ConsumptionContribution.Type;
 
 const known = (quantity: Quantity) =>
@@ -46,6 +45,7 @@ const bucket = ({ attribution }: Contribution) => {
 /**
  * The `consumption` rollup row of one event's contribution: its media type and title, and its
  * reporting day from the contribution's attribution, so the row counts wherever the event would.
+ * Episodes logged on their own and episodes counted on a title, as with anime, are one figure.
  */
 export const consumptionRollupRow = (
 	contribution: Contribution,
@@ -59,7 +59,6 @@ export const consumptionRollupRow = (
 			pagesKnown: known(pages),
 			minutesKnown: known(minutes),
 			volumesKnown: known(volumes),
-			episodesKnown: known(episodes),
 			chaptersKnown: known(chapters),
 			pagesRecorded: pages?.recorded ?? 0,
 			pagesMissing: counted(pages?.missing),
@@ -68,22 +67,19 @@ export const consumptionRollupRow = (
 			volumesRecorded: volumes?.recorded ?? 0,
 			minutesMissing: counted(minutes?.missing),
 			volumesMissing: counted(volumes?.missing),
-			episodesRecorded: episodes?.recorded ?? 0,
 			chaptersRecorded: chapters?.recorded ?? 0,
 			minutesEstimated: minutes?.estimated ?? 0,
 			volumesEstimated: volumes?.estimated ?? 0,
-			episodesMissing: counted(episodes?.missing),
 			chaptersMissing: counted(chapters?.missing),
-			episodesEstimated: episodes?.estimated ?? 0,
 			chaptersEstimated: chapters?.estimated ?? 0,
 			titleCompletions: contribution.titleCompletions,
 			pagesSuperseded: counted(pages?.supersededEstimate),
-			episodeCompletions: contribution.episodeCompletions,
 			minutesSuperseded: counted(minutes?.supersededEstimate),
 			volumesSuperseded: counted(volumes?.supersededEstimate),
-			episodesSuperseded: counted(episodes?.supersededEstimate),
 			chaptersSuperseded: counted(chapters?.supersededEstimate),
 			activeObservations: counted(contribution.activeObservation),
+			episodeCompletions:
+				contribution.episodeCompletions + (episodes?.recorded ?? 0) + (episodes?.estimated ?? 0),
 		},
 	};
 };

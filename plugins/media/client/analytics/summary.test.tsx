@@ -46,7 +46,6 @@ const types = (pageAmounts: Record<string, number> = {}) => [
 		activeDays: 2,
 		pagesKnown: 1,
 		distinctTitles: 2,
-		episodesMissing: 2,
 		chaptersMissing: 1,
 		titleCompletions: 2,
 		episodeCompletions: 1,

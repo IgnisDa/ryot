@@ -218,10 +218,6 @@
 		"message": "{metric} with an exact time",
 		"description": "{metric} is the name of the selected measure."
 	},
-	"analytics.charts.hourly-description-zone": {
-		"message": "{metric} with an exact time, in {timeZone}",
-		"description": "{metric} is the name of the selected measure and {timeZone} is an IANA time zone identifier."
-	},
 	"analytics.charts.hourly-title": "Time of day",
 	"analytics.charts.metric-select": {
 		"message": "Show",
@@ -242,10 +238,6 @@
 	"analytics.metric.titles-completed": "Titles completed",
 	"analytics.processing.failed": "Some totals couldn't be updated and may be incomplete.",
 	"analytics.processing.pending": "Totals are updating and may change.",
-	"analytics.rankings.actions": {
-		"message": "Actions",
-		"description": "Screen reader header of the column holding row actions."
-	},
 	"analytics.rankings.aria-label": "Media rankings",
 	"analytics.rankings.empty": "No titles in this period",
 	"analytics.rankings.load-failed": "Couldn't load rankings.",
@@ -259,16 +251,9 @@
 	"analytics.rankings.refresh-failed": "Couldn't refresh rankings.",
 	"analytics.rankings.refreshing": "Refreshing rankings…",
 	"analytics.rankings.show-more": "Show more rankings",
-	"analytics.rankings.table-label": "Title rankings",
+	"analytics.rankings.list-label": "Title rankings",
 	"analytics.rankings.title": "Rankings",
-	"analytics.rankings.top-caption": "Top 10",
-	"analytics.rankings.top-title": "Most active",
 	"analytics.rankings.type-label": "Ranking media type",
-	"analytics.rankings.view-records": "View records",
-	"analytics.rankings.view-records-label": {
-		"message": "View records contributing to {name}",
-		"description": "{name} is the title of a media item."
-	},
 	"analytics.record.source-progress": {
 		"message": "Progress: {position}, {percent, number, ::percent .##}",
 		"description": "{position} is a position such as Ch 4 and {percent} is the imported progress, formatted as a percentage."
@@ -351,12 +336,8 @@
 		"description": "Column header for the number of completed titles."
 	},
 	"analytics.summary.column-other-amounts": "Other amounts",
-	"analytics.summary.compares-with": {
-		"message": "Changes compare with {period}.",
-		"description": "{period} is the previous reporting period."
-	},
 	"analytics.summary.comparison": "vs previous period",
-	"analytics.summary.episodes-hint": "Shows and podcasts",
+	"analytics.summary.episodes-hint": "Shows, anime, and podcasts",
 	"analytics.summary.estimated": {
 		"message": "Estimated",
 		"description": "Legend entry for amounts estimated from title lengths."
