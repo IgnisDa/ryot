@@ -18,9 +18,11 @@ in-flight fetches, and keeps for the session; the response is immutable for the 
 reloads reuse the browser or WebView HTTP cache. A plugin whose client data fails to load lists
 without entity routes, presentations, or assistant starters until the next catalog load. Mutations
 do not refresh the catalog; its event stream does, and the shared event-stream reader reconnects
-after about two missed server heartbeats. `catalog-invalidated` refetches it, and `connected`
-refetches only when its version differs from the loaded catalog's. Each refetch advances the
-invalidation revision that ingestion consumers and page freshness checks follow.
+after about two missed server heartbeats. The provider closes the stream while the document is
+hidden, so background tabs leave the browser's few HTTP/1.1 connections free. `catalog-invalidated`
+refetches it, and `connected` refetches only when its version differs from the loaded catalog's.
+Each refetch advances the invalidation revision that ingestion consumers and page freshness checks
+follow.
 
 `modules/pages` owns how a prepared page executes: `preparation` resolves targets and freshness,
 `documents` selects route data and constructs `srcdoc`, `runtime` holds the document host that
