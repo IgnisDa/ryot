@@ -197,6 +197,47 @@ destroys something: it says what is lost, and the person confirms it first. A sc
 `EntityBrowserController` builds the same buttons with `libraryBulkAction` from
 `@ryot-io/plugin-client-sdk/browser`.
 
+### Event history
+
+An event schema's `history` tells the kernel how to describe its records under **Recently** on
+Home and in Analytics. All fields are optional:
+
+| Field          | Meaning                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| `sentences`    | What a record says happened, such as "Read to page 120". Without a match, it shows the event's name |
+| `together`     | Text with a `count` argument for one row that stands for every item a day's records are on          |
+| `totalName`    | Plural name for a count of the items, for an entity schema that no navigation destination names     |
+| `component`    | `true` for records that are part of another one, such as the sets of a workout                      |
+| `role`         | `completion` for finishing the item, or `session` for time spent on it                              |
+| `sessionStart` | The item property that holds when a session started                                                 |
+| `calendarDate` | The event property that holds the day of a record whose time is unknown                             |
+| `unknownDate`  | The event property that is true when the date is unknown                                            |
+| `importedBy`   | The event property that is set on imported records                                                  |
+| `calculatedBy` | The event property that is set on records the plugin works out from others                          |
+
+`sentences` are tried in order, and the first one whose properties the record has is used. Each is
+row text from `catalogRowText(key, params)`, where a parameter is one of:
+
+- `{ event: "progress" }` or `{ entity: "pages" }`: a property of the record or of its item, by its
+  dotted path. `amount` converts a number first: `percent`, or `hours-of-minutes`,
+  `minutes-of-minutes`, `hours-of-seconds` and `minutes-of-seconds` to split a duration.
+- `{ partOf: ["show-season-to-show-episode", "show-to-show-season"] }`: the name of what the item is part of, reached by
+  following these relationships to their source in turn.
+- `{ text: "pages" }`: fixed text, such as a value a `select` argument chooses on.
+
+```ts title="manifest/schemas/entity.ts"
+history: {
+	role: "session",
+	sessionStart: "startedAt",
+	sentences: [
+		catalogRowText("event-schema.workout.workout-completed.sentence", {
+			hours: { entity: "activeDuration", amount: "hours-of-seconds" },
+			minutes: { entity: "activeDuration", amount: "minutes-of-seconds" },
+		}),
+	],
+},
+```
+
 ### Entity editor
 
 `editor: { relationships }` opts an entity schema into the kernel entity editor. Users can then

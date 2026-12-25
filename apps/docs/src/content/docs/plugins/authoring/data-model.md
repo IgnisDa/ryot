@@ -95,6 +95,10 @@ An event has its own `properties`, which can be empty as here. Events are writte
 backend code; [Backend code](/plugins/authoring/backend) adds an action that records a `watered`
 event.
 
+Ryot shows the event's name under **Recently** on Home. To say more, such as "Read to page 120", give
+the event a `history` with `sentences`; see [Event
+history](/plugins/reference/data-contracts#event-history).
+
 ## Relationships: links between entities
 
 A **relationship schema** links one entity type to another, such as an episode to its show, or a
