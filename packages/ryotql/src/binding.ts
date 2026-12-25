@@ -22,6 +22,7 @@ import { isObjectRecord, isUnknownArray } from "@ryot-io/ts-utils/predicates";
 import { Brand, Result, Schema } from "effect";
 
 import { MAX_PAGE_ROWS, queryPaging } from "./paging";
+import type { CompiledSort } from "./sort";
 
 const decodeDocument = (input: unknown) =>
 	Result.mapError(
@@ -192,16 +193,16 @@ const validateDocument = (document: Authored.RyotQLDocument): Result.Result<void
 export type BindingContext = {
 	readonly now: Date;
 	readonly reportingTimeZone: string;
+	readonly sort?: (
+		query: string,
+		target: Authored.Controls["sort"],
+		value: string,
+	) => Result.Result<CompiledSort, Error>;
 	readonly resolveSourceEntity?: (
 		reference: string,
 		alias: string,
 		parameter: string,
 	) => Result.Result<TableReference, Error>;
-	readonly sort?: (
-		query: string,
-		target: Authored.Controls["sort"],
-		value: string,
-	) => Result.Result<readonly Authored.OrderBy[] | readonly AggregateOrderBy[], Error>;
 	readonly filter?: (
 		query: string,
 		target: Authored.Controls["filter"],
@@ -330,21 +331,18 @@ export const bindDocument = (
 		(argumentsValue) => bindQueryValues(document, values, context, argumentsValue),
 	);
 
-/** Carries the ordering value of presented rows, so a list can show what it is sorted by. */
+/** Carries what presented rows show for the chosen sort. */
 const withSortValue = (
 	query: Authored.NamedQuery,
 	output: Readonly<Record<string, unknown>>,
-	sort: undefined | readonly Authored.OrderBy[] | readonly AggregateOrderBy[],
-) => {
-	const [order] = sort ?? [];
-	return order !== undefined &&
-		"expr" in order &&
-		query.output.type === "rows" &&
-		query.output.presentation !== undefined &&
-		isUnknownArray(output["fields"])
-		? { ...output, fields: [...output["fields"], { expr: order.expr, key: SORT_VALUE_FIELD }] }
+	sort: undefined | CompiledSort,
+) =>
+	sort !== undefined &&
+	query.output.type === "rows" &&
+	query.output.presentation !== undefined &&
+	isUnknownArray(output["fields"])
+		? { ...output, fields: [...output["fields"], { expr: sort.shown, key: SORT_VALUE_FIELD }] }
 		: output;
-};
 
 export const bindQueryValues = (
 	document: ValidatedRyotQLDocument,
@@ -389,7 +387,7 @@ export const bindQueryValues = (
 							boundArguments,
 							context,
 							controls.filter,
-							controls.sort,
+							controls.sort?.orderBy,
 							document.parameters?.fields ?? {},
 						),
 						(bound) => {

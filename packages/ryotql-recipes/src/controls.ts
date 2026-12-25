@@ -14,7 +14,6 @@ import {
 import type {
 	Controls,
 	NamedQuery,
-	OrderBy,
 	OutputControlField,
 	Predicate,
 	RyotQLDocument,
@@ -39,7 +38,7 @@ import {
 	outputFilterTargets,
 	queryAliases,
 } from "@ryot-io/ryotql/filters";
-import { compileSort, type SortTarget } from "@ryot-io/ryotql/sort";
+import { type CompiledSort, compileSort, type SortTarget } from "@ryot-io/ryotql/sort";
 import { stableStringify } from "@ryot-io/ts-utils/json";
 import { DateTime, Result } from "effect";
 
@@ -276,28 +275,33 @@ const resolveBrowse = (
 			);
 			const key = collisions ? `${field.key}:${schema.pluginId ?? "kernel"}` : field.key;
 			const names = new Map<string, string>();
+			const inQuery = (expression: ScalarExpression) =>
+				mapScalarExpression(expression, {
+					alias: (alias) => {
+						if (alias === BROWSE_SUBJECT_ALIAS) {
+							return target.alias;
+						}
+						let renamed = names.get(alias);
+						if (renamed === undefined) {
+							renamed = `control${index}_${alias}`;
+							while (aliases.includes(renamed)) {
+								renamed = `_${renamed}`;
+							}
+							names.set(alias, renamed);
+						}
+						return renamed;
+					},
+				});
 			const value =
-				field.kind === "value" || field.kind === "sort"
-					? mapScalarExpression(field.expression, {
-							alias: (alias) => {
-								if (alias === BROWSE_SUBJECT_ALIAS) {
-									return target.alias;
-								}
-								let renamed = names.get(alias);
-								if (renamed === undefined) {
-									renamed = `control${index}_${alias}`;
-									while (aliases.includes(renamed)) {
-										renamed = `_${renamed}`;
-									}
-									names.set(alias, renamed);
-								}
-								return renamed;
-							},
-						})
-					: undefined;
+				field.kind === "value" || field.kind === "sort" ? inQuery(field.expression) : undefined;
 			if ((field.kind === "value" || field.kind === "sort") && field.sort && value) {
 				const previous = sorts.get(key);
-				const branch = { when, value };
+				const ordered =
+					field.kind === "value" && field.sortExpression !== undefined
+						? inQuery(field.sortExpression)
+						: undefined;
+				const branch =
+					ordered === undefined ? { when, value } : { when, shown: value, value: ordered };
 				sorts.set(key, {
 					...field.sort,
 					key,
@@ -310,7 +314,14 @@ const resolveBrowse = (
 			}
 			const previous = filters.get(key);
 			if (field.kind === "value" && value) {
-				const { sort: __, filter: ____, sharing: ___, expression: _, ...spec } = field;
+				const {
+					sort: __,
+					filter: ____,
+					sharing: ___,
+					expression: _,
+					sortExpression: _____,
+					...spec
+				} = field;
 				const branch = { when, value };
 				filters.set(key, {
 					spec: { ...spec, key },
@@ -563,7 +574,7 @@ export const compileControlFilter = (
 export const compileControlSort = (
 	controls: ResolvedControls,
 	choice: string,
-): Result.Result<readonly OrderBy[], Error> =>
+): Result.Result<CompiledSort, Error> =>
 	compileSort(
 		controls.sorts,
 		choice,

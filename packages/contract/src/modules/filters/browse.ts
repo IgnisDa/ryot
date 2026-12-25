@@ -54,6 +54,8 @@ const browseFields = <
 		sharing: Schema.optionalKey(BrowseSharing),
 		/** Keeps the field out of filters, such as one that only a shared page shows. */
 		filter: Schema.optionalKey(Schema.Literal(false)),
+		/** Orders the field's sort in place of `expression`, which items still show. */
+		sortExpression: Schema.optionalKey(ScalarExpression),
 	};
 	const value = Schema.Union([
 		strictStruct({
@@ -157,6 +159,9 @@ const resolveValueField = (
 		label: text(field.label),
 		expression: mapScalarExpression(field.expression, { reference }),
 		...(field.sort === undefined ? {} : { sort: resolveSort(field.sort, text) }),
+		...(field.sortExpression === undefined
+			? {}
+			: { sortExpression: mapScalarExpression(field.sortExpression, { reference }) }),
 		...(field.filter === undefined ? {} : { filter: field.filter }),
 		...(field.sharing === undefined ? {} : { sharing: field.sharing }),
 	};

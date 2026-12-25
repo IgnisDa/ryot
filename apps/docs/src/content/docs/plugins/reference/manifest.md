@@ -302,6 +302,8 @@ isn't offered as a filter.
 
 - `label` names the sort field independently of its filter label.
 - `defaultDirection` is `"asc"` or `"desc"`.
+- Add `sortExpression` to a `value` field to order its sort by something other than what items show.
+  For example, a release date can order a title by the start of its year when only the year is known.
 - `ascending` and `descending` are direction labels, such as "Lowest first" and "Highest first".
 - Each field contributes one sort choice with a separate direction control.
 - Field, choice and sort labels are manifest text (`catalogMessage("…")`, see

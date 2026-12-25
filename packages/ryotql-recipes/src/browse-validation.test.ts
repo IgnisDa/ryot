@@ -64,6 +64,18 @@ it("rejects expressions of the wrong kind or outside the subject", () => {
 	);
 });
 
+it("rejects a sort expression of the wrong kind or without a sort", () => {
+	const { sort: _, ...unsorted } = rating;
+	const sortExpression = castNumber(jsonPath(column(subject, "properties"), "score"));
+	expect(issue({ ...rating, sortExpression })).toBeUndefined();
+	expect(issue({ ...rating, sortExpression: castText(column(subject, "name")) })).toBe(
+		"browse field 'rating' expression has kind 'text'",
+	);
+	expect(issue({ ...unsorted, sortExpression })).toBe(
+		"browse field 'rating' orders a sort it does not declare",
+	);
+});
+
 it("rejects duplicate choices and sorted list fields", () => {
 	expect(
 		issue({

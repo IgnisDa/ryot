@@ -1777,6 +1777,9 @@ const authoredPackageReferences = (
 			if (field.kind === "value" || field.kind === "sort") {
 				mapScalarExpression(field.expression, { reference: collect });
 			}
+			if (field.kind === "value" && field.sortExpression !== undefined) {
+				mapScalarExpression(field.sortExpression, { reference: collect });
+			}
 		}
 	}
 	return references;

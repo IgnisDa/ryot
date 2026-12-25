@@ -112,13 +112,18 @@ export const browseIssue = (browse: EntitySchemaBrowse): string | undefined => {
 		if (listType && browseField.sort) {
 			return `browse field '${browseField.key}' of type ${browseField.type} cannot be sorted`;
 		}
-		const issue = expressionIssue(
-			browseField.key,
-			browseField.expression,
-			(kind) => kind === expectedKinds[browseField.type],
-		);
-		if (issue) {
-			return issue;
+		if (browseField.sortExpression && !browseField.sort) {
+			return `browse field '${browseField.key}' orders a sort it does not declare`;
+		}
+		for (const expression of [browseField.expression, browseField.sortExpression ?? []].flat()) {
+			const issue = expressionIssue(
+				browseField.key,
+				expression,
+				(kind) => kind === expectedKinds[browseField.type],
+			);
+			if (issue) {
+				return issue;
+			}
 		}
 	}
 	return undefined;
