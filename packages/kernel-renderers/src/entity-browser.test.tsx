@@ -14,7 +14,6 @@ import {
 	savedViewPageContext,
 	waitForMessagePortMacrotask,
 } from "@ryot-io/plugin-client-sdk/testing";
-import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { chooseMenuItem } from "@ryot-io/testing/menus";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -24,13 +23,7 @@ import { Effect, Result, Schema } from "effect";
 
 import CollectionBrowserPage from "./collection-browser";
 import EntityBrowserPage from "./entity-browser";
-import {
-	browserDataSources,
-	browserPage,
-	browserRow,
-	browserSettings,
-	mountBrowsingPage,
-} from "./fixtures/saved-view";
+import { browserPage, browserRow, browserSettings, mountBrowsingPage } from "./fixtures/saved-view";
 
 let views = 0;
 const clocks: Array<ReturnType<typeof createTestRyotClock>> = [];
@@ -52,7 +45,6 @@ const openBrowser = (
 		location: routeLocation("/v/all-items", options.search ?? ""),
 		page: savedViewPageContext({
 			rendererName: "entity-browser",
-			dataSources: browserDataSources,
 			settings: options.settings ?? browserSettings,
 			savedViewId: options.savedViewId ?? `view-${views}`,
 			view: {
@@ -83,7 +75,6 @@ const openCollectionBrowser = () => {
 	return mountBrowsingPage(CollectionBrowserPage, {
 		location: routeLocation("/v/collections"),
 		page: savedViewPageContext({
-			dataSources: browserDataSources,
 			rendererName: "collection-browser",
 			savedViewId: `collection-view-${views}`,
 			view: { icon: "library", name: "All Collections" },
@@ -202,15 +193,9 @@ describe("entity browser", () => {
 			Effect.gen(function* () {
 				const page = openCollectionBrowser();
 				yield* Effect.promise(() => answerBrowser(page, new Set(), []));
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "All Collections is empty" }),
-				);
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "No collections yet" }));
 				expect(screen.queryByRole("button", { name: "Search online" })).toBeNull();
-				const create = screen.getAllByRole("button", { name: "New collection" });
-				expect(create).toHaveLength(2);
-				const fromEmptyState = create.at(-1);
-				assert(fromEmptyState !== undefined);
-				fireEvent.click(fromEmptyState);
+				fireEvent.click(screen.getByRole("button", { name: "New collection" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(page.clientMessages()).toContainEqual<unknown>(
@@ -339,9 +324,9 @@ describe("entity browser", () => {
 				const page = openBrowser();
 				yield* browserRequest(page, 0);
 				screen.getByText("Loading…");
-				expect(screen.queryByText(/^0 results/)).toBeNull();
-				yield* Effect.promise(() => answerBrowser(page, new Set(), []));
-				yield* Effect.promise(() => screen.findByText(/^0 results/));
+				expect(screen.queryByText(/^0 items/)).toBeNull();
+				yield* Effect.promise(() => answerBrowser(page, new Set(), [browserRow("item-1", "One")]));
+				yield* Effect.promise(() => screen.findByText(/^1 item/));
 			}),
 		testTimeout,
 	);
@@ -389,7 +374,7 @@ describe("entity browser", () => {
 				const clock = testClock();
 				const page = openBrowser({ clock });
 				const initial = yield* browserRequest(page, 0);
-				replyBrowser(page, initial.requestId, []);
+				replyBrowser(page, initial.requestId, [browserRow("item-1", "One")]);
 				const search = yield* Effect.promise(() =>
 					screen.findByRole<HTMLInputElement>("searchbox", { name: "Search All Items" }),
 				);
@@ -425,7 +410,7 @@ describe("entity browser", () => {
 				const clock = testClock();
 				const page = openBrowser({ clock });
 				const initial = yield* browserRequest(page, 0);
-				replyBrowser(page, initial.requestId, []);
+				replyBrowser(page, initial.requestId, [browserRow("item-1", "One")]);
 				const search = yield* Effect.promise(() =>
 					screen.findByRole<HTMLInputElement>("searchbox", { name: "Search All Items" }),
 				);
@@ -542,7 +527,7 @@ describe("entity browser", () => {
 				expect(yield* encodeJson(second.request)).toContain("cursor-1");
 				replyBrowser(page, second.requestId, [browserRow("item-2", "Two")], true, "cursor-2");
 				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("2+ results")),
+					waitFor(() => expect(page.container?.textContent).toContain("2+ items")),
 				);
 				expect(viewRequests(page)).toHaveLength(2);
 
@@ -817,9 +802,6 @@ describe("entity browser filters", () => {
 				const page = openBrowser({ search });
 				const first = yield* browserRequest(page, 0);
 				replyBrowser(page, first.requestId, [browserRow("item-1", "One")], true, "cursor-1");
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Count all" })),
-				);
 				const count = yield* Effect.promise(() =>
 					waitFor(() => {
 						const request = viewRequests(page, "count")[0];
@@ -835,20 +817,20 @@ describe("entity browser filters", () => {
 				yield* waitForMessagePortMacrotask;
 				expect(viewRequests(page)).toHaveLength(1);
 				expect(viewRequests(page, "count")).toHaveLength(1);
-				expect(screen.getByText("Counting…")).toBeTruthy();
+				expect(screen.getByText("1+ results")).toBeTruthy();
 
 				page.replyQuery(count.requestId, {
 					outcome: "success",
 					response: { data: { savedView: { type: "aggregate", items: [{ count: 9 }] } } },
 				});
-				yield* Effect.promise(() => screen.findByText("1 of 9 results"));
+				yield* Effect.promise(() => screen.findByText("9 results"));
 				fireEvent.click(screen.getByRole("button", { name: "Close" }));
 				page.navigate(routeLocation("/v/all-items", search));
 				yield* openFilters();
 				yield* waitForMessagePortMacrotask;
 				expect(viewRequests(page)).toHaveLength(1);
 				expect(viewRequests(page, "count")).toHaveLength(1);
-				expect(screen.getByText("1 of 9 results")).toBeTruthy();
+				expect(screen.getByText("9 results")).toBeTruthy();
 			}),
 		testTimeout,
 	);
@@ -957,7 +939,7 @@ describe("entity browser filters", () => {
 	);
 
 	it.live(
-		"sends the applied filter with Count all",
+		"counts the matches of the applied filter",
 		() =>
 			Effect.gen(function* () {
 				const answered = new Set<string>();
@@ -965,10 +947,6 @@ describe("entity browser filters", () => {
 				yield* Effect.promise(() =>
 					answerBrowser(page, answered, [browserRow("item-1", "One")], true, "cursor-1"),
 				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getByRole("button", { name: "Count all" })).toBeTruthy()),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Count all" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(viewRequests(page, "count")).toHaveLength(1)),
 				);

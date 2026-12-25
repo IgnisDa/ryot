@@ -23,6 +23,7 @@ export default function CollectionBrowserPage() {
 		<EntityBrowserPage
 			shareable={false}
 			renderResults={renderCollectionResults}
+			emptyTitle={t(kernelMessage("renderer.collections.empty-title"))}
 			add={{
 				open: newCollection,
 				searchesOnline: false,

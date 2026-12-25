@@ -304,6 +304,7 @@ const CollectionBrowser = ({
 				<EntityBrowserResults
 					layout={results.layout}
 					settled={results.settled}
+					sorting={results.sorting}
 					selection={results.selection}
 					viewContext={{ collectionId }}
 					columns={collectionMemberTableColumns(membershipPropertiesSchema)}

@@ -190,6 +190,7 @@ const ResultsTableContent = ({
 							{viewResultLabel(t, formatters, {
 								total: undefined,
 								loaded: state.items.length,
+								narrowed: filter !== undefined,
 								hasMore: state.pageInfo?.hasMore ?? false,
 							})}
 						</p>
@@ -257,16 +258,6 @@ const ResultsTableContent = ({
 							label={t(kernelMessage("sdk.browser.load-more-results"))}
 							loadingLabel={t(kernelMessage("sdk.browser.loading-more-results"))}
 						/>
-					)}
-					{state.pageInfo !== null && !state.pageInfo.hasMore && state.items.length > 0 && (
-						<p className="text-center text-label text-text-muted">
-							{t(
-								kernelMessage("sdk.browser.end-of-results", {
-									name: viewName,
-									count: state.items.length,
-								}),
-							)}
-						</p>
 					)}
 				</section>
 			</PluginScreenFrame>

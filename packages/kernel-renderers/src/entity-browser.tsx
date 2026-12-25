@@ -54,6 +54,7 @@ const controlsQuery = createRyotQuery<
 type EntityBrowserPageProps = {
 	readonly add?: AddAction | undefined;
 	readonly shareable?: boolean | undefined;
+	readonly emptyTitle?: ControllerProps["emptyTitle"];
 	readonly renderResults?: undefined | EntityBrowserResultsRenderer;
 };
 
@@ -62,6 +63,7 @@ const EntityBrowserView = ({
 	input,
 	controls,
 	shareable,
+	emptyTitle,
 	errorTitle,
 	selectable,
 	viewContext,
@@ -167,6 +169,7 @@ const EntityBrowserView = ({
 			query={query}
 			name={viewName}
 			add={browserAdd()}
+			emptyTitle={emptyTitle}
 			errorTitle={errorTitle}
 			menuActions={menuActions}
 			renderSummary={renderSummary}
@@ -198,6 +201,7 @@ const EntityBrowserView = ({
 						items={results.items}
 						layout={results.layout}
 						settled={results.settled}
+						sorting={results.sorting}
 						viewContext={viewContext}
 						selection={results.selection}
 						columns={input.settings.tableColumns}
@@ -229,6 +233,7 @@ const BrowseDefinitions = ({
 	add,
 	input,
 	shareable,
+	emptyTitle,
 	renderResults,
 }: EntityBrowserPageProps & { readonly input: typeof EntityBrowserPageInput.Type }) => {
 	const t = useT();
@@ -257,6 +262,7 @@ const BrowseDefinitions = ({
 			selectable
 			input={input}
 			shareable={shareable}
+			emptyTitle={emptyTitle}
 			errorTitle={errorTitle}
 			renderResults={renderResults}
 			key={JSON.stringify(controls.data)}
@@ -271,6 +277,7 @@ const BrowseDefinitions = ({
 
 export default function EntityBrowserPage({
 	add,
+	emptyTitle,
 	renderResults,
 	shareable = true,
 }: EntityBrowserPageProps = {}) {
@@ -285,6 +292,7 @@ export default function EntityBrowserPage({
 			add={add}
 			input={page.success}
 			shareable={shareable}
+			emptyTitle={emptyTitle}
 			renderResults={renderResults}
 		/>
 	);

@@ -733,7 +733,7 @@ describe("collection detail", () => {
 				const second = yield* request(page, "members", 1);
 				replyMembers(page, second.requestId, { members: [{ ...itemMember, entityId: "item-2" }] });
 				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("All 2 items in Items")),
+					waitFor(() => expect(page.container?.textContent).toContain("2 items")),
 				);
 				expect(page.queryRequests("collection")).toHaveLength(1);
 				expect(page.queryRequests("aggregate")).toHaveLength(1);
@@ -744,7 +744,7 @@ describe("collection detail", () => {
 	);
 
 	it.live(
-		"shows the known total without Count all until a filter is applied",
+		"counts the matches of an applied filter instead of showing the whole collection's total",
 		() =>
 			Effect.gen(function* () {
 				const page = openCollection(
@@ -758,8 +758,6 @@ describe("collection detail", () => {
 					groups: [itemGroup],
 					members: [itemMember],
 				});
-				yield* Effect.promise(() => screen.findByRole("button", { name: "Count all" }));
-				fireEvent.click(screen.getByRole("button", { name: "Count all" }));
 				const count = yield* request(page, "count", 1);
 				const document = yield* encodeJson(count.request);
 				expect(document).toContain("fixture/item");
@@ -769,7 +767,7 @@ describe("collection detail", () => {
 					response: { data: { count: { type: "aggregate", items: [{ total: 2 }] } } },
 				});
 				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("1 of 2 results")),
+					waitFor(() => expect(page.container?.textContent).toContain("2 results")),
 				);
 			}),
 		testTimeout,

@@ -14,7 +14,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Option, Schema } from "effect";
 
-import { mountBrowsingPage, resultsDataSources, resultsSettings } from "./fixtures/saved-view";
+import { mountBrowsingPage, resultsSettings } from "./fixtures/saved-view";
 import ResultsTablePage from "./results-table";
 
 const filteredSettings = { ...resultsSettings, controls: { filter: true } };
@@ -40,7 +40,6 @@ const mountRatings = (userPreferences?: PluginUserPreferences) =>
 			settings: ratingSettings,
 			savedViewId: "view-table",
 			rendererName: "results-table",
-			dataSources: resultsDataSources,
 			view: { icon: "table", name: "Entry Log" },
 		}),
 	});
@@ -79,7 +78,6 @@ const mountFiltered = (search = "") =>
 			savedViewId: "view-table",
 			settings: filteredSettings,
 			rendererName: "results-table",
-			dataSources: resultsDataSources,
 			view: { icon: "table", name: "Entry Log" },
 		}),
 	});
