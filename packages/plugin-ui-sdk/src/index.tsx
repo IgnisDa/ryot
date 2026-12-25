@@ -70,12 +70,6 @@ export {
 	entitlementRequiredMessage,
 } from "./entitlement";
 export {
-	liftClass,
-	resultCardClass,
-	resultFrameClass,
-	resultsLayoutClasses,
-} from "./results-layout";
-export {
 	Collapse,
 	MotionList,
 	MotionSwap,
@@ -89,6 +83,13 @@ export {
 	type ViewHistory,
 	createViewHistory,
 } from "./view-history";
+export {
+	liftClass,
+	resultCardClass,
+	resultFrameClass,
+	captionedFrameClass,
+	resultsLayoutClasses,
+} from "./results-layout";
 
 export {
 	ReportText,
