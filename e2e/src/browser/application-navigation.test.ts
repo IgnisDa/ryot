@@ -183,7 +183,7 @@ it.live("continues a title from Home and remembers it without a tracker in the n
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 480 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
-		yield* page.getByRole("list", { name: "Recently" }).getByText("40%", { exact: true }).waitFor();
+		yield* page.getByRole("list", { name: "Recently" }).getByText("Watched 40%").waitFor();
 		const sections = page.locator('iframe[title="Home plugin"]').contentFrame();
 		yield* sections.locator('[role="progressbar"][aria-valuenow="40"]').waitFor();
 		const home = page.locator("main");
@@ -225,6 +225,8 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		yield* page.getByRole("heading", { name: "Recently" }).waitFor();
 
 		const home = page.url();
+		yield* page.goto("about:blank");
+		yield* page.goto(home);
 		const bar = page.getByRole("navigation", { name: "Quick navigation" });
 		yield* bar.getByRole("button", { name: "More" }).click();
 		const drawer = page.getByRole("dialog", { name: "Navigation" });
@@ -239,5 +241,8 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		yield* page.goBack();
 		yield* search.waitFor({ state: "hidden" });
 		expect(page.url()).toBe(home);
+
+		yield* page.goBack();
+		yield* page.waitForURL("about:blank");
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

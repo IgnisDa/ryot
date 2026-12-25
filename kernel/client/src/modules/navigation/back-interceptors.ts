@@ -4,6 +4,8 @@ export type BackInterceptors = {
 	readonly stopsStepBack: () => boolean;
 	/** Makes the app's own step back, which closes nothing on the way. */
 	readonly leave: (back: () => void) => void;
+	/** Calls back whenever something Back can close opens. */
+	readonly subscribe: (opened: () => void) => () => void;
 	readonly register: (
 		interceptor: () => boolean,
 		options?: { readonly popover?: boolean; readonly priority?: "iframe" | "kernel" },
@@ -15,6 +17,7 @@ export function createBackInterceptors(): BackInterceptors {
 		readonly run: () => boolean;
 		readonly priority: "iframe" | "kernel";
 	}> = [];
+	const listeners = new Set<() => void>();
 	let leaving = false;
 	let steppingBack = false;
 	const takeLeaving = () => {
@@ -38,6 +41,12 @@ export function createBackInterceptors(): BackInterceptors {
 	};
 	return {
 		run,
+		subscribe: (opened) => {
+			listeners.add(opened);
+			return () => {
+				listeners.delete(opened);
+			};
+		},
 		leave: (back) => {
 			leaving = true;
 			// An overlay that closes by leaving its own history entry gets there with the step under way.
@@ -57,6 +66,9 @@ export function createBackInterceptors(): BackInterceptors {
 		register: (interceptor, options) => {
 			const registered = { run: interceptor, priority: options?.priority ?? "kernel" };
 			interceptors.push(registered);
+			for (const opened of listeners) {
+				opened();
+			}
 			return () => {
 				const index = interceptors.indexOf(registered);
 				if (index !== -1) {
