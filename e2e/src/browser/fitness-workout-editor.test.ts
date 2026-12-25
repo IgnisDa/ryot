@@ -357,16 +357,11 @@ it.live("keeps a rest timer after reopening a workout from Home without native a
 		yield* home.getByRole("link", { name }).click();
 		const frame = pluginFrame(page);
 		const deny = page.getByRole("button", { exact: true, name: "Don't allow" });
-		yield* page.getByRole("dialog", { name: "Allow Fitness to keep the screen awake?" }).waitFor();
+		yield* page.getByRole("dialog", { name: "Let Fitness use this device?" }).waitFor();
 		yield* deny.click();
 		yield* frame.getByRole("button", { exact: true, name: "Complete set 1" }).click();
-		yield* page.getByRole("dialog", { name: "Allow Fitness to schedule alerts?" }).waitFor();
-		yield* deny.click();
 		const rest = frame.getByRole("timer", { name: "Rest remaining" });
 		yield* rest.waitFor();
-		yield* frame
-			.getByText("Some alerts aren't available on this device.", { exact: true })
-			.waitFor();
 		yield* page.reload();
 		yield* rest.waitFor();
 		yield* frame.getByText("Bench press", { exact: true }).first().waitFor();

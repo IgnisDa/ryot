@@ -393,7 +393,6 @@
 		"message": "{name} settings",
 		"description": "A link to the assistant's settings page. {name} is the assistant's name."
 	},
-	"client.assistant.start.change": "Change",
 	"client.assistant.start.connect-provider": "Connect your provider to start chatting.",
 	"client.assistant.start.demo-notice": "In the demo, you can chat but can't approve changes or build plugins.",
 	"client.assistant.start.heading": {
@@ -401,16 +400,10 @@
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.start.intro": "Ask about your data, change it, or build a plugin. Every change asks you first.",
-	"client.assistant.start.provider-summary": {
-		"message": "{source, select, instance {Using {model} from the server default.} user {Using {model} from your provider.} other {Using {model} from your provider.}} {change}",
-		"description": "{model} is the model name, {source} is where the provider configuration comes from (instance for the server default), and {change} is a link to change it."
-	},
 	"client.assistant.start.suggestions": "Suggestions",
-	"client.assistant.start.suggestion": {
-		"message": "{text} · {source}",
-		"description": "A suggested prompt. {text} is the prompt and {source} is the plugin or area it comes from."
-	},
 	"client.assistant.starter.build-plugin": "Build me a tracker for my daily habits",
+	"client.assistant.starter.explore": "What can I track here?",
+	"client.assistant.starter.import": "How do I bring in my history from another app?",
 	"client.assistant.step-status.done": "Done",
 	"client.assistant.step-status.failed": "Failed",
 	"client.assistant.step-status.running": "Running",
@@ -2882,6 +2875,10 @@
 	"client.permissions.ask.file-sharing": {
 		"message": "Allow {name} to share files?",
 		"description": "{name} is the plugin requesting access."
+	},
+	"client.permissions.ask.several": {
+		"message": "Let {name} use this device?",
+		"description": "Asked before a plugin may do the several things listed below it, such as keep the screen awake and schedule alerts. {name} is the plugin's name."
 	},
 	"client.permissions.detail.haptics": "You'll feel short taps as you use it.",
 	"client.permissions.detail.scheduled-alerts": "Alerts appear on this device at the times it sets.",

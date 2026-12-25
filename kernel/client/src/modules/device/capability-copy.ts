@@ -1,6 +1,7 @@
 import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { Array as Arr } from "effect";
 
 export const capabilityDetails: Record<PluginClientCapability, Message> = {
 	haptics: kernelMessage("client.permissions.detail.haptics"),
@@ -10,10 +11,18 @@ export const capabilityDetails: Record<PluginClientCapability, Message> = {
 	"scheduled-alerts": kernelMessage("client.permissions.detail.scheduled-alerts"),
 };
 
-export const capabilityQuestions: Record<PluginClientCapability, (name: string) => Message> = {
+const capabilityQuestions: Record<PluginClientCapability, (name: string) => Message> = {
 	haptics: (name) => kernelMessage("client.permissions.ask.haptics", { name }),
 	"keep-awake": (name) => kernelMessage("client.permissions.ask.keep-awake", { name }),
 	"file-sharing": (name) => kernelMessage("client.permissions.ask.file-sharing", { name }),
 	"live-activities": (name) => kernelMessage("client.permissions.ask.live-activities", { name }),
 	"scheduled-alerts": (name) => kernelMessage("client.permissions.ask.scheduled-alerts", { name }),
 };
+
+export const capabilitiesQuestion = (
+	[first, ...rest]: Arr.NonEmptyReadonlyArray<PluginClientCapability>,
+	name: string,
+): Message =>
+	rest.length === 0
+		? capabilityQuestions[first](name)
+		: kernelMessage("client.permissions.ask.several", { name });

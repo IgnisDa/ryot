@@ -242,11 +242,8 @@ export const createAlertSynchronizer = (host: {
 				}
 				host.updateReady((currentState) => ({
 					...currentState,
+					deviceError: undefined,
 					alertStatus: { ...currentState.alertStatus, [timer]: result.status },
-					deviceError:
-						result.status === "denied" || result.status === "unsupported"
-							? result.status
-							: undefined,
 				}));
 				alertAttempts.set(timer, wanted);
 			}

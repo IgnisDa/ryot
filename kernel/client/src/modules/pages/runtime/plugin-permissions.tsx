@@ -1,4 +1,5 @@
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import { clientCapabilityLabels } from "@ryot-io/contract/modules/plugins/activation-review";
 import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
@@ -13,7 +14,7 @@ import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from 
 
 import type { ApiScope } from "#/api/scope";
 import { pluginCapabilityAvailable } from "#/modules/device/availability";
-import { capabilityDetails, capabilityQuestions } from "#/modules/device/capability-copy";
+import { capabilitiesQuestion, capabilityDetails } from "#/modules/device/capability-copy";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
 import { usePluginDataAccess } from "#/modules/plugins/catalog/data-access";
 import { useHostScreenSession } from "#/modules/ui/host-screen-session";
@@ -110,7 +111,7 @@ export function usePluginPermissions(input: {
 				));
 	const owner = input.embedded ? undefined : deviceOwner(identity, catalog);
 	const { open, session } = useHostScreenSession<
-		PluginClientCapability,
+		Arr.NonEmptyReadonlyArray<PluginClientCapability>,
 		{ kind: "deny" | "allow" | "cancel" }
 	>({ kind: "cancel" });
 	useLayoutEffect(() => {
@@ -146,8 +147,9 @@ export function usePluginPermissions(input: {
 				if (!pluginCapabilityAvailable(capability)) {
 					return { status: "unsupported" } as const;
 				}
-				const key = devicePermissionKey(owner.installationId, capability);
-				const decision = () => permissions.decision(scope, key);
+				const keyOf = (item: PluginClientCapability) =>
+					devicePermissionKey(owner.installationId, item);
+				const decision = () => permissions.decision(scope, keyOf(capability));
 				const authorized = () => input.current() && consented() && decision() === true;
 				if (decision() === false || (!prompt && decision() === undefined)) {
 					return denied;
@@ -157,7 +159,16 @@ export function usePluginPermissions(input: {
 					return denied;
 				}
 				if (decision() === undefined) {
-					const answer = yield* open(capability);
+					const asked = [
+						capability,
+						...owner.capabilities.filter(
+							(item) =>
+								item !== capability &&
+								pluginCapabilityAvailable(item) &&
+								permissions.decision(scope, keyOf(item)) === undefined,
+						),
+					] as const;
+					const answer = yield* open(asked);
 					if (
 						answer.kind === "cancel" ||
 						!input.current() ||
@@ -166,7 +177,9 @@ export function usePluginPermissions(input: {
 					) {
 						return denied;
 					}
-					if (!permissions.decide(scope, key, answer.kind === "allow")) {
+					if (
+						!asked.every((item) => permissions.decide(scope, keyOf(item), answer.kind === "allow"))
+					) {
 						setFailed(true);
 						return denied;
 					}
@@ -227,9 +240,11 @@ export function usePluginPermissions(input: {
 				closeButton={false}
 				safeAreaBottom={input.safeAreaBottom}
 				placement={input.compact ? "sheet" : "center"}
-				description={t(capabilityDetails[session.request])}
 				closeLabel={t(kernelMessage("common.action.close"))}
-				title={t(capabilityQuestions[session.request](t(owner.name)))}
+				title={t(capabilitiesQuestion(session.request, t(owner.name)))}
+				description={
+					session.request.length === 1 ? t(capabilityDetails[session.request[0]]) : undefined
+				}
 				footer={
 					<>
 						<Button onClick={dismiss} variant="secondary" data-testid="deny-plugin-device">
@@ -240,7 +255,18 @@ export function usePluginPermissions(input: {
 						</Button>
 					</>
 				}
-			/>
+			>
+				{session.request.length === 1 ? undefined : (
+					<ul className="grid gap-3 text-body text-text">
+						{session.request.map((capability) => (
+							<li key={capability}>
+								<p className="font-medium">{t(clientCapabilityLabels[capability])}</p>
+								<p className="text-label text-text-muted">{t(capabilityDetails[capability])}</p>
+							</li>
+						))}
+					</ul>
+				)}
+			</Dialog>
 		) : (
 			error
 		);
