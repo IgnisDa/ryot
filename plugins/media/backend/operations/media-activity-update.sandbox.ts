@@ -266,7 +266,9 @@ export default defineOperation({
 										placeProgress(id, {
 											occurredAt,
 											calendarDate:
-												input.patch.when?.kind === "date" ? input.patch.when.calendarDate : undefined,
+												input.patch.when?.kind === "date"
+													? input.patch.when.calendarDate
+													: undefined,
 										}),
 									)),
 							...unlinked.map((reviewId) =>

@@ -248,7 +248,10 @@ export const mediaFlatActivityFigures = (
 	}
 	const leading =
 		summary.completions === 0 && summary.progress !== undefined
-			? { label: text("primitives.progress"), value: progressValue({ text, formatters }, summary.progress) }
+			? {
+					label: text("primitives.progress"),
+					value: progressValue({ text, formatters }, summary.progress),
+				}
 			: { label: labels.completions, value: formatters.number().format(summary.completions) };
 	const hasAmount = summary.amount.total !== 0 || summary.amount.missing !== 0;
 	return [

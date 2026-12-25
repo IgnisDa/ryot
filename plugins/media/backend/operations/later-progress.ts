@@ -88,10 +88,7 @@ const laterProgressRecipe = (() => {
 						exists(boundary, {
 							where: and(
 								eq(column(boundary, "entityId"), column(event, "entityId")),
-								eq(
-									column(boundary, "eventSchemaPluginId"),
-									column(event, "eventSchemaPluginId"),
-								),
+								eq(column(boundary, "eventSchemaPluginId"), column(event, "eventSchemaPluginId")),
 								eventSlugIsOneOf(boundary, ["complete", "list-state"]),
 								neq(column(boundary, "id"), args.value("finishId")),
 								gte(column(boundary, "occurredAt"), column(event, "occurredAt")),

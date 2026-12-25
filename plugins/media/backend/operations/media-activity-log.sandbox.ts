@@ -519,11 +519,12 @@ export default defineOperation({
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const entry = yield* resolveEntry(input.entry, host);
-			const { events, details, schemaSlug, moved = [] } = yield* buildEvents(
-				entry,
-				input.submittedAt,
-				host,
-			);
+			const {
+				events,
+				details,
+				schemaSlug,
+				moved = [],
+			} = yield* buildEvents(entry, input.submittedAt, host);
 			const settings = yield* rememberedLists(host, schemaSlug, details);
 			const offered = yield* followUps(
 				host,
@@ -532,7 +533,8 @@ export default defineOperation({
 				input.entry.kind === "season",
 				moved,
 			);
-			const finish = entry.kind === "complete" && entry.when.kind === "date" ? entry.when : undefined;
+			const finish =
+				entry.kind === "complete" && entry.when.kind === "date" ? entry.when : undefined;
 			const placed =
 				finish === undefined
 					? []

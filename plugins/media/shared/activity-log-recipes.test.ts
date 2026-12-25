@@ -145,7 +145,13 @@ describe("media activity log context recipe", () => {
 	});
 
 	it("returns position, percent and the show's next-up episode with its seasons", () => {
-		const nextUp = { ...unplayed, name: "Four", id: "episode-4", seasonNumber: 2, episodeNumber: 4 };
+		const nextUp = {
+			...unplayed,
+			name: "Four",
+			id: "episode-4",
+			seasonNumber: 2,
+			episodeNumber: 4,
+		};
 		const context = Result.getOrThrow(
 			decodeContext(
 				targetRow({
@@ -167,7 +173,13 @@ describe("media activity log context recipe", () => {
 	});
 
 	it("falls back to the podcast next-up episode", () => {
-		const nextUp = { ...unplayed, name: "Nine", id: "episode-9", episodeNumber: 9, seasonNumber: null };
+		const nextUp = {
+			...unplayed,
+			name: "Nine",
+			id: "episode-9",
+			episodeNumber: 9,
+			seasonNumber: null,
+		};
 		const context = Result.getOrThrow(
 			decodeContext(targetRow({ schemaSlug: "podcast", podcastNextUp: includeRows([nextUp]) })),
 		);

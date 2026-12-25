@@ -356,12 +356,7 @@ describe("entries", () => {
 
 	it("sends minutes as they were entered", () => {
 		expect(
-			entry(
-				{ amount: "85", amountUnit: "unit", intent: "progress" },
-				flat,
-				[],
-				{ runtime: 170 },
-			),
+			entry({ amount: "85", amountUnit: "unit", intent: "progress" }, flat, [], { runtime: 170 }),
 		).toEqual({
 			kind: "progress",
 			entityId: "entity-1",
@@ -373,12 +368,7 @@ describe("entries", () => {
 	it("sends exact pages, including zero, fractional and unlisted amounts", () => {
 		for (const amount of ["0", "12.5"]) {
 			expect(
-				entry(
-					{ amount, amountUnit: "unit", intent: "progress" },
-					pages,
-					[],
-					{ pages: null },
-				),
+				entry({ amount, amountUnit: "unit", intent: "progress" }, pages, [], { pages: null }),
 			).toEqual({
 				kind: "progress",
 				entityId: "entity-1",
@@ -434,8 +424,22 @@ describe("episodes and copy", () => {
 
 	it("selects the explicit choice, then next-up for its season, then the first listed", () => {
 		const choices = [
-			{ ...unplayed, id: "a", name: "A", seasonNumber: 1, episodeNumber: 1, state: "complete" as const },
-			{ ...unplayed, id: "b", name: "B", seasonNumber: 1, episodeNumber: 2, state: "untracked" as const },
+			{
+				...unplayed,
+				id: "a",
+				name: "A",
+				seasonNumber: 1,
+				episodeNumber: 1,
+				state: "complete" as const,
+			},
+			{
+				...unplayed,
+				id: "b",
+				name: "B",
+				seasonNumber: 1,
+				episodeNumber: 2,
+				state: "untracked" as const,
+			},
 		];
 		const nextUp = { ...unplayed, id: "b", name: "B", seasonNumber: 1, episodeNumber: 2 };
 		const pick = (selectedId: string | undefined, season: null | number, up = nextUp) =>
@@ -631,11 +635,7 @@ describe("activity edits", () => {
 
 	it("edits a percent, or a position on positional media", () => {
 		expect(
-			edit({
-				intent: "progress",
-				change: { amount: "" },
-				record: stored({ progressPercent: 40 }),
-			}),
+			edit({ intent: "progress", change: { amount: "" }, record: stored({ progressPercent: 40 }) }),
 		).toEqual({ progressPercent: null });
 		expect(
 			edit({

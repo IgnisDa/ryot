@@ -22,6 +22,7 @@ import { useMediaCopy, useMediaMessages } from "../messages";
 import { type ActivityLogOverlay, MediaActivityLogOverlay } from "./activity-log/button";
 import { logActivitySubmission } from "./activity-log/queries";
 import { isSubmitting, type MediaActivityLogger } from "./activity-log/state";
+import { TimeAmountField } from "./activity-log/time-amount-field";
 import {
 	type MarkableTitle,
 	type TitleLead,
@@ -32,7 +33,6 @@ import {
 	updateAmount,
 	updateMark,
 } from "./activity-log/title-mark";
-import { TimeAmountField } from "./activity-log/time-amount-field";
 
 type TitleProps = { readonly title: MarkableTitle; readonly logger: MediaActivityLogger };
 
@@ -353,9 +353,7 @@ function UpdateForm(
 					onChange={(event) => setDraft(event.currentTarget.value)}
 				/>
 			)}
-			<span className="text-label text-text-muted">
-				{length}
-			</span>
+			<span className="text-label text-text-muted">{length}</span>
 			<Button size="lg" onClick={save} disabled={!valid}>
 				{text("common.action.save")}
 			</Button>

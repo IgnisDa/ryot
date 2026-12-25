@@ -101,6 +101,7 @@ describe("episode details", () => {
 					);
 					clickRyotElement(trigger);
 					const dialog = getByRole(document.body, "dialog", { name: "The Arrival" });
+					clickRyotElement(getByRole(dialog, "button", { name: "More" }));
 					expect(dialog.querySelector("strong")?.textContent).toBe("whole story");
 					expect(dialog.textContent).toContain("An unabridged second paragraph.");
 					clickRyotElement(getByRole(dialog, "button", { name: "Close episode details" }));

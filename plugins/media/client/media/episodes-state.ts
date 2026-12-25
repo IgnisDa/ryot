@@ -4,9 +4,9 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { localDateOf, type TimeZone } from "@ryot-io/plugin-kit/schema";
 import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
+import type { MediaPosition } from "../../shared/consumption";
 import type { EntityAssetFields, EntitySyncFields } from "../../shared/entity-selections";
 import type { EpisodeLifecycleState } from "../../shared/lifecycle-expressions";
-import type { MediaPosition } from "../../shared/consumption";
 import type { MediaImageAsset } from "../../shared/media-image";
 import { catalogMessage } from "../../shared/messages.generated";
 import { type MediaCopy, mediaMetadata, type MediaText } from "../messages";

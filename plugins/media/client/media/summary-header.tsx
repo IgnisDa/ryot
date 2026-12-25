@@ -191,7 +191,9 @@ function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig
 	const formatters = useFormatters();
 	const percent = status.progress?.progressPercent ?? null;
 	const progress =
-		status.progress === undefined ? undefined : mediaProgressLabel({ text, formatters }, status.progress);
+		status.progress === undefined
+			? undefined
+			: mediaProgressLabel({ text, formatters }, status.progress);
 	return (
 		<>
 			{status.tone === "danger" || status.tone === "warning" ? (

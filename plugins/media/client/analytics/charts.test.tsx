@@ -195,7 +195,7 @@ describe("Media analytics charts UI", () => {
 					).toContain('"book"');
 					replyRequests(page, replied, { includeTrendRow: true });
 					yield* Effect.promise(() => waitFor(() => expect(tableToggles()).toHaveLength(3)));
-					yield* choose("Show", "Pages", "Titles completed");
+					yield* choose("Show", "Pages", "Times completed");
 					yield* openExactValues(0);
 					fireEvent.click(
 						screen.getByRole("button", { name: "View records: Mar 2, 2026 · 1 title" }),

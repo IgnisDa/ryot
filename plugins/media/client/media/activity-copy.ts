@@ -116,7 +116,10 @@ export const mediaFlatActivityCopy = <Extra = unknown>(
 		beats: mediaActivityBeats(text, input),
 		completionsLabel: text("activity.completions-label", { verb: input.verb }),
 		itemLabel: (item: MediaPosition) =>
-			text("activity.item-label", { verb: input.verb, position: mediaPositionLabel(mediaCopy, item) }),
+			text("activity.item-label", {
+				verb: input.verb,
+				position: mediaPositionLabel(mediaCopy, item),
+			}),
 		snapshot: {
 			detail: (extra: Extra) => input.snapshot?.detail(mediaCopy, extra),
 			label:

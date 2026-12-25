@@ -462,10 +462,7 @@ export const currentCycleEpisodeProgressSelection = (
 			),
 		});
 	return {
-		position: selectedField(
-			latest(propertyJson(event, "position")),
-			Schema.NullOr(MediaPosition),
-		),
+		position: selectedField(latest(propertyJson(event, "position")), Schema.NullOr(MediaPosition)),
 		progressPercent: selectedField(
 			latest(propertyNumber(event, "progressPercent")),
 			Schema.NullOr(Schema.Finite),

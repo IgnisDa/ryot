@@ -1,5 +1,5 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
-import { DurationField, durationDraft, parseDuration } from "@ryot-io/plugin-ui-sdk";
+import { durationDraft, DurationField, parseDuration } from "@ryot-io/plugin-ui-sdk";
 import { useState } from "react";
 
 const INVALID = "invalid";

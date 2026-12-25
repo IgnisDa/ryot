@@ -496,7 +496,7 @@ it.live(
 			try {
 				const dialog = yield* openLog(started);
 				clickRyotElement(radio(dialog, "Progress"));
-				expect(getByText(dialog, /Marks it as in progress without an amount/)).toBeDefined();
+				expect(getByText(dialog, "Leave this empty to only mark it as started.")).toBeDefined();
 				press(dialog, "Start reading");
 				yield* submitted(started);
 				expect(started.requests).toEqual<unknown>([
@@ -513,14 +513,9 @@ it.live(
 			try {
 				const dialog = yield* openLog(amount);
 				clickRyotElement(radio(dialog, "Progress"));
-				press(dialog, "Add an amount");
 				const field = () => getByLabelText(dialog, "How far along?");
 				expect(field()).toHaveProperty("value", "");
 				expect(getByText(dialog, "of 300 pages")).toBeDefined();
-				expect(getByRole(dialog, "button", { name: "Save progress" })).toHaveProperty(
-					"disabled",
-					true,
-				);
 				input(field(), "120");
 				clickRyotElement(radio(dialog, "Percent"));
 				expect(field()).toHaveProperty("value", "40");
@@ -643,7 +638,7 @@ it.live(
 			try {
 				const dialog = yield* openLog(mounted);
 				clickRyotElement(radio(dialog, "Progress"));
-				press(dialog, "Skip amount");
+				input(getByLabelText(dialog, "How far along?"), "");
 				press(dialog, "Start playing");
 				yield* submitted(mounted);
 				expect(mounted.requests).toEqual<unknown>([

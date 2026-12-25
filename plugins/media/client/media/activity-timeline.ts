@@ -431,9 +431,7 @@ export const mediaActivityRowsView = <
 		merge === undefined ? sorted : mergeActivityRuns(sorted, merge),
 		predicates,
 	);
-	return timeline === undefined
-		? undefined
-		: { timeline, span: activitySpan(sorted, truncated) };
+	return timeline === undefined ? undefined : { timeline, span: activitySpan(sorted, truncated) };
 };
 
 export const mapMediaActivity = <Result, View>(

@@ -25,8 +25,8 @@ import {
 	SwitchRow,
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
-import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { type RefObject, useMemo, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
@@ -59,9 +59,9 @@ import {
 	activityStatusOptions,
 	type ActivityTimeDraft,
 	activityUnitTotal,
-	asksWhetherRunEnds,
 	type ActivityWhenKind,
 	addActivityTime,
+	asksWhetherRunEnds,
 	backfillSummary,
 	convertedAmount,
 	defaultSeasonNumber,
@@ -267,8 +267,7 @@ export function FlatProgress(props: {
 					: text("log.flat.hint-total", { total, field: unit.field });
 		}
 	}
-	const change = (amount: string) =>
-		props.onChange({ amount, amountUnit: draft.amountUnit });
+	const change = (amount: string) => props.onChange({ amount, amountUnit: draft.amountUnit });
 	const units =
 		unit === undefined ? (
 			<span className="text-text-muted">{text("common.percent-sign")}</span>
@@ -707,7 +706,7 @@ function ActivityLogForm(
 		readonly onSeason: (seasonNumber: number) => void;
 	},
 ) {
-	const { logger, context, entityId, initialEpisode } = props;
+	const { logger, entityId, initialEpisode } = props;
 	const { pager, episodeId, seasonNumber } = props;
 	const schedule = useRyotSchedule();
 	const { log } = props;
@@ -722,8 +721,8 @@ function ActivityLogForm(
 			: selectedEpisode({
 					selectedId: episodeId,
 					choices: pager.choices,
-					nextUp: context.nextUp,
 					initial: initialEpisode,
+					nextUp: props.context.nextUp,
 					seasonNumber: seasonNumber ?? null,
 				});
 	const contextOf = (values: ActivityLogValues) =>
@@ -754,7 +753,9 @@ function ActivityLogForm(
 		const waiting =
 			(episodic || (isEpisodic(logger) && draft.intent === "progress")) &&
 			(selected === undefined ||
-				(episodic && values.backfill && (earlier.status === "loading" || earlier.status === "error")));
+				(episodic &&
+					values.backfill &&
+					(earlier.status === "loading" || earlier.status === "error")));
 		const labels = activityCopyLabels({
 			text,
 			draft,

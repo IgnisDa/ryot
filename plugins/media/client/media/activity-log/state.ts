@@ -35,8 +35,8 @@ import {
 	type MediaEventSnapshot,
 } from "../../../shared/media-activity-operations";
 import {
-	type MediaActivityProfile,
 	episodeProgressUnit,
+	type MediaActivityProfile,
 	mediaActivityProfiles,
 	mediaItemUnits,
 } from "../../../shared/media-activity-profiles";
