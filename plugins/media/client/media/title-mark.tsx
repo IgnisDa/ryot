@@ -1,6 +1,7 @@
 import {
 	createRyotMutation,
 	useBackgroundSubmission,
+	useFormatters,
 	useRyotMutation,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -8,6 +9,7 @@ import {
 	ActionForm,
 	Button,
 	CheckButton,
+	formatDuration,
 	MenuButton,
 	StatusMessage,
 	TextField,
@@ -30,6 +32,7 @@ import {
 	updateAmount,
 	updateMark,
 } from "./activity-log/title-mark";
+import { TimeAmountField } from "./activity-log/time-amount-field";
 
 type TitleProps = { readonly title: MarkableTitle; readonly logger: MediaActivityLogger };
 
@@ -300,10 +303,23 @@ function UpdateForm(
 ) {
 	const { title, logger } = props;
 	const text = useMediaMessages();
+	const formatters = useFormatters();
 	const { unit, total, current } = updateAmount(logger, title);
 	const [draft, setDraft] = useState(current === undefined ? "" : String(current));
 	const amount = Number(draft.trim());
 	const valid = draft.trim() !== "" && Number.isFinite(amount) && amount > 0;
+	let length: string | undefined;
+	if (unit === "percent") {
+		length = text("common.percent-sign");
+	} else if (total !== undefined) {
+		length =
+			unit === "minutes"
+				? text("log.flat.hint-time", {
+						kind: "of",
+						time: formatDuration(formatters, total * 60, "minute"),
+					})
+				: text("log.quick.of-total", { unit, total });
+	}
 	const save = () => {
 		if (valid) {
 			props.onClose();
@@ -316,20 +332,29 @@ function UpdateForm(
 			label={text("log.quick.update", { unit })}
 			className="flex flex-wrap items-center gap-2"
 		>
-			<TextField
-				autoFocus
-				type="text"
-				value={draft}
-				className="w-24"
-				inputMode="decimal"
-				aria-label={text("log.quick.amount", { unit })}
-				onFocus={(event) => event.currentTarget.select()}
-				onChange={(event) => setDraft(event.currentTarget.value)}
-			/>
+			{unit === "minutes" ? (
+				<TimeAmountField
+					autoFocus
+					hideLabel
+					amount={draft}
+					error={undefined}
+					onChange={setDraft}
+					label={text("log.quick.amount", { unit })}
+				/>
+			) : (
+				<TextField
+					autoFocus
+					type="text"
+					value={draft}
+					className="w-24"
+					inputMode="decimal"
+					aria-label={text("log.quick.amount", { unit })}
+					onFocus={(event) => event.currentTarget.select()}
+					onChange={(event) => setDraft(event.currentTarget.value)}
+				/>
+			)}
 			<span className="text-label text-text-muted">
-				{unit === "percent"
-					? text("common.percent-sign")
-					: total !== undefined && text("log.quick.of-total", { unit, total })}
+				{length}
 			</span>
 			<Button size="lg" onClick={save} disabled={!valid}>
 				{text("common.action.save")}

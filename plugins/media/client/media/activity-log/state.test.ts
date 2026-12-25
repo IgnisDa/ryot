@@ -80,21 +80,21 @@ const draft = (overrides: Partial<ActivityDraft> = {}): ActivityDraft => ({
 	...overrides,
 });
 
+const unplayed = { runtime: null, position: null, progressPercent: null };
+
 describe("intents", () => {
 	it("reopens on the last saved amount in the unit it was entered in", () => {
 		expect(initialActivityDraft(flat, loaded(), TODAY)).toMatchObject({
 			amount: "",
 			amountUnit: "unit",
-			progressMode: "started",
+			amountOptional: true,
 		});
 		expect(initialActivityDraft(flat, loaded({ state: "in_progress" }), TODAY)).toMatchObject({
 			amount: "",
-			progressMode: "amount",
 		});
 		expect(initialActivityDraft(flat, loaded({ progressPercent: 42.4 }), TODAY)).toMatchObject({
 			amount: "42.4",
 			amountUnit: "percent",
-			progressMode: "amount",
 		});
 		expect(
 			initialActivityDraft(
@@ -102,7 +102,7 @@ describe("intents", () => {
 				loaded({ pages: 576, progressPercent: 20.83, position: { position: 120, unit: "pages" } }),
 				TODAY,
 			),
-		).toMatchObject({ amount: "120", amountUnit: "unit", progressMode: "amount" });
+		).toMatchObject({ amount: "120", amountUnit: "unit" });
 		expect(initialActivityDraft(positional, loaded(), TODAY).position).toBe(1);
 		expect(
 			initialActivityDraft(positional, loaded({ episodes: 28, position: episodeAt(12) }), TODAY)
@@ -203,13 +203,22 @@ describe("validation", () => {
 		).toEqual({});
 	});
 
+	it("asks whether a finish dated before the latest progress ends that run", () => {
+		const watching = { state: "in_progress", latestActivityAt: noon(20) };
+		const finish = draft({ when: "date", intent: "finished", finishedDay: "2026-10-19" });
+		expect(errors(finish, flat, watching)).toEqual({ incomplete: true });
+		expect(errors({ ...finish, endsRun: false }, flat, watching)).toEqual({});
+		expect(errors({ ...finish, finishedDay: TODAY }, flat, watching)).toEqual({});
+		expect(errors(finish, flat, { ...watching, state: "complete" })).toEqual({});
+	});
+
 	it("bounds percent, position, time and source", () => {
-		const progress = draft({ intent: "progress", amountUnit: "percent", progressMode: "amount" });
+		const progress = draft({ intent: "progress", amountUnit: "percent" });
 		expect(errors({ ...progress, amount: "0" }).percent).toBeDefined();
 		expect(errors({ ...progress, amount: "101" }).percent).toBeDefined();
 		expect(errors({ ...progress, amount: "x" }).percent).toBeDefined();
 		expect(errors({ ...progress, amount: "100" })).toEqual({});
-		expect(errors({ ...progress, amount: "x", progressMode: "started" })).toEqual({});
+		expect(errors({ ...progress, amount: "" })).toEqual({});
 		const position = draft({ intent: "progress" });
 		expect(errors({ ...position, position: 0 }, positional).position).toBeDefined();
 		expect(errors({ ...position, position: undefined }, positional).position).toBeDefined();
@@ -230,12 +239,14 @@ describe("validation", () => {
 	});
 
 	it("validates exact page amounts without using the current total as a limit", () => {
-		const exact = draft({ intent: "progress", amountUnit: "unit", progressMode: "amount" });
+		const exact = draft({ intent: "progress", amountUnit: "unit" });
 		for (const amount of ["0", "12.5", "250"]) {
 			expect(errors({ ...exact, amount }, pages, { pages: null })).toEqual({});
 		}
 		expect(errors({ ...exact, amount: "250" }, pages, { pages: 100 })).toEqual({});
-		expect(errors({ ...exact, amount: "" }, pages, { pages: null })).toEqual({ incomplete: true });
+		expect(errors({ ...exact, amount: "", amountOptional: false }, pages)).toEqual({
+			incomplete: true,
+		});
 		for (const amount of ["-1", "NaN", "Infinity", "-Infinity"]) {
 			expect(errors({ ...exact, amount }, pages, { pages: null }).percent).toBe(
 				"Enter a number of pages.",
@@ -285,7 +296,6 @@ describe("entries", () => {
 				intent: "progress",
 				finishedDay: TODAY,
 				amountUnit: "percent",
-				progressMode: "amount",
 				startedDay: "2026-10-01",
 			}),
 			{ submittedAt: at, submissionId: "submission-1" },
@@ -347,7 +357,7 @@ describe("entries", () => {
 	it("sends minutes as they were entered", () => {
 		expect(
 			entry(
-				{ amount: "85", amountUnit: "unit", intent: "progress", progressMode: "amount" },
+				{ amount: "85", amountUnit: "unit", intent: "progress" },
 				flat,
 				[],
 				{ runtime: 170 },
@@ -364,7 +374,7 @@ describe("entries", () => {
 		for (const amount of ["0", "12.5"]) {
 			expect(
 				entry(
-					{ amount, amountUnit: "unit", intent: "progress", progressMode: "amount" },
+					{ amount, amountUnit: "unit", intent: "progress" },
 					pages,
 					[],
 					{ pages: null },
@@ -424,10 +434,10 @@ describe("episodes and copy", () => {
 
 	it("selects the explicit choice, then next-up for its season, then the first listed", () => {
 		const choices = [
-			{ id: "a", name: "A", seasonNumber: 1, episodeNumber: 1, state: "complete" as const },
-			{ id: "b", name: "B", seasonNumber: 1, episodeNumber: 2, state: "untracked" as const },
+			{ ...unplayed, id: "a", name: "A", seasonNumber: 1, episodeNumber: 1, state: "complete" as const },
+			{ ...unplayed, id: "b", name: "B", seasonNumber: 1, episodeNumber: 2, state: "untracked" as const },
 		];
-		const nextUp = { id: "b", name: "B", seasonNumber: 1, episodeNumber: 2 };
+		const nextUp = { ...unplayed, id: "b", name: "B", seasonNumber: 1, episodeNumber: 2 };
 		const pick = (selectedId: string | undefined, season: null | number, up = nextUp) =>
 			selectedEpisode({ choices, nextUp: up, selectedId, initial: undefined, seasonNumber: season })
 				?.id;
@@ -447,13 +457,14 @@ describe("episodes and copy", () => {
 
 	it("keeps an initial episode selected when it is not among the listed choices", () => {
 		const initial = {
+			...unplayed,
 			id: "z",
 			name: "Z",
 			seasonNumber: 2,
 			episodeNumber: 9,
 			state: "complete" as const,
 		};
-		const nextUp = { id: "b", name: "B", seasonNumber: 1, episodeNumber: 2 };
+		const nextUp = { ...unplayed, id: "b", name: "B", seasonNumber: 1, episodeNumber: 2 };
 		expect(
 			selectedEpisode({ nextUp, initial, choices: [], seasonNumber: 2, selectedId: "z" }),
 		).toEqual(initial);
@@ -622,7 +633,7 @@ describe("activity edits", () => {
 		expect(
 			edit({
 				intent: "progress",
-				change: { progressMode: "started" },
+				change: { amount: "" },
 				record: stored({ progressPercent: 40 }),
 			}),
 		).toEqual({ progressPercent: null });

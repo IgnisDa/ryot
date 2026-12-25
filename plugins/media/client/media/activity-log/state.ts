@@ -36,6 +36,7 @@ import {
 } from "../../../shared/media-activity-operations";
 import {
 	type MediaActivityProfile,
+	episodeProgressUnit,
 	mediaActivityProfiles,
 	mediaItemUnits,
 } from "../../../shared/media-activity-profiles";
@@ -62,8 +63,11 @@ export type ActivityEpisode = {
 	readonly id: string;
 	readonly name: string;
 	readonly episodeNumber: number;
+	readonly runtime: null | number;
 	readonly seasonNumber: null | number;
 	readonly state: EpisodeLifecycleState;
+	readonly position: null | MediaPosition;
+	readonly progressPercent: null | number;
 };
 
 export const mediaActivityLogger = (
@@ -79,13 +83,16 @@ export type ActivityDraft = DurationDraft & {
 	readonly item?: MediaPosition;
 	readonly intent: ActivityIntent;
 	readonly when: ActivityWhenKind;
+	/** Whether progress may be saved without an amount, which only marks the title as started. */
+	readonly amountOptional: boolean;
 	readonly status: MediaActivityStatus;
 	readonly platform: readonly string[];
 	readonly position: number | undefined;
+	/** Whether a finish dated before the latest activity ends that run; unanswered until asked. */
+	readonly endsRun: boolean | undefined;
 	readonly consumedOn: readonly string[];
 	readonly time: null | ActivityTimeDraft;
 	readonly amountUnit: "unit" | "percent";
-	readonly progressMode: "amount" | "started";
 	readonly positionUnit: undefined | MediaItemUnit;
 	readonly completionExtent: MediaActivityDetails["completionExtent"];
 };
@@ -126,9 +133,9 @@ const WHOLE_NUMBER = /^\d+$/;
 const DECIMAL_NUMBER = /^\d+(?:\.\d+)?$/;
 
 const INTENT_ORDER: Record<MediaActivityLogger["family"], readonly ActivityIntent[]> = {
-	show: ["episode", "status"],
-	podcast: ["episode", "status"],
+	show: ["episode", "progress", "status"],
 	flat: ["finished", "progress", "status"],
+	podcast: ["episode", "progress", "status"],
 	positional: ["progress", "finished", "status"],
 };
 
@@ -175,8 +182,34 @@ export const nextActivityPosition = (context: MediaActivityLogContext, unit: Med
 	return total === null ? next : Math.min(next, total);
 };
 
-export const activityProgressUnit = (logger: MediaActivityLogger) =>
-	logger.family === "flat" ? logger.progressUnit : undefined;
+export const isEpisodic = (
+	logger: MediaActivityLogger,
+): logger is Extract<MediaActivityLogger, { family: "show" | "podcast" }> =>
+	logger.family === "show" || logger.family === "podcast";
+
+/** The unit a title's own progress counts in, or an episode's for titles followed by episode. */
+export const activityProgressUnit = (logger: MediaActivityLogger) => {
+	if (isEpisodic(logger)) {
+		return episodeProgressUnit;
+	}
+	return logger.family === "flat" ? logger.progressUnit : undefined;
+};
+
+/** What one episode's position is measured against, in place of its title's. */
+export const episodeLogContext = (
+	context: MediaActivityLogContext,
+	episode: undefined | Pick<ActivityEpisode, "state" | "runtime" | "position" | "progressPercent">,
+): MediaActivityLogContext =>
+	episode === undefined
+		? context
+		: {
+				...context,
+				state: episode.state,
+				runtime: episode.runtime,
+				position: episode.position,
+				positionTotal: episode.runtime,
+				progressPercent: episode.progressPercent,
+			};
 
 export const activityUnitTotal = (
 	logger: MediaActivityLogger,
@@ -221,9 +254,6 @@ const draftAmount = (
 	readonly progressPercent?: number;
 	readonly position?: { readonly position: number; readonly unit: ProgressUnit };
 } => {
-	if (draft.progressMode === "started") {
-		return {};
-	}
 	const unit = activityProgressUnit(logger);
 	if (unit !== undefined && draft.amountUnit === "unit") {
 		const position = unitAmount(draft.amount);
@@ -265,15 +295,16 @@ export const initialActivityDraft = (
 		time: null,
 		when: "now",
 		positionUnit,
-		...durationDraft(undefined),
+		...durationDraft(context.timeSpent ?? undefined),
 		platform: [],
 		startedDay: "",
 		consumedOn: [],
+		endsRun: undefined,
 		finishedDay: today,
 		...amount,
 		completionExtent: undefined,
+		amountOptional: context.state !== "in_progress",
 		intent: INTENT_ORDER[logger.family][0] ?? "finished",
-		progressMode: amount.amount === "" && context.state !== "in_progress" ? "started" : "amount",
 		position: positionUnit === undefined ? undefined : nextActivityPosition(context, positionUnit),
 	};
 };
@@ -370,6 +401,25 @@ const whenError = (text: MediaText, draft: ActivityDraft, today: string) => {
 	return undefined;
 };
 
+/** Whether the finish is dated before activity that already reopened or advanced the run. */
+export const asksWhetherRunEnds = (draft: ActivityDraft, context: MediaActivityLogContext) => {
+	const latest = context.latestActivityAt;
+	if (
+		latest === null ||
+		draft.when !== "date" ||
+		draft.item !== undefined ||
+		draft.intent !== "finished" ||
+		context.state !== "in_progress"
+	) {
+		return false;
+	}
+	if (draft.time === null) {
+		return draft.finishedDay < localDay(Date.parse(latest));
+	}
+	const { iso } = resolveActivityDateTime(draft.time.finished, draft.time.timeZone);
+	return iso !== null && Date.parse(iso) < Date.parse(latest);
+};
+
 export const activityDraftErrors = (input: {
 	readonly today: string;
 	readonly text: MediaText;
@@ -394,14 +444,20 @@ export const activityDraftErrors = (input: {
 	if (activityDetailKeys(draft, context).includes("timeSpent") && parseDuration(draft) === null) {
 		errors.time = text("log.error.duration");
 	}
-	if (draft.intent === "progress" && logger.family === "flat" && draft.progressMode === "amount") {
+	if (draft.endsRun === undefined && asksWhetherRunEnds(draft, context)) {
+		errors.incomplete = true;
+	}
+	if (draft.intent === "progress" && logger.family !== "positional") {
 		const amount = draftAmount(logger, draft);
+		const unit = activityProgressUnit(logger);
 		if (draft.amount.trim() === "") {
-			errors.incomplete = true;
+			if (!draft.amountOptional) {
+				errors.incomplete = true;
+			}
 		} else if (amount.position === undefined && amount.progressPercent === undefined) {
 			errors.percent =
-				draft.amountUnit === "unit" && logger.progressUnit !== undefined
-					? text("log.error.amount", { field: logger.progressUnit.field })
+				draft.amountUnit === "unit" && unit !== undefined
+					? text("log.error.amount", { field: unit.field })
 					: text("log.error.percent-range");
 		}
 	}
@@ -504,6 +560,8 @@ export const activityEntryDraft = (input: {
 	readonly partial?: boolean;
 	readonly draft: ActivityDraft;
 	readonly logger: MediaActivityLogger;
+	/** The episode a position belongs to on a title followed by episode. */
+	readonly episodeId?: string | undefined;
 	readonly context: MediaActivityLogContext;
 	readonly episodeEntityIds: readonly string[];
 }): ActivityEntryDraft => {
@@ -528,10 +586,12 @@ export const activityEntryDraft = (input: {
 	if (draft.intent === "progress") {
 		return {
 			...details,
-			entityId,
 			kind: "progress",
 			when: whenDraft(draft),
-			...(input.logger.family === "flat" ? draftAmount(input.logger, draft) : {}),
+			...(input.episodeId === undefined
+				? { entityId }
+				: { parentEntityId: entityId, entityId: input.episodeId }),
+			...(input.logger.family === "positional" ? {} : draftAmount(input.logger, draft)),
 			...(input.logger.family === "positional" && draft.position !== undefined
 				? {
 						position: {
@@ -542,7 +602,15 @@ export const activityEntryDraft = (input: {
 				: {}),
 		};
 	}
-	return { ...details, entityId, kind: "complete", when: whenDraft(draft) };
+	return {
+		...details,
+		entityId,
+		kind: "complete",
+		when: whenDraft(draft),
+		...(draft.endsRun === true && asksWhetherRunEnds(draft, input.context)
+			? { endsRun: true }
+			: {}),
+	};
 };
 
 const resolveActivityWhen = (when: ActivityWhenDraft, submittedAt: string): MediaActivityWhen => {
@@ -691,6 +759,15 @@ export const backfillSummary = (
 	};
 };
 
+/** What saving an amount confirms, with a time split into hours and minutes. */
+export const savedAmountMessage = (unit: "pages" | "minutes", position: number) =>
+	unit === "minutes"
+		? catalogMessage("log.success.time", {
+				minutes: position % 60,
+				hours: Math.floor(position / 60),
+			})
+		: catalogMessage("log.success.amount", { unit, position });
+
 export const activityCopyLabels = (input: {
 	readonly name: string;
 	readonly text: MediaText;
@@ -724,16 +801,13 @@ export const activityCopyLabels = (input: {
 		};
 	}
 	if (draft.intent === "progress") {
-		const started = draft.progressMode === "started";
+		const started = draft.amount.trim() === "";
 		const { position, progressPercent } = draftAmount(logger, draft);
 		let success: LocalMessage;
 		if (started) {
 			success = catalogMessage("log.success.started", { verb });
 		} else if (position !== undefined) {
-			success = catalogMessage("log.success.amount", {
-				unit: position.unit,
-				position: position.position,
-			});
+			success = savedAmountMessage(position.unit, position.position);
 		} else {
 			success = catalogMessage("log.success.percent", { percent: (progressPercent ?? 0) / 100 });
 		}
@@ -884,12 +958,12 @@ export const activityEditDraft = (input: {
 				: base.positionUnit,
 		...amountFields(input.logger, { position: stored, progressPercent: percent }),
 		...durationDraft(minutes),
+		amountOptional: true,
 		platform: textListProperty(ref, "platform"),
 		consumedOn: textListProperty(ref, "consumedOn"),
 		finishedDay: calendarDate ?? dayOf(ref.occurredAt),
 		startedDay: startedOn === undefined ? "" : dayOf(startedOn),
 		when: ref.properties["dateUnknown"] === true ? "unknown" : "date",
-		progressMode: percent === undefined && stored === undefined ? "started" : "amount",
 		completionExtent: Option.getOrUndefined(
 			Schema.decodeUnknownOption(MediaActivityDetails.fields.completionExtent)(
 				ref.properties["completionExtent"],

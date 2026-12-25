@@ -9,6 +9,7 @@ import {
 	episodeCodeMessage,
 	type MediaActivityLogger,
 	positionLogUnit,
+	savedAmountMessage,
 } from "./state";
 
 /** One press that saves activity: what it says before and after, and what it saves. */
@@ -204,7 +205,7 @@ export const updateMark = (
 			}
 		: {
 				action,
+				saved: savedAmountMessage(unit, amount),
 				entry: { ...progress, position: { unit, position: amount } },
-				saved: catalogMessage("log.success.amount", { unit, position: amount }),
 			};
 };

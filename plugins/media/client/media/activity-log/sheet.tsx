@@ -16,6 +16,7 @@ import {
 	Dialog,
 	Field,
 	FieldMessage,
+	formatDuration,
 	RadioList,
 	RowGroup,
 	SegmentedControl,
@@ -25,6 +26,7 @@ import {
 	TextField,
 } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { type RefObject, useMemo, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
@@ -57,6 +59,7 @@ import {
 	activityStatusOptions,
 	type ActivityTimeDraft,
 	activityUnitTotal,
+	asksWhetherRunEnds,
 	type ActivityWhenKind,
 	addActivityTime,
 	backfillSummary,
@@ -64,9 +67,11 @@ import {
 	defaultSeasonNumber,
 	episodeCode,
 	episodeCodeMessage,
+	episodeLogContext,
 	episodeStateLabel,
 	hasActivityErrors,
 	initialActivityDraft,
+	isEpisodic,
 	type MediaActivityLogger,
 	nextActivityPosition,
 	parsePositionNumber,
@@ -75,6 +80,7 @@ import {
 	resolveActivityDateTime,
 	selectedEpisode,
 } from "./state";
+import { TimeAmountField } from "./time-amount-field";
 
 type Earlier =
 	| { readonly status: "none" }
@@ -236,21 +242,23 @@ export function FlatProgress(props: {
 }) {
 	const { draft, logger, context } = props;
 	const text = useMediaMessages();
+	const formatters = useFormatters();
 	const total = activityUnitTotal(logger, context);
 	const unit = activityProgressUnit(logger);
-	if (draft.progressMode === "started") {
-		return (
-			<div className="flex flex-col items-start gap-2">
-				<p className="text-text-muted">{text("log.flat.started-note")}</p>
-				<Button variant="link" onClick={() => props.onChange({ progressMode: "amount" })}>
-					{text("log.flat.add-amount")}
-				</Button>
-			</div>
-		);
-	}
-	let hint: string | undefined;
+	const timed = draft.amountUnit === "unit" && unit?.unit === "minutes";
+	let hint: Text | undefined;
 	if (unit !== undefined && total !== null) {
-		if (draft.amountUnit === "unit" && Number(draft.amount) > total) {
+		const beyond = draft.amountUnit === "unit" && Number(draft.amount) > total;
+		if (unit.unit === "minutes") {
+			let kind: "of" | "total" | "listed" = draft.amountUnit === "unit" ? "of" : "total";
+			if (beyond) {
+				kind = "listed";
+			}
+			hint = text("log.flat.hint-time", {
+				kind,
+				time: formatDuration(formatters, total * 60, "minute"),
+			});
+		} else if (beyond) {
 			hint = text("log.flat.hint-listed-total", { total, field: unit.field });
 		} else {
 			hint =
@@ -259,49 +267,64 @@ export function FlatProgress(props: {
 					: text("log.flat.hint-total", { total, field: unit.field });
 		}
 	}
+	const change = (amount: string) =>
+		props.onChange({ amount, amountUnit: draft.amountUnit });
+	const units =
+		unit === undefined ? (
+			<span className="text-text-muted">{text("common.percent-sign")}</span>
+		) : (
+			<SegmentedControl
+				value={draft.amountUnit}
+				label={text("property.unit")}
+				onChange={(amountUnit) =>
+					props.onChange({ amountUnit, amount: convertedAmount(draft, amountUnit, total) })
+				}
+				options={[
+					{
+						value: "unit",
+						label: text("log.flat.unit-label", { field: unit.field }),
+						content: text("log.flat.unit-plural", { field: unit.field }),
+					},
+					{
+						value: "percent",
+						label: text("log.flat.percent"),
+						content: text("common.percent-sign"),
+					},
+				]}
+			/>
+		);
 	return (
-		<div className="flex flex-col items-start gap-2">
-			<Field hint={hint} className="w-full" error={props.error} label={text("log.flat.label")}>
-				{(control) => (
-					<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-						<TextField
-							{...control}
-							type="text"
-							inputMode="decimal"
-							value={draft.amount}
-							onChange={(event) =>
-								props.onChange({ amountUnit: draft.amountUnit, amount: event.currentTarget.value })
-							}
-						/>
-						{unit === undefined ? (
-							<span className="text-text-muted">{text("common.percent-sign")}</span>
-						) : (
-							<SegmentedControl
-								value={draft.amountUnit}
-								label={text("property.unit")}
-								onChange={(amountUnit) =>
-									props.onChange({ amountUnit, amount: convertedAmount(draft, amountUnit, total) })
-								}
-								options={[
-									{
-										value: "percent",
-										label: text("log.flat.percent"),
-										content: text("common.percent-sign"),
-									},
-									{
-										value: "unit",
-										label: text("log.flat.unit-label", { field: unit.field }),
-										content: text("log.flat.unit-plural", { field: unit.field }),
-									},
-								]}
+		<div className="flex flex-col gap-2">
+			{timed ? (
+				<div className="flex flex-wrap items-start justify-between gap-2">
+					<TimeAmountField
+						hint={hint}
+						onChange={change}
+						error={props.error}
+						amount={draft.amount}
+						label={text("log.flat.label")}
+					/>
+					<div className="pt-7">{units}</div>
+				</div>
+			) : (
+				<Field hint={hint} error={props.error} label={text("log.flat.label")}>
+					{(control) => (
+						<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+							<TextField
+								{...control}
+								type="text"
+								inputMode="decimal"
+								value={draft.amount}
+								onChange={(event) => change(event.currentTarget.value)}
 							/>
-						)}
-					</div>
-				)}
-			</Field>
-			<Button variant="link" onClick={() => props.onChange({ progressMode: "started" })}>
-				{text("log.flat.skip-amount")}
-			</Button>
+							{units}
+						</div>
+					)}
+				</Field>
+			)}
+			{draft.amountOptional && draft.amount.trim() === "" ? (
+				<p className="text-label text-text-muted">{text("log.flat.started-note")}</p>
+			) : null}
 		</div>
 	);
 }
@@ -487,48 +510,39 @@ function ActivityLogDialog(props: ActivityLogDialogProps) {
 	return render(undefined);
 }
 
-function ActivityLogFields(props: Body) {
-	const { draft, today, errors, logger, context } = props;
+function RunEndField(props: {
+	readonly draft: ActivityDraft;
+	readonly context: MediaActivityLogContext;
+	readonly onChange: (patch: Partial<ActivityDraft>) => void;
+}) {
+	const { draft } = props;
+	const text = useMediaMessages();
+	const formatters = useFormatters();
+	if (!asksWhetherRunEnds(draft, props.context)) {
+		return null;
+	}
+	let answer: undefined | "earlier" | "finishes";
+	if (draft.endsRun !== undefined) {
+		answer = draft.endsRun ? "finishes" : "earlier";
+	}
 	return (
-		<>
-			{draft.intent === "episode" ? <EpisodeStep {...props} /> : null}
-			{draft.intent === "progress" && logger.family === "positional" ? (
-				<PositionProgress
-					draft={draft}
-					logger={logger}
-					context={context}
-					error={errors.position}
-					onChange={props.onChange}
-				/>
-			) : null}
-			{draft.intent === "progress" && logger.family === "flat" ? (
-				<FlatProgress
-					draft={draft}
-					logger={logger}
-					context={context}
-					error={errors.percent}
-					onChange={props.onChange}
-				/>
-			) : null}
-			{draft.intent === "status" ? (
-				<StatusPicker draft={draft} logger={logger} context={context} onChange={props.onChange} />
-			) : (
-				<WhenField
-					today={today}
-					draft={draft}
-					logger={logger}
-					error={errors.when}
-					onChange={props.onChange}
-				/>
-			)}
-			<ActivityDetailFields
-				draft={draft}
-				logger={logger}
-				context={context}
-				timeError={errors.time}
-				onChange={props.onChange}
+		<div className="flex flex-col gap-2">
+			<p className="text-body text-text">
+				{text("log.run-end.question", {
+					date: formatDate(formatters, "date", props.context.latestActivityAt ?? ""),
+				})}
+			</p>
+			<RadioList
+				variant="card"
+				value={answer}
+				label={text("log.run-end.label")}
+				onChange={(next) => props.onChange({ endsRun: next === "finishes" })}
+				options={[
+					{ value: "finishes", label: text("log.run-end.finishes") },
+					{ value: "earlier", label: text("log.run-end.earlier") },
+				]}
 			/>
-		</>
+		</div>
 	);
 }
 
@@ -561,7 +575,10 @@ function useEarlierEpisodes(props: {
 			.flat()
 			.map((item) => ({
 				id: item.id,
+				runtime: null,
+				position: null,
 				name: item.name,
+				progressPercent: null,
 				state: "untracked" as const,
 				seasonNumber: item.seasonNumber,
 				episodeNumber: item.episodeNumber,
@@ -569,6 +586,54 @@ function useEarlierEpisodes(props: {
 		return { episodes, status: "ready" };
 	}, [isError, isPending, pages, retry]);
 	return enabled ? earlier : { status: "none" };
+}
+
+function ActivityLogFields(props: Body) {
+	const { draft, today, errors, logger, context } = props;
+	return (
+		<>
+			{draft.intent === "episode" || (draft.intent === "progress" && isEpisodic(logger)) ? (
+				<EpisodeStep {...props} />
+			) : null}
+			{draft.intent === "progress" && logger.family === "positional" ? (
+				<PositionProgress
+					draft={draft}
+					logger={logger}
+					context={context}
+					error={errors.position}
+					onChange={props.onChange}
+				/>
+			) : null}
+			{draft.intent === "progress" && logger.family !== "positional" ? (
+				<FlatProgress
+					draft={draft}
+					logger={logger}
+					context={context}
+					error={errors.percent}
+					onChange={props.onChange}
+				/>
+			) : null}
+			{draft.intent === "status" ? (
+				<StatusPicker draft={draft} logger={logger} context={context} onChange={props.onChange} />
+			) : (
+				<WhenField
+					today={today}
+					draft={draft}
+					logger={logger}
+					error={errors.when}
+					onChange={props.onChange}
+				/>
+			)}
+			<RunEndField draft={draft} context={context} onChange={props.onChange} />
+			<ActivityDetailFields
+				draft={draft}
+				logger={logger}
+				context={context}
+				timeError={errors.time}
+				onChange={props.onChange}
+			/>
+		</>
+	);
 }
 
 function EpisodeStep(props: Body) {
@@ -602,7 +667,7 @@ function EpisodeStep(props: Body) {
 					}
 				/>
 			)}
-			{selected?.state === "complete" ? (
+			{selected?.state === "complete" && props.draft.intent === "episode" ? (
 				<p className="text-text-muted">
 					{text("log.episodes.rewatch", { verb: logger.copy.verb })}
 				</p>
@@ -648,8 +713,6 @@ function ActivityLogForm(
 	const { log } = props;
 	const text = useMediaMessages();
 	const [openedOn] = useState(() => localDay(schedule.now()));
-	const initialDraft = initialActivityDraft(logger, context, openedOn);
-	const draftOf = (values: ActivityLogValues) => ({ ...initialDraft, ...values.edits });
 	const [defaultValues] = useState<ActivityLogValues>({ edits: {}, backfill: false });
 	const locked = log.isSending;
 
@@ -663,6 +726,14 @@ function ActivityLogForm(
 					initial: initialEpisode,
 					seasonNumber: seasonNumber ?? null,
 				});
+	const contextOf = (values: ActivityLogValues) =>
+		isEpisodic(logger) && values.edits.intent === "progress"
+			? episodeLogContext(props.context, selected)
+			: props.context;
+	const draftOf = (values: ActivityLogValues) => ({
+		...initialActivityDraft(logger, contextOf(values), openedOn),
+		...values.edits,
+	});
 	const special = logger.family === "show" && selected?.seasonNumber === 0;
 	const checking =
 		selected !== undefined && !special && (logger.family === "show" || logger.family === "podcast")
@@ -670,6 +741,7 @@ function ActivityLogForm(
 			: undefined;
 	const earlier = useEarlierEpisodes({ entityId, kind: checking, episodeId: selected?.id });
 	const plan = (values: ActivityLogValues) => {
+		const context = contextOf(values);
 		const draft = draftOf(values);
 		const today = localDay(schedule.now());
 		const episodic = draft.intent === "episode";
@@ -680,9 +752,9 @@ function ActivityLogForm(
 		const episodeEntityIds = selected === undefined ? [] : [...earlierIds, selected.id];
 		const errors = activityDraftErrors({ text, draft, today, logger, context });
 		const waiting =
-			episodic &&
+			(episodic || (isEpisodic(logger) && draft.intent === "progress")) &&
 			(selected === undefined ||
-				(values.backfill && (earlier.status === "loading" || earlier.status === "error")));
+				(episodic && values.backfill && (earlier.status === "loading" || earlier.status === "error")));
 		const labels = activityCopyLabels({
 			text,
 			draft,
@@ -710,6 +782,7 @@ function ActivityLogForm(
 		defaultValues,
 		onSubmit: ({ value }) => {
 			const draft = draftOf(value);
+			const context = contextOf(value);
 			const { labels, blocked, episodeEntityIds } = plan(value);
 			const send = Effect.callback<void>((resume) => {
 				const settle = () => resume(Effect.void);
@@ -733,6 +806,8 @@ function ActivityLogForm(
 								entityId,
 								partial: chunks.length > 1,
 								episodeEntityIds: chunks[index] ?? [],
+								episodeId:
+									isEpisodic(logger) && draft.intent === "progress" ? selected?.id : undefined,
 							}),
 						},
 						{
@@ -752,6 +827,11 @@ function ActivityLogForm(
 			return Effect.runPromise(blocked || log.isSending ? Effect.void : send);
 		},
 	});
+	/** Another episode starts from its own saved amount. */
+	const selectEpisode = (id: string) => {
+		form.setFieldValue("edits", ({ amount: _amount, amountUnit: _amountUnit, ...rest }) => rest);
+		props.onSelect(id);
+	};
 	const patch = (next: Partial<ActivityDraft>) =>
 		form.setFieldValue("edits", (current) => ({ ...current, ...next }));
 	return (
@@ -796,14 +876,14 @@ function ActivityLogForm(
 										locked={locked}
 										logger={logger}
 										onChange={patch}
-										context={context}
-										earlier={earlier}
 										selected={selected}
-										onSelect={props.onSelect}
+										onSelect={selectEpisode}
 										onSeason={props.onSeason}
 										backfill={values.backfill}
+										context={contextOf(values)}
 										seasonNumber={seasonNumber}
 										onBackfill={(backfill) => form.setFieldValue("backfill", backfill)}
+										earlier={draft.intent === "progress" ? { status: "none" } : earlier}
 									/>
 								</fieldset>
 								{log.error === null ? null : (
