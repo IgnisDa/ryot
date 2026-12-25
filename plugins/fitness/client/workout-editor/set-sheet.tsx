@@ -178,7 +178,7 @@ export function SetSheet(props: {
 						)}
 						<DisclosureTrigger
 							variant="inline"
-							className="text-label font-semibold text-accent-text"
+							className="touch-target relative text-label font-semibold text-accent-text"
 						>
 							{text("client.sheet.what-is-rpe")}
 						</DisclosureTrigger>

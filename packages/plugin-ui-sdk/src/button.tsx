@@ -25,7 +25,7 @@ const linkVariants: ReadonlySet<keyof typeof variantClasses> = new Set(["link", 
 const sizeClasses = {
 	md: "min-h-9 gap-2 rounded-pill px-4 text-body pointer-coarse:min-h-11 [&_svg]:size-4",
 	lg: "min-h-11 gap-2 rounded-pill px-5 text-body pointer-coarse:min-h-12 [&_svg]:size-4",
-	sm: "min-h-8 gap-1.5 rounded-pill px-3 text-label pointer-coarse:min-h-10 [&_svg]:size-3.5",
+	sm: "min-h-8 gap-1.5 rounded-pill px-3 text-label pointer-coarse:min-h-11 [&_svg]:size-3.5",
 } as const;
 
 const widthClasses = { auto: "", full: "w-full" } as const;
@@ -96,7 +96,7 @@ const iconToneClasses = {
 } as const;
 
 const iconSizeClasses = {
-	sm: "size-8 rounded-pill pointer-coarse:size-10",
+	sm: "size-8 rounded-pill pointer-coarse:size-11",
 	md: "size-9 rounded-pill pointer-coarse:size-11",
 } as const;
 

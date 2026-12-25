@@ -712,7 +712,11 @@ function FilterChipsList({
 		chips = (
 			<>
 				{group.match === "any" && group.rules.length > 1 && (
-					<button type="button" onClick={onOpen} className="min-w-0 rounded-pill">
+					<button
+						type="button"
+						onClick={onOpen}
+						className="touch-target relative min-w-0 rounded-pill"
+					>
 						<Chip checked label={t(kernelMessage("sdk.filters.match", { match: "any" }))} />
 					</button>
 				)}

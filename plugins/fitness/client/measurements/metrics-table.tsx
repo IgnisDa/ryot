@@ -200,7 +200,7 @@ export function MetricsTable(props: {
 									onClick={() => onSelect(id)}
 									aria-pressed={id === selectedId}
 									className={clsx(
-										"block text-left text-body font-medium",
+										"touch-target relative block text-left text-body font-medium",
 										id === selectedId ? "text-brand" : "text-text",
 									)}
 								>

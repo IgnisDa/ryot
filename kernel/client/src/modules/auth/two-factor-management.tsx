@@ -209,37 +209,6 @@ function ManagementPanel(props: { readonly subtitle: Message; readonly children:
 	);
 }
 
-function TotpEnrollmentDetails(props: { readonly enrollment: TwoFactorEnrollment }) {
-	const t = useT();
-	const qrCode = useMemo(
-		() => `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(props.enrollment.totpURI))}`,
-		[props.enrollment.totpURI],
-	);
-	return (
-		<div className="ui-stack items-center">
-			<img
-				width={192}
-				height={192}
-				src={qrCode}
-				className="rounded-lg"
-				alt={t(kernelMessage("client.auth.management.qr-alt"))}
-			/>
-			<p className="text-body text-text-muted">
-				{t(kernelMessage("client.auth.management.cant-scan"))}
-			</p>
-			<code
-				className="font-mono text-body break-all text-text"
-				aria-label={t(kernelMessage("client.auth.management.setup-key"))}
-			>
-				{props.enrollment.secret}
-			</code>
-			<a href={props.enrollment.totpURI} className="text-body font-semibold text-accent-text">
-				{t(kernelMessage("client.auth.management.open-authenticator"))}
-			</a>
-		</div>
-	);
-}
-
 function ActionButton(props: {
 	readonly submit: Message;
 	readonly pending: Message;
@@ -269,6 +238,40 @@ function ActionButton(props: {
 			<Button width="full" type="button" onClick={run} variant="primary" disabled={pending}>
 				{t(pending ? props.pending : props.submit)}
 			</Button>
+		</div>
+	);
+}
+
+function TotpEnrollmentDetails(props: { readonly enrollment: TwoFactorEnrollment }) {
+	const t = useT();
+	const qrCode = useMemo(
+		() => `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(props.enrollment.totpURI))}`,
+		[props.enrollment.totpURI],
+	);
+	return (
+		<div className="ui-stack items-center">
+			<img
+				width={192}
+				height={192}
+				src={qrCode}
+				className="rounded-lg"
+				alt={t(kernelMessage("client.auth.management.qr-alt"))}
+			/>
+			<p className="text-body text-text-muted">
+				{t(kernelMessage("client.auth.management.cant-scan"))}
+			</p>
+			<code
+				className="font-mono text-body break-all text-text"
+				aria-label={t(kernelMessage("client.auth.management.setup-key"))}
+			>
+				{props.enrollment.secret}
+			</code>
+			<a
+				href={props.enrollment.totpURI}
+				className="touch-target relative text-body font-semibold text-accent-text"
+			>
+				{t(kernelMessage("client.auth.management.open-authenticator"))}
+			</a>
 		</div>
 	);
 }

@@ -159,11 +159,13 @@ export function MediaExternalLink(props: {
 			<a
 				href={props.href}
 				aria-label={props.children === undefined ? undefined : props.label}
-				className={props.className ?? "font-medium text-label text-accent-text"}
 				onClick={(event) => {
 					event.preventDefault();
 					openLink(props.href);
 				}}
+				className={
+					props.className ?? "touch-target relative font-medium text-label text-accent-text"
+				}
 				onAuxClick={(event) => {
 					event.preventDefault();
 					if (event.button === 1) {

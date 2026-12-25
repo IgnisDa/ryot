@@ -22,9 +22,11 @@ export function ChipRadioGroup<O extends RadioGroupOption>({
 	const group = (
 		<RadioGroup
 			{...props}
-			className={scroll ? "flex w-max gap-2" : clsx("flex flex-wrap gap-2", className)}
+			className={
+				scroll ? "flex w-max gap-2 pointer-coarse:py-1" : clsx("flex flex-wrap gap-2", className)
+			}
 			renderOption={(option, selected) => ({
-				className: "rounded-pill",
+				className: "touch-target relative rounded-pill",
 				content: <Chip checked={selected} label={option.label} />,
 			})}
 		/>

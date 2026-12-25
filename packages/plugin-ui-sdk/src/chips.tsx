@@ -13,7 +13,7 @@ const chipClassName = (checked: boolean) =>
 const chipButtonClassName = (checked: boolean) =>
 	clsx(
 		chipClassName(checked),
-		"shrink-0 whitespace-nowrap transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50",
+		"touch-target relative shrink-0 whitespace-nowrap transition-colors duration-100 disabled:cursor-not-allowed disabled:opacity-50",
 		!checked && "hover:border-border-strong hover:text-text",
 	);
 
@@ -87,7 +87,11 @@ export function RemovableChip(props: {
 			{props.onOpen === undefined ? (
 				chip
 			) : (
-				<button type="button" onClick={props.onOpen} className="min-w-0 rounded-pill">
+				<button
+					type="button"
+					onClick={props.onOpen}
+					className="touch-target relative min-w-0 rounded-pill"
+				>
 					{chip}
 				</button>
 			)}
@@ -95,7 +99,7 @@ export function RemovableChip(props: {
 				type="button"
 				onClick={props.onRemove}
 				aria-label={props.removeLabel}
-				className="flex size-7 items-center justify-center rounded-pill text-text-muted hover:bg-hover hover:text-text pointer-coarse:size-9"
+				className="touch-target relative flex size-7 items-center justify-center rounded-pill text-text-muted hover:bg-hover hover:text-text pointer-coarse:size-9"
 			>
 				<AppIcon name="x" size="sm" />
 			</button>

@@ -398,7 +398,7 @@ function ReminderEntity(props: { readonly row: Reminder }) {
 		<Link
 			to="/e/$entityId"
 			params={{ entityId: props.row.entityId }}
-			className="truncate text-label font-medium text-text-muted hover:text-text hover:underline"
+			className="truncate pointer-coarse:-my-3 pointer-coarse:py-3 text-label font-medium text-text-muted hover:text-text hover:underline"
 		>
 			{props.row.entityTitle ?? t(kernelMessage("client.reminders.entity"))}
 		</Link>

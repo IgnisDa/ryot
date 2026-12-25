@@ -74,7 +74,10 @@ export function AppLaunch(props: { readonly href: string; readonly name: string 
 				action={shareAction({ url, title: props.name })}
 			/>
 			<Disclosure>
-				<DisclosureTrigger variant="inline" className="text-label font-medium text-text">
+				<DisclosureTrigger
+					variant="inline"
+					className="touch-target relative text-label font-medium text-text"
+				>
 					{t(kernelMessage("client.apps.home-screen"))}
 				</DisclosureTrigger>
 				<DisclosurePanel>

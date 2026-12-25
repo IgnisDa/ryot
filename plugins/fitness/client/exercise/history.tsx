@@ -415,8 +415,8 @@ function PersonalBests(props: { readonly rows: ExerciseDetails["personalBests"] 
 						<div className="flex min-w-0 flex-col">
 							<span className="text-body text-text">{personalBestTitle(text, entry.type)}</span>
 							<PluginLink
-								className="text-label text-accent-text"
 								to={{ kind: "entity", entityId: entry.row.workoutId }}
+								className="touch-target relative text-label text-accent-text"
 							>
 								{text("client.exercise.history.best-detail", {
 									date: formatShortDate(formatters, entry.row.occurredAt, null, timeZone),

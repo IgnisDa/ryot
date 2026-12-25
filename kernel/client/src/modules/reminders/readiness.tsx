@@ -64,7 +64,7 @@ export function ReminderReadiness() {
 									<Link
 										search={{ create: undefined }}
 										to="/settings/notification-channels"
-										className="shrink-0 text-label font-medium text-accent-text hover:underline"
+										className="touch-target relative shrink-0 text-label font-medium text-accent-text hover:underline"
 									>
 										{t(kernelMessage("client.reminders.readiness.manage"))}
 									</Link>

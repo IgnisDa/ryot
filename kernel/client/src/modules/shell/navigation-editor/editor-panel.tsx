@@ -134,7 +134,7 @@ export function NavigationEditorPanel(props: {
 						<Disclosure className="mt-1.5 flex flex-col gap-1.5">
 							<DisclosureTrigger
 								variant="inline"
-								className="self-start px-1 text-label font-semibold text-text-muted transition-colors duration-100 hover:text-text motion-reduce:transition-none"
+								className="touch-target relative self-start px-1 text-label font-semibold text-text-muted transition-colors duration-100 hover:text-text motion-reduce:transition-none"
 							>
 								{t(kernelMessage("client.shell.customize.more-pages"))}
 							</DisclosureTrigger>

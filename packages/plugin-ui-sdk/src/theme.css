@@ -96,6 +96,21 @@
 	letter-spacing: -0.01em;
 }
 
+/* Gives a small control a 44px touch area without moving what surrounds it. The control sets its own position. */
+@utility touch-target {
+	@media (pointer: coarse) {
+		&::before {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: max(100%, 2.75rem);
+			height: max(100%, 2.75rem);
+			content: "";
+			translate: -50% -50%;
+		}
+	}
+}
+
 @keyframes appear {
 	from {
 		opacity: 0;
