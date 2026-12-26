@@ -9,8 +9,7 @@ import { Workflow } from "effect/workflow";
 import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
-import { makeWorkflowEngine } from "#testing/effect";
-import { uncountedUsageLayer } from "#testing/usage";
+import { makeWorkflowEngine, uncountedUsageLayer } from "#testing/effect";
 
 import { IngestionCaptures } from "./capture-service";
 import { IngestionExecution } from "./execution-service";

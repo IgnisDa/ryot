@@ -13,7 +13,7 @@ import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-su
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
-import { uncountedUsageLayer } from "#testing/usage";
+import { uncountedUsageLayer } from "#testing/effect";
 
 import { IngestionCaptures } from "./capture-service";
 import { IngestionExecution } from "./execution-service";

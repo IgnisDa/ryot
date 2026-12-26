@@ -23,8 +23,8 @@ import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-sett
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
+import { uncountedUsageLayer } from "#testing/effect";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
-import { uncountedUsageLayer } from "#testing/usage";
 
 import { makeIntegration } from "./test-support";
 

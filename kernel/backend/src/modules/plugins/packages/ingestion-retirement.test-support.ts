@@ -8,8 +8,7 @@ import { ImportsRepository } from "#modules/imports/repository";
 import { ImportWorkflowPinning } from "#modules/imports/workflow-pinning";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
-import { makeAppConfigLayer } from "#testing/effect";
-import { uncountedUsageLayer } from "#testing/usage";
+import { makeAppConfigLayer, uncountedUsageLayer } from "#testing/effect";
 
 export const ingestionRetirementTestLayer = Layer.effect(
 	IngestionExecution,

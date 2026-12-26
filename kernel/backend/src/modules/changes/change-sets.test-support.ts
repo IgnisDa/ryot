@@ -29,7 +29,8 @@ import { RelationshipsService } from "#modules/relationships/service";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { JobQueue } from "#platform/jobs/queue";
-import { uncountedUsageLayer } from "#testing/usage";
+import type { UsageObserver } from "#platform/usage";
+import { uncountedUsageLayer } from "#testing/effect";
 
 import {
 	type Changes,
@@ -180,6 +181,7 @@ export const changeSetsTestLayer = changeSetsLayerWithNotificationFailure(false)
 
 const partialChangeSets = (
 	present: {
+		readonly usage?: Layer.Layer<UsageObserver>;
 		readonly entities?: Layer.Layer<EntitiesService>;
 		readonly signals?: Layer.Layer<SignalEmissionService>;
 		readonly userData?: Layer.Layer<EntityUserDataService>;
@@ -197,7 +199,7 @@ const partialChangeSets = (
 			Layer.mock(FoldMarks)({}),
 			Layer.mock(JobQueue)({}),
 			Layer.mock(SandboxRepository)({}),
-			uncountedUsageLayer,
+			present.usage ?? uncountedUsageLayer,
 		),
 	).pipe(
 		Effect.flatMap((absent) =>
@@ -213,8 +215,10 @@ const partialChangeSets = (
 		Effect.scoped,
 	);
 
-export const eventChangeSets = (folds: Folds["Service"] = unfoldedFolds) =>
-	partialChangeSets({}, folds);
+export const eventChangeSets = (
+	folds: Folds["Service"] = unfoldedFolds,
+	usage: Layer.Layer<UsageObserver> = uncountedUsageLayer,
+) => partialChangeSets({ usage }, folds);
 
 export const entityChangeSets = (folds: Folds["Service"] = unfoldedFolds) =>
 	Effect.flatMap(EntitiesService, (entities) =>

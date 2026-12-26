@@ -20,6 +20,7 @@ import {
 	userWriteLockStatement,
 } from "#platform/db/session";
 import { DeferredCompletions } from "#platform/jobs/completion";
+import { UsageObserver } from "#platform/usage";
 import { WorkflowAccounts } from "#platform/workflow/account";
 import { testPgClientLayer } from "#testing/database";
 
@@ -267,3 +268,8 @@ export const makeWorkflowActivityEngine = (
 
 	return engine;
 };
+
+export const uncountedUsageLayer = Layer.succeed(UsageObserver, {
+	wrote: () => Effect.void,
+	importEnded: () => Effect.void,
+});
