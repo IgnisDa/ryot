@@ -56,7 +56,8 @@ import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityLogContract } from "../../shared/operation-contracts";
 import { rememberedDetails, rememberedListSettingKey } from "../../shared/remembered-lists";
-import { loadLaterProgress, type MovedProgress, placeProgress } from "./later-progress";
+import { loadLaterBacklog, placeBacklog } from "./later-backlog";
+import { loadLaterProgress, type MovedActivity, placeProgress } from "./later-progress";
 
 const EPISODE_MEMBERSHIP_PAGE_SIZE = 100;
 
@@ -174,7 +175,7 @@ type BuiltEvents = {
 	readonly schemaSlug: string;
 	readonly details: MediaActivityDetails;
 	readonly events: readonly ActivityEvent[];
-	readonly moved?: readonly MovedProgress[];
+	readonly moved?: readonly MovedActivity[];
 };
 
 /** The details, refusing any the event does not declare. */
@@ -255,6 +256,21 @@ const requireEpisodes = (
 		}
 		return undefined;
 	});
+
+/** The backlog entries this activity takes its title out of, when it is dated before them. */
+const backlogBefore = (host: ActivityHost, entry: LoggedEntry, submittedAt: string) => {
+	if (entry.kind === "status" || entry.when?.kind !== "date") {
+		return Effect.succeed([]);
+	}
+	const { finishedOn: loggedAt } = entry.when;
+	const later = (titleId: string, entityIds: readonly string[]) =>
+		loadLaterBacklog(host, { titleId, loggedAt, entityIds, until: submittedAt });
+	if (entry.kind === "episodes") {
+		return later(entry.parentEntityId, entry.episodeEntityIds);
+	}
+	const parentEntityId = entry.kind === "progress" ? entry.parentEntityId : undefined;
+	return later(parentEntityId ?? entry.entityId, [entry.entityId]);
+};
 
 const buildEvents = (
 	entry: LoggedEntry,
@@ -435,7 +451,7 @@ const followUps = (
 	entry: LoggedEntry,
 	schemaSlug: string,
 	wholeSeason: boolean,
-	moved: readonly MovedProgress[],
+	moved: readonly MovedActivity[],
 ) =>
 	Effect.gen(function* () {
 		if (entry.kind === "episodes" && entry.partial === true) {
@@ -443,7 +459,7 @@ const followUps = (
 		}
 		const context: { kind: "logged" } & Partial<
 			Extract<MediaActivityFollowUpContext, { readonly kind: "logged" }>
-		> = { kind: "logged" };
+		> = { kind: "logged", ...(moved.length === 0 ? {} : { moved }) };
 		const offered = {
 			context,
 			undo: true as const,
@@ -456,11 +472,7 @@ const followUps = (
 			return {
 				...offered,
 				rate: true as const,
-				context: {
-					...context,
-					rateEntityId: EntityId.make(entry.entityId),
-					...(moved.length === 0 ? {} : { moved }),
-				},
+				context: { ...context, rateEntityId: EntityId.make(entry.entityId) },
 			};
 		}
 		const config = episodicConfigs[schemaSlug];
@@ -525,25 +537,26 @@ export default defineOperation({
 				schemaSlug,
 				moved = [],
 			} = yield* buildEvents(entry, input.submittedAt, host);
+			const backlog = yield* backlogBefore(host, entry, input.submittedAt);
 			const settings = yield* rememberedLists(host, schemaSlug, details);
-			const offered = yield* followUps(
-				host,
-				entry,
-				schemaSlug,
-				input.entry.kind === "season",
-				moved,
-			);
+			const offered = yield* followUps(host, entry, schemaSlug, input.entry.kind === "season", [
+				...moved,
+				...backlog,
+			]);
 			const finish =
-				entry.kind === "complete" && entry.when.kind === "date" ? entry.when : undefined;
+				entry.kind !== "status" && entry.when?.kind === "date" ? entry.when : undefined;
 			const placed =
 				finish === undefined
 					? []
-					: moved.map(({ id }) =>
-							placeProgress(id, {
-								occurredAt: finish.finishedOn,
-								calendarDate: finish.calendarDate,
-							}),
-						);
+					: [
+							...moved.map(({ id }) =>
+								placeProgress(id, {
+									occurredAt: finish.finishedOn,
+									calendarDate: finish.calendarDate,
+								}),
+							),
+							...backlog.map(({ id }) => placeBacklog(id, finish.finishedOn)),
+						];
 			return {
 				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
 				changes: {

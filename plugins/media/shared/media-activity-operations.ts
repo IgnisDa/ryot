@@ -15,7 +15,8 @@ import { MediaPosition } from "./consumption";
 
 export const mediaActivityStatuses = ["backlog", "on_hold", "dropped"] as const;
 
-export const MAX_ACTIVITY_EPISODES = 500;
+/** Under the 500 events one change set may write, so the title's backlog entries can move with them. */
+export const MAX_ACTIVITY_EPISODES = 490;
 
 export const MEDIA_ACTIVITY_FOLLOW_UP_SLUG = "media-activity-follow-up";
 
@@ -245,7 +246,7 @@ const MediaActivityFollowUpContext = Schema.Union([
 	Schema.Struct({
 		kind: Schema.Literal("logged"),
 		rateEntityId: Schema.optionalKey(EntityId),
-		/** Progress dated after a finish that was moved to it, as it was before. */
+		/** Progress and backlog entries dated after this activity that were moved to it, as they were. */
 		moved: Schema.optionalKey(
 			Schema.Array(
 				Schema.Struct({

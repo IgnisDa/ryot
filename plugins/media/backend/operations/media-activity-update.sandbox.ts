@@ -26,6 +26,7 @@ import { isPositional, mediaProgressUnits } from "../../shared/media-activity-pr
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityUpdateContract } from "../../shared/operation-contracts";
 import { resolveEpisodeParentRecipe } from "../contracts/episode-parent-recipe";
+import { loadLaterBacklog, placeBacklog } from "./later-backlog";
 import { loadLaterProgress, placeProgress } from "./later-progress";
 import {
 	activityCombinations,
@@ -245,6 +246,17 @@ export default defineOperation({
 							entityId: target.entityId,
 						})
 					: [];
+			const backlog =
+				(target.eventSchemaSlug === "complete" || target.eventSchemaSlug === "progress") &&
+				occurredAt !== undefined
+					? yield* loadLaterBacklog(host, {
+							eventId: target.id,
+							loggedAt: occurredAt,
+							until: target.occurredAt,
+							entityIds: [target.entityId],
+							titleId: target.sessionEntityId ?? target.entityId,
+						})
+					: [];
 			const moved = patch.entityId !== undefined;
 			const scopeRevision = moved
 				? yield* executeRyotqlRecipe(
@@ -271,6 +283,9 @@ export default defineOperation({
 													: undefined,
 										}),
 									)),
+							...(occurredAt === undefined
+								? []
+								: backlog.map(({ id }) => placeBacklog(id, occurredAt))),
 							...unlinked.map((reviewId) =>
 								updateEventChange(EventId.make(reviewId), {
 									properties: { set: {}, remove: ["consumptionEventId"] },

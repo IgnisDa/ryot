@@ -653,8 +653,8 @@ partial, deferring to History.
 `media-activity-log` writes one logged activity for a builtin media item: a completion, progress
 (a percent, or a cumulative `position` in the unit the type's profile declares: pages, minutes,
 episodes, or possibly fractional chapters or volumes), a backlog/on-hold/dropped status,
-or completions for up to 500 show or podcast episodes of one parent, the events one change set may
-write; the Log activity sheet sends a longer backfill as consecutive submissions. Completions and progress keep
+or completions for up to 490 show or podcast episodes of one parent, which leaves room in the 500 events
+one change set may write; the Log activity sheet sends a longer backfill as consecutive submissions. Completions and progress keep
 an optional `startedOn`; episode batches carry no start or time spent. Dates must satisfy
 `startedOn ≤ finishedOn ≤ submittedAt`; "now" and unknown dates use `submittedAt`. Picked dates are
 day-only by default and keep their `calendarDate`; **Add time** switches the sheet to local date and
@@ -663,7 +663,9 @@ time inputs in the user's time zone, and a timed entry writes an exact instant w
 `DurationField`. Progress on one episode names its parent and counts in minutes of the episode's runtime.
 A finish dated before later progress of its run sends `endsRun`, or is dated afterwards from its saved
 message or an edit; `backend/operations/later-progress.ts` then moves that progress to the finish, because
-the newest event decides a title's state, and undoing the log puts it back. The operation reads
+the newest event decides a title's state, and undoing the log puts it back. For the same reason
+`later-backlog.ts` moves a backlog entry to dated activity that is logged or edited before it, so logging takes a
+title out of the backlog; an import leaves the entry where it is. The operation reads
 only and returns one change set: every event create, keyed by `<eventSchemaSlug>:<entityId>`, and a
 settings patch that appends each trimmed source and the platform of an entry to the settings lists of
 the item's type (a show or podcast for episodes) unless a case-insensitive match exists, stopping when

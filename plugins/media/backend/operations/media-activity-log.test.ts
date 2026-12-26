@@ -33,6 +33,7 @@ const mediaTables = (
 	schemaSlug: string | undefined,
 	foreignEpisodeIds: readonly string[],
 	completedEpisodeIds: readonly string[],
+	parentEvents: readonly { readonly slug: string; readonly occurredAt: string }[],
 ) => {
 	const owned = { entitySchemaPluginId: mediaOwner };
 	const parentId = `${schemaSlug}-1`;
@@ -57,16 +58,6 @@ const mediaTables = (
 		),
 	);
 	return {
-		event: completedEpisodeIds.map((entityId) => ({
-			entityId,
-			properties: {},
-			sessionEntityId: null,
-			id: `complete-${entityId}`,
-			eventSchemaSlug: "complete",
-			eventSchemaPluginId: mediaOwner,
-			createdAt: "2026-01-01T00:00:00.000Z",
-			occurredAt: "2026-01-01T00:00:00.000Z",
-		})),
 		relationship:
 			schemaSlug === "show"
 				? [
@@ -94,6 +85,23 @@ const mediaTables = (
 			),
 			...(schemaSlug === "show" ? seasons : []),
 		],
+		event: [
+			...completedEpisodeIds.map((entityId) => ({
+				entityId,
+				slug: "complete",
+				occurredAt: "2026-01-01T00:00:00.000Z",
+			})),
+			...parentEvents.map((event) => ({ ...event, entityId: parentId })),
+		].map(({ slug, entityId, occurredAt }) => ({
+			entityId,
+			occurredAt,
+			properties: {},
+			sessionEntityId: null,
+			eventSchemaSlug: slug,
+			createdAt: occurredAt,
+			id: `${slug}-${entityId}`,
+			eventSchemaPluginId: mediaOwner,
+		})),
 	};
 };
 
@@ -101,6 +109,7 @@ const recordingHost = (input: {
 	readonly failSettings?: true;
 	readonly schemaSlug?: string | undefined;
 	readonly settings?: undefined | Record<string, JsonValue>;
+	readonly parentEvents?: Parameters<typeof mediaTables>[3];
 	readonly foreignEpisodeIds?: undefined | readonly string[];
 	readonly completedEpisodeIds?: undefined | readonly string[];
 }) => {
@@ -112,6 +121,7 @@ const recordingHost = (input: {
 			input.schemaSlug,
 			input.foreignEpisodeIds ?? [],
 			input.completedEpisodeIds ?? [],
+			input.parentEvents ?? [],
 		),
 	});
 	const host = defineSandboxTestHost(manifest, {
@@ -301,6 +311,74 @@ describe("media activity log", () => {
 						"2026-02-20T12:00:00.000Z",
 					),
 				]);
+			}),
+		testTimeout,
+	);
+
+	it.live.each([
+		{
+			title: "a film",
+			titleId: "movie-1",
+			schemaSlug: "movie",
+			entry: { kind: "complete", entityId: "movie-1" },
+		},
+		{
+			title: "a show",
+			titleId: "show-1",
+			schemaSlug: "show",
+			entry: { kind: "episodes", parentEntityId: "show-1", episodeEntityIds: ["episode-1"] },
+		},
+	] as const)(
+		"takes $title out of a backlog it was added to after the day it was watched",
+		({ entry, titleId, schemaSlug }) =>
+			Effect.gen(function* () {
+				const added = "2026-03-09T18:00:00.000Z";
+				const finishedOn = "2026-03-05T00:00:00.000Z";
+				const { host } = recordingHost({
+					schemaSlug,
+					parentEvents: [{ slug: "backlog", occurredAt: added }],
+				});
+				const result = yield* run(
+					{ entry: { ...entry, when: { finishedOn, kind: "date", calendarDate: "2026-03-05" } } },
+					host,
+				);
+				expect(result.changes?.events?.changes).toMatchObject([
+					{ kind: "create", occurredAt: finishedOn, eventSchemaSlug: "complete" },
+					{
+						kind: "update",
+						item: { eventId: `backlog-${titleId}`, patch: { occurredAt: finishedOn } },
+					},
+				]);
+				expect(result.output).toMatchObject({
+					followUps: { context: { moved: [{ occurredAt: added, id: `backlog-${titleId}` }] } },
+				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"leaves a title in the backlog when an older watch is added to one it was finished after",
+		() =>
+			Effect.gen(function* () {
+				const { host } = recordingHost({
+					schemaSlug: "movie",
+					parentEvents: [
+						{ slug: "complete", occurredAt: "2026-02-01T00:00:00.000Z" },
+						{ slug: "backlog", occurredAt: "2026-03-09T18:00:00.000Z" },
+					],
+				});
+				expect(
+					yield* creates(
+						{
+							entry: {
+								kind: "complete",
+								entityId: "movie-1",
+								when: { kind: "date", finishedOn: "2025-06-01T00:00:00.000Z" },
+							},
+						},
+						host,
+					),
+				).toHaveLength(1);
 			}),
 		testTimeout,
 	);
@@ -549,7 +627,7 @@ describe("media activity log", () => {
 
 	for (const { count, queries } of [
 		{ count: 101, queries: [100, 1] },
-		{ count: 500, queries: [100, 100, 100, 100, 100] },
+		{ count: 490, queries: [100, 100, 100, 100, 90] },
 	]) {
 		it.live(
 			`validates ${count} episodes in membership queries of at most 100 ids`,
@@ -834,12 +912,12 @@ describe("media activity log", () => {
 							kind: "episodes",
 							when: { kind: "now" },
 							parentEntityId: "show-1",
-							episodeEntityIds: episodeIds(500),
+							episodeEntityIds: episodeIds(490),
 						},
 					},
 					host,
 				);
-				expect(part.output).toEqual({ count: 500 });
+				expect(part.output).toEqual({ count: 490 });
 				const dated = yield* run(
 					{ entry: { kind: "complete", entityId: "movie-1", when: { kind: "unknown" } } },
 					recordingHost({ schemaSlug: "movie" }).host,

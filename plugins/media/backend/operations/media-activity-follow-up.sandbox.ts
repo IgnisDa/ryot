@@ -23,6 +23,7 @@ import {
 } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityFollowUpContract } from "../../shared/operation-contracts";
+import { loadLaterBacklog, placeBacklog } from "./later-backlog";
 import { loadLaterProgress, placeProgress } from "./later-progress";
 import {
 	activityCombinations,
@@ -139,14 +140,25 @@ const followUpChanges = (
 		const dated = targets.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "review");
 		const { calendarDate } = action;
 		const occurredAt = datedAt(calendarDate, submittedAt);
-		const later = yield* Effect.forEach(
-			dated.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete"),
-			({ id, entityId, occurredAt: until }) =>
-				loadLaterProgress(host, { until, entityId, finishId: id, finishedOn: occurredAt }),
+		const finished = dated.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete");
+		const later = yield* Effect.forEach(finished, ({ id, entityId, occurredAt: until }) =>
+			loadLaterProgress(host, { until, entityId, finishId: id, finishedOn: occurredAt }),
 		);
+		const [first] = finished;
+		const backlog =
+			first === undefined
+				? []
+				: yield* loadLaterBacklog(host, {
+						eventId: first.id,
+						loggedAt: occurredAt,
+						until: first.occurredAt,
+						titleId: first.sessionEntityId ?? first.entityId,
+						entityIds: finished.map(({ entityId }) => entityId),
+					});
 		return [
 			...dated.map((target) => dateChange(target, calendarDate, occurredAt)),
 			...later.flat().map(({ id }) => placeProgress(id, { occurredAt, calendarDate })),
+			...backlog.map(({ id }) => placeBacklog(id, occurredAt)),
 		];
 	});
 

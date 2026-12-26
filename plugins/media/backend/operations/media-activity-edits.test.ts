@@ -69,6 +69,7 @@ const requestedIds = (document: ImportedRyotQLDocument) =>
  */
 const recordingHost = (input: {
 	readonly scopeRevision?: number;
+	readonly backlog?: readonly string[];
 	readonly events: readonly StoredEvent[];
 	readonly disallowed?: readonly string[];
 	readonly namingReviews?: readonly string[];
@@ -103,6 +104,15 @@ const recordingHost = (input: {
 				}
 				if (bindTestRequest(document).queries["progress"] !== undefined) {
 					return { data: { progress: page([]) } };
+				}
+				if (bindTestRequest(document).queries["backlog"] !== undefined) {
+					return {
+						data: {
+							backlog: page(
+								(input.backlog ?? []).map((id) => ({ id, occurredAt: "2026-03-07T12:00:00.000Z" })),
+							),
+						},
+					};
 				}
 				if (bindTestRequest(document).queries["reviews"] !== undefined) {
 					return { data: { reviews: page((input.namingReviews ?? []).map((id) => ({ id }))) } };
@@ -402,6 +412,19 @@ describe("media activity update", () => {
 						},
 					},
 				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"moves a backlog entry to the finish it now comes after",
+		() =>
+			Effect.gen(function* () {
+				const { host } = recordingHost({ backlog: ["backlog-1"], events: [movieCompletion] });
+				const finishedOn = "2026-03-05T12:00:00.000Z";
+				expect(
+					updateItem(yield* update({ when: { finishedOn, kind: "date" } }, host), 1),
+				).toMatchObject({ eventId: "backlog-1", patch: { occurredAt: finishedOn } });
 			}),
 		testTimeout,
 	);

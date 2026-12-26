@@ -69,6 +69,7 @@ const host = defineSandboxTestHost(definition.manifest, {
 				event("movie-complete", "movie-1", "complete", { dateUnknown: true }),
 				event("movie-review", "movie-1", "review", { rating: 40 }),
 				event("episode-2-complete", "episode-2", "complete"),
+				event("movie-2-backlog", "movie-2", "backlog", {}, "2026-03-08T09:00:00.000Z"),
 				event("movie-2-first", "movie-2", "progress", {}, "2026-03-01T09:00:00.000Z"),
 				event("movie-2-later", "movie-2", "progress", {}, "2026-03-09T09:00:00.000Z"),
 				event("movie-2-complete", "movie-2", "complete"),
@@ -111,6 +112,7 @@ describe("media activity follow up", () => {
 				).toMatchObject([
 					{ kind: "update", item: { patch: at, eventId: "movie-2-complete" } },
 					{ kind: "update", item: { patch: at, eventId: "movie-2-later" } },
+					{ kind: "update", item: { patch: at, eventId: "movie-2-backlog" } },
 				]);
 				const before = { calendarDate: null, id: "movie-2-later", occurredAt: submittedAt };
 				expect(

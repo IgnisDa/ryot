@@ -1054,10 +1054,10 @@ it.live(
 				yield* eventually(() => expect(mounted.requests).toHaveLength(2));
 				const earlier = Array.from({ length: 600 }, (_, index) => `s1e${index + 1}`);
 				expect(mounted.requests).toMatchObject([
-					{ input: { entry: { kind: "episodes", episodeEntityIds: earlier.slice(0, 500) } } },
+					{ input: { entry: { kind: "episodes", episodeEntityIds: earlier.slice(0, 490) } } },
 					{
 						input: {
-							entry: { kind: "episodes", episodeEntityIds: [...earlier.slice(500), "s2e5"] },
+							entry: { kind: "episodes", episodeEntityIds: [...earlier.slice(490), "s2e5"] },
 						},
 					},
 				]);

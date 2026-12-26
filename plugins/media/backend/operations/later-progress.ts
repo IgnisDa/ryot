@@ -102,7 +102,7 @@ const laterProgressRecipe = (() => {
 	});
 })();
 
-export type MovedProgress = {
+export type MovedActivity = {
 	readonly id: EventId;
 	readonly occurredAt: string;
 	readonly calendarDate: null | string;
@@ -117,7 +117,7 @@ export const loadLaterProgress = (
 		readonly finishId?: string;
 		readonly finishedOn: string;
 	},
-): Effect.Effect<readonly MovedProgress[], unknown> =>
+): Effect.Effect<readonly MovedActivity[], unknown> =>
 	readAllPages((after) =>
 		executeRyotqlRecipe(
 			host.executeRyotql,
