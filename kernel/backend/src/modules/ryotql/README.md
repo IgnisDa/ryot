@@ -211,11 +211,11 @@ use `sandbox`, and kernel reads that consume every row use
 measures each whole entry, then splits what the response envelope and those entries leave evenly
 across its pageable queries. Each pageable query runs with its share as a coarse SQL cut, which keeps
 rows while the JSON text of the rows before them stays under the share. Presentation enrichment runs
-in chunks of 100 rows and stops once the presented rows pass the share, and `page-cut.ts` keeps the
-longest leading page whose final rows and cursor fit the share, setting `nextCursor` from the last
-row kept. Only a row, an empty page, or an unpageable entry that cannot fit on its own fails, with
-`row-too-large` naming the query and, as `limitBytes`, the bytes its entry had. Stale pages pass
-through uncut.
+in chunks of 100 rows and stops once the presented rows, as they are sent, pass the share, and
+`page-cut.ts` keeps the longest leading page whose final rows, the presentation sources those rows
+use, and cursor fit the share, setting `nextCursor` from the last row kept. Only a row, an empty
+page, or an unpageable entry that cannot fit on its own fails, with `row-too-large` naming the query
+and, as `limitBytes`, the bytes its entry had. Stale pages pass through uncut.
 
 ## Derived Fields
 
