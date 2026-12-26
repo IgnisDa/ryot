@@ -39,8 +39,7 @@ import {
 	showSeasonsRecipe,
 } from "../../shared/show-recipes";
 import { MediaChildCreateAction, MediaChildEditAction } from "../entity-editor/edit-action";
-import { logActivitySubmission } from "../media/activity-log/queries";
-import { isSubmitting } from "../media/activity-log/state";
+import { isSubmitting, logActivitySubmission } from "../media/activity-log/queries";
 import { type MediaCursorPage, mediaCursorPageError } from "../media/cursor-page-state";
 import { watchEntityItems } from "../media/entity-watch";
 import { createMediaEpisodeCredits } from "../media/episode-credits";

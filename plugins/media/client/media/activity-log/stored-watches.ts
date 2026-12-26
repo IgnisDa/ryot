@@ -3,7 +3,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { readAllPages, type Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { useState } from "react";
 
-import { episodicWatchRecordsRecipe } from "../../../shared/episodic-recipes";
+import { episodicWatchRecordsRecipe } from "../../../shared/episodic-watch-days";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 
 export type StoredWatch = Recipe.Success<

@@ -8,7 +8,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { showRecipes } from "../../../shared/show-recipes";
 import { mediaEpisodicActivityCopy } from "../../media/activity-copy";
-import { seasonMessage } from "../../media/activity-log/state";
+import { seasonMessage } from "../../media/activity-log/episodes";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,

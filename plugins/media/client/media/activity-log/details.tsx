@@ -29,7 +29,8 @@ import {
 } from "../../../shared/remembered-lists";
 import { useMediaCopy } from "../../messages";
 import { completionExtentChoices } from "../activity-details";
-import { activityDetailKeys, type ActivityDraft, activityRuntimeHint, intentEvent } from "./state";
+import { activityDetailKeys, type ActivityDraft, intentEvent } from "./draft";
+import { activityRuntimeHint } from "./labels";
 
 const UNRECORDED = "unrecorded";
 

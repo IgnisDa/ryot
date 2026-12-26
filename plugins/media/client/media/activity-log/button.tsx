@@ -7,9 +7,8 @@ import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { useMediaMessages } from "../../messages";
 import { MediaReviewForm } from "../review";
 import type { ReviewCompletion } from "../review-about";
-import { type ActivityLogSubmission, useActivityLogSubmission } from "./queries";
+import { type ActivityLogSubmission, isSubmitting, useActivityLogSubmission } from "./queries";
 import { MediaActivityLogSheet } from "./sheet";
-import { isSubmitting } from "./state";
 
 const reviewCompletion = (state: ActivityLogSubmission["state"]): undefined | ReviewCompletion => {
 	if (state.status === "settled") {

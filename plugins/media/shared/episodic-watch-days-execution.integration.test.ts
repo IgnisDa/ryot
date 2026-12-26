@@ -14,7 +14,7 @@ import {
 	mediaReference,
 	utcDay,
 } from "../tests/media-database";
-import { episodicWatchRecordsRecipe } from "./episodic-recipes";
+import { episodicWatchRecordsRecipe } from "./episodic-watch-days";
 import { podcastRecipes } from "./podcast-recipes";
 
 const episodes = Array.from({ length: 1001 }, (_, index) => ({ id: `episode-${index}` }));

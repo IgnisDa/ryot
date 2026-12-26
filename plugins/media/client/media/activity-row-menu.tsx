@@ -13,9 +13,9 @@ import type { MediaActivityProfile } from "../../shared/media-activity-profiles"
 import { catalogMessage } from "../../shared/messages.generated";
 import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
 import { mediaReviewOccurrenceChoiceLabel } from "./activity-copy";
+import { type ActivityEditIntent, eventPrecondition } from "./activity-log/draft-edit";
 import { MediaActivityEditSheet } from "./activity-log/edit-sheet";
 import { deleteActivitySubmission } from "./activity-log/queries";
-import { type ActivityEditIntent, eventPrecondition } from "./activity-log/state";
 import { useStoredWatches } from "./activity-log/stored-watches";
 import type {
 	MediaActivityEventRef,

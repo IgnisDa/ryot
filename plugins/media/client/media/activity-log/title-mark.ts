@@ -5,13 +5,9 @@ import type { EpisodicLifecycleState } from "../../../shared/lifecycle-expressio
 import type { MediaActivityEntry } from "../../../shared/media-activity-operations";
 import type { MediaActivityProfile } from "../../../shared/media-activity-profiles";
 import { catalogMessage } from "../../../shared/messages.generated";
-import {
-	activityProgressUnit,
-	episodeCodeMessage,
-	positionLogUnit,
-	savedAmountMessage,
-	unitAmount,
-} from "./state";
+import { activityProgressUnit, positionLogUnit, unitAmount } from "./draft";
+import { episodeCodeMessage } from "./episodes";
+import { savedAmountMessage } from "./labels";
 
 /** One press that saves activity: what it says before and after, and what it saves. */
 export type TitleMark = {

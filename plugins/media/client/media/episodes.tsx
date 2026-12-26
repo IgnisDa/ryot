@@ -14,8 +14,8 @@ import { useRef, useState } from "react";
 
 import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { useMediaCopy } from "../messages";
+import type { ActivityEpisode } from "./activity-log/episodes";
 import { useActivityLogSubmission } from "./activity-log/queries";
-import type { ActivityEpisode } from "./activity-log/state";
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaCursorPages, type MediaCursorPagesCopy } from "./cursor-pages";
 import { mediaAspectClass } from "./entity-presentation";

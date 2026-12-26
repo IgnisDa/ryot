@@ -1,106 +1,48 @@
-import type { Text } from "@ryot-io/plugin-client-sdk/react";
-import {
-	useDisplayText,
-	useFormatters,
-	useRyotQuery,
-	useRyotSchedule,
-} from "@ryot-io/plugin-client-sdk/react";
+import { useFormatters, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import { localDateOf, type TimeZone } from "@ryot-io/plugin-kit/schema";
-import {
-	Button,
-	ChipRadioGroup,
-	DateTimeField,
-	Dialog,
-	Field,
-	FieldMessage,
-	formatDuration,
-	RadioList,
-	RowGroup,
-	SegmentedControl,
-	StatusMessage,
-	Stepper,
-	SwitchRow,
-	TextField,
-} from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, RadioList, SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { type RefObject, useState } from "react";
 
-import type {
-	EpisodicEarlierUnwatched,
-	MediaActivityLogContext,
-} from "../../../shared/activity-log-recipes";
+import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
 import { MAX_ACTIVITY_EPISODES } from "../../../shared/media-activity-operations";
 import type { MediaActivityProfile } from "../../../shared/media-activity-profiles";
-import { type MediaText, useMediaMessages } from "../../messages";
-import {
-	ActivitySeasonSelector,
-	EpisodeList,
-	type EpisodePager,
-	PodcastEpisodes,
-	ShowEpisodes,
-} from "../episode-picker";
+import { useMediaMessages } from "../../messages";
+import { type EpisodePager, PodcastEpisodes, ShowEpisodes } from "../episode-picker";
 import { ActivityContextDialog } from "./context-dialog";
 import { ActivityDetailFields } from "./details";
-import { type ActivityLogSubmission, earlierEpisodesQuery } from "./queries";
+import { type ActivityDraft, asksWhetherRunEnds, initialActivityDraft, isEpisodic } from "./draft";
+import { activityEntryDraft } from "./draft-entry";
+import { type ActivityDraftErrors, activityLogErrors, hasActivityErrors } from "./draft-errors";
+import { EpisodeStep, type EpisodeStepProps, NO_EARLIER, useEarlierEpisodes } from "./episode-step";
 import {
-	activityCopyLabels,
-	type ActivityDraft,
-	type ActivityDraftErrors,
-	activityEntryDraft,
 	type ActivityEpisode,
-	activityIntents,
-	activityLogErrors,
-	activityPositionTotal,
-	activityProgressUnit,
-	activityStatusNote,
-	activityStatusOptions,
-	type ActivityTimeDraft,
-	activityUnitTotal,
-	type ActivityWhenKind,
-	addActivityTime,
-	asksWhetherRunEnds,
-	backfillSummary,
-	chosenWhen,
-	convertedAmount,
 	defaultSeasonNumber,
 	episodeCode,
 	episodeCodeMessage,
 	episodeLogContext,
-	episodeStateLabel,
-	hasActivityErrors,
-	initialActivityDraft,
-	isEpisodic,
-	nextActivityPosition,
-	parsePositionNumber,
-	positionLogUnit,
-	removeActivityTime,
-	resolveActivityDateTime,
 	selectedEpisode,
-} from "./state";
-import { TimeAmountField } from "./time-amount-field";
-
-type Earlier =
-	| { readonly status: "loading" }
-	| { readonly status: "error"; readonly retry: () => void }
-	| { readonly status: "ready"; readonly episodes: EpisodicEarlierUnwatched["items"] };
-
-const NO_EARLIER: Earlier = { episodes: [], status: "ready" };
-
-const whenOption = (value: ActivityWhenKind, label: Text) => ({ value, label, content: label });
-
-const whenOptions = (text: MediaText, episode: boolean) => {
-	return [
-		whenOption("now", text("log.when.now")),
-		whenOption("yesterday", text("log.when.yesterday")),
-		whenOption("date", episode ? text("log.when.pick-date") : text("log.when.pick-dates")),
-		whenOption("unknown", text("log.when.unknown")),
-	];
-};
+} from "./episodes";
+import {
+	activityCopyLabels,
+	activityIntents,
+	activityStatusNote,
+	activityStatusOptions,
+} from "./labels";
+import { FlatProgress, PositionProgress } from "./progress-fields";
+import type { ActivityLogSubmission } from "./queries";
+import { WhenField } from "./when-field";
 
 type ActivityLogValues = { readonly backfill: boolean; readonly edits: Partial<ActivityDraft> };
+
+type ActivityLogFieldsProps = EpisodeStepProps & {
+	readonly today: string;
+	readonly timeZone: TimeZone;
+	readonly errors: ActivityDraftErrors;
+	readonly onChange: (patch: Partial<ActivityDraft>) => void;
+};
 
 type ActivityLogDialogProps = {
 	readonly entityId: string;
@@ -112,25 +54,6 @@ type ActivityLogDialogProps = {
 	readonly context: MediaActivityLogContext;
 	readonly initialEpisode?: ActivityEpisode;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
-};
-
-type Body = {
-	readonly today: string;
-	readonly locked: boolean;
-	readonly earlier: Earlier;
-	readonly backfill: boolean;
-	readonly timeZone: TimeZone;
-	readonly draft: ActivityDraft;
-	readonly errors: ActivityDraftErrors;
-	readonly logger: MediaActivityProfile;
-	readonly onSelect: (id: string) => void;
-	readonly pager: undefined | EpisodePager;
-	readonly seasonNumber: number | undefined;
-	readonly context: MediaActivityLogContext;
-	readonly onBackfill: (value: boolean) => void;
-	readonly selected: undefined | ActivityEpisode;
-	readonly onSeason: (seasonNumber: number) => void;
-	readonly onChange: (patch: Partial<ActivityDraft>) => void;
 };
 
 export function MediaActivityLogSheet(props: {
@@ -155,294 +78,6 @@ export function MediaActivityLogSheet(props: {
 			{(loaded) => <ActivityLogDialog {...props} {...loaded} />}
 		</ActivityContextDialog>
 	);
-}
-
-export function PositionProgress(props: {
-	readonly draft: ActivityDraft;
-	readonly error: string | undefined;
-	readonly context: MediaActivityLogContext;
-	readonly onChange: (patch: Partial<ActivityDraft>) => void;
-	readonly logger: Extract<MediaActivityProfile, { family: "positional" }>;
-}) {
-	const { draft, logger, context } = props;
-	const text = useMediaMessages();
-	const unit = positionLogUnit(logger, draft.positionUnit);
-	const total = activityPositionTotal(context, unit);
-	const label = text("log.position.label", { unit, verb: logger.verb });
-	const percent =
-		total === null || draft.position === undefined ? undefined : draft.position / total;
-	return (
-		<div className="flex flex-col gap-2">
-			<span className="text-label font-medium text-text">{label}</span>
-			{logger.units.length > 1 ? (
-				<SegmentedControl
-					value={unit}
-					label={text("property.unit")}
-					onChange={(positionUnit) =>
-						props.onChange({ positionUnit, position: nextActivityPosition(context, positionUnit) })
-					}
-					options={logger.units.map((option) => {
-						const optionLabel = text("log.unit.label", { unit: option });
-						return { value: option, label: optionLabel, content: optionLabel };
-					})}
-				/>
-			) : null}
-			<div className="flex items-center gap-3">
-				<Stepper
-					min={1}
-					step={1}
-					label={label}
-					className="w-44"
-					value={draft.position}
-					invalid={props.error !== undefined}
-					parse={(input) => parsePositionNumber(unit, input)}
-					inputMode={unit === "episodes" ? "numeric" : "decimal"}
-					onChange={(position) => props.onChange({ position, positionUnit: unit })}
-				/>
-				{total === null ? null : (
-					<span className="text-text-muted">{text("log.position.of-total", { total })}</span>
-				)}
-			</div>
-			{props.error === undefined ? (
-				<p className="text-label text-text-muted">
-					{percent === undefined
-						? text("log.position.hint", { unit, verb: logger.verb })
-						: text("log.position.hint-percent", { unit, percent, verb: logger.verb })}
-				</p>
-			) : (
-				<FieldMessage>{props.error}</FieldMessage>
-			)}
-		</div>
-	);
-}
-
-export function FlatProgress(props: {
-	readonly draft: ActivityDraft;
-	readonly error: string | undefined;
-	readonly logger: MediaActivityProfile;
-	readonly context: MediaActivityLogContext;
-	readonly onChange: (patch: Partial<ActivityDraft>) => void;
-}) {
-	const { draft, logger, context } = props;
-	const text = useMediaMessages();
-	const formatters = useFormatters();
-	const total = activityUnitTotal(logger, context);
-	const unit = activityProgressUnit(logger);
-	const timed = draft.amountUnit === "unit" && unit?.unit === "minutes";
-	let hint: Text | undefined;
-	if (unit !== undefined && total !== null) {
-		const beyond = draft.amountUnit === "unit" && Number(draft.amount) > total;
-		if (unit.unit === "minutes") {
-			let kind: "of" | "total" | "listed" = draft.amountUnit === "unit" ? "of" : "total";
-			if (beyond) {
-				kind = "listed";
-			}
-			hint = text("log.flat.hint-time", {
-				kind,
-				time: formatDuration(formatters, total * 60, "minute"),
-			});
-		} else if (beyond) {
-			hint = text("log.flat.hint-listed-total", { total, field: unit.field });
-		} else {
-			hint =
-				draft.amountUnit === "unit"
-					? text("log.flat.hint-of", { total, field: unit.field })
-					: text("log.flat.hint-total", { total, field: unit.field });
-		}
-	}
-	const change = (amount: string) => props.onChange({ amount, amountUnit: draft.amountUnit });
-	const units =
-		unit === undefined ? (
-			<span className="text-text-muted">{text("common.percent-sign")}</span>
-		) : (
-			<SegmentedControl
-				value={draft.amountUnit}
-				label={text("property.unit")}
-				onChange={(amountUnit) =>
-					props.onChange({ amountUnit, amount: convertedAmount(draft, amountUnit, total) })
-				}
-				options={[
-					{
-						value: "unit",
-						label: text("log.flat.unit-label", { field: unit.field }),
-						content: text("log.flat.unit-plural", { field: unit.field }),
-					},
-					{
-						value: "percent",
-						label: text("log.flat.percent"),
-						content: text("common.percent-sign"),
-					},
-				]}
-			/>
-		);
-	return (
-		<div className="flex flex-col gap-2">
-			{timed ? (
-				<div className="flex flex-wrap items-start justify-between gap-2">
-					<TimeAmountField
-						hint={hint}
-						onChange={change}
-						error={props.error}
-						amount={draft.amount}
-						label={text("log.flat.label")}
-					/>
-					<div className="pt-7">{units}</div>
-				</div>
-			) : (
-				<Field hint={hint} error={props.error} label={text("log.flat.label")}>
-					{(control) => (
-						<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-							<TextField
-								{...control}
-								type="text"
-								inputMode="decimal"
-								value={draft.amount}
-								onChange={(event) => change(event.currentTarget.value)}
-							/>
-							{units}
-						</div>
-					)}
-				</Field>
-			)}
-			{draft.amountOptional && draft.amount.trim() === "" ? (
-				<p className="text-label text-text-muted">{text("log.flat.started-note")}</p>
-			) : null}
-		</div>
-	);
-}
-
-export function WhenField(props: {
-	readonly today: string;
-	readonly timeZone: TimeZone;
-	readonly draft: ActivityDraft;
-	readonly logger: MediaActivityProfile;
-	readonly error: undefined | DisplayText;
-	readonly kinds?: readonly ActivityWhenKind[];
-	readonly onChange: (patch: Partial<ActivityDraft>) => void;
-}) {
-	const { draft, logger } = props;
-	const displayText = useDisplayText();
-	const text = useMediaMessages();
-	const schedule = useRyotSchedule();
-	const episode = draft.intent === "episode";
-	const { time } = draft;
-	let whenLabel = text("log.when.finish");
-	if (episode) {
-		whenLabel = text("log.when.episode", { verb: logger.verb });
-	}
-	if (draft.intent === "progress") {
-		whenLabel = text("log.when.progress");
-	}
-	const finishedLabel = episode
-		? text("log.when.episode-on", { verb: logger.verb })
-		: text("log.when.finished");
-	const dateTimeField = (
-		key: "started" | "finished",
-		label: Text,
-		current: ActivityTimeDraft,
-		optional: boolean,
-	) => (
-		<DateTimeField
-			label={label}
-			showError={false}
-			optional={optional}
-			value={current[key].value}
-			resolution={resolveActivityDateTime(current[key], current.timeZone)}
-			onOccurrenceChange={(occurrence) =>
-				props.onChange({ time: { ...current, [key]: { ...current[key], occurrence } } })
-			}
-			onChange={(value) =>
-				props.onChange({
-					time: { ...current, [key]: { ...current[key], value, occurrence: undefined } },
-				})
-			}
-		/>
-	);
-	return (
-		<div className="flex flex-col gap-2">
-			<span className="text-label font-medium text-text">{whenLabel}</span>
-			<ChipRadioGroup
-				overflow="wrap"
-				value={draft.when}
-				label={text("log.when.label")}
-				onChange={(when) => props.onChange(chosenWhen(when, props.today))}
-				options={whenOptions(text, episode).filter(
-					(option) => props.kinds === undefined || props.kinds.includes(option.value),
-				)}
-			/>
-			{draft.when === "date" && time !== null ? (
-				<div className="grid gap-3">
-					{episode ? null : dateTimeField("started", text("log.when.started"), time, true)}
-					{dateTimeField("finished", finishedLabel, time, false)}
-				</div>
-			) : null}
-			{draft.when === "date" && time === null ? (
-				<div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3">
-					{episode ? null : (
-						<Field optional label={text("log.when.started")}>
-							{(control) => (
-								<TextField
-									{...control}
-									type="date"
-									max={props.today}
-									value={draft.startedDay}
-									onChange={(event) => props.onChange({ startedDay: event.currentTarget.value })}
-								/>
-							)}
-						</Field>
-					)}
-					<Field label={finishedLabel}>
-						{(control) => (
-							<TextField
-								{...control}
-								type="date"
-								max={props.today}
-								value={draft.finishedDay}
-								onChange={(event) => props.onChange({ finishedDay: event.currentTarget.value })}
-							/>
-						)}
-					</Field>
-				</div>
-			) : null}
-			{draft.when === "date" ? (
-				<Button
-					variant="link"
-					className="self-start"
-					onClick={() =>
-						props.onChange(
-							time === null
-								? addActivityTime(draft, schedule.now(), props.timeZone)
-								: removeActivityTime(draft),
-						)
-					}
-				>
-					{time === null ? text("log.when.add-time") : text("log.when.remove-time")}
-				</Button>
-			) : null}
-			{props.error === undefined ? null : <FieldMessage>{displayText(props.error)}</FieldMessage>}
-			{draft.when === "unknown" ? (
-				<p className="text-text-muted">{text("log.when.unknown-note")}</p>
-			) : null}
-		</div>
-	);
-}
-
-/** The unwatched episodes before one, none of them while there is no episode to look before. */
-function useEarlierEpisodes(
-	episode: null | {
-		readonly parentEntityId: string;
-		readonly episodeEntityId: string;
-		readonly kind: "show" | "podcast";
-	},
-): Earlier {
-	const { data, isError, refetch } = useRyotQuery(earlierEpisodesQuery, episode);
-	if (episode === null) {
-		return NO_EARLIER;
-	}
-	if (isError) {
-		return { retry: refetch, status: "error" };
-	}
-	return data === undefined ? { status: "loading" } : { episodes: data, status: "ready" };
 }
 
 function StatusPicker(props: {
@@ -547,7 +182,7 @@ function RunEndField(props: {
 	);
 }
 
-function ActivityLogFields(props: Body) {
+function ActivityLogFields(props: ActivityLogFieldsProps) {
 	const { draft, today, errors, logger, context } = props;
 	return (
 		<>
@@ -598,66 +233,6 @@ function ActivityLogFields(props: Body) {
 				onChange={props.onChange}
 			/>
 		</>
-	);
-}
-
-function EpisodeStep(props: Body) {
-	const { pager, logger, context, earlier, selected } = props;
-	const text = useMediaMessages();
-	const formatters = useFormatters();
-	const summary =
-		earlier.status === "ready" && earlier.episodes.length > 0
-			? backfillSummary(text, formatters, logger, earlier.episodes)
-			: undefined;
-	return (
-		<div className="flex flex-col gap-3">
-			{logger.family === "show" ? (
-				<ActivitySeasonSelector
-					entityId={context.id}
-					seasonNumber={props.seasonNumber}
-					onSeason={(season) => props.onSeason(season.seasonNumber)}
-				/>
-			) : null}
-			{pager === undefined ? (
-				<p className="text-text-muted">{text("log.episodes.none-show")}</p>
-			) : (
-				<EpisodeList
-					pager={pager}
-					onSelect={props.onSelect}
-					selectedId={selected?.id}
-					emptyMessage={text("log.episodes.none")}
-					family={logger.family === "podcast" ? "podcast" : "show"}
-					stateLabel={(episode) =>
-						episodeStateLabel({ text, logger, episode, nextUpId: context.nextUp?.id })
-					}
-				/>
-			)}
-			{selected?.state === "complete" && props.draft.intent === "episode" ? (
-				<p className="text-text-muted">{text("log.episodes.rewatch", { verb: logger.verb })}</p>
-			) : null}
-			{earlier.status === "error" ? (
-				<StatusMessage
-					tone="error"
-					action={{ onClick: earlier.retry, label: text("common.action.try-again") }}
-				>
-					{text("log.episodes.earlier-failed")}
-				</StatusMessage>
-			) : null}
-			{earlier.status === "loading" ? (
-				<StatusMessage tone="pending">{text("log.episodes.earlier-loading")}</StatusMessage>
-			) : null}
-			{summary === undefined || earlier.status !== "ready" ? null : (
-				<RowGroup>
-					<SwitchRow
-						title={summary.label}
-						disabled={props.locked}
-						checked={props.backfill}
-						onChange={props.onBackfill}
-						description={summary.detail}
-					/>
-				</RowGroup>
-			)}
-		</div>
 	);
 }
 

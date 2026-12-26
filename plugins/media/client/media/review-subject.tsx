@@ -4,13 +4,9 @@ import { SegmentedControl, Stepper } from "@ryot-io/plugin-ui-sdk";
 import type { MediaActivityLogContext } from "../../shared/activity-log-recipes";
 import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { useMediaMessages } from "../messages";
+import { latestPositionIn, parsePositionNumber, positionLogUnit } from "./activity-log/draft";
+import { defaultSeasonNumber } from "./activity-log/episodes";
 import { activityLogContextQuery } from "./activity-log/queries";
-import {
-	defaultSeasonNumber,
-	latestPositionIn,
-	parsePositionNumber,
-	positionLogUnit,
-} from "./activity-log/state";
 import { ActivitySeasonSelector, EpisodeChoice } from "./episode-picker";
 import {
 	type ReviewSubjectDraft,

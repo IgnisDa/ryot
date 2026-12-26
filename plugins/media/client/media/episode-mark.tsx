@@ -18,8 +18,11 @@ import { progressReachesTotal } from "../../shared/consumption";
 import { catalogMessage } from "../../shared/messages.generated";
 import { useMediaCopy } from "../messages";
 import { MediaActivityEditSheet } from "./activity-log/edit-sheet";
-import { deleteActivitySubmission, logActivitySubmission } from "./activity-log/queries";
-import { isSubmitting } from "./activity-log/state";
+import {
+	deleteActivitySubmission,
+	isSubmitting,
+	logActivitySubmission,
+} from "./activity-log/queries";
 import { type StoredWatch, useStoredWatches } from "./activity-log/stored-watches";
 import { DeleteRecords } from "./activity-row-menu";
 import type { MediaEpisodeLog } from "./episodes";

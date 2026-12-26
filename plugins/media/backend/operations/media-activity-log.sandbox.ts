@@ -36,7 +36,7 @@ import {
 } from "../../shared/activity-log-recipes";
 import { mediaPositionError } from "../../shared/consumption";
 import { entityId } from "../../shared/entity-selections";
-import { episodicEpisodeMembership } from "../../shared/episodic-recipes";
+import { episodicEpisodeMembership } from "../../shared/episodic-selections";
 import {
 	type EpisodicKindConfig,
 	podcastEpisodicKindConfig,

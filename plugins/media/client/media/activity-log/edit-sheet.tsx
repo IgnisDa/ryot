@@ -27,18 +27,17 @@ import { EpisodeChoice } from "../episode-picker";
 import { useTitleArguments } from "../title-name";
 import { ActivityContextDialog } from "./context-dialog";
 import { ActivityDetailFields } from "./details";
-import { showEpisodeSeasonQuery, updateActivitySubmission } from "./queries";
-import { FlatProgress, PositionProgress, WhenField } from "./sheet";
+import type { ActivityDraft } from "./draft";
 import {
-	type ActivityDraft,
-	type ActivityDraftErrors,
-	activityDraftErrors,
 	activityEditDraft,
 	type ActivityEditIntent,
 	activityEditPatch,
 	eventPrecondition,
-	hasActivityErrors,
-} from "./state";
+} from "./draft-edit";
+import { type ActivityDraftErrors, activityDraftErrors, hasActivityErrors } from "./draft-errors";
+import { FlatProgress, PositionProgress } from "./progress-fields";
+import { showEpisodeSeasonQuery, updateActivitySubmission } from "./queries";
+import { WhenField } from "./when-field";
 
 type EditSheetProps = {
 	readonly onClose: () => void;

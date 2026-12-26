@@ -34,7 +34,7 @@ import {
 	mediaActivityUpdateContract,
 } from "../../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
-import { activityLogInput } from "./state";
+import { activityLogInput } from "./draft-entry";
 
 const SEASON_CHOICES_LIMIT = 100;
 const EARLIER_PAGE_LIMIT = 100;
@@ -118,6 +118,9 @@ export const logActivitySubmission = createRyotBackgroundSubmission({
 	input: ({ input, submittedAt, submissionId }) =>
 		activityLogInput(input.entry, { submittedAt, submissionId }),
 });
+
+export const isSubmitting = (state: { readonly status: string }) =>
+	state.status === "sending" || state.status === "accepted";
 
 /** A log submission owned by the opener, so a follow-up review can wait for it to settle. */
 export const useActivityLogSubmission = () => useBackgroundSubmission(logActivitySubmission);

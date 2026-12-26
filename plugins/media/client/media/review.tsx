@@ -24,7 +24,7 @@ import {
 	mediaReviewUpdateContract,
 } from "../../shared/operation-contracts";
 import { useMediaMessages } from "../messages";
-import { eventPrecondition } from "./activity-log/state";
+import { eventPrecondition } from "./activity-log/draft-edit";
 import type { MediaActivityEventRef } from "./activity-timeline";
 import { linkedOccurrenceId, ReviewAboutSelect, type ReviewCompletion } from "./review-about";
 import { ReviewSubjectPicker } from "./review-subject";

@@ -22,8 +22,7 @@ import type { MediaActivityProfile } from "../../shared/media-activity-profiles"
 import { catalogMessage } from "../../shared/messages.generated";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import { type ActivityLogOverlay, MediaActivityLogOverlay } from "./activity-log/button";
-import { logActivitySubmission } from "./activity-log/queries";
-import { isSubmitting } from "./activity-log/state";
+import { isSubmitting, logActivitySubmission } from "./activity-log/queries";
 import { TimeAmountField } from "./activity-log/time-amount-field";
 import {
 	type MarkableTitle,

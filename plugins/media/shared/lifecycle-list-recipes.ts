@@ -42,7 +42,7 @@ import {
 import { MediaPosition } from "./consumption";
 import { syncedMediaPresentationSelection } from "./entity-presentations";
 import { libraryLinkExists, libraryLinkJoin, type Table } from "./entity-selections";
-import { episodicEpisodeSelection } from "./episodic-recipes";
+import { episodicEpisodeSelection } from "./episodic-selections";
 import { librarySummary, storedLibraryProjection } from "./library-summary";
 import {
 	type EpisodicKindConfig,
