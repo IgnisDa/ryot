@@ -14,7 +14,12 @@ import { Deferred, Effect, Fiber, Layer } from "effect";
 
 import { ServerOrigin } from "#/api/origin";
 import { noopDevicePlatform } from "#/modules/device/platform.test-layer";
-import { DevicePlatform, DeviceService, platformError } from "#/modules/device/service";
+import {
+	type DeviceNavigation,
+	DevicePlatform,
+	DeviceService,
+	platformError,
+} from "#/modules/device/service";
 import { type DeviceState, emptyDeviceState } from "#/modules/device/state";
 import { DeviceStateAccessError } from "#/persistence/storage";
 import { makeClientStorage } from "#/persistence/storage.test-layer";
@@ -51,6 +56,13 @@ const schedule: PluginDeviceRequest = {
 	title: "Timer complete",
 	deadline: "2026-10-15T10:00:00.000Z",
 };
+
+const navigatesTo = (navigated: PluginNavigationTarget[]): DeviceNavigation => ({
+	open: (to) => {
+		navigated.push(to);
+	},
+	hrefOf: (to) => (to.kind === "plugin-route" ? `/other${to.path}` : undefined),
+});
 
 const harness = (initial: DeviceState = emptyDeviceState) => {
 	let stored = initial;
@@ -257,7 +269,7 @@ describe("device authority", () => {
 					});
 					yield* service.start;
 					yield* service.start;
-					yield* service.setScope(scope, (to) => scopedAlerts.navigated.push(to));
+					yield* service.setScope(scope, navigatesTo(scopedAlerts.navigated));
 					expect(
 						yield* service.outcome(scope, contributors, "frame", true, schedule, () => true),
 					).toEqual({ outcome: "success", value: { status: "scheduled" } });
@@ -310,9 +322,9 @@ describe("device authority", () => {
 					yield* service.start;
 					coldTap.tap(7);
 					expect(coldTap.navigated).toEqual([]);
-					yield* service.setScope(scope, (to) => coldTap.navigated.push(to));
+					yield* service.setScope(scope, navigatesTo(coldTap.navigated));
 					expect(coldTap.navigated).toEqual([target]);
-					yield* service.setScope(otherScope, (to) => coldTap.navigated.push(to));
+					yield* service.setScope(otherScope, navigatesTo(coldTap.navigated));
 					coldTap.tap(7);
 					expect(coldTap.navigated).toEqual([target]);
 					expect(coldTap.cancelled).toEqual([7]);
@@ -436,7 +448,7 @@ describe("device authority", () => {
 				Effect.gen(function* () {
 					const service = yield* DeviceService;
 					yield* service.start;
-					yield* service.setScope(scope, (to) => navigatedDuringScheduling.push(to));
+					yield* service.setScope(scope, navigatesTo(navigatedDuringScheduling));
 					const saving = yield* Effect.forkChild(
 						service.outcome(scope, contributors, "a", true, schedule, () => true),
 					);
@@ -445,7 +457,7 @@ describe("device authority", () => {
 						startImmediately: true,
 					});
 					const leaving = yield* Effect.forkChild(
-						service.setScope(otherScope, (to) => navigatedDuringScheduling.push(to)),
+						service.setScope(otherScope, navigatesTo(navigatedDuringScheduling)),
 						{ startImmediately: true },
 					);
 					tapDuringScheduling?.(1);

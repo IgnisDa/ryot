@@ -10,7 +10,7 @@ self.addEventListener("notificationclick", (event) => {
 		self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
 			const client = windows.find(({ url }) => url === data.page) ?? windows[0];
 			if (client === undefined) {
-				return self.clients.openWindow(data.page);
+				return self.clients.openWindow(data.target);
 			}
 			client.postMessage({ tag, kind: "alert-tap" }, []);
 			return client.focus();

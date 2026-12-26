@@ -415,8 +415,9 @@ requests carry on; the plugin then schedules its running alerts again. The app k
 limits to alarm and calendar apps. Notifications use the white `ic_stat_ryot` mark. Revocation and
 Doze can still delay or remove alerts. Audible alerts use the system sound. `res/raw/silent.wav`
 supplies silence on Android 7, where notification channels do not exist. Web alerts require
-notification permission and a running host; closed-browser delivery is unsupported. No alert
-availability result replaces a plugin's persisted deadline.
+notification permission and a running host; closed-browser delivery is unsupported. A tap on a web
+alert goes back to the window that showed it, or opens the alert's target when no window is left. No
+alert availability result replaces a plugin's persisted deadline.
 
 Tracker location fields read the WebView's Geolocation API only when the person chooses "Use my
 location". iOS declares when-in-use access and Android declares coarse and fine location, which

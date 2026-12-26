@@ -15,12 +15,7 @@ import {
 	scheduleNativeAlert,
 } from "#/modules/device/native-alerts";
 import { DevicePlatform, type DevicePlatformError, platformError } from "#/modules/device/service";
-import {
-	alertWorker,
-	closeWebAlerts,
-	listenWebAlertTaps,
-	showWebAlert,
-} from "#/modules/device/web-alerts";
+import { createWebAlerts, listenWebAlertTaps } from "#/modules/device/web-alerts";
 
 export const DevicePlatformLive = Layer.effect(
 	DevicePlatform,
@@ -30,6 +25,9 @@ export const DevicePlatformLive = Layer.effect(
 		const native = Capacitor.isNativePlatform();
 		const android = Capacitor.getPlatform() === "android";
 		const callbacks = new Map<number, Fiber.Fiber<void>>();
+		const webAlerts = createWebAlerts(
+			"serviceWorker" in navigator ? navigator.serviceWorker : undefined,
+		);
 		let onTap: undefined | ((id: number) => void);
 		let wakeLock: undefined | WakeLockSentinel;
 		let askedForNotifications = false;
@@ -41,7 +39,7 @@ export const DevicePlatformLive = Layer.effect(
 				runFork(Fiber.interrupt(callback));
 			}
 			callbacks.delete(id);
-			runFork(closeWebAlerts(id).pipe(Effect.ignore));
+			runFork(webAlerts.close(id).pipe(Effect.ignore));
 		};
 		return {
 			haptic: (kind) => (kind === "selection" ? selectionHaptic : impactHaptic),
@@ -82,7 +80,7 @@ export const DevicePlatformLive = Layer.effect(
 							if (native) {
 								runFork(removeDeliveredNativeAlerts(LocalNotifications).pipe(Effect.ignore));
 							} else {
-								runFork(closeWebAlerts().pipe(Effect.ignore));
+								runFork(webAlerts.close().pipe(Effect.ignore));
 							}
 						},
 						receivedAlert,
@@ -139,15 +137,17 @@ export const DevicePlatformLive = Layer.effect(
 						}
 						cancelWeb(id);
 						// Registered now, since a tab in the background may be too slow to do it on time.
-						yield* alertWorker;
+						yield* webAlerts.register;
 						const deliver = Effect.suspend(() => {
 							callbacks.delete(id);
 							return document.visibilityState === "visible" || Notification.permission !== "granted"
 								? Effect.void
-								: showWebAlert(id, request, () => onTap?.(id)).pipe(
-										Effect.tapError((error) => Effect.logError("Web alert failed", error)),
-										Effect.ignore,
-									);
+								: webAlerts
+										.show(id, { ...request, page: window.location.href }, () => onTap?.(id))
+										.pipe(
+											Effect.tapError((error) => Effect.logError("Web alert failed", error)),
+											Effect.ignore,
+										);
 						});
 						callbacks.set(
 							id,
