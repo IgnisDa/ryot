@@ -737,17 +737,18 @@ function MonthGrid({
 											}
 										>
 											<SourceDot size="size-1.5" color={entry.color} />
-											{entry.occurrence.precision === "instant" && (
-												<span className="shrink-0 text-text-muted tabular-nums">
-													{labels.time(entry.occurrence)}
-												</span>
-											)}
-											<span className="min-w-0 truncate">{entry.occurrence.subject.name}</span>
-											{entry.caption !== null && (
-												<span className="max-w-1/2 shrink-0 truncate text-text-muted">
-													{entry.caption}
-												</span>
-											)}
+											{/* Details that don't fit wrap onto a second line, which is cut off. */}
+											<span className="flex h-lh min-w-0 flex-1 flex-wrap gap-x-1.5 overflow-hidden">
+												<span className="max-w-full truncate">{entry.occurrence.subject.name}</span>
+												{entry.occurrence.precision === "instant" && (
+													<span className="whitespace-nowrap text-text-muted tabular-nums">
+														{labels.time(entry.occurrence)}
+													</span>
+												)}
+												{entry.caption !== null && (
+													<span className="whitespace-nowrap text-text-muted">{entry.caption}</span>
+												)}
+											</span>
 										</PluginLink>
 									))}
 									{hidden > 0 && (
