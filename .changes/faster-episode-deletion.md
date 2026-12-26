@@ -2,4 +2,6 @@
 kind: feature
 ---
 
-Deleting a watched episode no longer gets slower as the history of a show or podcast grows, unless it changes whether you completed it.
+If you mark the wrong episode, choose **Undo** right away or [delete the entry](https://docs.ryot.io/media/tracking.html#fix-a-mistake)
+later from **Activity**. Deleting an entry is faster for long shows and podcasts unless it
+changes whether the series counts as complete.

@@ -72,7 +72,7 @@ upgrade needs a few extra steps. Read this whole section before you start.
 
 ### At a glance
 
-1. Upgrade to `v10.6.8` and make a full backup.
+1. Update to the latest `v10` release and make a full backup.
 2. Change the image to `v11`, add a storage volume (or keep your S3 settings), and check
    `FRONTEND_URL` and `SERVER_ADMIN_ACCESS_TOKEN`.
 3. Rename the environment variables that changed and delete the ones that were removed.
@@ -93,15 +93,14 @@ upgrade needs a few extra steps. Read this whole section before you start.
 
 <Steps>
 
-1. Upgrade the server to `v10.6.8` so that all `v10` database changes are applied. In your
-   Docker Compose file, set:
+1. Update to the latest `v10` release so that Ryot applies all `v10` database changes.
+   In your Docker Compose file, use the `v10` tag to stay on this major version while you prepare:
 
    ```yaml title="docker-compose.yml"
-   image: ignisda/ryot:v10.6.8
+   image: ignisda/ryot:v10
    ```
 
-   If you currently use the `latest` tag, switch to `v10.6.8` now so that you do not move to `v11`
-   before you are ready.
+   Run `docker compose pull ryot` and `docker compose up -d ryot`, then wait for Ryot to start.
 
 2. Wait for running imports to finish. `v11` does not continue an import that was still running
    when you stopped `v10`, so you would have to start it again after the upgrade.
@@ -184,6 +183,10 @@ Many settings have new names. Rename any of these that you use:
 
 `SCHEDULER_INFREQUENT_CRON_JOBS_SCHEDULE` now takes a cron expression. If you set it, change a
 value such as `every midnight` to `0 0 * * *`.
+
+If you set `SERVER_SMTP_MAILBOX`, use a plain email address or a name followed by the address
+in angle brackets, such as `Ryot <no-reply@example.com>`. Ryot rejects invalid sender and
+recipient addresses.
 
 These settings no longer exist and can be deleted:
 

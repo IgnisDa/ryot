@@ -4,6 +4,6 @@ audience: admins
 action: before-upgrade
 ---
 
-If you host Ryot yourself, follow the [v10 to v11 upgrade guide](https://docs.ryot.io/self-hosting/upgrading.html#upgrade-from-v10-to-v11)
-before starting v11. Update to v10.6.8, let imports finish, back up your database and any S3
-files, and update your configuration.
+Update to the latest v10 release, let imports finish and back up your database and any S3 files.
+Before starting v11, follow the [upgrade guide](https://docs.ryot.io/self-hosting/upgrading.html#upgrade-from-v10-to-v11)
+to configure storage, rename settings and turn off automatic restarts during the upgrade.
