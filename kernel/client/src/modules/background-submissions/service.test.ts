@@ -637,28 +637,28 @@ describe("background submission tray", () => {
 				const test = harness();
 				const tray = yield* openTray(test);
 				tray.reserve({ target: journal, binding: binding(), request: request("a") })?.start();
-				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
+				expect(announcement(tray)).toBe("Journal: Logged a – Saving…");
 				for (const key of ["b", "c", "d"]) {
 					tray.reserve({ target: journal, binding: binding(), request: request(key) })?.start();
 				}
 				yield* drain;
-				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
+				expect(announcement(tray)).toBe("Journal: Logged a – Saving…");
 
 				yield* TestClock.adjust(ANNOUNCEMENT_INTERVAL_MS - 1);
-				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
+				expect(announcement(tray)).toBe("Journal: Logged a – Saving…");
 				yield* TestClock.adjust(1);
 				yield* drain;
 				expect(announcement(tray)).toBe(
-					"3 background updates. Latest: Journal: Logged d. Saving….",
+					"3 background updates. Latest: Journal: Logged d – Saving…",
 				);
 
 				yield* reply(test, 0)({ value: null, outcome: "success", committed: { events: [] } });
 				expect(announcement(tray)).toBe(
-					"3 background updates. Latest: Journal: Logged d. Saving….",
+					"3 background updates. Latest: Journal: Logged d – Saving…",
 				);
 				yield* TestClock.adjust(ANNOUNCEMENT_INTERVAL_MS);
 				yield* drain;
-				expect(announcement(tray)).toBe("Journal: Logged a. Saved.");
+				expect(announcement(tray)).toBe("Journal: Logged a – Saved");
 			}),
 		testTimeout,
 	);

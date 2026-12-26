@@ -407,7 +407,7 @@
 	"client.auth.validation.email": "Insira um endereço de e-mail válido.",
 	"client.auth.validation.password": "A senha deve ter pelo menos {minimum, number} caracteres.",
 	"client.auth.validation.password-required": "Insira sua senha.",
-	"client.background-submissions.announcement": "{plugin}: {label}. {status}.",
+	"client.background-submissions.announcement": "{plugin}: {label} – {status}",
 	"client.background-submissions.announcement-burst": "{count, plural, one {# atualização em segundo plano. Mais recente: {latest}} other {# atualizações em segundo plano. Mais recente: {latest}}}",
 	"client.background-submissions.follow-up.change-date": "Alterar data",
 	"client.background-submissions.follow-up.date-changed": "Data alterada",

@@ -407,7 +407,7 @@
 	"client.auth.validation.email": "请输入有效的电子邮箱地址。",
 	"client.auth.validation.password": "密码至少需要 {minimum, number} 个字符。",
 	"client.auth.validation.password-required": "请输入密码。",
-	"client.background-submissions.announcement": "{plugin}：{label}。{status}。",
+	"client.background-submissions.announcement": "{plugin}：{label}——{status}",
 	"client.background-submissions.announcement-burst": "{count, plural, other {# 次后台更新。最新：{latest}}}",
 	"client.background-submissions.follow-up.change-date": "更改日期",
 	"client.background-submissions.follow-up.date-changed": "日期已更改",

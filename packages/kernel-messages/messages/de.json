@@ -407,7 +407,7 @@
 	"client.auth.validation.email": "Gib eine gültige E-Mail-Adresse ein.",
 	"client.auth.validation.password": "Das Passwort muss mindestens {minimum, number} Zeichen lang sein.",
 	"client.auth.validation.password-required": "Gib dein Passwort ein.",
-	"client.background-submissions.announcement": "{plugin}: {label}. {status}.",
+	"client.background-submissions.announcement": "{plugin}: {label} – {status}",
 	"client.background-submissions.announcement-burst": "{count, plural, one {# Hintergrundaktualisierung. Neueste: {latest}} other {# Hintergrundaktualisierungen. Neueste: {latest}}}",
 	"client.background-submissions.follow-up.change-date": "Datum ändern",
 	"client.background-submissions.follow-up.date-changed": "Datum geändert",

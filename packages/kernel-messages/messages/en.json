@@ -645,7 +645,7 @@
 	},
 	"client.auth.validation.password-required": "Enter your password.",
 	"client.background-submissions.announcement": {
-		"message": "{plugin}: {label}. {status}.",
+		"message": "{plugin}: {label} – {status}",
 		"description": "A live-region announcement. {plugin} is the plugin's name, {label} is the submission's name and {status} is its current status."
 	},
 	"client.background-submissions.announcement-burst": {
