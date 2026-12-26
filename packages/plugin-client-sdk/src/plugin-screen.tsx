@@ -204,6 +204,16 @@ export const viewLayoutOptions = [
 	readonly value: EntityBrowserLayout;
 }[];
 
+/** The layout the page's address asks for, when the view offers it. */
+export const chosenViewLayout = (
+	pageSearch: string,
+	layouts: readonly EntityBrowserLayout[],
+	defaultLayout: EntityBrowserLayout,
+) => {
+	const requested = new URLSearchParams(pageSearch).get("layout");
+	return layouts.find((layout) => layout === requested) ?? defaultLayout;
+};
+
 export const normalizeViewSearch = (search: string) =>
 	search
 		.trim()

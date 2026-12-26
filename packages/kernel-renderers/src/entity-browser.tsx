@@ -9,7 +9,7 @@ import {
 	EntityBrowserResults,
 	libraryBulkAction,
 } from "@ryot-io/plugin-client-sdk/browser";
-import { usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
+import { usePageContext, usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	useDisplayText,
@@ -18,7 +18,7 @@ import {
 	useRyotSchedule,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { chosenViewLayout, PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import type { DescribeResponse, PluginExecutionSource } from "@ryot-io/plugin-kit/ryotql";
 import { ResultsSkeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
@@ -57,6 +57,9 @@ type EntityBrowserPageProps = {
 	readonly emptyTitle?: ControllerProps["emptyTitle"];
 	readonly renderResults?: undefined | EntityBrowserResultsRenderer;
 };
+
+const defaultViewLayout = ({ layouts, defaultLayout }: BrowserViewInput["settings"]) =>
+	layouts.includes(defaultLayout) ? defaultLayout : layouts[0];
 
 const EntityBrowserView = ({
 	add,
@@ -178,13 +181,9 @@ const EntityBrowserView = ({
 			icon={input.view?.icon ?? "library"}
 			filterFields={controls.filterFields}
 			identityKey={JSON.stringify(viewContext)}
+			defaultLayout={defaultViewLayout(input.settings)}
 			canSearch={input.settings.controls?.search !== undefined}
 			share={shareable ? { kind: "view", reference: input.target.reference } : undefined}
-			defaultLayout={
-				input.settings.layouts.includes(input.settings.defaultLayout)
-					? input.settings.defaultLayout
-					: input.settings.layouts[0]
-			}
 			count={(client, { filter, searchText }) =>
 				client.data.execute(
 					{
@@ -237,6 +236,7 @@ const BrowseDefinitions = ({
 	renderResults,
 }: EntityBrowserPageProps & { readonly input: typeof EntityBrowserPageInput.Type }) => {
 	const t = useT();
+	const { search } = usePluginLocation();
 	const controls = useRyotQuery(controlsQuery, { target: input.target, settings: input.settings });
 	const errorTitle = t(kernelMessage("renderer.entity-browser.load-failed"));
 	if (controls.data === undefined) {
@@ -249,8 +249,12 @@ const BrowseDefinitions = ({
 					<BrowserInlineError title={errorTitle} onRetry={controls.refetch} />
 				) : (
 					<ResultsSkeleton
-						layout={input.settings.defaultLayout}
 						label={t(kernelMessage("common.status.loading"))}
+						layout={chosenViewLayout(
+							search,
+							input.settings.layouts,
+							defaultViewLayout(input.settings),
+						)}
 					/>
 				)}
 			</PluginScreenFrame>

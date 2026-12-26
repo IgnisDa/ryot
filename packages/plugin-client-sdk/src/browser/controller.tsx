@@ -33,6 +33,7 @@ import { FilterChips, FilterRules, type ViewFilter, type ViewFilterField } from 
 import { useDisplayText } from "../i18n/messages";
 import { usePageShortcut, usePluginLocation, useRyotViewport } from "../navigation/routing";
 import {
+	chosenViewLayout,
 	normalizeViewSearch,
 	PluginScreenFrame,
 	viewLayoutOptions,
@@ -215,13 +216,12 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	const location = usePluginLocation();
 	const { compact, safeAreaBottom } = useRyotViewport();
 	const params = new URLSearchParams(location.search);
-	const requestedLayout = params.get("layout");
 	const requestedSort = params.get("sort") ?? "";
 	const requestedSearch = params.get("search") ?? "";
 	const requestedControls: BrowserControls = {
 		search: canSearch ? requestedSearch : "",
 		filter: decodeFilterParam(params.get("filters"), filterFields),
-		layout: availableLayouts.find((candidate) => candidate === requestedLayout) ?? defaultLayout,
+		layout: chosenViewLayout(location.search, availableLayouts, defaultLayout),
 		sort: sortChoices.some(
 			({ key }) => requestedSort === `${key}-asc` || requestedSort === `${key}-desc`,
 		)
