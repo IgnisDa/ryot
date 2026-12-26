@@ -14,9 +14,10 @@ import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-
 import { MAX_DOCUMENT_QUERIES } from "@ryot-io/ryotql/paging";
 import clsx from "clsx";
 import { Array as Arr, Effect } from "effect";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
+import { useTrackUsage } from "#/modules/analytics/usage";
 
 import { dismissGettingStartedMutation, homeAccountQuery } from "./account-service";
 import type { HomeAction } from "./add-shortcut";
@@ -94,7 +95,7 @@ const rowsFor = (
 	steps: readonly CatalogStep[],
 	items: ReadonlyMap<string, null | string>,
 ): readonly Row[] => {
-	const rows: readonly Row[] = [
+	return [
 		...steps.map((step) => ({
 			key: step.key,
 			title: step.title,
@@ -110,17 +111,32 @@ const rowsFor = (
 			action: kernelMessage("client.home.start.import.action"),
 		},
 	];
-	return rows.every(({ done }) => done) ? [] : rows;
 };
+
+export function FinishedSteps() {
+	const { end } = useEndGettingStarted();
+	const started = useRef(false);
+	const finish = useEffectEvent(() => {
+		if (!started.current) {
+			started.current = true;
+			end("first-steps-finished");
+		}
+	});
+	useEffect(() => finish(), []);
+	return null;
+}
 
 /** The steps left on Home, or none once the person finished or dismissed them. */
 export function useGettingStarted(catalog: PluginClientCatalog) {
 	const account = useRyotQuery(homeAccountQuery);
 	const steps = account.data?.gettingStartedDismissed === false ? catalogSteps(catalog) : [];
 	const progress = useRyotQuery(progressQuery, steps);
+	const rows = steps.length > 0 && progress.data ? rowsFor(steps, progress.data) : [];
+	const finished = rows.length > 0 && rows.every(({ done }) => done);
 	return {
+		finished,
+		rows: finished ? [] : rows,
 		isPending: account.isPending || progress.isPending,
-		rows: steps.length > 0 && progress.data ? rowsFor(steps, progress.data) : [],
 	};
 }
 
@@ -131,7 +147,7 @@ export function GettingStarted(props: {
 }) {
 	const t = useT();
 	const headingId = useId();
-	const dismiss = useRyotMutation(dismissGettingStartedMutation);
+	const dismiss = useEndGettingStarted();
 	const [trackersOf, setTrackersOf] = useState<null | {
 		readonly title: Message;
 		readonly packageId: PluginPackageId;
@@ -166,7 +182,7 @@ export function GettingStarted(props: {
 					size="sm"
 					variant="ghost"
 					loading={dismiss.isPending}
-					onClick={() => dismiss.mutate(undefined)}
+					onClick={() => dismiss.end("first-steps-dismissed")}
 				>
 					{t(kernelMessage("client.home.start.dismiss"))}
 				</Button>
@@ -212,4 +228,18 @@ export function GettingStarted(props: {
 			)}
 		</Card>
 	);
+}
+
+/** Puts the first steps away for good, once the person finished them or no longer wants them. */
+function useEndGettingStarted() {
+	const trackUsage = useTrackUsage();
+	const dismiss = useRyotMutation(dismissGettingStartedMutation);
+	const end = (action: "first-steps-finished" | "first-steps-dismissed") =>
+		void Effect.runPromise(
+			dismiss.mutateEffect(undefined).pipe(
+				Effect.tap(() => Effect.sync(() => trackUsage({ action }))),
+				Effect.ignore,
+			),
+		);
+	return { end, error: dismiss.error, isPending: dismiss.isPending };
 }

@@ -12,7 +12,7 @@ import {
 import { Cause, Effect, Match } from "effect";
 import { useReducer, useState } from "react";
 
-import { useTrackEvent } from "#/modules/analytics/provider";
+import { useTrackUsage } from "#/modules/analytics/usage";
 import { ImportInputStep } from "#/modules/imports/input-step";
 import { ImportReviewStep } from "#/modules/imports/review-step";
 import { createImportRunMutation, type ImportSourceItem } from "#/modules/imports/service";
@@ -65,7 +65,7 @@ export function ImportStartWizard(props: {
 	};
 	const uploadFile = useSchemaFileUpload();
 	const uploadAsset = useSchemaAssetUpload();
-	const trackEvent = useTrackEvent();
+	const trackUsage = useTrackUsage();
 	const startMutation = useRyotMutation(createImportRunMutation);
 	const [failure, setFailure] = useState<undefined | ImportStartFailure>();
 	const [state, dispatch] = useReducer(wizardReducer, undefined, createWizardState);
@@ -88,7 +88,7 @@ export function ImportStartWizard(props: {
 					.pipe(
 						Effect.tap(() =>
 							Effect.sync(() => {
-								trackEvent("import", source.reference.slug);
+								trackUsage({ action: "import", service: source.reference.slug });
 								props.onStarted();
 								props.onClose();
 							}),

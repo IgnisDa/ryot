@@ -25,7 +25,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { downloadArchive } from "#/api/downloads";
 import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
-import { useTrackEvent } from "#/modules/analytics/provider";
+import { useTrackUsage } from "#/modules/analytics/usage";
 import { AuthService } from "#/modules/auth/service";
 import {
 	BACKUP_LOAD_ERROR,
@@ -141,7 +141,7 @@ function BackupsStandard() {
 		getNextPageParam: nextPageCursor,
 		getPageInput: (_, after: string | undefined) => after,
 	});
-	const trackEvent = useTrackEvent();
+	const trackUsage = useTrackUsage();
 	const createMutation = useRyotMutation(createBackupMutation);
 	const deleteMutation = useRyotMutation(deleteBackupMutation);
 	const { scope, runtime } = Route.useRouteContext();
@@ -180,7 +180,7 @@ function BackupsStandard() {
 					return;
 				}
 				yield* createMutation.mutateEffect().pipe(
-					Effect.tap(() => Effect.sync(() => trackEvent("backup"))),
+					Effect.tap(() => Effect.sync(() => trackUsage({ action: "backup" }))),
 					Effect.ignoreCause,
 				);
 			}),

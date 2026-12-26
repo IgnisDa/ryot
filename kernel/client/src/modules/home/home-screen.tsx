@@ -8,12 +8,14 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import { readAppId } from "#/api/application-id";
+import { UsageNotice } from "#/modules/analytics/notice";
+import { UsagePlaceContext } from "#/modules/analytics/place";
 import { arrangementQuery } from "#/modules/applications/service";
 import { PausedIntegrationsNotice } from "#/modules/integrations/paused-notice";
 import { UpgradeNotice } from "#/modules/upgrade-report/notice";
 
 import { dailyActions, pinnedActions } from "./daily-actions";
-import { GettingStarted, offersSteps, useGettingStarted } from "./getting-started";
+import { FinishedSteps, GettingStarted, offersSteps, useGettingStarted } from "./getting-started";
 import { hasActivity, RecentMoments, Week } from "./journal";
 import { journalQuery } from "./journal-service";
 import { Composer } from "./note";
@@ -128,6 +130,8 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 			<>
 				<TimeZoneNotice />
 				<PausedIntegrationsNotice />
+				<UsageNotice />
+				{steps.finished ? <FinishedSteps /> : null}
 			</>
 		);
 	if (
@@ -183,23 +187,27 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	}
 	const tools = (
 		<div className="grid min-w-0 gap-6 empty:hidden @4xl:col-start-2 @4xl:row-start-2">
-			{quick}
-			<ShortcutList
-				readOnly={props.readOnly}
-				adding={props.addingShortcut}
-				onAddingChange={props.onAddingShortcutChange}
-			/>
+			<UsagePlaceContext value="pinned">
+				{quick}
+				<ShortcutList
+					readOnly={props.readOnly}
+					adding={props.addingShortcut}
+					onAddingChange={props.onAddingShortcutChange}
+				/>
+			</UsagePlaceContext>
 		</div>
 	);
 	return (
 		<div className={homeClassName}>
 			{notices}
-			{starting && data !== undefined ? (
-				<GettingStarted rows={steps.rows} numeric={numeric} arrangement={data} />
-			) : null}
-			{welcoming ? (
-				<GetStarted actions={actions} numeric={numeric} readOnly={props.readOnly} />
-			) : null}
+			<UsagePlaceContext value="first-steps">
+				{starting && data !== undefined ? (
+					<GettingStarted rows={steps.rows} numeric={numeric} arrangement={data} />
+				) : null}
+				{welcoming ? (
+					<GetStarted actions={actions} numeric={numeric} readOnly={props.readOnly} />
+				) : null}
+			</UsagePlaceContext>
 			<div key="columns" className={columnsClassName}>
 				{pins.length > 0 ? tools : null}
 				{untouched ? null : (

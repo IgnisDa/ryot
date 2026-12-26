@@ -22,7 +22,7 @@ import {
 	type KernelOperationContext,
 	runHostGroup,
 } from "#/host-services";
-import { UsageSettings } from "#/modules/analytics/provider";
+import { UsageSettings } from "#/modules/analytics/settings";
 import { deriveAuthMethods } from "#/modules/auth/config";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";

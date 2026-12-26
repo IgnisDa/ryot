@@ -4,6 +4,7 @@ import { Context, Effect, Stream } from "effect";
 import { createKernelRyotClient } from "#/api/ryot-client";
 import type { ApiScope } from "#/api/scope";
 import { KernelHostServices } from "#/host-services";
+import { openUsage } from "#/modules/analytics/usage";
 import { OAuthTokenService } from "#/modules/auth/token-service";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
 import { EntityWatchService } from "#/modules/entity-watches/service";
@@ -23,11 +24,14 @@ const createLogin = (
 	const ryotRuntime = makeRyotRuntime(client);
 	const hostServices = { scope, runtime };
 	const isCurrent = () => scope.loginId === authorization.login.id;
+	const usage = openUsage(runtime, scope, client.mutationCompleted);
 	const tray = runtime.runSync(
 		Effect.flatMap(BackgroundSubmissionService, (service) =>
 			service.open({
 				scope,
 				onSucceeded: () => ryotRuntime.runFork(client.mutationCompleted.refresh),
+				onOffersClosed: (used) =>
+					usage.track({ action: used ? "follow-up-used" : "follow-up-ignored" }),
 			}),
 		),
 	);
@@ -38,6 +42,7 @@ const createLogin = (
 	const close = () => {
 		closed = true;
 		tray.dispose();
+		usage.dispose();
 		lifetime?.abort();
 	};
 	const mount = () => {
@@ -97,6 +102,7 @@ const createLogin = (
 		id,
 		tray,
 		mount,
+		usage,
 		scope,
 		client,
 		isCurrent,

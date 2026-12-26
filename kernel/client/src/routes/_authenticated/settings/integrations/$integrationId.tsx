@@ -25,7 +25,7 @@ import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { Cause, Effect, Option } from "effect";
 import { useRef, useState } from "react";
 
-import { useTrackEvent } from "#/modules/analytics/provider";
+import { useTrackUsage } from "#/modules/analytics/usage";
 import { AuthService } from "#/modules/auth/service";
 import { demoProtectionMessage } from "#/modules/demo-protection";
 import { IntegrationDetailView } from "#/modules/integrations/integration-detail-view";
@@ -181,7 +181,7 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 		(page) => page.items,
 		(run) => run.id,
 	);
-	const trackEvent = useTrackEvent();
+	const trackUsage = useTrackUsage();
 	const update = useRyotMutation(updateIntegrationMutation);
 	const remove = useRyotMutation(deleteIntegrationMutation);
 	const providerNames = integrationProviderNames(providers.data ?? [], t);
@@ -212,7 +212,9 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 					})
 					.pipe(
 						Effect.tap(() =>
-							Effect.sync(() => trackEvent("integration-update", integration.provider)),
+							Effect.sync(() =>
+								trackUsage({ action: "integration-update", service: integration.provider }),
+							),
 						),
 						Effect.catchCause((cause) =>
 							Effect.sync(() => setSaveDetail(integrationSaveFailure(Cause.squash(cause)).detail)),

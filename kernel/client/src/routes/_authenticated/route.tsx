@@ -7,7 +7,7 @@ import { useEffect, useMemo } from "react";
 
 import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { KernelRyotProvider } from "#/api/ryot-client-provider";
-import { AnalyticsProvider } from "#/modules/analytics/provider";
+import { UsageScreens } from "#/modules/analytics/screens";
 import { rememberDeletionProof } from "#/modules/auth/remote-deletion";
 import { protectedRouteGuard } from "#/modules/auth/route-gates";
 import { AuthService } from "#/modules/auth/service";
@@ -147,17 +147,11 @@ function AuthenticatedLayout() {
 						onInterfaceLocale={rememberInterfaceLocale}
 					>
 						<AuthenticatedShell>
-							<AnalyticsProvider
-								scope={scope}
-								runtime={runtime}
-								enabled={ownSession}
-								key={JSON.stringify([serverUrl, userId, ownSession])}
-							>
-								<ClientPageDocumentHost>
-									<Outlet />
-								</ClientPageDocumentHost>
-								{ownSession && <WhatsNew />}
-							</AnalyticsProvider>
+							<ClientPageDocumentHost>
+								<Outlet />
+							</ClientPageDocumentHost>
+							{ownSession && <WhatsNew />}
+							{ownSession && <UsageScreens />}
 						</AuthenticatedShell>
 					</AuthenticatedMessages>
 				</PluginCatalogProvider>
