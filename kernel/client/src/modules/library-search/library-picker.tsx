@@ -69,7 +69,7 @@ export function LibraryPicker(props: {
 		);
 	};
 	return (
-		<SheetModal label={props.title} onClose={props.onClose}>
+		<SheetModal size="tall" label={props.title} onClose={props.onClose}>
 			<div className="grid gap-3 p-4 pb-3">
 				<div className="flex items-center gap-2">
 					<h2 className="min-w-0 flex-1 text-heading font-semibold text-text">{props.title}</h2>

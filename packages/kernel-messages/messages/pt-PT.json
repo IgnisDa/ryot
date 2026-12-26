@@ -1217,7 +1217,7 @@
 	"client.collections.field-type.number": "Número",
 	"client.collections.field-type.text": "Texto",
 	"client.collections.field-type.text-list": "Lista de textos",
-	"client.collections.fill.submit": "{count, plural, =0 {Escolhe títulos} one {Adicionar # título} other {Adicionar # títulos}}",
+	"client.collections.fill.submit": "{count, plural, =0 {Adicionar títulos} one {Adicionar # título} other {Adicionar # títulos}}",
 	"client.collections.fill.title": "Adicionar títulos da tua biblioteca",
 	"client.collections.load.loading": "A carregar coleção…",
 	"client.collections.load.missing": "Esta coleção não existe mais.",

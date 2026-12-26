@@ -842,7 +842,7 @@
 	"client.collections.field-type.text": "Text",
 	"client.collections.field-type.text-list": "List of text",
 	"client.collections.fill.submit": {
-		"message": "{count, plural, =0 {Choose titles} one {Add # title} other {Add # titles}}",
+		"message": "{count, plural, =0 {Add titles} one {Add # title} other {Add # titles}}",
 		"description": "Button that adds the chosen titles to a collection. {count} is how many are chosen."
 	},
 	"client.collections.fill.title": "Add titles from your library",

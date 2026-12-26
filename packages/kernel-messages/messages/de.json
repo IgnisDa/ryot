@@ -541,7 +541,7 @@
 	"client.collections.field-type.number": "Zahl",
 	"client.collections.field-type.text": "Text",
 	"client.collections.field-type.text-list": "Textliste",
-	"client.collections.fill.submit": "{count, plural, =0 {Titel auswählen} one {# Titel hinzufügen} other {# Titel hinzufügen}}",
+	"client.collections.fill.submit": "{count, plural, =0 {Titel hinzufügen} one {# Titel hinzufügen} other {# Titel hinzufügen}}",
 	"client.collections.fill.title": "Titel aus deiner Bibliothek hinzufügen",
 	"client.collections.load.loading": "Sammlung wird geladen…",
 	"client.collections.load.missing": "Diese Sammlung existiert nicht mehr.",

@@ -541,7 +541,7 @@
 	"client.collections.field-type.number": "数字",
 	"client.collections.field-type.text": "文本",
 	"client.collections.field-type.text-list": "文本列表",
-	"client.collections.fill.submit": "{count, plural, =0 {选择作品} other {添加 # 部作品}}",
+	"client.collections.fill.submit": "{count, plural, =0 {添加作品} other {添加 # 部作品}}",
 	"client.collections.fill.title": "从收藏库添加作品",
 	"client.collections.load.loading": "正在加载合集…",
 	"client.collections.load.missing": "此合集已不存在。",
