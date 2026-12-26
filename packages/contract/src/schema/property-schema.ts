@@ -216,14 +216,6 @@ type PropertySchemaLeafRuleCondition<T extends string, TValue = never> = RuleOpe
 	readonly path: PropertySchemaRulePath;
 };
 
-type AppStringPropertyFormat =
-	| { readonly kind: "url" }
-	| { readonly kind: "email" }
-	| { readonly kind: "timezone" }
-	| { readonly kind: "server-url" }
-	| { readonly provider: string; readonly kind: "oauth-connection" }
-	| { readonly kind: "upload"; readonly allowedFileExtensions: ReadonlyArray<string> };
-
 /**
  * `label` and `hint` are display text; `description` documents the field in English for models and
  * developers.
@@ -238,6 +230,15 @@ type AppPropertyBase<TValidation, Text> = {
 	readonly translatable?: true | undefined;
 	readonly validation?: undefined | TValidation;
 };
+
+type AppStringPropertyFormat =
+	| { readonly kind: "url" }
+	| { readonly kind: "email" }
+	| { readonly kind: "timezone" }
+	| { readonly kind: "multiline" }
+	| { readonly kind: "server-url" }
+	| { readonly provider: string; readonly kind: "oauth-connection" }
+	| { readonly kind: "upload"; readonly allowedFileExtensions: ReadonlyArray<string> };
 
 export const PropertyValidationIssue = Schema.Struct({
 	message: Schema.String,
@@ -367,6 +368,7 @@ const stringPropertyFormatSchema = Schema.Union([
 	strictStruct({ kind: Schema.Literal("email") }),
 	strictStruct({ kind: Schema.Literal("server-url") }),
 	strictStruct({ kind: Schema.Literal("timezone") }),
+	strictStruct({ kind: Schema.Literal("multiline") }),
 	strictStruct({
 		kind: Schema.Literal("upload"),
 		allowedFileExtensions: Schema.Array(fileExtensionSchema).pipe(

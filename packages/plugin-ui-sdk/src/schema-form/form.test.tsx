@@ -192,6 +192,32 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 	it.live(
+		"gives a multiline string a box that takes several lines",
+		() =>
+			Effect.gen(function* () {
+				const prose: PropertySchema = {
+					fields: {
+						summary: {
+							type: "string",
+							label: "Summary",
+							description: "Summary",
+							format: { kind: "multiline" },
+						},
+					},
+				};
+				const submitted: SchemaFormValues[] = [];
+				render(<SchemaFormHarness schema={prose} onSubmit={(values) => submitted.push(values)} />);
+				const summary = screen.getByLabelText("Summary");
+				expect(summary.tagName).toBe("TEXTAREA");
+				fireEvent.change(summary, { target: { value: "One\nTwo" } });
+				fireEvent.click(screen.getByRole("button", { name: "Search" }));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(submitted).toEqual([{ summary: "One\nTwo" }])),
+				);
+			}),
+		testTimeout,
+	);
+	it.live(
 		"edits and reorders recursive object lists without replacing the surviving inputs",
 		() =>
 			Effect.gen(function* () {

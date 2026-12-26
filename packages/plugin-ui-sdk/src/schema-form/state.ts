@@ -64,9 +64,9 @@ export type SchemaFormField = {
 
 type SchemaFormTranslate = (message: Message) => Text;
 
-type SchemaFormTextFormat = "url" | "date" | "email" | "datetime";
-
 type StaticAppChoices = Extract<AppChoices, { readonly kind: "static" }>;
+
+type SchemaFormTextFormat = "url" | "date" | "email" | "datetime" | "multiline";
 
 export const schemaChoiceLabel = (
 	choice: AppChoice,
@@ -184,8 +184,11 @@ export const describeSchemaFormField = (
 	let format: undefined | SchemaFormTextFormat;
 	if (property.type === "date" || property.type === "datetime") {
 		format = property.type;
-	} else if (property.type === "string" && property.format?.kind === "email") {
-		format = "email";
+	} else if (
+		property.type === "string" &&
+		(property.format?.kind === "email" || property.format?.kind === "multiline")
+	) {
+		format = property.format.kind;
 	} else if (
 		property.type === "string" &&
 		(property.format?.kind === "url" || property.format?.kind === "server-url")

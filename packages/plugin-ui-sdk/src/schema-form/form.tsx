@@ -28,7 +28,7 @@ import { MultiSelect, Select } from "../select";
 import { RowGroup, useInsideCard } from "../surface";
 import { SwitchRow } from "../switch-row";
 import { TagInput } from "../tag-input";
-import { FieldMessage, TextField } from "../text-field";
+import { FieldMessage, TextArea, TextField } from "../text-field";
 import { SchemaAssetField } from "./asset/field";
 import type { SchemaAssetUpload } from "./asset/upload";
 import { DateTimeControl } from "./datetime-control";
@@ -654,6 +654,17 @@ function NodeControl(props: NodeProps) {
 								? wallTime
 								: toDateTimeInput(value, timeZone, "millisecond")
 						}
+					/>
+				);
+			}
+			if (field.format === "multiline" && !property.secret) {
+				return (
+					<TextArea
+						rows={4}
+						value={value}
+						density="compact"
+						aria-label={field.label}
+						onChange={(event) => props.onChange(event.currentTarget.value)}
 					/>
 				);
 			}
