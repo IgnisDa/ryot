@@ -28,9 +28,9 @@ const shipped = (key: string, name: string): ApplicationDestination => ({
 	slug: key,
 	search: [],
 	kind: "view",
-	icon: "film",
+	icon: "list",
 	href: `/v/p/test/garden/${key}`,
-	installationId: "installation-media",
+	installationId: "installation-garden",
 	tracker: { actionHref: `/p/test/garden/${key}/log` },
 });
 

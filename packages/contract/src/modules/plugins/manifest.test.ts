@@ -2138,7 +2138,7 @@ describe("manifest folds", () => {
 	});
 
 	it("requires a dependency named by a subject, event or entity property owner to be declared", () => {
-		const dependency = { kind: "package", scope: "system", packageId: "ryot/media" } as const;
+		const dependency = { kind: "package", scope: "system", packageId: "ryot/garden" } as const;
 		const foreign = [
 			{ ...fold, subject: { owner: dependency, entitySchemaSlug: "bed" } },
 			{ ...fold, events: [{ owner: dependency, eventSchemaSlug: "progress" }] },
@@ -2153,7 +2153,7 @@ describe("manifest folds", () => {
 			expect(decodeFolds([declared])).toBe("Failure");
 			expect(
 				decodeFolds([declared], {
-					dependencies: { media: { scope: "system", packageId: "ryot/media" } },
+					dependencies: { garden: { scope: "system", packageId: "ryot/garden" } },
 				}),
 			).toBe("Success");
 		}

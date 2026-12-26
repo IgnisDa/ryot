@@ -920,7 +920,7 @@
 	"client.command-center.library": "your library",
 	"client.command-center.logged": {
 		"message": "Recently logged",
-		"description": "Heading above the titles the user recorded something on last."
+		"description": "Heading above the items the user recorded something on last."
 	},
 	"client.command-center.no-matches": {
 		"message": "No matches for \"{query}\"",
@@ -959,7 +959,7 @@
 	"client.content-reports.hidden.show-failed": "Couldn't show that item again. Try again.",
 	"client.content-reports.hidden.show-name": {
 		"message": "Show {name} again",
-		"description": "Accessible label for the button that unhides a title. {name} is the title."
+		"description": "Accessible label for the button that unhides an item. {name} is the item's name."
 	},
 	"client.content-reports.hide": "Hide from me",
 	"client.content-reports.hide-hint": "It won't appear in your library, search results, or recommendations. You can show it again from Settings.",
@@ -3028,7 +3028,7 @@
 	},
 	"client.provider-add.row.open-action": {
 		"message": "Open",
-		"description": "Button that opens the page of a title that was just added."
+		"description": "Button that opens the page of an item that was just added."
 	},
 	"client.provider-add.row.preview": {
 		"message": "More about {title}",

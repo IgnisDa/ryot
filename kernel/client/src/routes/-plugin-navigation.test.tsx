@@ -436,7 +436,7 @@ describe("client page routes", () => {
 				const offer = (requestId: string, type: string) =>
 					bridge.port.postMessage({
 						requestId,
-						fileName: "Media.png",
+						fileName: "Page.png",
 						action: "export-file",
 						type: "device-request",
 						source: new Blob(["image"], { type }),
@@ -467,7 +467,7 @@ describe("client page routes", () => {
 				const dialog = yield* Effect.promise(() => screen.findByRole("dialog"));
 				fireEvent.click(within(dialog).getByRole("button", { name: "Save image" }));
 				yield* answered("saved", "done");
-				expect(view.downloads.map(({ fileName }) => fileName)).toEqual(["Media.png"]);
+				expect(view.downloads.map(({ fileName }) => fileName)).toEqual(["Page.png"]);
 				view.unmount();
 			}),
 		testTimeout,
