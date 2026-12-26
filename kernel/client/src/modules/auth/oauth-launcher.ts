@@ -34,14 +34,6 @@ export class OAuthLauncherError extends Schema.TaggedError<
 	reason: Schema.Literals(["launch-failed", "storage-failed", "unknown-native-application"]),
 }) {}
 
-const launch = (plan: OAuthLaunchPlan, authorizationUrl = plan.authorizationUrl) =>
-	plan.client.nativeApplicationId !== null
-		? Effect.tryPromise({
-				try: () => Browser.open({ url: authorizationUrl }),
-				catch: () => new OAuthLauncherError({ reason: "launch-failed" }),
-			}).pipe(Effect.asVoid)
-		: Effect.sync(() => window.location.assign(authorizationUrl));
-
 export class OAuthLauncher extends Context.Service<OAuthLauncher>()(
 	"@ryot-io/kernel-client/modules/auth/oauth-launcher/OAuthLauncher",
 	{
@@ -51,6 +43,27 @@ export class OAuthLauncher extends Context.Service<OAuthLauncher>()(
 			const storage = yield* OAuthStorage;
 			const serverService = yield* ServerService;
 			const runtimeClient = yield* RuntimeOAuthClientService;
+			const storePending = (pending: PendingAuthorization) =>
+				storage
+					.setPending(pending)
+					.pipe(
+						Effect.catchTag("OAuthStorageError", (cause) =>
+							Effect.fail(new OAuthLauncherError({ cause, reason: "storage-failed" })),
+						),
+					);
+			const launch = Effect.fn("OAuthLauncher.launch")(function* (
+				plan: OAuthLaunchPlan,
+				authorizationUrl: string = plan.authorizationUrl,
+			) {
+				if (plan.client.nativeApplicationId === null) {
+					return yield* Effect.sync(() => window.location.assign(authorizationUrl));
+				}
+				yield* storePending({ ...plan.pending, createdAt: yield* Clock.currentTimeMillis });
+				return yield* Effect.tryPromise({
+					try: () => Browser.open({ url: authorizationUrl }),
+					catch: () => new OAuthLauncherError({ reason: "launch-failed" }),
+				});
+			});
 			const buildPlan = Effect.fn("OAuthLauncher.buildPlan")(function* (
 				serverOrigin: ServerOrigin,
 				client: RuntimeOAuthClientDescriptor,
@@ -68,13 +81,7 @@ export class OAuthLauncher extends Context.Service<OAuthLauncher>()(
 					destination: authDestination(destination),
 				};
 				const codeChallenge = yield* deriveCodeChallenge(codeVerifier);
-				yield* storage
-					.setPending(pending)
-					.pipe(
-						Effect.catchTag("OAuthStorageError", (cause) =>
-							Effect.fail(new OAuthLauncherError({ cause, reason: "storage-failed" })),
-						),
-					);
+				yield* storePending(pending);
 				return {
 					client,
 					pending,

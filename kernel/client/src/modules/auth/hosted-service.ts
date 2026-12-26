@@ -282,6 +282,7 @@ const makeHostedClient = (baseURL = window.location.origin) =>
 const knownFailures: Readonly<Record<string, Message>> = {
 	USER_ALREADY_EXISTS: kernelMessage("client.auth.hosted.email-taken"),
 	INVITATION_INVALID: kernelMessage("client.auth.hosted.invitation-invalid"),
+	INVALID_TWO_FACTOR_COOKIE: kernelMessage("client.auth.hosted.request-expired"),
 	INVALID_EMAIL_OR_PASSWORD: kernelMessage("client.auth.hosted.wrong-credentials"),
 	USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: kernelMessage("client.auth.hosted.email-taken"),
 };

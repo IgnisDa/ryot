@@ -10,7 +10,7 @@ import { normalizeServerOrigin, type ServerOrigin } from "#/api/origin";
 import { isNativePlatform } from "#/modules/navigation/native-navigation";
 
 const SECURE_KEY_PREFIX = "ryot_";
-const PENDING_AUTHORIZATION_TTL_MS = 10 * 60 * 1000;
+const PENDING_AUTHORIZATION_TTL_MS = 24 * 60 * 60 * 1000;
 const OAUTH_PENDING_PREFIX = "ryot:oauth:pending:";
 const OAUTH_TOKEN_PREFIX = "ryot:oauth:tokens:";
 
