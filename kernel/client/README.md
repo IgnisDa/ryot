@@ -531,7 +531,8 @@ interface locale.
   strings use `String(localized:)`, and the brand uses `Text(verbatim:)`. Both catalogs cover the
   authored interface locales; non-English entries are marked `needs_review` until native
   speakers check them.
-- The App target's only native text is the English location usage description in `App/Info.plist`.
+- The App target's only native text is the English camera, location, microphone and photo library
+  usage descriptions in `App/Info.plist`.
   Its display name is a per-configuration build setting, so it has no `InfoPlist.xcstrings`; a
   localized `CFBundleDisplayName` would override the Debug and Release names. `CFBundleLocalizations` in `App/Info.plist` lists the interface languages, so iOS can
   show system UI for the app, such as permission prompts and WebView form controls, in them.
