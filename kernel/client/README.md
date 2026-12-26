@@ -364,9 +364,8 @@ access.
 
 Device requests require a current, active, single-plugin page, a declaration in the installed
 revision and a separate local decision for the server, account and installation. Home, Analytics
-and previews cannot request device access. The platform and OS may still decline. All five device
-features are disabled for plugins on iOS pending Apple approval, including Live Activities.
-The native implementation below describes the platform support behind that gate.
+and previews cannot request device access. The platform and OS may still decline. Live Activities exist
+only on iOS.
 
 ## Native Builds
 

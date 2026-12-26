@@ -21,8 +21,8 @@ Open work for mobile releases, the browser extension and upstream dependencies. 
 ### Store decisions and disclosures
 
 - [ ] **Resolve [Apple's plugin rules](https://developer.apple.com/app-store/review/guidelines/#third-party-software).**
-  Keep all five [iOS plugin capabilities](kernel/client/README.md#plugin-permissions) disabled until
-  Apple responds. Record which capabilities Apple permits under 4.7.2 and enable only those.
+  Plugins can use all five [device capabilities](kernel/client/README.md#plugin-permissions) on iOS.
+  Record which of them Apple permits under 4.7.2 and disable the rest before submitting the app.
   - Ask whether one consent prompt naming every plugin in a shared JavaScript environment satisfies 4.7.3.
   - Clarify indexing and universal links for private and self-hosted plugins under 4.7.4. Keep private catalogs private.
   - Decide how plugins declare age ratings and how to restrict underage access under 4.7.5, including private and Ryo-generated plugins.
