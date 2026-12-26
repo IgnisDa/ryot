@@ -42,7 +42,7 @@ const productImageUrl = (product: Record<string, unknown>, order: readonly strin
 const fetchSuggestions = (host: AudibleHost, externalId: string) => {
 	const suggestionByKey = new Map<
 		string,
-		{ name: string; externalId: string; providerSlug: string }
+		{ name: string; externalId: string; providerSlug: string; language: null | string }
 	>();
 	const fetchType = (
 		index: number,
@@ -52,8 +52,8 @@ const fetchSuggestions = (host: AudibleHost, externalId: string) => {
 			return Effect.void;
 		}
 		const params = new URLSearchParams({
-			response_groups: "media",
 			similarity_type: similarityType,
+			response_groups: "media,product_attrs",
 		});
 		return audibleFetchJson(
 			host,
@@ -74,6 +74,7 @@ const fetchSuggestions = (host: AudibleHost, externalId: string) => {
 						name,
 						externalId: relatedExternalId,
 						providerSlug: "audiobook.audible",
+						language: stringValue(record?.["language"]),
 					});
 				}
 				return fetchType(index + 1);
@@ -226,6 +227,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 			return yield* new MediaSandboxError({ message: "Audible product is missing title" });
 		}
 
+		const language = stringValue(product["language"]);
 		const imageUrl = productImageUrl(product, ["2400", "500"]);
 		const runtime = numberValue(product["runtime_length_min"]);
 		const rating = asRecord(product["rating"]);
@@ -287,11 +289,14 @@ export const details = defineProviderOperation("details", (input, host) => {
 					),
 				},
 				{
-					entities: suggestions,
 					direction: "outgoing" as const,
 					synchronization: "authoritative" as const,
 					coverage: { status: "complete" as const },
 					relationshipSchemaSlug: "media-suggestion",
+					// Audible also suggests the translated editions of an author's books.
+					entities: suggestions.flatMap(({ language: suggested, ...entity }) =>
+						language === null || suggested === null || suggested === language ? [entity] : [],
+					),
 				},
 				...mediaGenreGroups("audiobook", genres),
 			],
