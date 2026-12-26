@@ -1,6 +1,6 @@
 {
 	"$schema": "./node_modules/fallow/schema.json",
-	"minimumVersion": "3.54.0",
+	"minimumVersion": "4.0.0",
 	"framework": [
 		{
 			"name": "bun-lint",
@@ -444,12 +444,26 @@
 	},
 	"rulePacks": ["tooling/repository/import-rules.json"],
 	"rules": {
-		"unused-dev-dependencies": "error",
-		"unused-class-members": "off",
-		"duplicate-exports": "off",
-		"duplicate-export-aliases": "off",
-		"circular-dependencies": "off",
-		"unused-component-props": "off",
-		"unused-load-data-keys": "off"
+		"boundaries": "error",
+		"dynamic-segment-name-conflict": "error",
+		"misconfigured-dependency-override": "error",
+		"policy-violation": "error",
+		"route-collision": "error",
+		"unlisted-dependency": "error",
+		"unresolved-catalog-reference": "error",
+		"unresolved-import": "error",
+		"unused-dependency": "error",
+		"unused-dev-dependency": "error",
+		"unused-enum-member": "error",
+		"unused-export": "error",
+		"unused-file": "error",
+		"unused-type": "error",
+		"circular-dependency": "off",
+		"deprecated-export-in-use": "off",
+		"duplicate-export": "off",
+		"duplicate-export-alias": "off",
+		"unused-class-member": "off",
+		"unused-component-prop": "off",
+		"unused-load-data-key": "off"
 	}
 }

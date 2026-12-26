@@ -61,14 +61,14 @@
 		"dev:emails": "turbo run dev --filter=@ryot-io/email-templates",
 		"dev": "turbo run dev --filter=@ryot-io/server --filter=@ryot-io/kernel-client",
 		"setup": "bun run doctor && bun tooling/repository/development/configure.ts && bun run services:up && bun run generate",
-		"check:repo": "turbo run check:repo && bun tooling/repository/duplicate-functions.ts && bun tooling/repository/unused-code.ts && fallow --only dead-code,architecture"
+		"check:repo": "turbo run check:repo && bun tooling/repository/duplicate-functions.ts && bun tooling/repository/unused-code.ts && fallow --only-analyses dead-code,architecture"
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.76.2",
 		"@ryot-io/workspace": "workspace:*",
 		"bun-types": "catalog:",
 		"eslint-plugin-perfectionist": "5.14.0",
-		"fallow": "3.56.0",
+		"fallow": "4.0.1",
 		"turbo": "2.11.17",
 		"typescript": "catalog:"
 	},
