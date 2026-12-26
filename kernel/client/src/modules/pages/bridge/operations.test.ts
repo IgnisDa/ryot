@@ -93,7 +93,7 @@ describe("plugin operations service", () => {
 
 	const committed = {
 		entityId: EntityId.make("entity-1"),
-		events: [{ itemIdentity: "item-1", eventId: EventId.make("event-1") }],
+		events: [{ itemIdentity: "item-1", kind: "create" as const, eventId: EventId.make("event-1") }],
 	};
 
 	layer(operationsLayer(() => Effect.succeed({ committed, result: { greeted: "hi" } })))((test) => {

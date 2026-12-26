@@ -168,7 +168,11 @@ const authLayer = Layer.unwrap(
 	}),
 );
 
-const committed = { events: [{ itemIdentity: "change", eventId: EventId.make("event-change") }] };
+const committed = {
+	events: [
+		{ itemIdentity: "change", kind: "create" as const, eventId: EventId.make("event-change") },
+	],
+};
 
 const servicesLayer = Layer.unwrap(
 	Effect.gen(function* () {

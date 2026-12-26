@@ -6,6 +6,7 @@ import {
 	FollowUpInput,
 	IsoTimestamp,
 	NonBlankString,
+	OperationFollowUpResult,
 	OperationFollowUps,
 	SubmissionEnvelope,
 } from "@ryot-io/plugin-kit/schema";
@@ -241,21 +242,26 @@ export const MediaActivityDeleteInput = Schema.Struct({
 
 export type MediaActivityDeleteInput = typeof MediaActivityDeleteInput.Type;
 
+/** An activity a log or a new date moved, as it was before. */
+const MovedActivity = Schema.Union([
+	Schema.Struct({ id: EventId, occurredAt: IsoTimestamp, kind: Schema.Literal("backlog") }),
+	Schema.Struct({
+		id: EventId,
+		occurredAt: IsoTimestamp,
+		kind: Schema.Literal("progress"),
+		calendarDate: Schema.NullOr(CalendarDate),
+	}),
+]);
+
+export type MovedActivity = typeof MovedActivity.Type;
+
 /** Enough to restore, extend, date or rate what one submission saved. */
 const MediaActivityFollowUpContext = Schema.Union([
 	Schema.Struct({
 		kind: Schema.Literal("logged"),
 		rateEntityId: Schema.optionalKey(EntityId),
-		/** Progress and backlog entries dated after this activity that were moved to it, as they were. */
-		moved: Schema.optionalKey(
-			Schema.Array(
-				Schema.Struct({
-					id: EventId,
-					occurredAt: IsoTimestamp,
-					calendarDate: Schema.NullOr(CalendarDate),
-				}),
-			),
-		),
+		/** Progress and backlog entries dated after this activity that were moved to it. */
+		moved: Schema.optionalKey(Schema.Array(MovedActivity)),
 		earlier: Schema.optionalKey(
 			Schema.Struct({
 				when: MediaActivityWhen,
@@ -284,6 +290,11 @@ export type MediaActivityFollowUpContext = typeof MediaActivityFollowUpContext.T
 export const MediaActivityFollowUpInput = Schema.Struct({
 	...FollowUpInput.fields,
 	context: MediaActivityFollowUpContext,
+});
+
+export const MediaActivityFollowUpOutput = Schema.Struct({
+	count: Schema.Int,
+	...OperationFollowUpResult.fields,
 });
 
 export type MediaActivityFollowUpInput = typeof MediaActivityFollowUpInput.Type;

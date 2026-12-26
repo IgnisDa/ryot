@@ -50,35 +50,41 @@ const event = (
 
 const episodeIds = ["episode-1", "episode-2", "episode-3"];
 
-const host = defineSandboxTestHost(definition.manifest, {
-	executeRyotql: inMemoryRyotql({
-		pluginId: mediaOwner,
-		tables: {
-			relationship: [
-				link("show-1", "season-1", "show-to-show-season"),
-				...episodeIds.map((id) => link("season-1", id, "show-season-to-show-episode")),
-			],
-			entity: [
-				entity("movie-1", "movie"),
-				entity("movie-2", "movie"),
-				entity("show-1", "show"),
-				entity("season-1", "show-season", { seasonNumber: 1 }),
-				...episodeIds.map((id, index) => entity(id, "show-episode", { episodeNumber: index + 1 })),
-			],
-			event: [
-				event("movie-complete", "movie-1", "complete", { dateUnknown: true }),
-				event("movie-review", "movie-1", "review", { rating: 40 }),
-				event("episode-2-complete", "episode-2", "complete"),
-				event("movie-2-backlog", "movie-2", "backlog", {}, "2026-03-08T09:00:00.000Z"),
-				event("movie-2-first", "movie-2", "progress", {}, "2026-03-01T09:00:00.000Z"),
-				event("movie-2-later", "movie-2", "progress", {}, "2026-03-09T09:00:00.000Z"),
-				event("movie-2-complete", "movie-2", "complete"),
-			],
-		},
-	}),
-});
+type EventRow = ReturnType<typeof event>;
 
-const followUp = (input: Record<string, unknown> & Pick<MediaActivityFollowUpInput, "action">) =>
+const savedEvents: readonly EventRow[] = [
+	event("movie-complete", "movie-1", "complete", { dateUnknown: true }),
+	event("movie-review", "movie-1", "review", { rating: 40 }),
+	event("episode-2-complete", "episode-2", "complete"),
+];
+
+const hostOf = (events: readonly EventRow[]) =>
+	defineSandboxTestHost(definition.manifest, {
+		executeRyotql: inMemoryRyotql({
+			pluginId: mediaOwner,
+			tables: {
+				event: [...events],
+				relationship: [
+					link("show-1", "season-1", "show-to-show-season"),
+					...episodeIds.map((id) => link("season-1", id, "show-season-to-show-episode")),
+				],
+				entity: [
+					entity("movie-1", "movie"),
+					entity("movie-2", "movie"),
+					entity("show-1", "show"),
+					entity("season-1", "show-season", { seasonNumber: 1 }),
+					...episodeIds.map((id, index) =>
+						entity(id, "show-episode", { episodeNumber: index + 1 }),
+					),
+				],
+			},
+		}),
+	});
+
+const run = (
+	events: readonly EventRow[],
+	input: Record<string, unknown> & Pick<MediaActivityFollowUpInput, "action">,
+) =>
 	runSandboxTestScript(
 		definition,
 		{
@@ -88,9 +94,43 @@ const followUp = (input: Record<string, unknown> & Pick<MediaActivityFollowUpInp
 			eventIds: ["movie-complete"],
 			...input,
 		},
-		host,
+		hostOf(events),
 		execution,
-	).pipe(Effect.map((result) => result.changes?.events?.changes));
+	).pipe(
+		Effect.map((result) => ({
+			context: result.output.followUpContext,
+			changes: result.changes?.events?.changes ?? [],
+		})),
+	);
+
+const followUp = (input: Parameters<typeof run>[1]) =>
+	Effect.map(run(savedEvents, input), ({ changes }) => changes);
+
+/** The history once the operation's changes to existing records are saved. */
+const saved = (
+	events: readonly EventRow[],
+	{ changes }: Effect.Success<ReturnType<typeof run>>,
+): readonly EventRow[] =>
+	events.flatMap((row) => {
+		const change = changes.find(
+			(item) =>
+				(item.kind === "delete" && item.eventId === row.id) ||
+				(item.kind === "update" && item.item.eventId === row.id),
+		);
+		if (change?.kind === "delete") {
+			return [];
+		}
+		if (change?.kind !== "update") {
+			return [row];
+		}
+		const { properties, occurredAt = row.occurredAt } = change.item.patch;
+		const kept = Object.entries(row.properties).filter(
+			([key]) => properties?.remove.includes(key) !== true,
+		);
+		return [
+			{ ...row, occurredAt, properties: { ...Object.fromEntries(kept), ...properties?.set } },
+		];
+	});
 
 const dated = (calendarDate: string) =>
 	followUp({
@@ -98,36 +138,93 @@ const dated = (calendarDate: string) =>
 		eventIds: ["movie-complete", "movie-review"],
 	});
 
+const days = (events: readonly EventRow[]) =>
+	events.map(({ id, occurredAt }) => [id, occurredAt.slice(0, 10)]);
+
 describe("media activity follow up", () => {
 	it.live(
-		"keeps a finish closed when it is dated before progress of the same run",
+		"moves later activity to a new date, gives it back as the date moves on, and undoes it all",
 		() =>
 			Effect.gen(function* () {
-				const at = { occurredAt: "2026-03-05T00:00:00.000Z" };
-				expect(
-					yield* followUp({
-						eventIds: ["movie-2-complete"],
-						action: { kind: "date", calendarDate: "2026-03-05" },
-					}),
-				).toMatchObject([
-					{ kind: "update", item: { patch: at, eventId: "movie-2-complete" } },
-					{ kind: "update", item: { patch: at, eventId: "movie-2-later" } },
-					{ kind: "update", item: { patch: at, eventId: "movie-2-backlog" } },
+				const before = [
+					event("first", "movie-2", "progress", {}, "2026-03-01T09:00:00.000Z"),
+					event("backlog", "movie-2", "backlog", {}, "2026-03-07T09:00:00.000Z"),
+					event(
+						"later",
+						"movie-2",
+						"progress",
+						{ calendarDate: "2026-03-09" },
+						"2026-03-09T00:00:00.000Z",
+					),
+				];
+				const eventIds = ["finish"];
+				const logged = [...before, event("finish", "movie-2", "complete")];
+				const early = yield* run(logged, {
+					eventIds,
+					action: { kind: "date", calendarDate: "2026-03-05" },
+				});
+				const earlyEvents = saved(logged, early);
+				expect(days(earlyEvents)).toEqual([
+					["first", "2026-03-01"],
+					["backlog", "2026-03-05"],
+					["later", "2026-03-05"],
+					["finish", "2026-03-05"],
 				]);
-				const before = { calendarDate: null, id: "movie-2-later", occurredAt: submittedAt };
+				const next = yield* run(earlyEvents, {
+					eventIds,
+					context: early.context,
+					action: { kind: "date", calendarDate: "2026-03-08" },
+				});
+				const nextEvents = saved(earlyEvents, next);
+				expect(days(nextEvents)).toEqual([
+					["first", "2026-03-01"],
+					["backlog", "2026-03-07"],
+					["later", "2026-03-08"],
+					["finish", "2026-03-08"],
+				]);
+				const undone = yield* run(nextEvents, {
+					eventIds,
+					context: next.context,
+					action: { kind: "undo" },
+				});
+				expect(saved(nextEvents, undone)).toEqual(before);
+				const without = nextEvents.filter(({ id }) => id !== "later");
 				expect(
-					yield* followUp({
-						action: { kind: "undo" },
-						eventIds: ["movie-2-complete"],
-						context: { kind: "logged", moved: [before] },
-					}),
-				).toMatchObject([
-					{ kind: "delete", eventId: "movie-2-complete" },
-					{
-						kind: "update",
-						item: { eventId: "movie-2-later", patch: { occurredAt: submittedAt } },
+					(yield* run(without, { eventIds, context: next.context, action: { kind: "undo" } }))
+						.changes,
+				).toMatchObject([{ kind: "delete" }, { item: { eventId: "backlog" } }]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"marks earlier episodes on the day the activity was moved to",
+		() =>
+			Effect.gen(function* () {
+				const events = [event("finish", "episode-3", "complete")];
+				const eventIds = ["finish"];
+				const moved = yield* run(events, {
+					eventIds,
+					action: { kind: "date", calendarDate: "2026-03-05" },
+					context: {
+						kind: "logged",
+						earlier: {
+							kind: "show",
+							when: { kind: "now" },
+							parentEntityId: "show-1",
+							episodeEntityId: "episode-3",
+						},
 					},
-				]);
+				});
+				const marked = yield* run(events, {
+					eventIds,
+					context: moved.context,
+					action: { kind: "more" },
+				});
+				expect(marked.changes.length).toBeGreaterThan(0);
+				for (const change of marked.changes) {
+					expect(change).toMatchObject({ properties: { calendarDate: "2026-03-05" } });
+				}
 			}),
 		testTimeout,
 	);

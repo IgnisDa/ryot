@@ -26,8 +26,8 @@ import { isPositional, mediaProgressUnits } from "../../shared/media-activity-pr
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityUpdateContract } from "../../shared/operation-contracts";
 import { resolveEpisodeParentRecipe } from "../contracts/episode-parent-recipe";
-import { loadLaterBacklog, placeBacklog } from "./later-backlog";
-import { loadLaterProgress, placeProgress } from "./later-progress";
+import { loadLaterBacklog } from "./later-backlog";
+import { loadLaterProgress } from "./later-progress";
 import {
 	activityCombinations,
 	type EditTarget,
@@ -35,6 +35,7 @@ import {
 	requireDeclaredProperties,
 } from "./media-activity-edits";
 import { reviewsNamingConsumption } from "./media-review-consumption";
+import { placeActivity } from "./moved-activity";
 
 const lockedField = (key: string) =>
 	key === "startedOn" || key === "dateUnknown" ? key : (detailKey(key) ?? "progress");
@@ -274,8 +275,8 @@ export default defineOperation({
 							updateEventChange(eventId, patch, expectedEventFields(input.expected)),
 							...(occurredAt === undefined
 								? []
-								: later.map(({ id }) =>
-										placeProgress(id, {
+								: [...later, ...backlog].map((activity) =>
+										placeActivity(activity, {
 											occurredAt,
 											calendarDate:
 												input.patch.when?.kind === "date"
@@ -283,9 +284,6 @@ export default defineOperation({
 													: undefined,
 										}),
 									)),
-							...(occurredAt === undefined
-								? []
-								: backlog.map(({ id }) => placeBacklog(id, occurredAt))),
 							...unlinked.map((reviewId) =>
 								updateEventChange(EventId.make(reviewId), {
 									properties: { set: {}, remove: ["consumptionEventId"] },

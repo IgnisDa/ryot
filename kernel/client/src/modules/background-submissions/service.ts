@@ -4,6 +4,7 @@ import type {
 } from "@ryot-io/contract/modules/pages/schemas";
 import {
 	type OperationFollowUpAction,
+	OperationFollowUpResult,
 	OperationFollowUps,
 } from "@ryot-io/contract/modules/plugins/follow-ups";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
@@ -58,6 +59,8 @@ export type BackgroundSubmissionEntry = {
 	readonly followUps: undefined | BackgroundFollowUps;
 };
 
+type SavedResult = Extract<PluginOperationDispatchOutcome, { readonly outcome: "success" }>;
+
 type BackgroundSubmissionSnapshot = {
 	readonly announcement: Message | undefined;
 	readonly entries: readonly BackgroundSubmissionEntry[];
@@ -81,9 +84,9 @@ type SubmissionRecord = {
 	rating: null | number;
 	transportSeen: boolean;
 	readonly session: object;
-	eventIds: readonly string[];
 	request: PluginOperationRequest;
 	state: BackgroundSubmissionState;
+	createdEventIds: readonly string[];
 	followUps: undefined | OperationFollowUps;
 	readonly target: BackgroundSubmissionTarget;
 	fiber: undefined | Fiber.Fiber<unknown, unknown>;
@@ -95,6 +98,11 @@ type SubmissionRecord = {
 const decodeFollowUps = Schema.decodeUnknownOption(
 	Schema.Struct({ followUps: OperationFollowUps }),
 );
+
+const decodeFollowUpResult = Schema.decodeUnknownOption(OperationFollowUpResult);
+
+const createdEventIds = ({ committed }: SavedResult) =>
+	committed.events.flatMap(({ kind, eventId }) => (kind === "create" ? [eventId] : []));
 
 const followUpLabels = {
 	undo: kernelMessage("common.action.undo"),
@@ -302,23 +310,19 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					);
 				};
 				/** Applies a saved result to the entry: what was done, and what can still be done. */
-				const applyResult = (
-					record: SubmissionRecord,
-					saved: Extract<PluginOperationDispatchOutcome, { readonly outcome: "success" }>,
-				) => {
+				const applyResult = (record: SubmissionRecord, saved: SavedResult) => {
 					const action = record.followingUp;
 					record.followingUp = undefined;
 					if (action === undefined) {
 						record.followUps = Option.getOrUndefined(decodeFollowUps(saved.value))?.followUps;
-						record.eventIds = saved.committed.events.map(({ eventId }) => eventId);
+						record.createdEventIds = createdEventIds(saved);
 						return;
 					}
-					record.eventIds = [
-						...new Set([
-							...record.eventIds,
-							...saved.committed.events.map(({ eventId }) => eventId),
-						]),
-					];
+					record.createdEventIds = [...record.createdEventIds, ...createdEventIds(saved)];
+					const next = Option.getOrUndefined(decodeFollowUpResult(saved.value))?.followUpContext;
+					if (record.followUps !== undefined && next !== undefined) {
+						record.followUps = { ...record.followUps, context: next };
+					}
 					switch (action.kind) {
 						case "undo":
 							record.followUps = undefined;
@@ -500,8 +504,8 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 								action,
 								submittedAt,
 								submissionId,
-								eventIds: [...record.eventIds],
 								context: record.followUps.context,
+								eventIds: [...record.createdEventIds],
 							},
 						};
 						attempt(record);
@@ -523,9 +527,9 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							target,
 							held: false,
 							rating: null,
-							eventIds: [],
 							reserved: true,
 							fiber: undefined,
+							createdEventIds: [],
 							dismissal: undefined,
 							transportSeen: false,
 							followUps: undefined,

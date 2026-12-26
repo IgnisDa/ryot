@@ -1,8 +1,4 @@
-import {
-	executeRyotqlRecipe,
-	type ScriptHost,
-	updateEventChange,
-} from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect, Result } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
@@ -26,8 +22,8 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import { EventId, IsoTimestamp } from "@ryot-io/plugin-kit/schema";
 
+import type { MovedActivity } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
-import type { MovedActivity } from "./later-progress";
 
 const PAGE_SIZE = 100;
 
@@ -129,7 +125,4 @@ export const loadLaterBacklog = (
 			{ ...input, eventId: input.eventId ?? "" },
 			{ pages: { backlog: { after } } },
 		),
-	).pipe(Effect.map(({ items }) => items.map((item) => ({ ...item, calendarDate: null }))));
-
-export const placeBacklog = (id: EventId, occurredAt: string) =>
-	updateEventChange(id, { occurredAt });
+	).pipe(Effect.map(({ items }) => items.map((item) => ({ ...item, kind: "backlog" as const }))));

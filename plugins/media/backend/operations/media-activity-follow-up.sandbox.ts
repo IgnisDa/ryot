@@ -20,11 +20,12 @@ import {
 	completionProperties,
 	type MediaActivityFollowUpContext,
 	type MediaActivityFollowUpInput,
+	type MovedActivity,
 } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityFollowUpContract } from "../../shared/operation-contracts";
-import { loadLaterBacklog, placeBacklog } from "./later-backlog";
-import { loadLaterProgress, placeProgress } from "./later-progress";
+import { loadLaterBacklog } from "./later-backlog";
+import { loadLaterProgress } from "./later-progress";
 import {
 	activityCombinations,
 	deleteTargetChanges,
@@ -32,6 +33,7 @@ import {
 	loadEditTargets,
 	reviewCombinations,
 } from "./media-activity-edits";
+import { placeActivity, restoreActivity } from "./moved-activity";
 
 type FollowUpHost = Pick<ScriptHost, "executeRyotql">;
 
@@ -106,71 +108,141 @@ const earlierChanges = (host: FollowUpHost, context: Logged, submittedAt: string
 		);
 	});
 
-const followUpChanges = (
+const loadTargets = (host: FollowUpHost, ids: readonly string[]) =>
+	loadEditTargets(
+		host,
+		ids,
+		[...activityCombinations, ...reviewCombinations],
+		catalogMessage("rejection.record.activity-only-edit"),
+	);
+
+/** The moved activity that is still there. */
+const loadMoved = (host: FollowUpHost, moved: readonly MovedActivity[]) =>
+	loadTargets(
+		host,
+		moved.map(({ id }) => id),
+	).pipe(
+		Effect.map((targets) => {
+			const present = new Set(targets.map(({ id }) => id));
+			return moved.filter(({ id }) => present.has(id));
+		}),
+	);
+
+/** What the finishes among `dated` move once they happened at `occurredAt`. */
+const laterActivity = (
+	host: FollowUpHost,
+	dated: readonly EditTarget[],
+	occurredAt: string,
+): Effect.Effect<readonly MovedActivity[], unknown> =>
+	Effect.gen(function* () {
+		const finished = dated.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete");
+		const [first] = finished;
+		if (first === undefined) {
+			return [];
+		}
+		const progress = yield* Effect.forEach(finished, ({ id, entityId, occurredAt: until }) =>
+			loadLaterProgress(host, { until, entityId, finishId: id, finishedOn: occurredAt }),
+		);
+		const backlog = yield* loadLaterBacklog(host, {
+			eventId: first.id,
+			loggedAt: occurredAt,
+			until: first.occurredAt,
+			titleId: first.sessionEntityId ?? first.entityId,
+			entityIds: finished.map(({ entityId }) => entityId),
+		});
+		return [...progress.flat(), ...backlog];
+	});
+
+/**
+ * Dates the activity, and works out again from where it was before the first save what has to move
+ * with it: a finish dated later than before gives back what no longer comes after it.
+ */
+const dateChanges = (
+	host: FollowUpHost,
+	context: Logged,
+	eventIds: readonly string[],
+	calendarDate: string,
+	submittedAt: string,
+) =>
+	Effect.gen(function* () {
+		const targets = yield* loadTargets(host, eventIds);
+		const dated = targets.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "review");
+		const occurredAt = datedAt(calendarDate, submittedAt);
+		const before = yield* loadMoved(host, context.moved ?? []);
+		const known = new Set(before.map(({ id }) => id));
+		const later = yield* laterActivity(host, dated, occurredAt);
+		const moved = [...before, ...later.filter(({ id }) => !known.has(id))];
+		const { earlier } = context;
+		return {
+			context: {
+				...context,
+				moved,
+				...(earlier === undefined
+					? {}
+					: {
+							earlier: {
+								...earlier,
+								when: { calendarDate, kind: "date" as const, finishedOn: occurredAt },
+							},
+						}),
+			},
+			changes: [
+				...dated.map((target) => dateChange(target, calendarDate, occurredAt)),
+				...moved.map((activity) =>
+					Date.parse(activity.occurredAt) > Date.parse(occurredAt)
+						? placeActivity(activity, { occurredAt, calendarDate })
+						: restoreActivity(activity),
+				),
+			],
+		};
+	});
+
+const undoChanges = (host: FollowUpHost, context: Logged, eventIds: readonly string[]) =>
+	Effect.gen(function* () {
+		const created = yield* loadTargets(host, eventIds);
+		const moved = yield* loadMoved(host, context.moved ?? []);
+		return [
+			...deleteTargetChanges(created.map(({ id }) => id)).events.changes,
+			...moved.map(restoreActivity),
+		];
+	});
+
+type FollowedUp = {
+	readonly changes: readonly EventChange[];
+	readonly context?: MediaActivityFollowUpContext;
+};
+
+const followUp = (
 	host: FollowUpHost,
 	{ action, context, eventIds, submittedAt }: MediaActivityFollowUpInput,
-) =>
+): Effect.Effect<FollowedUp, unknown> =>
 	Effect.gen(function* () {
 		if (context.kind === "deleted") {
 			if (action.kind !== "undo") {
 				return yield* reject(catalogMessage("rejection.activity.nothing-to-change"));
 			}
-			return context.events.map(({ entityId, ...event }, index) =>
-				createEventChange(`restore:${index}`, { ...event, entity: existingEntity(entityId) }),
-			);
+			return {
+				changes: context.events.map(({ entityId, ...event }, index) =>
+					createEventChange(`restore:${index}`, { ...event, entity: existingEntity(entityId) }),
+				),
+			};
 		}
 		if (action.kind === "more") {
-			return yield* earlierChanges(host, context, submittedAt);
+			return { changes: yield* earlierChanges(host, context, submittedAt) };
 		}
-		const targets = yield* loadEditTargets(
-			host,
-			eventIds,
-			[...activityCombinations, ...reviewCombinations],
-			catalogMessage("rejection.record.activity-only-edit"),
-		);
 		if (action.kind === "undo") {
-			return [
-				...deleteTargetChanges(targets.map(({ id }) => id)).events.changes,
-				...(context.moved ?? []).map(({ id, ...before }) => placeProgress(id, before)),
-			];
+			return { changes: yield* undoChanges(host, context, eventIds) };
 		}
-		if (action.kind === "rate") {
-			return [yield* rateChange(targets, context.rateEntityId, action.rating)];
+		if (action.kind === "date") {
+			return yield* dateChanges(host, context, eventIds, action.calendarDate, submittedAt);
 		}
-		const dated = targets.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "review");
-		const { calendarDate } = action;
-		const occurredAt = datedAt(calendarDate, submittedAt);
-		const finished = dated.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete");
-		const later = yield* Effect.forEach(finished, ({ id, entityId, occurredAt: until }) =>
-			loadLaterProgress(host, { until, entityId, finishId: id, finishedOn: occurredAt }),
-		);
-		const [first] = finished;
-		const backlog =
-			first === undefined
-				? []
-				: yield* loadLaterBacklog(host, {
-						eventId: first.id,
-						loggedAt: occurredAt,
-						until: first.occurredAt,
-						titleId: first.sessionEntityId ?? first.entityId,
-						entityIds: finished.map(({ entityId }) => entityId),
-					});
-		return [
-			...dated.map((target) => dateChange(target, calendarDate, occurredAt)),
-			...later.flat().map(({ id }) => placeProgress(id, { occurredAt, calendarDate })),
-			...backlog.map(({ id }) => placeBacklog(id, occurredAt)),
-		];
+		const targets = yield* loadTargets(host, eventIds);
+		return { changes: [yield* rateChange(targets, context.rateEntityId, action.rating)] };
 	});
 
 export default defineOperation({
 	name: "Follow up media activity",
 	contract: mediaActivityFollowUpContract,
-	run: (input, host) =>
-		Effect.gen(function* () {
-			const changes = yield* followUpChanges(host, input);
-			const output = { count: changes.length };
-			return changes.length === 0 ? { output } : { output, changes: { events: { changes } } };
-		}),
 	public: {
 		demoAccess: "protected",
 		title: "Follow up media activity",
@@ -178,4 +250,13 @@ export default defineOperation({
 		description:
 			"Undo, date, rate or extend activity that was just saved, using the follow-up context its operation returned.",
 	},
+	run: (input, host) =>
+		Effect.gen(function* () {
+			const { changes, context } = yield* followUp(host, input);
+			const output = {
+				count: changes.length,
+				...(context === undefined ? {} : { followUpContext: context }),
+			};
+			return changes.length === 0 ? { output } : { output, changes: { events: { changes } } };
+		}),
 });

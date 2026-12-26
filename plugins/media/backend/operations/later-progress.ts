@@ -1,8 +1,4 @@
-import {
-	executeRyotqlRecipe,
-	type ScriptHost,
-	updateEventChange,
-} from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
@@ -28,6 +24,7 @@ import {
 import { CalendarDate, EventId, IsoTimestamp } from "@ryot-io/plugin-kit/schema";
 
 import { eventSlugIsOneOf } from "../../shared/lifecycle-expressions";
+import type { MovedActivity } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 
 const PAGE_SIZE = 100;
@@ -102,12 +99,6 @@ const laterProgressRecipe = (() => {
 	});
 })();
 
-export type MovedActivity = {
-	readonly id: EventId;
-	readonly occurredAt: string;
-	readonly calendarDate: null | string;
-};
-
 /** A finish keeps its run closed: progress of that run dated after it moves to when it ended. */
 export const loadLaterProgress = (
 	host: Pick<ScriptHost, "executeRyotql">,
@@ -125,16 +116,4 @@ export const loadLaterProgress = (
 			{ ...input, finishId: input.finishId ?? "" },
 			{ pages: { progress: { after } } },
 		),
-	).pipe(Effect.map(({ items }) => items));
-
-export const placeProgress = (
-	id: EventId,
-	at: { readonly occurredAt: string; readonly calendarDate: null | string | undefined },
-) =>
-	updateEventChange(id, {
-		occurredAt: at.occurredAt,
-		properties:
-			at.calendarDate === null || at.calendarDate === undefined
-				? { set: {}, remove: ["calendarDate"] }
-				: { remove: [], set: { calendarDate: at.calendarDate } },
-	});
+	).pipe(Effect.map(({ items }) => items.map((item) => ({ ...item, kind: "progress" as const }))));

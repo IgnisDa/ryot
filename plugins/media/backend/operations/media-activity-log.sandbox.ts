@@ -50,14 +50,16 @@ import {
 	type MediaActivityFollowUpContext,
 	type MediaActivityLogInput,
 	type MediaActivityWhen,
+	type MovedActivity,
 } from "../../shared/media-activity-operations";
 import { mediaProgressUnits } from "../../shared/media-activity-profiles";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityLogContract } from "../../shared/operation-contracts";
 import { rememberedDetails, rememberedListSettingKey } from "../../shared/remembered-lists";
-import { loadLaterBacklog, placeBacklog } from "./later-backlog";
-import { loadLaterProgress, type MovedActivity, placeProgress } from "./later-progress";
+import { loadLaterBacklog } from "./later-backlog";
+import { loadLaterProgress } from "./later-progress";
+import { placeActivity } from "./moved-activity";
 
 const EPISODE_MEMBERSHIP_PAGE_SIZE = 100;
 
@@ -175,7 +177,8 @@ type BuiltEvents = {
 	readonly schemaSlug: string;
 	readonly details: MediaActivityDetails;
 	readonly events: readonly ActivityEvent[];
-	readonly moved?: readonly MovedActivity[];
+	/** Later progress of the run that this activity ends. */
+	readonly progress?: readonly MovedActivity[];
 };
 
 /** The details, refusing any the event does not declare. */
@@ -295,7 +298,7 @@ const buildEvents = (
 				return yield* reject(catalogMessage("rejection.activity.cannot-complete-directly"));
 			}
 			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, "complete");
-			const moved =
+			const progress =
 				entry.endsRun === true && entry.when.kind === "date"
 					? yield* loadLaterProgress(host, {
 							until: submittedAt,
@@ -304,8 +307,8 @@ const buildEvents = (
 						})
 					: [];
 			return {
-				moved,
 				details,
+				progress,
 				schemaSlug,
 				events: [completeEvent(entry.entityId, entry.when, submittedAt, details)],
 			};
@@ -535,28 +538,28 @@ export default defineOperation({
 				events,
 				details,
 				schemaSlug,
-				moved = [],
+				progress = [],
 			} = yield* buildEvents(entry, input.submittedAt, host);
-			const backlog = yield* backlogBefore(host, entry, input.submittedAt);
+			const moved = [...progress, ...(yield* backlogBefore(host, entry, input.submittedAt))];
 			const settings = yield* rememberedLists(host, schemaSlug, details);
-			const offered = yield* followUps(host, entry, schemaSlug, input.entry.kind === "season", [
-				...moved,
-				...backlog,
-			]);
+			const offered = yield* followUps(
+				host,
+				entry,
+				schemaSlug,
+				input.entry.kind === "season",
+				moved,
+			);
 			const finish =
 				entry.kind !== "status" && entry.when?.kind === "date" ? entry.when : undefined;
 			const placed =
 				finish === undefined
 					? []
-					: [
-							...moved.map(({ id }) =>
-								placeProgress(id, {
-									occurredAt: finish.finishedOn,
-									calendarDate: finish.calendarDate,
-								}),
-							),
-							...backlog.map(({ id }) => placeBacklog(id, finish.finishedOn)),
-						];
+					: moved.map((activity) =>
+							placeActivity(activity, {
+								occurredAt: finish.finishedOn,
+								calendarDate: finish.calendarDate,
+							}),
+						);
 			return {
 				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
 				changes: {

@@ -5,6 +5,7 @@ import {
 	MediaActivityDeleteInput,
 	MediaActivityEditOutput,
 	MediaActivityFollowUpInput,
+	MediaActivityFollowUpOutput,
 	MediaActivityLogInput,
 	MediaActivityLogOutput,
 	MediaActivityUpdateInput,
@@ -91,8 +92,8 @@ export const mediaActivityDeleteContract = defineOperationContract({
 
 export const mediaActivityFollowUpContract = defineOperationContract({
 	packageId: PLUGIN_PACKAGE_ID,
-	output: MediaActivityEditOutput,
 	input: MediaActivityFollowUpInput,
+	output: MediaActivityFollowUpOutput,
 	operationSlug: MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
 });
 

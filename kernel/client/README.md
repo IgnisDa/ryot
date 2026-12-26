@@ -172,7 +172,8 @@ A successful result may carry `followUps` (`OperationFollowUps` in `@ryot-io/con
 can still do about the activity just saved. The tray keeps the entry open while a person hovers or
 focuses it and offers Undo, Change date, a star rating and one plugin-worded action. Choosing one
 invokes the operation `followUps` names, in the same entry and under a new idempotency key, with its opaque
-`context`, the action and every event ID the entry has committed so far. The tray knows nothing else
+`context`, the action and the ID of every event the entry has created so far; a result with a
+`followUpContext` replaces that context for the next action. The tray knows nothing else
 about the activity; a result whose `followUps` does not decode offers none.
 
 The shell renders the tray through the UI SDK `ActivityTray`: a bottom-right stack on desktop and a
