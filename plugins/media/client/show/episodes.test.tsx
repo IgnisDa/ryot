@@ -9,6 +9,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { findByRole, fireEvent, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
@@ -197,17 +198,18 @@ const showAdapter = (input: {
 
 const [summaryNextUp] = decodeShowSeasonEpisodesResult({ episodes: [secondEpisode] }).items;
 
+const episodesTab = (nextUp: null | ShowEpisode) => (
+	<ShowEpisodesTab
+		compact
+		safeAreaTop={0}
+		entityId="show-1"
+		logger={SHOW_LOGGER}
+		summary={{ nextUp, isCustom: false }}
+	/>
+);
+
 const renderTab = (adapter: Partial<RyotClientAdapter>, nextUp: null | ShowEpisode = null) =>
-	mountRyotClient(
-		adapter,
-		<ShowEpisodesTab
-			compact
-			safeAreaTop={0}
-			entityId="show-1"
-			logger={SHOW_LOGGER}
-			summary={{ nextUp, isCustom: false }}
-		/>,
-	);
+	mountRyotClient(adapter, episodesTab(nextUp));
 
 const STORAGE_ENTRY = identityTupleKey("media-owner", "episode-order:show-1");
 
@@ -487,6 +489,31 @@ describe("show season browser", () => {
 				);
 				expect(radio(view.container, "Season 2")?.getAttribute("aria-checked")).toBe("true");
 				expect(view.container.textContent).not.toContain("Episode 1: The Arrest");
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"opens on the season of the next episode and stays there once it is finished",
+		() =>
+			Effect.gen(function* () {
+				const [nextUp] = decodeShowSeasonEpisodesResult({
+					episodes: [{ ...secondEpisode, seasonNumber: 2 }],
+				}).items;
+				assert(nextUp !== undefined);
+				const view = renderTab(
+					showAdapter({ episodes: () => [showEpisodeRow], seasons: [showSeasonRow, secondSeason] }),
+					nextUp,
+				);
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(radio(view.container, "Season 2")?.getAttribute("aria-checked")).toBe("true"),
+					),
+				);
+				view.rerender(episodesTab({ ...nextUp, seasonNumber: 1 }));
+				expect(radio(view.container, "Season 2")?.getAttribute("aria-checked")).toBe("true");
 				view.unmount();
 			}),
 		testTimeout,

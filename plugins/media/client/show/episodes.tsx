@@ -233,18 +233,26 @@ export function ShowEpisodesTab(props: {
 		pluginId: identity.pluginId,
 		key: showEpisodeOrderStorageKey(props.entityId),
 	});
+	const { summary } = props;
+	const nextUp = summary?.nextUp ?? null;
+	// Kept from the first load, so finishing a season doesn't turn the page to the next one.
+	const [openedOn, setOpenedOn] = useState<null | { readonly season: null | number }>(null);
+	if (openedOn === null && summary !== undefined) {
+		setOpenedOn({ season: nextUp?.seasonNumber ?? null });
+	}
 	if (storage.status === "loading") {
 		return <StatusMessage tone="pending">{text("episodes.loading")}</StatusMessage>;
 	}
 	return (
 		<ShowEpisodesWithOrder
+			nextUp={nextUp}
 			storage={storage}
 			logger={props.logger}
 			compact={props.compact}
 			entityId={props.entityId}
 			safeAreaTop={props.safeAreaTop}
-			nextUp={props.summary?.nextUp ?? null}
-			editable={props.summary?.isCustom === true}
+			editable={summary?.isCustom === true}
+			currentSeason={openedOn?.season ?? null}
 		/>
 	);
 }
@@ -424,6 +432,7 @@ function ShowSeasonBrowser(props: {
 	readonly selectedId: null | string;
 	readonly nextUp: null | ShowEpisode;
 	readonly logger: MediaActivityLogger;
+	readonly currentSeason: null | number;
 	readonly lastSeasonNumber: null | number;
 	readonly onSelect: (seasonId: string) => void;
 }) {
@@ -431,7 +440,7 @@ function ShowSeasonBrowser(props: {
 	const copy = useMediaCopy();
 	const displayText = useDisplayText();
 	const { text } = copy;
-	const season = selectedShowSeason(props.seasons, props.selectedId);
+	const season = selectedShowSeason(props.seasons, props.selectedId, props.currentSeason);
 	return (
 		<ManagedAssetProvider assets={showSeasonsManagedAssets(props.seasons)}>
 			<p className="text-label text-text-muted">
@@ -488,6 +497,7 @@ function ShowEpisodes(props: {
 	readonly selectedId: null | string;
 	readonly nextUp: null | ShowEpisode;
 	readonly logger: MediaActivityLogger;
+	readonly currentSeason: null | number;
 	readonly order: null | ShowEpisodeOrder;
 	readonly onSelect: (seasonId: string) => void;
 	readonly onSelectOrder: (orderId: null | string) => void;
@@ -530,6 +540,7 @@ function ShowEpisodes(props: {
 					selectedId={props.selectedId}
 					seasonTotal={state.seasonTotal}
 					safeAreaTop={props.safeAreaTop}
+					currentSeason={props.currentSeason}
 					lastSeasonNumber={state.lastSeasonNumber}
 				/>
 			) : (
@@ -553,6 +564,7 @@ function ShowEpisodesWithOrder(props: {
 	readonly safeAreaTop: number;
 	readonly nextUp: null | ShowEpisode;
 	readonly logger: MediaActivityLogger;
+	readonly currentSeason: null | number;
 	readonly storage: Extract<DeviceStorageState<string>, { readonly status: "ready" }>;
 }) {
 	const { storage } = props;
@@ -619,6 +631,7 @@ function ShowEpisodesWithOrder(props: {
 				editable={props.editable}
 				entityId={props.entityId}
 				safeAreaTop={props.safeAreaTop}
+				currentSeason={props.currentSeason}
 				onSelectOrder={(orderId) => (orderId === null ? storage.remove() : storage.set(orderId))}
 			/>
 		</>
