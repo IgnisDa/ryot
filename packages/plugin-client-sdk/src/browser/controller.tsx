@@ -288,7 +288,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			result.data === undefined
 				? undefined
 				: {
-						identity,
 						pages: result.pages,
 						pageInfo: result.data.pageInfo,
 						items: paginationItems(
@@ -297,7 +296,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 							(item) => item.entityId,
 						),
 					},
-		[identity, result.pages, result.data],
+		[result.pages, result.data],
 	);
 	const requestedKey = controlsKey(requestedControls);
 	useValueChange(requestedKey, () => {
@@ -336,7 +335,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	const publishSearch = useEffectEvent(replacePageSearch);
 	useEffect(() => {
 		const pending = pendingSearch.current;
-		if (!pending || pending.identity !== identity || state?.identity !== identity) {
+		if (!pending || pending.identity !== identity || state === undefined) {
 			return;
 		}
 		pendingSearch.current = undefined;
@@ -349,8 +348,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 
 	const narrowed = searchText !== "" || filter !== undefined;
 	const unfiltered = !narrowed && knownTotal !== undefined;
-	const transitioning = state?.identity !== identity;
-	const current = transitioning ? { items: [], pages: [], pageInfo: null } : state;
+	const current = state ?? { items: [], pages: [], pageInfo: null };
 	const initial = current.pageInfo === null;
 	const hasMore = current.pageInfo?.hasMore ?? false;
 	const hasItems = current.items.length > 0;
@@ -374,7 +372,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 		interest: tableInterest,
 		onRefresh: result.refresh,
 		identity: `${identity}:${layout}`,
-		blocked: transitioning || result.isFetching,
+		blocked: initial || result.isFetching,
 	});
 
 	const setQueryControls = (
@@ -646,7 +644,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						/>
 					)}
 					<SyncCountLine populating={summary.populating} translating={summary.translating} />
-					{state && transitioning && <span>{t(kernelMessage("sdk.browser.updating"))}</span>}
 				</div>
 			}
 			viewOptions={
