@@ -146,7 +146,9 @@ export function RatingInput(props: {
 		const valid = readRatingDraft(value, scale).valid;
 		return (
 			<div className="flex flex-col gap-2">
-				<label htmlFor={id}>{label}</label>
+				<label htmlFor={id} className="text-label font-medium text-text">
+					{label}
+				</label>
 				<TextField
 					id={id}
 					type="text"
@@ -172,7 +174,9 @@ export function RatingInput(props: {
 	const Picker = definition.input === "stars" ? StarPicker : FacePicker;
 	return (
 		<div className="flex flex-col gap-2">
-			<span aria-hidden="true">{label}</span>
+			<span aria-hidden="true" className="text-label font-medium text-text">
+				{label}
+			</span>
 			<div className="flex flex-wrap items-center gap-3">
 				<Picker label={label} value={selected} disabled={disabled} onChange={onChange} />
 				{selected === undefined ? null : (
