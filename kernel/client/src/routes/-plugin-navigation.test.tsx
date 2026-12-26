@@ -387,6 +387,37 @@ describe("client page routes", () => {
 		testTimeout,
 	);
 
+	it.live(
+		"asks only about the plugins of a page that are still off",
+		() =>
+			Effect.gen(function* () {
+				const [allowed] = catalog;
+				const other = {
+					...allowed,
+					dataAllowed: false,
+					name: testMessage("Other"),
+					installationId: "installation-2",
+					pluginId: PluginId.make("plugin-2"),
+				};
+				const prepared = preparedSavedView("fixture-view");
+				const [first] = prepared.identity.contributors;
+				assert(first.kind === "plugin");
+				const contributors: typeof prepared.identity.contributors = [
+					first,
+					{ ...first, pluginId: other.pluginId, installationId: other.installationId },
+				];
+				const view = mount({
+					entries: [allowed, other],
+					entry: "/v/k/fixture-view",
+					prepare: () =>
+						Effect.succeed({ ...prepared, identity: { ...prepared.identity, contributors } }),
+				});
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Turn on Other?" }));
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
 	it.live.each([
 		{
 			title: "Opening Fixture",

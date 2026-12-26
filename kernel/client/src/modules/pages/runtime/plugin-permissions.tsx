@@ -100,13 +100,13 @@ export function usePluginPermissions(input: {
 	const dataAccess = usePluginDataAccess();
 	const allowed = new Set(catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])));
 	const missing = awaitingData(identity, catalog);
+	const waiting = preview
+		? plugins
+		: plugins.filter(
+				({ installationId }) => installationId === null || !allowed.has(installationId),
+			);
 	const consented = () =>
-		plugins.length === 0 ||
-		(preview
-			? acceptedPreview === identity.compositionHash
-			: plugins.every(
-					({ installationId }) => installationId !== null && allowed.has(installationId),
-				));
+		waiting.length === 0 || (preview && acceptedPreview === identity.compositionHash);
 	const owner = input.embedded ? undefined : deviceOwner(identity, catalog);
 	const { open, session } = useHostScreenSession<
 		Arr.NonEmptyReadonlyArray<PluginClientCapability>,
@@ -202,7 +202,7 @@ export function usePluginPermissions(input: {
 		disabled: !input.active,
 		pending: dataAccess.isPending,
 		onAllow: () => (preview ? setAcceptedPreview(identity.compositionHash) : allowData()),
-		plugins: plugins.map(({ pluginId }) => {
+		plugins: waiting.map(({ pluginId }) => {
 			const row = catalog.find((item) => item.pluginId === pluginId);
 			return {
 				id: pluginId,
