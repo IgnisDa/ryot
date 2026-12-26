@@ -1,6 +1,11 @@
 import { collectManagedAssetLocators, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe, SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
-import type { EntityArtworkShape, PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import type {
+	EntityArtworkShape,
+	EntitySyncState,
+	PluginIdentityReference,
+} from "@ryot-io/plugin-kit/schema";
+import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { createElement, type ReactNode } from "react";
 
@@ -125,8 +130,12 @@ type MediaGroupSchemaDescriptor<
 /** How many parts the series has: its provider may know of more than the server has fetched. */
 const groupTotal = ({ parts, memberCount }: GroupProgress) => Math.max(parts ?? 0, memberCount);
 
-const groupProgressLabel = (text: MediaText, progress: GroupProgress, verb: ActivityVerb) =>
-	groupTotal(progress) === 0
+const groupProgressLabel = (
+	text: MediaText,
+	progress: GroupProgress & EntitySyncState,
+	verb: ActivityVerb,
+) =>
+	fieldSyncState(progress.parts, progress) === "pending" || groupTotal(progress) === 0
 		? undefined
 		: text("group.progress", {
 				verb,
