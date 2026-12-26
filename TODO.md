@@ -76,6 +76,7 @@ Open work for mobile releases, the browser extension and upstream dependencies. 
 ## Waiting on upstream
 
 - **Revisit Umami retries** only if [Umami adds event idempotency](https://github.com/umami-software/umami/issues/4923). Keep daily delivery best-effort to avoid double-counting totals.
+- **Upgrade `@fontsource-variable/geist` past 5.3.1** once a release draws the Vietnamese "ế" without its accents colliding, as 6.0.0 does. See `packages/brand/package.json`. No upstream issue found.
 - **Upgrade `fflate` past 0.8.3.** 0.8.4's streaming `Zip` clears the data-descriptor flag in the central directory but sets it in the local header, so `packages/plugin-archive` rejects every archive it writes. Upgrade once a release includes the fix. Tracked in [101arrowz/fflate#325](https://github.com/101arrowz/fflate/issues/325), fix in [#326](https://github.com/101arrowz/fflate/pull/326).
 - **Re-enable `experimentalApiUsage` for `kernel/backend/src/modules/agent-tools/declarations.ts`** in `tsconfig.effect.json` once Effect marks `Codegen` stable. Effect 4.2 removed `SchemaRepresentation.toCodeDocument`, and `Codegen` is the only API left that prints TypeScript types from a schema representation.
 - **Upgrade `deno_error` past 0.7.1** once `deno_core` stops pinning it exactly. `deno_core` 0.415 still requires `deno_error = "=0.7.1"` while 0.7.3 is out. See `kernel/sandbox/native/Cargo.toml`. No upstream issue found.

@@ -377,7 +377,7 @@
       "name": "@ryot-io/brand",
       "version": "0.0.0",
       "dependencies": {
-        "@fontsource-variable/geist": "6.0.0",
+        "@fontsource-variable/geist": "5.3.1",
         "@fontsource-variable/sofia-sans": "6.0.0",
         "@fontsource-variable/sofia-sans-condensed": "6.0.0",
       },
@@ -1384,7 +1384,7 @@
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
-    "@fontsource-variable/geist": ["@fontsource-variable/geist@6.0.0", "", {}, "sha512-c4kbxQHB3wrKnYqGk1TiaSLDe6UifVRBAEGjAYRHBBqNdTQDjC2CMbC7YWqkvpXh04NjxXfNAV1/8SoQZ0gQQg=="],
+    "@fontsource-variable/geist": ["@fontsource-variable/geist@5.3.1", "", {}, "sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w=="],
 
     "@fontsource-variable/sofia-sans": ["@fontsource-variable/sofia-sans@6.0.0", "", {}, "sha512-7kKGeGHo5G6UldDBR0lgQ1DQKLRevh4ZfyMJetU85D+COhSg/ioyD6cNLg32lnohe5VHugK1Ib9+OQRsAskJGw=="],
 
