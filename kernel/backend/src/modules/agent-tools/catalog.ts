@@ -35,6 +35,7 @@ import { OperationsService } from "#modules/plugins/operations/service";
 import { RyotQLService } from "#modules/ryotql/service";
 import { EntitlementService } from "#platform/entitlements";
 import { MessageRegistry } from "#platform/messages";
+import { CurrentUsageOrigin } from "#platform/usage";
 
 import { modelDisplayText } from "./data-catalog";
 import {
@@ -283,84 +284,92 @@ export class CapabilityCatalog extends Context.Service<CapabilityCatalog>()(
 				}
 				return entry;
 			});
-			const invoke = Effect.fn("CapabilityCatalog.invoke")(function* (
-				account: AgentAccount,
-				entry: CatalogEntry,
-				input: JsonValue,
-				invocation: CapabilityInvocation,
-			) {
-				const { user, authorization } = account;
-				const { capability } = entry;
-				const source = capability.source;
-				if (authorization.accessClass === "demo" && !capability.hints.readOnly) {
-					return yield* new DemoOperationProtected({
-						reason: { code: "demo-operation-protected" },
-					});
-				}
-				if (source.kind === "kernel") {
-					return yield* kernel.handle(
-						capability.id,
-						{
-							user,
-							authorization,
-							actor: account.actor ?? "assistant",
-							accessClass: authorization.accessClass,
-							...(invocation.idempotencyKey === undefined
-								? {}
-								: { idempotencyKey: invocation.idempotencyKey }),
-						},
-						input,
-					);
-				}
-				if (source.kind === "declared-query") {
-					yield* entitlements.require(entry.entitlement);
-					const value = yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, JsonValue))(
-						input,
-					).pipe(Effect.mapError((error) => schemaValidationFailed(error.issue)));
-					const request = yield* Schema.decodeEffect(ExecutionRequest)({
-						...value,
-						source: {
-							kind: "plugin",
-							scope: source.scope,
-							query: source.query,
-							packageId: source.packageId,
-						},
-					}).pipe(Effect.mapError((error) => schemaValidationFailed(error.issue)));
-					return yield* ryotql
-						.executeForUser(
-							user.id,
-							user.preferences.contentLanguage,
-							"plugin",
-							request,
-							"sandbox",
-							authorization.accessClass,
+			const invoke = Effect.fn("CapabilityCatalog.invoke")(
+				function* (
+					account: AgentAccount,
+					entry: CatalogEntry,
+					input: JsonValue,
+					invocation: CapabilityInvocation,
+				) {
+					const { user, authorization } = account;
+					const { capability } = entry;
+					const source = capability.source;
+					if (authorization.accessClass === "demo" && !capability.hints.readOnly) {
+						return yield* new DemoOperationProtected({
+							reason: { code: "demo-operation-protected" },
+						});
+					}
+					if (source.kind === "kernel") {
+						return yield* kernel.handle(
+							capability.id,
 							{
-								pluginId: PluginId.make(source.pluginId),
-								pluginRevisionId: PluginRevisionId.make(source.revisionId),
+								user,
+								authorization,
+								actor: account.actor ?? "assistant",
+								accessClass: authorization.accessClass,
+								...(invocation.idempotencyKey === undefined
+									? {}
+									: { idempotencyKey: invocation.idempotencyKey }),
 							},
-						)
-						.pipe(Effect.flatMap(encodeRyotQLResponse));
-				}
-				const operationInput = {
-					payload: input,
-					packageId: source.packageId,
-					writeConfirmed: true as const,
-					contentHash: source.contentHash,
-					operationSlug: source.operationSlug,
-					sourcePin: {
-						revisionId: source.revisionId,
-						installationId: source.installationId,
-						configRevisionId: source.configRevisionId,
-					},
-					...(invocation.idempotencyKey === undefined
-						? {}
-						: { idempotencyKey: invocation.idempotencyKey }),
-				};
-				const result = yield* operations.invokeTrusted({ ...operationInput, userId: user.id });
-				return yield* Schema.encodeEffect(Schema.toCodecJson(PluginInvokeResult))(result).pipe(
-					Effect.orDie,
-				);
-			});
+							input,
+						);
+					}
+					if (source.kind === "declared-query") {
+						yield* entitlements.require(entry.entitlement);
+						const value = yield* Schema.decodeUnknownEffect(
+							Schema.Record(Schema.String, JsonValue),
+						)(input).pipe(Effect.mapError((error) => schemaValidationFailed(error.issue)));
+						const request = yield* Schema.decodeEffect(ExecutionRequest)({
+							...value,
+							source: {
+								kind: "plugin",
+								scope: source.scope,
+								query: source.query,
+								packageId: source.packageId,
+							},
+						}).pipe(Effect.mapError((error) => schemaValidationFailed(error.issue)));
+						return yield* ryotql
+							.executeForUser(
+								user.id,
+								user.preferences.contentLanguage,
+								"plugin",
+								request,
+								"sandbox",
+								authorization.accessClass,
+								{
+									pluginId: PluginId.make(source.pluginId),
+									pluginRevisionId: PluginRevisionId.make(source.revisionId),
+								},
+							)
+							.pipe(Effect.flatMap(encodeRyotQLResponse));
+					}
+					const operationInput = {
+						payload: input,
+						packageId: source.packageId,
+						writeConfirmed: true as const,
+						contentHash: source.contentHash,
+						operationSlug: source.operationSlug,
+						sourcePin: {
+							revisionId: source.revisionId,
+							installationId: source.installationId,
+							configRevisionId: source.configRevisionId,
+						},
+						...(invocation.idempotencyKey === undefined
+							? {}
+							: { idempotencyKey: invocation.idempotencyKey }),
+					};
+					const result = yield* operations.invokeTrusted({ ...operationInput, userId: user.id });
+					return yield* Schema.encodeEffect(Schema.toCodecJson(PluginInvokeResult))(result).pipe(
+						Effect.orDie,
+					);
+				},
+				(invoked, { actor = "assistant" }) =>
+					Effect.provideService(
+						invoked,
+						CurrentUsageOrigin,
+						actor === "assistant" ? "assistant" : "other-app",
+					),
+			);
 			return { list, invoke, resolve, namespaces };
 		}),
 	},

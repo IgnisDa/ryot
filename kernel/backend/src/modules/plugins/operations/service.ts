@@ -55,6 +55,7 @@ import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { mapDatabaseErrors } from "#platform/db/errors";
 import { DatabaseSession } from "#platform/db/session";
 import { EntitlementService } from "#platform/entitlements";
+import { CurrentUsageOrigin, requestUsageOrigin } from "#platform/usage";
 
 import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
 import { PluginDraftRepository } from "../drafts/repository";
@@ -217,17 +218,31 @@ export class OperationsService extends Context.Service<OperationsService>()(
 					reason: { code: "operation-not-found", ...operation },
 				});
 				const contentHash = input.contentHash;
+				const { identity } = input;
+				const current = yield* CurrentUsageOrigin;
 				const credential: Effect.Effect<
-					Effect.Success<ReturnType<typeof auth.resolveTrustedAccount>>,
+					{ readonly origin: typeof current } & Effect.Success<
+						ReturnType<typeof auth.resolveTrustedAccount>
+					>,
 					| Effect.Error<ReturnType<typeof auth.resolveTrustedAccount>>
 					| Effect.Error<ReturnType<typeof auth.resolveRequestCredential>>
-				> = "userId" in input.identity
-					? auth.resolveTrustedAccount(input.identity.userId)
-					: auth.resolveRequestCredential(
-							new Headers(input.identity.headers),
-							input.identity.credentialTarget,
-						);
-				const { user, authorization } = yield* credential;
+				> =
+					"userId" in identity
+						? Effect.map(auth.resolveTrustedAccount(identity.userId), (account) => ({
+								...account,
+								origin: current,
+							}))
+						: Effect.map(
+								auth.resolveRequestCredential(
+									new Headers(identity.headers),
+									identity.credentialTarget,
+								),
+								(account) => ({
+									...account,
+									origin: requestUsageOrigin(identity.headers, account.authorization),
+								}),
+							);
+				const { user, origin, authorization } = yield* credential;
 				const userId = user.id;
 				const resolveOperation = Effect.fn(function* () {
 					yield* runtime.lockCatalog([userId]);
@@ -412,7 +427,9 @@ export class OperationsService extends Context.Service<OperationsService>()(
 						return completed.response;
 					}
 				}
-				return yield* commit(authorized, yield* dispatch(authorized));
+				return yield* commit(authorized, yield* dispatch(authorized)).pipe(
+					Effect.provideService(CurrentUsageOrigin, origin),
+				);
 			});
 
 			/**
