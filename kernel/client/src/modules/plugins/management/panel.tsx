@@ -118,9 +118,9 @@ type InstallationProps = {
 	readonly workspace: undefined | PluginDraft;
 	readonly installation: ManagedPluginInstallation;
 	readonly feedback: undefined | PluginManagementFeedback;
+	readonly onOpenArchive: (installationId: string) => void;
 	readonly onAction: (action: PluginManagementAction) => void;
 	readonly pendingActivations: readonly PendingPluginActivation[];
-	readonly onOpenArchive: (installation: ManagedPluginInstallation) => void;
 };
 
 export function PluginManagementPanel(props: {
@@ -128,10 +128,10 @@ export function PluginManagementPanel(props: {
 	readonly publisher: PluginPublisher;
 	readonly workspaces: readonly PluginDraft[];
 	readonly feedback: undefined | PluginManagementFeedback;
+	readonly onOpenArchive: (installationId?: string) => void;
 	readonly onAction: (action: PluginManagementAction) => void;
 	readonly installations: readonly ManagedPluginInstallation[];
 	readonly pendingActivations: readonly PendingPluginActivation[];
-	readonly onOpenArchive: (installation?: ManagedPluginInstallation) => void;
 }) {
 	const t = useT();
 	const pro = useEntitlement("pro");
@@ -732,7 +732,7 @@ function InstallationDetails(props: InstallationProps) {
 							<Button
 								type="button"
 								disabled={props.pending || !pro}
-								onClick={() => props.onOpenArchive(installation)}
+								onClick={() => props.onOpenArchive(installation.installationId)}
 							>
 								{entitlementActionLabel(
 									t,

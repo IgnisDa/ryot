@@ -16,7 +16,6 @@ import {
 } from "#/modules/plugins/management/panel";
 import {
 	errorDetail,
-	type ManagedPluginInstallation,
 	type PluginManagementAction,
 	pluginManagementMutation,
 	pluginManagementQuery,
@@ -54,8 +53,12 @@ function PluginManagement() {
 	const query = useRyotQuery(pluginManagementQuery, undefined);
 	const mutation = useRyotMutation(pluginManagementMutation);
 	const [feedback, setFeedback] = useState<PluginManagementFeedback>();
-	const [archive, setArchive] = useState<{ readonly installation?: ManagedPluginInstallation }>();
-	const isArchiveOpen = archive !== undefined;
+	const [archive, setArchive] = useState<{ readonly installationId?: string }>();
+	const updating = query.data?.installations.find(
+		({ installationId }) => installationId === archive?.installationId,
+	);
+	const isArchiveOpen =
+		archive !== undefined && (archive.installationId === undefined || updating !== undefined);
 	useIngestionCatalogRefresh(query.refetch);
 
 	const perform = (action: PluginManagementAction) => {
@@ -95,10 +98,10 @@ function PluginManagement() {
 	const run = (action: PluginManagementAction) =>
 		void Effect.runPromise(Effect.ignore(perform(action)));
 
-	const openArchive = (installation?: ManagedPluginInstallation) => {
+	const openArchive = (installationId?: string) => {
 		mutation.reset();
 		setFeedback(undefined);
-		setArchive(installation === undefined ? {} : { installation });
+		setArchive(installationId === undefined ? {} : { installationId });
 	};
 
 	const content = (() => {
@@ -147,21 +150,21 @@ function PluginManagement() {
 			}
 		>
 			{content}
-			{archive === undefined ? null : (
+			{isArchiveOpen ? (
 				<PluginArchiveWizard
+					installation={updating}
 					pending={mutation.isPending}
-					installation={archive.installation}
 					onClose={() => setArchive(undefined)}
 					installations={query.data?.installations ?? []}
 					onSubmit={(submission) =>
 						perform(
-							archive.installation === undefined
+							updating === undefined
 								? { ...submission, kind: "install" }
-								: { ...submission, kind: "package", installation: archive.installation },
+								: { ...submission, kind: "package", installation: updating },
 						)
 					}
 				/>
-			)}
+			) : null}
 		</SettingsFrame>
 	);
 }
