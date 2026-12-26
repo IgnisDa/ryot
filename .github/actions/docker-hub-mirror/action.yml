@@ -1,0 +1,15 @@
+name: Docker Hub mirror
+description: >-
+  Makes this job's Docker daemon pull Docker Hub images through Google's public cache, falling back to
+  Docker Hub. Runners share IP addresses, so anonymous Docker Hub pulls hit its per-address rate limit.
+runs:
+  using: composite
+  steps:
+    - name: Pull Docker Hub images through a mirror
+      shell: bash
+      run: |
+        config=/etc/docker/daemon.json
+        current="$(sudo cat "$config" 2>/dev/null || echo '{}')"
+        jq '."registry-mirrors" = ["https://mirror.gcr.io"]' <<< "$current" | sudo tee "$config" > /dev/null
+        sudo systemctl restart docker
+        docker info --format '{{.RegistryConfig.Mirrors}}'

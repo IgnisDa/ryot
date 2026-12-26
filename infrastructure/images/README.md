@@ -23,10 +23,11 @@ cache, and every later job in that run builds from those layers.
 `run.sh` runs a command in the image against the checkout mounted at `/app`, as UID 1001 with the
 host Docker socket for test containers. `--sandbox` first builds the sandbox and installs it at its
 fixed root-owned paths with the same `provision.sh` the release image uses. `--root` runs the
-command as root. The `ci-container` action loads the image, serves the Turbo cache,
-and installs dependencies in the image; `RYOT_BUILD_IMAGE` keys the sandbox build in the Turbo cache
-to the image, so builds made on runners and in different images never share native binaries; every
-task passes it through, so Turbo runs nested in tasks, like the e2e harness's, use the same key.
+command as root. The `ci-container` action sets up the Docker Hub mirror, loads the image, serves
+the Turbo cache, and installs dependencies in the image; `RYOT_BUILD_IMAGE` keys the sandbox build
+in the Turbo cache to the image, so builds made on runners and in different images never share
+native binaries; every task passes it through, so Turbo runs nested in tasks, like the e2e
+harness's, use the same key.
 `run.sh` mounts `TEST_OUTPUT_DIR`, when set, as the container's temp directory so test logs outlive
 the container; failed e2e shards upload it. With `ISOLATED_NETWORK` set, which the e2e test runs
 use, the container runs outside the host network so Chromium does not see the interfaces test
@@ -37,6 +38,14 @@ Locally, build the image with `docker buildx build -f infrastructure/images/tool
 PLAYWRIGHT_VERSION=<version> --load -t ryot-ci .`, set `RYOT_CI_IMAGE=ryot-ci`, and use `run.sh` as
 CI does. To build the release image, run `bash infrastructure/images/run.sh bash infrastructure/images/stage-runner.sh
 tmp/runner-image`, then `docker build -f Dockerfile tmp/runner-image`.
+
+## Docker Hub images
+
+Runners share IP addresses, so anonymous Docker Hub pulls can exceed its per-address rate limit. The
+`docker-hub-mirror` action points the runner's Docker daemon at `mirror.gcr.io`, Google's public
+cache, and Docker falls back to Docker Hub for images the cache lacks. It needs no credentials, so
+pull requests from forks use it too. Buildx builds run in their own BuildKit container and pull base
+images from Docker Hub directly.
 
 ## Validation
 

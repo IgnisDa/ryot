@@ -124,6 +124,7 @@ jobs:
           filter: blob:none
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
+      - uses: ./.github/actions/docker-hub-mirror
       - name: Start a throwaway npm registry
         run: bash tooling/repository/publishing/registry.sh "$RUNNER_TEMP/npmrc"
       - name: Choose the develop version for this commit
@@ -195,6 +196,7 @@ jobs:
           name: ryot-image-${{ github.sha }}-amd64.tar
           path: ${{ runner.temp }}/candidate
           skip-decompress: true
+      - uses: ./.github/actions/docker-hub-mirror
       - name: Load the tested image
         run: bash infrastructure/images/load.sh "$RUNNER_TEMP/candidate/ryot-image-$GITHUB_SHA-amd64.tar"
       - name: Set up Helm
