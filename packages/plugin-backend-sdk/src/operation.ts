@@ -2,7 +2,7 @@ import {
 	CommitConflictCode,
 	OutputWithChanges,
 } from "@ryot-io/contract/modules/changes/change-set";
-import type { PluginOperationPublic } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOperationPublic } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { LocalMessage } from "@ryot-io/i18n/message";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import type { OperationContract } from "@ryot-io/plugin-kit/operations";

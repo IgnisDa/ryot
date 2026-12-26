@@ -1,4 +1,4 @@
-import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest/client";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";

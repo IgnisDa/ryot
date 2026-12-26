@@ -1,4 +1,4 @@
-import { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import {
 	EntitySchemaSlug,
 	EventSchemaSlug,

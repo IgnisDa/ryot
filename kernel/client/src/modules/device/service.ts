@@ -1,5 +1,5 @@
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
-import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest/client";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import type {

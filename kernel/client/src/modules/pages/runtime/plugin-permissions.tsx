@@ -1,6 +1,6 @@
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
 import { clientCapabilityLabels } from "@ryot-io/contract/modules/plugins/activation-review";
-import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest/client";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type {

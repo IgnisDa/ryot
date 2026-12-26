@@ -1,10 +1,8 @@
 import { expect } from "bun:test";
 
 import { BunServices } from "@effect/platform-bun";
-import {
-	PLUGIN_DEPENDENCY_LIMITS,
-	type PluginScript,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest/metadata";
+import type { PluginScript } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { declarationFragment } from "@ryot-io/plugin-backend-sdk/declaration";
 import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";

@@ -1,11 +1,9 @@
 import { expect } from "bun:test";
 
 import { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
-import type {
-	PluginClientEntry,
-	PluginManifest,
-	PluginOperation,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientEntry } from "@ryot-io/contract/modules/plugins/manifest/client";
+import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import {
 	type PluginActivationApproval,
 	PluginConflictError,

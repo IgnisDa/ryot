@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { tmpdir } from "node:os";
 
 import { BunFileSystem } from "@effect/platform-bun";
-import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest/queries";
 import { pluginPackageKey } from "@ryot-io/contract/modules/plugins/references";
 import type { AuthoredResultsTableSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
 import {

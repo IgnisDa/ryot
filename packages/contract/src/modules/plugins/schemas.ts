@@ -17,10 +17,10 @@ import { PLUGIN_ACTIVATION_REVIEW_LIMITS, PluginAuthorityChange } from "./author
 import {
 	PluginAssistantStarters,
 	PluginClientEntry,
-	PluginConfigSchema,
 	PluginGettingStartedSteps,
-	PluginMetadata,
-} from "./manifest";
+} from "./manifest/client";
+import { PluginConfigSchema } from "./manifest/config-schema";
+import { PluginMetadata } from "./manifest/metadata";
 
 const PLUGIN_DIAGNOSTIC_LIMITS = { count: 100, bytes: 256 * 1024 } as const;
 

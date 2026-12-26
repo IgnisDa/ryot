@@ -8,7 +8,7 @@ import { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	collectionPagePath,
 	PluginClientCollectionPages,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/client";
 import {
 	definitionOwner,
 	ownerIdentityReference,

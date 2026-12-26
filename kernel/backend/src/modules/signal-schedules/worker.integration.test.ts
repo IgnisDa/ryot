@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { dueFrom } from "@ryot-io/contract/modules/analytics/calendar";
-import type { PluginSignalSchedule } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginSignalSchedule } from "@ryot-io/contract/modules/plugins/manifest/signals";
 import { EntitySchemaSlug, SignalSchemaSlug, UserId } from "@ryot-io/contract/schema/brands";
 import type { Entitlements } from "@ryot-io/contract/schema/entitlement";
 import { TimeZone } from "@ryot-io/contract/schema/time-zone";

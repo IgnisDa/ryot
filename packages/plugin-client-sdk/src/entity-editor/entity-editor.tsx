@@ -1,6 +1,6 @@
 import type { AssetLocator, ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
-import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
+import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import { EntityId, EntitySchemaSlug, type PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";

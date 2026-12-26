@@ -4,15 +4,13 @@ import {
 } from "@ryot-io/contract/modules/imports/schemas";
 import { integrationCommonPropertyNames } from "@ryot-io/contract/modules/integrations/schemas";
 import { pluginEventGroupIssue } from "@ryot-io/contract/modules/plugins/event-groups";
-import type {
-	PluginManifest as PluginManifestValue,
-	PluginProjection,
-	PluginScript,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest as PluginManifestValue } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	pluginManifestCompatibility,
 	upgradePluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
+import type { PluginProjection } from "@ryot-io/contract/modules/plugins/manifest/projections";
+import type { PluginScript } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type DeclaredDefinitionOwner,

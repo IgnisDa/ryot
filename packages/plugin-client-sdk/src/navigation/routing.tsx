@@ -1,4 +1,4 @@
-import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest";
+import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest/route-paths";
 import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";

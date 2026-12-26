@@ -1,5 +1,5 @@
 import type { ProviderLibraryEntryAction } from "@ryot-io/contract/modules/entity-providers/schemas";
-import type { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest";
+import type { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";

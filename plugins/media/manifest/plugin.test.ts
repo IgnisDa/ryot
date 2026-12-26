@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 
 import { BunFileSystem } from "@effect/platform-bun";
 import { httpOriginAllows } from "@ryot-io/contract/modules/plugins/http-origins";
-import { pluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest/network-access";
 import { assert } from "@ryot-io/testing/assert";
 import { arrayContaining } from "@ryot-io/testing/matchers";
 import { testTimeout } from "@ryot-io/testing/test-timeout";

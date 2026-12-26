@@ -1,4 +1,4 @@
-import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest";
+import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest/metadata";
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import { isPluginSharedSource } from "@ryot-io/contract/modules/plugins/shared-file-policy";
 import {

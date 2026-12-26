@@ -1,9 +1,7 @@
 import { expect, it } from "bun:test";
 
-import type {
-	PluginIntegrationProvider,
-	PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginIntegrationProvider } from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
 import type { PluginClientImport } from "@ryot-io/plugin-client-contract";

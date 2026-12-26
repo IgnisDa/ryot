@@ -1,4 +1,4 @@
-import type { PluginGettingStartedCompletion } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginGettingStartedCompletion } from "@ryot-io/contract/modules/plugins/manifest/client";
 import type { PluginId } from "@ryot-io/contract/schema/brands";
 import {
 	and,

@@ -4,8 +4,8 @@ import { strictStruct } from "../../schema/utils";
 import { BrowserAccess } from "../browser-sources/schemas";
 import { integrationLots } from "../integrations/types";
 import { SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
-import { PluginClientCapability } from "./manifest";
 import { AuthoredSchemaText, ManifestText } from "./manifest-text";
+import { PluginClientCapability } from "./manifest/client";
 import { PluginPackageReference } from "./references";
 
 export const PLUGIN_ACTIVATION_REVIEW_LIMITS = { changes: 5_000 } as const;

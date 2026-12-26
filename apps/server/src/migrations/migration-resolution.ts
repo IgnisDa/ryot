@@ -1,8 +1,6 @@
-import type {
-	PluginIntegrationProvider,
-	PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { PluginIntegrationProvider } from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";

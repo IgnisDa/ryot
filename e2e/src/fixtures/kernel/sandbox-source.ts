@@ -1,4 +1,4 @@
-import type { PluginOperationPublic } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOperationPublic } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { JsonPrimitive } from "@ryot-io/contract/schema/json";
 

@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { DbError } from "@ryot-io/contract/errors";
-import type { PluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest/network-access";
 import {
 	ImportRunId,
 	PluginRevisionId,

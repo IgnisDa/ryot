@@ -7,17 +7,21 @@ import type {
 	EntityArtworkShape,
 	EntityEditorDeclaration,
 	EntityRestriction,
-	EventHistory,
-	PluginBrowserSource,
 	PluginEntityUserStatePolicy,
-	PluginImportSource,
-	PluginIntegrationProvider,
 	PluginRelationshipRetention,
 	PluginRelationshipUserWritePolicy,
+} from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
+import type { EventHistory } from "@ryot-io/contract/modules/plugins/manifest/event-history";
+import type { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest/import-sources";
+import type {
+	PluginBrowserSource,
+	PluginIntegrationProvider,
+} from "@ryot-io/contract/modules/plugins/manifest/integrations";
+import type {
 	PluginSignalAudiencePolicy,
 	PluginSignalSchedule,
 	PluginSignalSchema,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/signals";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type {
 	CountText,

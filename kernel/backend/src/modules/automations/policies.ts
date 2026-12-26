@@ -8,7 +8,7 @@ import {
 import {
 	DEFAULT_POLICY_HOOK_POSITION,
 	type PluginBeforeHook,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/hooks";
 import { SandboxScriptManifest } from "@ryot-io/contract/modules/scripts/schemas";
 import {
 	type EntityId,

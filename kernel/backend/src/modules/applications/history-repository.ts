@@ -2,7 +2,7 @@ import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import type { HistoryRequest, HistoryRow } from "@ryot-io/contract/modules/applications/history";
 import type { TrackerLinks } from "@ryot-io/contract/modules/applications/trackers";
-import type { EventHistory } from "@ryot-io/contract/modules/plugins/manifest";
+import type { EventHistory } from "@ryot-io/contract/modules/plugins/manifest/event-history";
 import type { UserId } from "@ryot-io/contract/schema/brands";
 import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";

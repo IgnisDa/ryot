@@ -1,4 +1,4 @@
-import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest/client";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { Option, Schema } from "effect";
 

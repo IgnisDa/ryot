@@ -9,13 +9,11 @@ export { NumericActionInput } from "@ryot-io/contract/modules/applications/schem
 export { isEntitled, type Entitlement } from "@ryot-io/contract/schema/entitlement";
 export { UTC, TimeZone, isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 export { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+export type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest/folds";
 export type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 export { EntitySyncState, EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 export { IsoTimestamp, FollowUpInput, NonBlankString, SubmissionEnvelope } from "./submission";
-export type {
-	PluginFoldRollup,
-	EntityArtworkShape,
-} from "@ryot-io/contract/modules/plugins/manifest";
+export type { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 export {
 	OperationFollowUps,
 	OperationFollowUpResult,

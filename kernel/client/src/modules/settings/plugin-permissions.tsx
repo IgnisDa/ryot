@@ -1,5 +1,5 @@
 import { clientCapabilityLabels } from "@ryot-io/contract/modules/plugins/activation-review";
-import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest/client";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RowGroup, StatusMessage, SwitchRow } from "@ryot-io/plugin-ui-sdk";

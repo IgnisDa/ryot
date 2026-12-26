@@ -7,10 +7,8 @@ import {
 	type AutomationRetryPolicy,
 } from "@ryot-io/contract/modules/automations/lifecycle";
 import { type ChangeSet, ChangesOutput } from "@ryot-io/contract/modules/changes/change-set";
-import type {
-	PluginHook,
-	PluginIntegrationProvider,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginHook } from "@ryot-io/contract/modules/plugins/manifest/hooks";
+import type { PluginIntegrationProvider } from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 

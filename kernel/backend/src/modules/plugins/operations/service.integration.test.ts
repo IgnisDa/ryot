@@ -7,7 +7,7 @@ import {
 	READ_ONLY_FRAME_HEADER,
 	ReadOnlyFrame,
 } from "@ryot-io/contract/modules/pages/read-only-frame";
-import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import {
 	PluginConflictError,
 	PluginNotFoundError,

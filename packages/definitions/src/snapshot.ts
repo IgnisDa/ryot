@@ -4,18 +4,18 @@ import {
 	PluginEventGroup,
 	pluginEventGroupIssue,
 } from "@ryot-io/contract/modules/plugins/event-groups";
+import { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	EntityArtworkShape,
 	EntityEditorDeclaration,
 	EntityRestriction,
-	EventHistory,
 	PluginEntityUserStatePolicy,
-	PluginProjectionKeys,
 	PluginRelationshipRetention,
 	PluginRelationshipUserWritePolicy,
-	PluginSignalAudiencePolicy,
-} from "@ryot-io/contract/modules/plugins/manifest";
-import { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+} from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
+import { EventHistory } from "@ryot-io/contract/modules/plugins/manifest/event-history";
+import { PluginProjectionKeys } from "@ryot-io/contract/modules/plugins/manifest/projections";
+import { PluginSignalAudiencePolicy } from "@ryot-io/contract/modules/plugins/manifest/signals";
 import {
 	type DeclarationReference,
 	definitionKey,

@@ -8,15 +8,11 @@ import { Effect, Result, Schema } from "effect";
 
 import { EntitySchemaSlug, PluginPackageId } from "../../schema/brands";
 import { emptySandboxExecutionMetadata } from "../../testing";
-import {
-	AuthoredPluginManifest,
-	definePlugin,
-	manifestTexts,
-	PLUGIN_DEPENDENCY_LIMITS,
-	PluginFold,
-	PluginManifest,
-	pluginNetworkAccess,
-} from "./manifest";
+import { AuthoredPluginManifest, definePlugin, PluginManifest } from "./manifest";
+import { PluginFold } from "./manifest/folds";
+import { PLUGIN_DEPENDENCY_LIMITS } from "./manifest/metadata";
+import { pluginNetworkAccess } from "./manifest/network-access";
+import { manifestTexts } from "./manifest/texts";
 
 const packageId = PluginPackageId.make("test/contract");
 

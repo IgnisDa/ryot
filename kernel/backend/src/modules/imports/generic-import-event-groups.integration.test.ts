@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { BunCrypto } from "@effect/platform-bun";
 import type { DbError } from "@ryot-io/contract/errors";
 import type { IngestionIssue, IngestionOutcome } from "@ryot-io/contract/modules/imports/ingestion";
-import { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest/hooks";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,

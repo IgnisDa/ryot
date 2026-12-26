@@ -12,7 +12,7 @@ import {
 	PolicyRejected,
 	PolicyUnavailable,
 } from "@ryot-io/contract/modules/changes/policies";
-import { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest/hooks";
 import {
 	EntityId,
 	PluginConfigRevisionId,

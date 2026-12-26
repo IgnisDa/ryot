@@ -1,7 +1,5 @@
-import {
-	type PluginClientEntry,
-	pluginManifestSlug,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientEntry } from "@ryot-io/contract/modules/plugins/manifest/client";
+import { pluginManifestSlug } from "@ryot-io/contract/modules/plugins/manifest/primitives";
 import { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import { CanonicalBase64 } from "@ryot-io/contract/schema/base64";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";

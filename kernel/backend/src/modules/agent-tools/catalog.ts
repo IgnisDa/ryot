@@ -1,7 +1,7 @@
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { notFound, schemaValidationFailed } from "@ryot-io/contract/errors";
 import { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
-import { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { PluginInvokeResult } from "@ryot-io/contract/modules/plugins/schemas";
 import { ExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import { toAgentJsonSchema } from "@ryot-io/contract/schema/agent-tool";

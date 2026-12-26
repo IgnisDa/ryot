@@ -4,7 +4,7 @@ import {
 	ClientPagePreparationError,
 	type ClientPageTarget,
 } from "@ryot-io/contract/modules/pages/schemas";
-import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest";
+import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest/route-paths";
 import {
 	type EntityId,
 	type EntitySchemaSlug,

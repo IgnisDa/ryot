@@ -1,6 +1,7 @@
 import { JsonSchema, Result, Schema, SchemaRepresentation } from "effect";
 
-import { type PluginManifest, PluginOperationJsonSchema } from "./manifest";
+import type { PluginManifest } from "./manifest";
+import { PluginOperationJsonSchema } from "./manifest/scripts";
 
 // Outside `manifest.ts`: plugin bundles import the manifest, and the sandbox's `effect` lacks the
 // JSON Schema modules.

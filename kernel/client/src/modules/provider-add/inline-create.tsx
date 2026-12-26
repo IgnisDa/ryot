@@ -3,7 +3,7 @@ import type {
 	EntityEditorSaveRequest,
 	EntityEditorSaveSubmission,
 } from "@ryot-io/contract/modules/entities/editor";
-import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
+import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";

@@ -1,5 +1,5 @@
 import type { ClientRendererDefinition } from "@ryot-io/contract/modules/pages/schemas";
-import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest/client";
 import {
 	ANALYTICS_KERNEL_RENDERER_DISPLAY_NAME,
 	CALENDAR_KERNEL_RENDERER_DISPLAY_NAME,

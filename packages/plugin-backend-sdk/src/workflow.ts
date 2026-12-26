@@ -1,8 +1,6 @@
 import type { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
-import type {
-	PluginImportSource,
-	PluginIntegrationProvider,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest/import-sources";
+import type { PluginIntegrationProvider } from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import { boundaryReasonOfError } from "@ryot-io/contract/modules/scripts/boundary-reason";
 import type { SANDBOX_FAILURE_KINDS } from "@ryot-io/contract/modules/scripts/wire";
 import { JsonValue } from "@ryot-io/contract/schema/json";

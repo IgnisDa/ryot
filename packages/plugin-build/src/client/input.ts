@@ -1,4 +1,4 @@
-import { PluginDependencies } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginDependencies } from "@ryot-io/contract/modules/plugins/manifest/metadata";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import { Schema } from "effect";

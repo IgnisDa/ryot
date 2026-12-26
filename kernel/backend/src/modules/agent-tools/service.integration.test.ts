@@ -2,7 +2,8 @@ import { expect } from "bun:test";
 
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { badRequest } from "@ryot-io/contract/errors";
-import type { PluginManifest, PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import {
 	type PluginActivationReview,
 	PluginConflictError,

@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import { DbError } from "@ryot-io/contract/errors";
-import type { PluginSignalAudiencePolicy } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginSignalAudiencePolicy } from "@ryot-io/contract/modules/plugins/manifest/signals";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationExecutionId,

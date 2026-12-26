@@ -1,4 +1,4 @@
-import { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import { EntityId } from "@ryot-io/contract/schema/brands";

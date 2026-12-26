@@ -4,7 +4,8 @@ import type {
 	ClientPageCompositionIdentity,
 	ClientPageCompositionManifest,
 } from "@ryot-io/contract/modules/pages/schemas";
-import type { ClientSectionSlot, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest/client";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
 import { pluginExportSpecifier } from "@ryot-io/plugin-client-contract";

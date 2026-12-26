@@ -10,7 +10,7 @@ import {
 	type EntityEditorSaveSubmission,
 } from "@ryot-io/contract/modules/entities/editor";
 import { EntityBadRequest, EntityNotFound } from "@ryot-io/contract/modules/entities/schemas";
-import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
+import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import {
 	definitionKey,
 	definitionOwner,

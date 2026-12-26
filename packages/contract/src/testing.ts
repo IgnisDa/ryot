@@ -1,11 +1,8 @@
 import type { CompiledMessage } from "@ryot-io/i18n/catalog";
 
 import type { SandboxExecutionMetadata } from "./modules/plugins/execution-metadata";
-import {
-	manifestTexts,
-	type ManifestTextSource,
-	type PluginManifest,
-} from "./modules/plugins/manifest";
+import type { PluginManifest } from "./modules/plugins/manifest";
+import { manifestTexts, type ManifestTextSource } from "./modules/plugins/manifest/texts";
 import { WORKSPACE_VERSION } from "./modules/system/version";
 import { PluginPackageId } from "./schema/brands";
 
