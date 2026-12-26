@@ -113,10 +113,14 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	const setupChanges = useSetupChangeEntries(runtime.runSync(SetupChanges));
 	const activeApp = useActiveApp(theme);
 	const homeProfile = useHomeProfile(false);
-	const navigateDeviceTarget = (target: Parameters<typeof toNavigationRequest>[0]["target"]) => {
-		const request = toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog);
-		if (request) {
-			void navigate({ href: request.href });
+	const deviceTargetHref = (target: Parameters<typeof toNavigationRequest>[0]["target"]) =>
+		toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog)?.href;
+	const isCurrentDeviceTarget = (target: Parameters<typeof deviceTargetHref>[0]) =>
+		deviceTargetHref(target) === `${pathname}${searchStr}`;
+	const navigateDeviceTarget = (target: Parameters<typeof deviceTargetHref>[0]) => {
+		const href = deviceTargetHref(target);
+		if (href !== undefined && !isCurrentDeviceTarget(target)) {
+			void navigate({ href });
 		}
 	};
 	const [drawerOpen, setDrawerOpen] = useState(false);
@@ -385,11 +389,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 										safeAreaBottom={safeAreaBottom}
 										onNavigate={navigateDeviceTarget}
 										// A personal Home has its own sections for picking up where someone left off.
-										isCurrent={(target) =>
-											onPersonalHome ||
-											toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog)
-												?.href === `${pathname}${searchStr}`
-										}
+										isCurrent={(target) => onPersonalHome || isCurrentDeviceTarget(target)}
 									/>
 									{phoneBar && (
 										<PhoneBar
