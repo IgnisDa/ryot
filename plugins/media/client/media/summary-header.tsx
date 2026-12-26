@@ -314,26 +314,32 @@ function MediaActions(props: {
 		monitorable ? monitoring.item : undefined,
 		refresh.item,
 	];
+	const leads =
+		title === undefined || logActivity === undefined ? (
+			<>
+				{reviewButton}
+				<Button
+					size="lg"
+					variant="secondary"
+					onClick={collections.open}
+					disabled={collections.disabled}
+				>
+					<AppIcon name="layers-3" />
+					{collections.label}
+				</Button>
+			</>
+		) : (
+			<TitleLeadActions title={title} onLog={openLog} logger={logActivity}>
+				{second === "backlog" ? <TitleBacklogButton title={title} /> : null}
+				{second === "review" ? reviewButton : null}
+			</TitleLeadActions>
+		);
 	return (
 		<>
-			{title === undefined || logActivity === undefined ? (
-				<>
-					{reviewButton}
-					<Button
-						size="lg"
-						variant="secondary"
-						onClick={collections.open}
-						disabled={collections.disabled}
-					>
-						<AppIcon name="layers-3" />
-						{collections.label}
-					</Button>
-				</>
+			{compact ? (
+				<div className="flex min-w-0 flex-1 flex-wrap gap-2 *:flex-auto">{leads}</div>
 			) : (
-				<TitleLeadActions title={title} onLog={openLog} logger={logActivity}>
-					{second === "backlog" ? <TitleBacklogButton title={title} /> : null}
-					{second === "review" ? reviewButton : null}
-				</TitleLeadActions>
+				leads
 			)}
 			<MediaUserDataControl
 				media={media}

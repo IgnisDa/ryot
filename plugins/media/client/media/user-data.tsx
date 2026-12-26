@@ -226,45 +226,47 @@ export function MediaUserDataControl(props: {
 
 	return (
 		<>
-			<MenuButton
-				trigger="toolbar"
-				disabled={isPicking}
-				triggerRef={triggerRef}
-				label={text("summary.more-actions")}
-				items={[
-					...(props.items ?? []).filter((item) => item !== undefined),
-					reminders.item,
-					share,
-					{
-						key: "search",
-						label: text("title.search-web"),
-						onSelect: () =>
-							search.openLink(`https://www.google.com/search?q=${encodeURIComponent(name)}`),
-					},
-					...(media.isCustom ? [] : [report]),
-					...(entitySchemaSlug === undefined
-						? []
-						: [
-								{ key: "merge", onSelect: beginMerge, label: text("user-data.merge") },
-								{
-									key: "remove",
-									destructive: true,
-									label: text("user-data.delete"),
-									onSelect: () => setDeleting("remove"),
-								},
-							]),
-					...(entitySchemaSlug === undefined || !deletable
-						? []
-						: [
-								{
-									key: "delete",
-									destructive: true,
-									label: text("title.delete"),
-									onSelect: () => setDeleting("delete"),
-								},
-							]),
-				]}
-			/>
+			<div className="flex min-h-11 items-center self-start pointer-coarse:min-h-12">
+				<MenuButton
+					trigger="toolbar"
+					disabled={isPicking}
+					triggerRef={triggerRef}
+					label={text("summary.more-actions")}
+					items={[
+						...(props.items ?? []).filter((item) => item !== undefined),
+						reminders.item,
+						share,
+						{
+							key: "search",
+							label: text("title.search-web"),
+							onSelect: () =>
+								search.openLink(`https://www.google.com/search?q=${encodeURIComponent(name)}`),
+						},
+						...(media.isCustom ? [] : [report]),
+						...(entitySchemaSlug === undefined
+							? []
+							: [
+									{ key: "merge", onSelect: beginMerge, label: text("user-data.merge") },
+									{
+										key: "remove",
+										destructive: true,
+										label: text("user-data.delete"),
+										onSelect: () => setDeleting("remove"),
+									},
+								]),
+						...(entitySchemaSlug === undefined || !deletable
+							? []
+							: [
+									{
+										key: "delete",
+										destructive: true,
+										label: text("title.delete"),
+										onSelect: () => setDeleting("delete"),
+									},
+								]),
+					]}
+				/>
+			</div>
 			{reminders.error}
 			{[pickerError, search.error].map((error) =>
 				typeof error === "string" ? (
