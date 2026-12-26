@@ -33,7 +33,7 @@ const catalog = usageCatalog(
 	],
 );
 
-const decodeReport = Schema.decodeUnknownSync(
+const decodeReport = Schema.decodeUnknownEffect(
 	Schema.fromJsonString(
 		Schema.Struct({ payload: Schema.Struct({ name: Schema.String, data: Schema.Unknown }) }),
 	),
@@ -204,9 +204,11 @@ layer(isolatedDatabaseLayer("usage"))((test) => {
 
 				const sent = new Map<string, unknown>();
 				const http = HttpClient.make((request) =>
-					Effect.sync(() => {
+					Effect.gen(function* () {
 						if (request.body._tag === "Uint8Array") {
-							const { payload } = decodeReport(new TextDecoder().decode(request.body.body));
+							const { payload } = yield* decodeReport(
+								new TextDecoder().decode(request.body.body),
+							).pipe(Effect.orDie);
 							sent.set(payload.name, payload.data);
 						}
 						return HttpClientResponse.fromWeb(request, Response.json({ sessionId: "test" }));

@@ -144,14 +144,14 @@ const namedWrite = (catalog: Catalog, write: NamedWrite) => {
 		: null;
 };
 
-export type Newcomer = {
+type Activity = { country: null | string } & Omit<typeof usageDay.$inferSelect, "last">;
+
+type Newcomer = {
 	readonly userId: string;
 	readonly logged: boolean;
 	readonly imported: boolean;
 	readonly connected: boolean;
 };
-
-type Activity = { country: null | string } & Omit<typeof usageDay.$inferSelect, "last">;
 
 /** Counts how an import or an integration's sync ended. */
 export function recordRun(

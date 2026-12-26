@@ -57,12 +57,12 @@ export class UsageService extends Context.Service<UsageService>()(
 				!url.search &&
 				!url.hash
 					? sha256Hex(
-							JSON.stringify([
+							[
 								recipient,
 								website,
 								DISCLOSURE,
-								catalog.kinds.map(({ name, packageId }) => [packageId, name]),
-							]),
+								...catalog.kinds.map(({ name, packageId }) => `${packageId}:${name.key}`),
+							].join("\n"),
 						)
 					: undefined;
 			yield* repository.reset(destination).pipe(Effect.orDie);

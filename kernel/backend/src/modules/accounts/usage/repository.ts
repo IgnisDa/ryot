@@ -1,6 +1,21 @@
 import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import type { ImportRunId, UserId } from "@ryot-io/contract/schema/brands";
-import { and, eq, exists, gt, gte, isNotNull, isNull, lt, lte, ne, not, sql } from "drizzle-orm";
+import {
+	and,
+	eq,
+	exists,
+	gt,
+	gte,
+	isNotNull,
+	isNull,
+	lt,
+	lte,
+	ne,
+	not,
+	type SQL,
+	sql,
+} from "drizzle-orm";
+import type * as PgDrizzle from "drizzle-orm/effect-postgres";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { Effect } from "effect";
 
@@ -14,6 +29,35 @@ import { dayMs, NEWCOMER_DAYS } from "./metrics";
 
 const inFirstDays = (at: PgColumn) =>
 	lt(at, sql`${user.bootstrapCompletedAt} + ${NEWCOMER_DAYS} * interval '1 day'`);
+
+/** Whether the account has an event that none of these imports, or no import at all, brought in. */
+const loggedOutside = (db: PgDrizzle.EffectPgDatabase, when: SQL, imports?: SQL) =>
+	exists(
+		db
+			.select()
+			.from(event)
+			.where(
+				and(
+					when,
+					eq(event.userId, user.id),
+					not(
+						exists(
+							db
+								.select()
+								.from(importRun)
+								.where(
+									and(
+										imports,
+										eq(importRun.userId, user.id),
+										lte(importRun.createdAt, event.createdAt),
+										sql`coalesce(${importRun.finishedAt}, 'infinity') >= ${event.createdAt}`,
+									),
+								),
+						),
+					),
+				),
+			),
+	).mapWith(Boolean);
 
 export const makeUsageRepository = Effect.gen(function* () {
 	const session = yield* DatabaseSession;
@@ -157,31 +201,11 @@ export const makeUsageRepository = Effect.gen(function* () {
 					.select({
 						preferences: user.preferences,
 						startedAt: user.bootstrapCompletedAt,
-						logged: exists(
-							db
-								.select()
-								.from(event)
-								.where(
-									and(
-										eq(event.userId, user.id),
-										gt(event.createdAt, user.bootstrapCompletedAt),
-										not(
-											exists(
-												db
-													.select()
-													.from(importRun)
-													.where(
-														and(
-															eq(importRun.userId, user.id),
-															isNotNull(importRun.admissionKey),
-															sql`coalesce(${importRun.finishedAt}, 'infinity') >= ${event.createdAt}`,
-														),
-													),
-											),
-										),
-									),
-								),
-						).mapWith(Boolean),
+						logged: loggedOutside(
+							db,
+							gt(event.createdAt, user.bootstrapCompletedAt),
+							isNotNull(importRun.admissionKey),
+						),
 					})
 					.from(user)
 					.where(eq(user.id, id)),
@@ -202,6 +226,7 @@ export const makeUsageRepository = Effect.gen(function* () {
 				db
 					.select({
 						userId: user.id,
+						logged: loggedOutside(db, inFirstDays(event.createdAt)),
 						connected: exists(
 							db
 								.select()
@@ -218,31 +243,6 @@ export const makeUsageRepository = Effect.gen(function* () {
 										eq(importRun.status, "completed"),
 										isNull(importRun.integrationId),
 										inFirstDays(importRun.createdAt),
-									),
-								),
-						).mapWith(Boolean),
-						logged: exists(
-							db
-								.select()
-								.from(event)
-								.where(
-									and(
-										eq(event.userId, user.id),
-										inFirstDays(event.createdAt),
-										not(
-											exists(
-												db
-													.select()
-													.from(importRun)
-													.where(
-														and(
-															eq(importRun.userId, user.id),
-															lte(importRun.createdAt, event.createdAt),
-															sql`coalesce(${importRun.finishedAt}, 'infinity') >= ${event.createdAt}`,
-														),
-													),
-											),
-										),
 									),
 								),
 						).mapWith(Boolean),
