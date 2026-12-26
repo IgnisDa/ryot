@@ -6495,6 +6495,7 @@ dependencies = [
  "cache-service",
  "common-utils",
  "config-definition",
+ "database-utils",
  "dependent-models",
  "nanoid",
  "serde_json",

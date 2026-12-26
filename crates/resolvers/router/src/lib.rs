@@ -16,6 +16,7 @@ use axum::{
 use background_models::{ApplicationJob, SingleApplicationJob};
 use common_utils::get_temporary_uploads_directory;
 use config_definition::MaskedConfig;
+use database_utils::check_token;
 use dependent_models::{ApplicationCacheKey, EmptyCacheValue, ExpireCacheKeyInput};
 use nanoid::nanoid;
 use supporting_service::SupportingService;
@@ -51,10 +52,14 @@ fn sanitize_upload_file_name(file_name: Option<&str>) -> String {
 /// import files.
 pub async fn upload_file_handler(
     auth: AuthContext,
+    Extension(ss): Extension<Arc<SupportingService>>,
     mut files: Multipart,
 ) -> Result<Json<serde_json::Value>, UploadError> {
-    if auth.user_id.is_none() {
+    let (Some(_), Some(session_id)) = (auth.user_id, auth.session_id) else {
         return Err(upload_error(StatusCode::UNAUTHORIZED, "NO_SESSION_ID"));
+    };
+    if !auth.is_direct_session && !matches!(check_token(&session_id, true, &ss).await, Ok(true)) {
+        return Err(upload_error(StatusCode::FORBIDDEN, "MUTATION_NOT_ALLOWED"));
     }
     let internal_error =
         |e: std::io::Error| upload_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string());

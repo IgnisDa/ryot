@@ -18,6 +18,7 @@ background-models = { workspace = true }
 cache-service = { workspace = true }
 common-utils = { workspace = true }
 config-definition = { workspace = true }
+database-utils = { workspace = true }
 dependent-models = { workspace = true }
 supporting-service = { workspace = true }
 

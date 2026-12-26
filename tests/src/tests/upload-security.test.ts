@@ -1,10 +1,17 @@
-import { registerTestUser } from "src/utils";
+import {
+	ProcessAccessLinkDocument,
+	RevokeAccessLinkDocument,
+} from "@ryot/generated/graphql/backend/graphql";
+import { createTestAccessLink } from "src/setup/security-database";
+import { getGraphqlClient, registerTestUser } from "src/utils";
 import { beforeAll, describe, expect, it } from "vitest";
 
 describe("Temporary upload endpoint security", () => {
 	const url = process.env.API_BASE_URL as string;
 	const uploadUrl = `${url}/backend/upload`;
+	const client = getGraphqlClient(url);
 	let apiKey: string;
+	let userId: string;
 
 	const buildFormData = (fileName = "export.csv") => {
 		const formData = new FormData();
@@ -12,8 +19,26 @@ describe("Temporary upload endpoint security", () => {
 		return formData;
 	};
 
+	const upload = (key: string) =>
+		fetch(uploadUrl, {
+			method: "POST",
+			body: buildFormData(),
+			headers: { Authorization: `Bearer ${key}` },
+		});
+
+	const sharedSession = async (allowEdits: boolean) => {
+		const id = createTestAccessLink(userId, false, allowEdits);
+		const { processAccessLink } = await client.request(
+			ProcessAccessLinkDocument,
+			{ input: { id } },
+		);
+		if (processAccessLink.__typename !== "ProcessAccessLinkResponse")
+			throw new Error("Expected a shared session");
+		return { id, key: processAccessLink.apiKey };
+	};
+
 	beforeAll(async () => {
-		[apiKey] = await registerTestUser(url);
+		[apiKey, userId] = await registerTestUser(url);
 	});
 
 	it("rejects uploads without a session", async () => {
@@ -35,12 +60,24 @@ describe("Temporary upload endpoint security", () => {
 		expect(response.status).toBe(401);
 	});
 
+	it("denies temporary uploads from a read-only link", async () => {
+		const { key } = await sharedSession(false);
+		expect((await upload(key)).status).toBe(403);
+	});
+
+	it("stops accepting uploads when an editable link is revoked", async () => {
+		const { id, key } = await sharedSession(true);
+		expect((await upload(key)).status).toBe(200);
+		await client.request(
+			RevokeAccessLinkDocument,
+			{ accessLinkId: id },
+			{ Authorization: `Bearer ${apiKey}` },
+		);
+		expect((await upload(key)).status).toBe(403);
+	});
+
 	it("accepts uploads from an authenticated user", async () => {
-		const response = await fetch(uploadUrl, {
-			method: "POST",
-			body: buildFormData(),
-			headers: { Authorization: `Bearer ${apiKey}` },
-		});
+		const response = await upload(apiKey);
 		const paths = (await response.json()) as string[];
 
 		expect(response.status).toBe(200);
