@@ -81,14 +81,14 @@ type SubmissionRecord = {
 	held: boolean;
 	label: Message;
 	reserved: boolean;
+	/** Whether the entry offers things to do next and nobody has done any of them. */
+	offering: boolean;
 	readonly id: string;
 	rating: null | number;
 	transportSeen: boolean;
 	place: ApiScope["place"];
 	readonly session: object;
 	request: PluginOperationRequest;
-	/** Whether the entry offers things to do next and nobody has done any of them. */
-	offering: boolean;
 	state: BackgroundSubmissionState;
 	createdEventIds: readonly string[];
 	followUps: undefined | OperationFollowUps;
@@ -548,8 +548,8 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							target,
 							held: false,
 							rating: null,
-							offering: false,
 							reserved: true,
+							offering: false,
 							fiber: undefined,
 							createdEventIds: [],
 							dismissal: undefined,

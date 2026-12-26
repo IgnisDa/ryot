@@ -8,9 +8,9 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
 
-export type UsageSignal = Extract<Command, { kind: "signal" }>["signal"];
 export type UsageStatus = NonNullable<ContractSuccess<"account", "usage">>;
 type Command = ContractRequest<"account", "usage">["payload"];
+type UsageSignal = Extract<Command, { kind: "signal" }>["signal"];
 type Snapshot = { readonly failed: boolean; readonly status: null | UsageStatus };
 
 type UsageRuntime = {
