@@ -259,22 +259,27 @@ const names = (page: LibraryPage) => page.hits.map(({ hit: { name } }) => name);
 
 /** A view's hits in pages the size the request asks for; `unreadable` views fail. */
 const paged =
-	(hits: Readonly<Record<string, readonly LibrarySearchHit[]>>, unreadable: ReadonlySet<string>) =>
+	(
+		hits: Readonly<Record<string, readonly LibrarySearchHit[]>>,
+		unreadable: ReadonlySet<string>,
+		match = "librarySearch",
+	) =>
 	({ pages, source }: PluginExecutionRequest) => {
+		const query = source.kind === "savedView" ? source.query : "";
 		const view =
 			source.kind === "savedView" && source.reference.kind === "kernel"
 				? source.reference.slug
 				: "";
-		const page = pages?.["librarySearch"];
+		const page = pages?.[query];
 		if (unreadable.has(view) || page?.limit === undefined) {
 			return Effect.fail("boom");
 		}
 		const start = Number(page.after ?? 0);
 		const end = start + page.limit;
-		const found = hits[view] ?? [];
+		const found = query === match ? (hits[view] ?? []) : [];
 		return Effect.succeed({
 			data: {
-				librarySearch: {
+				[query]: {
 					type: "rows",
 					items: found.slice(start, end),
 					pageInfo: {
@@ -289,7 +294,9 @@ const paged =
 
 const load = (
 	execute: ReturnType<typeof paged>,
-	input: Partial<Pick<Parameters<typeof loadLibraryPage>[0], "cursors" | "excluding">> = {},
+	input: Partial<
+		Pick<Parameters<typeof loadLibraryPage>[0], "query" | "cursors" | "excluding">
+	> = {},
 ) =>
 	loadLibraryPage({ execute, query: "a", cursors: null, excluding: [], views: views(), ...input });
 
@@ -317,6 +324,20 @@ describe("library pages", () => {
 				const second = yield* load(execute, { cursors: open.nextCursors });
 				expect(names(second)[0]).toBe("a 20");
 				expect(names(second)).toHaveLength(20);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"finds a similar name past the excluded ones",
+		() =>
+			Effect.gen(function* () {
+				const execute = paged({ a: many("dusk", 9) }, new Set(), "librarySimilar");
+				const page = yield* load(execute, {
+					query: "dsuk",
+					excluding: many("dusk", 8).map(({ entityId }) => entityId),
+				});
+				expect(names(page)).toEqual(["dusk 8"]);
 			}),
 		testTimeout,
 	);

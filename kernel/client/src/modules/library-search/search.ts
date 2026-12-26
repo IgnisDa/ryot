@@ -24,7 +24,9 @@ export type LibraryCommit = {
 	readonly outcomes: readonly { readonly view: LibraryView; readonly outcome: ViewOutcome }[];
 };
 
+type LibraryMatch = "librarySearch" | "librarySimilar";
 type ViewOutcome = Result.Result<LibrarySearchResult, "failed">;
+
 type RecordsOutcome = Result.Result<readonly RecordMatch[], "failed">;
 
 type LibraryExecute<Failure> = (request: PluginExecutionRequest) => Effect.Effect<unknown, Failure>;
@@ -35,8 +37,8 @@ const readHits = <Failure>(
 	execute: LibraryExecute<Failure>,
 	input: {
 		readonly limit: number;
+		readonly match: LibraryMatch;
 		readonly after?: string | undefined;
-		readonly match: "librarySearch" | "librarySimilar";
 	},
 ) =>
 	Effect.gen(function* () {
@@ -242,25 +244,25 @@ export const loadLibraryPage = <Failure>(input: {
 		const excluded = new Set(input.excluding);
 		const kept = (hits: readonly LibrarySearchHit[]) =>
 			hits.filter(({ entityId }) => !excluded.has(entityId));
-		const readView = Effect.fnUntraced(function* (view: LibraryView) {
+		const readView = Effect.fnUntraced(function* (
+			view: LibraryView,
+			match: LibraryMatch,
+			limit: number,
+		) {
 			const hits: LibrarySearchHit[] = [];
 			let matched = false;
 			let after = cursors?.[view.id];
 			do {
-				const page = yield* readHits(view, query, execute, {
-					after,
-					match: "librarySearch",
-					limit: LIBRARY_PAGE_HITS,
-				});
+				const page = yield* readHits(view, query, execute, { after, match, limit });
 				matched ||= page.hits.length > 0;
 				hits.push(...kept(page.hits));
 				after = page.nextCursor ?? undefined;
-			} while (after !== undefined && hits.length < LIBRARY_PAGE_HITS);
+			} while (after !== undefined && hits.length < limit);
 			return { view, hits, after, matched };
 		});
 		const reads = yield* Effect.forEach(
 			input.views.filter(({ id }) => cursors === null || cursors[id] !== undefined),
-			(view) => Effect.result(readView(view)),
+			(view) => Effect.result(readView(view, "librarySearch", LIBRARY_PAGE_HITS)),
 			{ concurrency: "unbounded" },
 		);
 		const read = reads.flatMap((result) => (Result.isSuccess(result) ? [result.success] : []));
@@ -269,10 +271,13 @@ export const loadLibraryPage = <Failure>(input: {
 			after === undefined ? [] : [[view.id, after] as const],
 		);
 		const nextCursors = continuing.length === 0 ? null : Object.fromEntries(continuing);
-		const toPage = (found: readonly FoundView[], incomplete: boolean) => ({
+		const toPage = (found: typeof read, incomplete: boolean) => ({
 			nextCursors,
 			failed: incomplete,
-			hits: rankedHits(found, query),
+			hits: rankedHits(
+				found.map(({ view, hits }) => ({ view, result: { hits, total: hits.length } })),
+				query,
+			),
 		});
 		if (
 			failed ||
@@ -280,18 +285,11 @@ export const loadLibraryPage = <Failure>(input: {
 			query.length < SIMILAR_QUERY_MIN ||
 			read.some(({ matched }) => matched)
 		) {
-			return toPage(
-				read.map(({ view, hits }) => ({ view, result: { hits, total: hits.length } })),
-				failed,
-			);
+			return toPage(read, failed);
 		}
 		const similar = yield* Effect.forEach(
-			input.views,
-			(view) =>
-				searchSimilar(view, query, execute).pipe(
-					Effect.map((result) => ({ view, result: { ...result, hits: kept(result.hits) } })),
-					Effect.result,
-				),
+			input.views.filter((view) => view.similar),
+			(view) => Effect.result(readView(view, "librarySimilar", LIBRARY_HITS_PER_VIEW)),
 			{ concurrency: "unbounded" },
 		);
 		const found = similar.flatMap((result) => (Result.isSuccess(result) ? [result.success] : []));
