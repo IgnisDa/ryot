@@ -94,8 +94,7 @@ it.live(
 				.getByRole("button", { exact: true, name: "Discard changes" })
 				.click();
 			yield* frame
-				.getByRole("main")
-				.getByText("No workout in progress", { exact: true })
+				.getByRole("button", { exact: true, name: "Edit template" })
 				.waitFor({ state: "visible" });
 			expect((yield* getEntity(client, templateId)).properties["images"]).toEqual(
 				savedTemplate.properties["images"],
