@@ -16,8 +16,8 @@ import { ManagedAssetProvider } from "../assets/provider";
 import { useDisplayText } from "../i18n/messages";
 import { EntityResults } from "../presentations/entity-results";
 import type { EntitySettle } from "../refresh/settle";
-import type { BrowserSorting } from "./controller";
 import { CellValue, managedCellAssets } from "./display-value";
+import type { BrowserSorting } from "./sorting";
 import { type BrowserColumns, type BrowserItemActions, BrowserTable } from "./table";
 
 export const browserResultEntries = (items: readonly EntityBrowserResultItem[]) => ({
