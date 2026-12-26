@@ -78,7 +78,7 @@ export type MediaOverviewRelationsRender<Overview> = (input: {
 type MediaOverviewSubject = Parameters<typeof mediaGalleryPreview>[0] &
 	Pick<
 		MediaSummaryFields,
-		"id" | "name" | "imageCount" | "assetStatus" | "relatedPopulationStatus"
+		"id" | "name" | "isCustom" | "imageCount" | "assetStatus" | "relatedPopulationStatus"
 	>;
 
 function MediaRegionWatchProvidersSection(props: {
@@ -104,6 +104,16 @@ function MediaRegionWatchProvidersSection(props: {
 	);
 }
 
+const hasImagesToShow = (media: MediaOverviewSubject) => {
+	const cover = mediaSummaryArtworkAsset(media);
+	const onlyCover =
+		media.imageCount === 1 &&
+		cover !== undefined &&
+		media.firstPreviewImage !== null &&
+		assetKey(media.firstPreviewImage) === assetKey(cover);
+	return mediaHasUnfetchedImages(media) || (media.imageCount > 0 && !onlyCover);
+};
+
 function MediaImageGallerySection(props: {
 	readonly compact: boolean;
 	readonly safeAreaTop: number;
@@ -118,13 +128,7 @@ function MediaImageGallerySection(props: {
 		safeAreaTop: props.safeAreaTop,
 	});
 	const preview = mediaGalleryPreview(media);
-	const cover = mediaSummaryArtworkAsset(media);
-	const onlyCover =
-		media.imageCount === 1 &&
-		cover !== undefined &&
-		media.firstPreviewImage !== null &&
-		assetKey(media.firstPreviewImage) === assetKey(cover);
-	if (!mediaHasUnfetchedImages(media) && (media.imageCount === 0 || onlyCover)) {
+	if (!hasImagesToShow(media)) {
 		return null;
 	}
 	return (
@@ -352,6 +356,7 @@ export function MediaOverview<Overview>(props: {
 	readonly leading?: undefined | ((input: { readonly compact: boolean }) => ReactNode);
 	readonly trailing?: undefined | ((input: { readonly compact: boolean }) => ReactNode);
 }) {
+	const text = useMediaMessages();
 	const related = props.media.relatedPopulationStatus;
 	const relations =
 		isEnrichmentActive(related) ||
@@ -392,6 +397,15 @@ export function MediaOverview<Overview>(props: {
 				refresh={props.refreshOverview}
 			/>
 			{props.trailing?.({ compact: props.compact })}
+			{props.media.isCustom && !relations && !hasImagesToShow(props.media) ? (
+				// The extra sections render nothing when they have nothing, leaving this on its own.
+				<div className="hidden only:block">
+					<EmptyState
+						title={text("overview.custom-empty-title")}
+						description={text("overview.custom-empty-detail")}
+					/>
+				</div>
+			) : null}
 		</div>
 	);
 }

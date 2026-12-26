@@ -713,6 +713,8 @@
 	"notification.season-count-changed": "O número de temporadas de {entityName} mudou de {oldCount, number} para {newCount, number}",
 	"notification.status-changed": "O estado de {entityName} mudou de {oldStatus} para {newStatus}",
 	"overview.availability": "Disponibilidade em {region}, pelo JustWatch.",
+	"overview.custom-empty-detail": "Edite este título no menu ⋯ para adicionar mais.",
+	"overview.custom-empty-title": "Ainda não há outros detalhes",
 	"overview.more-like-this": "Mais como este",
 	"overview.population-failed": "Não foi possível carregar estes detalhes.",
 	"overview.trailer": "Trailer",

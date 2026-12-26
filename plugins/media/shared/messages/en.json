@@ -1656,6 +1656,8 @@
 		"message": "Availability in {region}, from JustWatch.",
 		"description": "{region} is the name of a country or region. JustWatch is a brand name."
 	},
+	"overview.custom-empty-detail": "Edit this title from the ⋯ menu to add more.",
+	"overview.custom-empty-title": "No other details yet",
 	"overview.more-like-this": "More like this",
 	"overview.population-failed": "Couldn't load these details.",
 	"overview.trailer": {

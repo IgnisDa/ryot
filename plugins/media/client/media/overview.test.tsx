@@ -61,6 +61,7 @@ const overviewScreen = (input: {
 			compact
 			media={media}
 			safeAreaTop={0}
+			aspect="portrait"
 			overview={input.overview}
 			relations={relationsRender}
 			isEmpty={mediaRelationsAreEmpty}
@@ -91,6 +92,19 @@ const imagesShown = (
 	return shown;
 };
 
+const customEmptyShown = (isCustom: boolean, overview: Overview) => {
+	const { unmount, container } = mountRyotClient(
+		noopAdapter,
+		overviewScreen({
+			overview: { overview, status: "ready" },
+			media: decodeShowSummary({ isCustom, ...artworkSummaryFixture([]) }),
+		}),
+	);
+	const said = container.textContent.includes("No other details yet");
+	unmount();
+	return said;
+};
+
 describe("MediaOverview", () => {
 	it("offers the images only when there are more than the cover beside the title", () => {
 		const cover = { type: "remote", purpose: "cover", url: "https://images.test/a.jpg" } as const;
@@ -101,6 +115,13 @@ describe("MediaOverview", () => {
 		const localized = { ...cover, url: "https://images.test/localized.jpg" };
 		expect(imagesShown([cover], { image: localized })).toBe(true);
 		expect(imagesShown([cover, { ...cover, url: "https://images.test/b.jpg" }])).toBe(true);
+	});
+
+	it("says so when a title the person added has nothing to show", () => {
+		const empty = decodeShowOverview({ people: [], companies: [], recommendations: [] });
+		expect(customEmptyShown(true, empty)).toBe(true);
+		expect(customEmptyShown(false, empty)).toBe(false);
+		expect(customEmptyShown(true, readyOverview)).toBe(false);
 	});
 
 	it("lists trailers that open on YouTube and none when there are none", () => {

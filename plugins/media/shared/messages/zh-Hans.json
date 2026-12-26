@@ -713,6 +713,8 @@
 	"notification.season-count-changed": "{entityName} 的季数从 {oldCount, number} 变为 {newCount, number}",
 	"notification.status-changed": "{entityName} 的状态从 {oldStatus} 变为 {newStatus}",
 	"overview.availability": "{region} 的可观看情况，来自 JustWatch。",
+	"overview.custom-empty-detail": "通过 ⋯ 菜单编辑此条目，即可添加更多内容。",
+	"overview.custom-empty-title": "暂无其他详情",
 	"overview.more-like-this": "相似推荐",
 	"overview.population-failed": "无法加载这些详情。",
 	"overview.trailer": "预告片",
