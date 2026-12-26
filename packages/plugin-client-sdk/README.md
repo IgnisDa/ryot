@@ -673,14 +673,12 @@ such as the entity picker and collection editors do not open in draft previews.
 `EntityResults` and `EntityBrowserResults` accept `navigationEnabled` (default `true`); `false`
 renders nested SDK links as static content, including table rows and imported presentations.
 
-## Analytics image export
+## Pictures of a screen
 
-`AnalyticsReport` supplies report context and the active report's Save image action, which it renders
-into the `actionSlot` element. Each action
-freezes displayed values and chart output before PNG rendering. Pending work is cancelled on unmount;
-failed saves retry the captured report/image while the report remains unchanged. Changes to displayed
-values or controls invalidate that capture. Successful saves release it. When sharing is unavailable or denied, the report opens as an image for manual saving.
-The kernel renderer keys this scope by section, reporting selection, and timezone.
+`SaveScreenImage` takes a picture of the whole screen it is on, however far that screen scrolls, and
+passes it to the host as `export-file`. The picture leaves out the compact bar, action docks and
+anything marked `data-capture-omit`. The host shows it before saving, so a dismissed dialog is not
+an error. Images from other sites draw as gray, because the document's policy blocks reading them.
 
 The semantic `device({ action: "export-file", source, fileName })` capability passes a nonempty Blob
 of at most 20 MiB to the active host. The host owns browser downloads and native temporary-file

@@ -1,8 +1,8 @@
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { PluginUserPreferences } from "@ryot-io/plugin-client-sdk";
 import {
-	AnalyticsReport,
 	AnalyticsSection,
+	SaveScreenImage,
 	useAnalyticsSections,
 	usePageContext,
 	usePluginLocation,
@@ -10,8 +10,6 @@ import {
 } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	ActiveScreenContext,
-	joinMetadata,
-	type Text,
 	useEntitlement,
 	useRyot,
 	useT,
@@ -27,10 +25,9 @@ import {
 } from "@ryot-io/plugin-kit/schema";
 import { EmptyState, QueryStatus, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type ReactNode, useContext, useState } from "react";
+import { useContext } from "react";
 
 import { AnalyticsControls } from "./analytics-controls";
-import { useReportedPeriod } from "./analytics-period";
 
 export default function AnalyticsPage() {
 	const page = usePageContext();
@@ -42,7 +39,6 @@ export default function AnalyticsPage() {
 	const preferences = useUserPreferences();
 	const pro = useEntitlement("pro");
 	const { compact, safeAreaBottom } = useRyotViewport();
-	const [actionSlot, setActionSlot] = useState<null | HTMLElement>(null);
 	const selection = entitledReportingSelection(
 		parseReportingSearch(location.search),
 		pro.data ?? [],
@@ -73,7 +69,7 @@ export default function AnalyticsPage() {
 				/>
 			</div>
 		) : null;
-	const content = ({ timeZone, weekStart }: PluginUserPreferences) =>
+	const content = ({ timeZone }: PluginUserPreferences) =>
 		active === undefined ? (
 			<EmptyState
 				icon={<AppIcon size="lg" name="chart-column" />}
@@ -82,20 +78,12 @@ export default function AnalyticsPage() {
 			/>
 		) : (
 			<section className="min-w-0" aria-label={t(active.name)}>
-				<SectionReport
+				<AnalyticsSection
+					timeZone={timeZone}
+					registration={active}
 					selection={selection}
-					actionSlot={actionSlot}
-					preferences={{ timeZone, weekStart }}
-					key={JSON.stringify([analyticsSectionKey(active), selection, timeZone])}
-					title={t(kernelMessage("renderer.analytics.report-title", { section: t(active.name) }))}
-				>
-					<AnalyticsSection
-						timeZone={timeZone}
-						registration={active}
-						selection={selection}
-						key={analyticsSectionKey(active)}
-					/>
-				</SectionReport>
+					key={analyticsSectionKey(active)}
+				/>
 			</section>
 		);
 	return (
@@ -113,34 +101,14 @@ export default function AnalyticsPage() {
 							leading={sectionNav}
 							weekStart={weekStart}
 							selection={selection}
-							actionRef={setActionSlot}
 							onSelectionChange={updateSelection}
 							key={Object.values(selectionParams).join("|")}
+							action={active === undefined ? null : <SaveScreenImage title={t(active.name)} />}
 						/>
 					)}
 				</QueryStatus>
 				{isActiveScreen && preferences.data !== undefined ? content(preferences.data) : null}
 			</div>
 		</PluginScreenFrame>
-	);
-}
-
-function SectionReport(props: {
-	readonly title: Text;
-	readonly children: ReactNode;
-	readonly selection: ReportingSelection;
-	readonly actionSlot: null | HTMLElement;
-	readonly preferences: Pick<PluginUserPreferences, "timeZone" | "weekStart">;
-}) {
-	const t = useT();
-	const { zone, period, comparison } = useReportedPeriod(props.selection, props.preferences);
-	return (
-		<AnalyticsReport
-			title={props.title}
-			actionSlot={props.actionSlot}
-			subtitle={joinMetadata(t, [period, ...(comparison === null ? [] : [comparison]), zone])}
-		>
-			{props.children}
-		</AnalyticsReport>
 	);
 }

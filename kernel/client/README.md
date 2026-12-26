@@ -363,9 +363,10 @@ device requests. Turning off data access unloads affected frames and keeps the o
 access.
 
 Device requests require a current, active, single-plugin page, a declaration in the installed
-revision and a separate local decision for the server, account and installation. Home, Analytics
-and previews cannot request device access. The platform and OS may still decline. Live Activities exist
-only on iOS.
+revision and a separate local decision for the server, account and installation. Home, Analytics and
+previews cannot request device access. A kernel saved view such as Analytics can only offer a PNG of
+itself: the host shows the picture and saves it once the person chooses to. The platform and OS may
+still decline. Live Activities exist only on iOS.
 
 ## Native Builds
 

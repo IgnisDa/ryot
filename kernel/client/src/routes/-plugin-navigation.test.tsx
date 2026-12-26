@@ -44,6 +44,7 @@ import { Deferred, Effect, Fiber, Layer, Schema } from "effect";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import type { AuthenticatedApiOverrides } from "#/api/ports.test-layer";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
+import { type FileDownloadRequest, FileDownloads } from "#/modules/downloads/file";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
@@ -248,6 +249,7 @@ function mount(options: {
 			),
 		);
 	};
+	const downloads: FileDownloadRequest[] = [];
 	const operations: Parameters<PluginOperationsService["Service"]["invoke"]>[0][] = [];
 	let catalogLoads = 0;
 	const entries = options.entries ?? catalog;
@@ -313,12 +315,19 @@ function mount(options: {
 				},
 			}),
 			operationsLayer,
+			Layer.succeed(FileDownloads, {
+				download: (request) =>
+					Effect.sync(() => {
+						downloads.push(request);
+					}),
+			}),
 			BackgroundSubmissionService.layer.pipe(Layer.provide(operationsLayer)),
 		),
 	});
 	return {
 		...view,
 		targets,
+		downloads,
 		operations,
 		getCatalogLoads: () => catalogLoads,
 		getDocumentLoads: () => documentLoads,
@@ -413,6 +422,52 @@ describe("client page routes", () => {
 						Effect.succeed({ ...prepared, identity: { ...prepared.identity, contributors } }),
 				});
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Turn on Other?" }));
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows a kernel page's picture and saves it only when the person chooses to",
+		() =>
+			Effect.gen(function* () {
+				const view = mount({ entry: "/v/k/fixture-view" });
+				const bridge = yield* connectFixture("Fixture View plugin");
+				const offer = (requestId: string, type: string) =>
+					bridge.port.postMessage({
+						requestId,
+						fileName: "Media.png",
+						action: "export-file",
+						type: "device-request",
+						source: new Blob(["image"], { type }),
+					});
+				const answered = (requestId: string, status: string) =>
+					Effect.promise(() =>
+						waitFor(() =>
+							expect(bridge.messages).toContainEqual({
+								requestId,
+								value: { status },
+								outcome: "success",
+								type: "device-result",
+							}),
+						),
+					);
+
+				offer("document", "text/html");
+				yield* answered("document", "denied");
+				expect(screen.queryByRole("dialog")).toBeNull();
+
+				offer("dismissed", "image/png");
+				const dismissed = yield* Effect.promise(() => screen.findByRole("dialog"));
+				fireEvent.click(within(dismissed).getByRole("button", { name: "Close" }));
+				yield* answered("dismissed", "denied");
+				expect(view.downloads).toEqual([]);
+
+				offer("saved", "image/png");
+				const dialog = yield* Effect.promise(() => screen.findByRole("dialog"));
+				fireEvent.click(within(dialog).getByRole("button", { name: "Save image" }));
+				yield* answered("saved", "done");
+				expect(view.downloads.map(({ fileName }) => fileName)).toEqual(["Media.png"]);
 				view.unmount();
 			}),
 		testTimeout,

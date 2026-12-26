@@ -10,7 +10,7 @@ import {
 	type TimeZone,
 } from "@ryot-io/plugin-kit/schema";
 import { Button, entitlementActionLabel, Select, TextField } from "@ryot-io/plugin-ui-sdk";
-import { type ReactNode, type Ref, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { useReportedPeriod } from "./analytics-period";
 
@@ -29,20 +29,20 @@ type CustomDateDraft = {
 
 /** Remount with a key derived from `selection` so an unapplied custom-date draft resets on navigation. */
 export function AnalyticsControls({
+	action,
 	leading,
 	compact,
 	timeZone,
-	actionRef,
 	weekStart,
 	selection,
 	onSelectionChange,
 }: {
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
+	/** Sits at the end of the menus. */
+	readonly action?: ReactNode;
 	readonly leading?: ReactNode;
 	readonly selection: ReportingSelection;
-	/** An empty place at the end of the menus, for actions on the report they shape. */
-	readonly actionRef: Ref<HTMLDivElement>;
 	readonly weekStart: PluginUserPreferences["weekStart"];
 	readonly onSelectionChange: (selection: ReportingSelection) => void;
 }) {
@@ -119,7 +119,10 @@ export function AnalyticsControls({
 		>
 			<div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
 				{leading}
-				<div className={`flex min-w-0 flex-wrap items-center gap-2 ${compact ? "" : "ml-auto"}`}>
+				{compact ? action : null}
+				<div
+					className={`flex min-w-0 flex-wrap items-center gap-2 ${compact ? "" : "ml-auto justify-end"}`}
+				>
 					<Select
 						variant="compact"
 						value={selectedRange}
@@ -147,7 +150,7 @@ export function AnalyticsControls({
 							}
 						}}
 					/>
-					<div ref={actionRef} className="flex" />
+					{compact ? null : action}
 				</div>
 			</div>
 			{selectedRange === "custom" && (
@@ -205,6 +208,7 @@ export function AnalyticsControls({
 				<span className="flex gap-1.5">
 					{zone}
 					<PluginLink
+						data-capture-omit
 						to={{ kind: "kernel-page", page: "preferences" }}
 						className="font-medium text-accent-text underline-offset-4 hover:underline"
 					>
