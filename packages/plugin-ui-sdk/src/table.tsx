@@ -12,7 +12,6 @@ import { type ComponentProps, Fragment, type ReactNode } from "react";
 
 import { AppIcon } from "./icon";
 import { formatDuration, type MetricFormat, type MetricUnit } from "./metric-format";
-import { reportText, useReportBlock } from "./report";
 import { useInsideCard } from "./surface";
 
 export const displayValueText = (
@@ -54,7 +53,6 @@ const emptyBodyEndRows: ReadonlyArray<DataTableBodyEndRow> = [];
 
 export type DataTableColumn<T> = {
 	readonly id: string;
-	readonly report?: false;
 	readonly header: ReactNode;
 	readonly rowHeader?: boolean;
 	/** Added to the column's cells, such as muted text or a minimum width. */
@@ -156,86 +154,69 @@ export function DataTable<T>({
 	...tableProps
 }: DataTableProps<T>) {
 	const insideCard = useInsideCard();
-	const report = useReportBlock(() => {
-		const selected = columns.filter((column) => column.report !== false);
-		if (renderRow) {
-			throw new Error("Report tables require column-owned cells");
-		}
-		return {
-			kind: "table",
-			title: tableProps["aria-label"],
-			headers: selected.map((column) => reportText(column.header)),
-			rows: [
-				...data.map((item) => selected.map((column) => reportText(column.cell?.(item)))),
-				...bodyEndRows.map((row) => [reportText(row.content)]),
-			],
-		};
-	});
 	return (
-		<div ref={report} className="contents">
-			<div
+		<div
+			className={clsx(
+				"min-w-0 overflow-x-auto",
+				insideCard ? "-mx-3" : "rounded-lg border border-border-card bg-surface",
+				bounded === true && "max-h-80 overflow-y-auto",
+			)}
+		>
+			<table
 				className={clsx(
-					"min-w-0 overflow-x-auto",
-					insideCard ? "-mx-3" : "rounded-lg border border-border-card bg-surface",
-					bounded === true && "max-h-80 overflow-y-auto",
+					"w-full border-collapse text-left text-label tabular-nums",
+					minWidth !== undefined && minWidthClasses[minWidth],
 				)}
+				{...tableProps}
 			>
-				<table
-					className={clsx(
-						"w-full border-collapse text-left text-label tabular-nums",
-						minWidth !== undefined && minWidthClasses[minWidth],
-					)}
-					{...tableProps}
-				>
-					<thead className={clsx("text-text-muted", bounded === true && "sticky top-0 bg-surface")}>
-						<tr>
-							{columns.map((column) => (
-								<th
-									scope="col"
-									key={column.id}
-									className={headerCellClassName(column)}
-									aria-sort={ariaSort(column.sort?.direction)}
-								>
-									{column.sort === undefined ? (
-										column.header
-									) : (
-										<SortHeader sort={column.sort}>{column.header}</SortHeader>
-									)}
-								</th>
-							))}
-						</tr>
-					</thead>
-					<tbody>
-						{data.map((item) =>
-							renderRow ? (
-								<Fragment key={getRowId(item)}>{renderRow(item)}</Fragment>
-							) : (
-								<tr key={getRowId(item)} className="border-t border-border">
-									{columns.map((column) => {
-										const Cell = column.rowHeader === true ? "th" : "td";
-										return (
-											<Cell
-												key={column.id}
-												className={bodyCellClassName(column)}
-												scope={column.rowHeader === true ? "row" : undefined}
-											>
-												{column.cell?.(item)}
-											</Cell>
-										);
-									})}
-								</tr>
-							),
-						)}
-						{bodyEndRows.map((row) => (
-							<tr key={row.id} className="border-t border-border">
-								<td colSpan={columns.length} className={row.cellClassName}>
-									{row.content}
-								</td>
-							</tr>
+				<thead className={clsx("text-text-muted", bounded === true && "sticky top-0 bg-surface")}>
+					<tr>
+						{columns.map((column) => (
+							<th
+								scope="col"
+								key={column.id}
+								className={headerCellClassName(column)}
+								aria-sort={ariaSort(column.sort?.direction)}
+							>
+								{column.sort === undefined ? (
+									column.header
+								) : (
+									<SortHeader sort={column.sort}>{column.header}</SortHeader>
+								)}
+							</th>
 						))}
-					</tbody>
-				</table>
-			</div>
+					</tr>
+				</thead>
+				<tbody>
+					{data.map((item) =>
+						renderRow ? (
+							<Fragment key={getRowId(item)}>{renderRow(item)}</Fragment>
+						) : (
+							<tr key={getRowId(item)} className="border-t border-border">
+								{columns.map((column) => {
+									const Cell = column.rowHeader === true ? "th" : "td";
+									return (
+										<Cell
+											key={column.id}
+											className={bodyCellClassName(column)}
+											scope={column.rowHeader === true ? "row" : undefined}
+										>
+											{column.cell?.(item)}
+										</Cell>
+									);
+								})}
+							</tr>
+						),
+					)}
+					{bodyEndRows.map((row) => (
+						<tr key={row.id} className="border-t border-border">
+							<td colSpan={columns.length} className={row.cellClassName}>
+								{row.content}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
 		</div>
 	);
 }

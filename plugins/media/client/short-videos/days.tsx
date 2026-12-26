@@ -48,7 +48,6 @@ const columns = (
 		align: "end",
 		header: null,
 		id: "actions",
-		report: false,
 		cellClassName: "whitespace-nowrap",
 		cell: (day) => <DayActions {...props} day={day} />,
 	},

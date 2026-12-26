@@ -6,7 +6,7 @@ import {
 	useReportedPages,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import { ReportText, SegmentedControl, useMetricFormat } from "@ryot-io/plugin-ui-sdk";
+import { SegmentedControl, useMetricFormat } from "@ryot-io/plugin-ui-sdk";
 import { RankingReport } from "@ryot-io/plugin-ui-sdk/charts";
 import { useMemo, useState } from "react";
 
@@ -118,9 +118,7 @@ function RankingKindResults(props: {
 			listLabel={text("client.analytics.rankings.list-label", { kind })}
 			footer={
 				kind === "targets" && items.length > 0 ? (
-					<ReportText>
-						<p className="text-label text-text-muted">{text("client.workout.half-sets-note")}</p>
-					</ReportText>
+					<p className="text-label text-text-muted">{text("client.workout.half-sets-note")}</p>
 				) : undefined
 			}
 			rows={items.map((row) => ({

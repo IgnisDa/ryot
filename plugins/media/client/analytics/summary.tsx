@@ -9,7 +9,6 @@ import {
 	type MetricFormat,
 	MetricGrid,
 	ratingUnit,
-	ReportText,
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
 import { CoverageBar } from "@ryot-io/plugin-ui-sdk/charts";
@@ -139,15 +138,13 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 							const measure = measureUnits[unit];
 							return (
 								<div key={unit} className="flex min-w-0 flex-col gap-2">
-									<ReportText>
-										<div className="flex min-w-0 items-baseline justify-between gap-3">
-											<span className="text-label text-text-muted">{measureLabel(text, unit)}</span>
-											<span className="text-body font-semibold text-text tabular-nums">
-												{quantity.partial ? "≥ " : ""}
-												{formatMetric(quantity.value, measure)}
-											</span>
-										</div>
-									</ReportText>
+									<div className="flex min-w-0 items-baseline justify-between gap-3">
+										<span className="text-label text-text-muted">{measureLabel(text, unit)}</span>
+										<span className="text-body font-semibold text-text tabular-nums">
+											{quantity.partial ? "≥ " : ""}
+											{formatMetric(quantity.value, measure)}
+										</span>
+									</div>
 									<CoverageBar
 										formatValue={(segment) => formatMetric(segment.value, measure)}
 										ariaLabel={text("analytics.summary.sources-label", {
@@ -169,26 +166,22 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 										]}
 									/>
 									{quantity.missing > 0 ? (
-										<ReportText>
-											<p className="text-micro text-text-muted">
-												{text("analytics.summary.missing-amount", {
-													amount: formatMetric(quantity.missing, entryUnit),
-												})}
-											</p>
-										</ReportText>
+										<p className="text-micro text-text-muted">
+											{text("analytics.summary.missing-amount", {
+												amount: formatMetric(quantity.missing, entryUnit),
+											})}
+										</p>
 									) : null}
 								</div>
 							);
 						})}
 					</div>
 					{model.unknownDate > 0 ? (
-						<ReportText>
-							<p className="text-micro text-text-muted">
-								{text("analytics.summary.undated", {
-									amount: formatMetric(model.unknownDate, undatedUnit),
-								})}
-							</p>
-						</ReportText>
+						<p className="text-micro text-text-muted">
+							{text("analytics.summary.undated", {
+								amount: formatMetric(model.unknownDate, undatedUnit),
+							})}
+						</p>
 					) : null}
 				</ChartCard>
 			)}

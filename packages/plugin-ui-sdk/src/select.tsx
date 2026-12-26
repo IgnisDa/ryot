@@ -9,7 +9,6 @@ import { type ReactElement, type ReactNode, useId, useMemo, useRef, useState } f
 import { ChipTrigger } from "./chips";
 import { AppIcon } from "./icon";
 import { popupFadeClass } from "./popup-motion";
-import { useReportBlock } from "./report";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
 export type SelectChoice<Value extends string = string> = Choice<Value> & { readonly label: Text };
@@ -68,7 +67,6 @@ export function Select<Value extends string>(
 	const valueLabel =
 		selection?.label ?? props.placeholder ?? t(kernelMessage("ui.select.placeholder"));
 	const label = t(kernelMessage("ui.field-value", { value: valueLabel, label: props.label }));
-	const report = useReportBlock(() => ({ kind: "text", lines: [label] }));
 	const trigger = (
 		<button
 			id={props.id}
@@ -92,7 +90,7 @@ export function Select<Value extends string>(
 			</span>
 		</button>
 	);
-	const control = props.searchable ? (
+	return props.searchable ? (
 		<ChoiceCombobox<Value, false>
 			{...props}
 			multiple={false}
@@ -106,13 +104,6 @@ export function Select<Value extends string>(
 		/>
 	) : (
 		<AnchoredSelect {...props} trigger={trigger} />
-	);
-	return compact ? (
-		<div ref={report} className="contents">
-			{control}
-		</div>
-	) : (
-		control
 	);
 }
 

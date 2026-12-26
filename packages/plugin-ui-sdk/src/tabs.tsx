@@ -4,7 +4,6 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 
 import { optionChange } from "./option-change";
-import { useReportBlock } from "./report";
 
 export type TabOption<T extends string> = {
 	readonly value: T;
@@ -21,15 +20,8 @@ export function Tabs<T extends string>(props: {
 	readonly onChange: (value: T) => void;
 	readonly options: readonly TabOption<T>[];
 }) {
-	const report = useReportBlock(() => ({
-		kind: "text",
-		title: props.label,
-		lines: [props.options.find((option) => option.value === props.value)?.label ?? props.value],
-	}));
-
 	const list = (
 		<BaseTabs.List
-			ref={report}
 			activateOnFocus
 			aria-label={props.label}
 			className="relative flex gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]"

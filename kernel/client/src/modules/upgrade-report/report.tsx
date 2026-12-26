@@ -345,7 +345,6 @@ function UpgradeDetails(props: {
 					</>
 				) : (
 					<PagedReport
-						report={false}
 						result={query}
 						heading={heading}
 						empty={rows.length === 0}

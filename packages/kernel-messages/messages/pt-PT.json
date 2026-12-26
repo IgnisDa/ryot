@@ -2846,7 +2846,6 @@
 	"ui.metric.no-comparison": "Sem comparação",
 	"ui.metric.percent-change": "{direction, select, up {↑ {percent}} down {↓ {percent}} other {{percent}}}",
 	"ui.metric.rating-unit": "/ {max, number}",
-	"ui.metric.report-figure": "{bound, select, minimum {{label}: pelo menos {value}} exact {{label}: {value}} other {{label}: {value}}}",
 	"ui.metric.signed-change": "{sign, select, positive {+{value}} negative {{value}} other {{value}}}",
 	"ui.metric.unknown": "Desconhecido",
 	"ui.metric.value-with-unit": "{value} {unit}",

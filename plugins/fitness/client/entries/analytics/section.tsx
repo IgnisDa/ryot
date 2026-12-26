@@ -10,7 +10,6 @@ import {
 	buttonClassName,
 	EmptyState,
 	QueryStatus,
-	ReportProvider,
 	StatusMessage,
 	Tabs,
 } from "@ryot-io/plugin-ui-sdk";
@@ -70,22 +69,20 @@ export default function FitnessAnalyticsSection(props: AnalyticsSectionProps) {
 function NothingRecorded() {
 	const text = useFitnessMessages();
 	return (
-		<ReportProvider report={null}>
-			<EmptyState
-				icon={<AppIcon size="lg" name="chart-column" />}
-				title={text("client.analytics.section.empty-title")}
-				action={
-					<>
-						<PluginLink to={fitnessRoute("/workouts/new")} className={buttonClassName("primary")}>
-							{text("client.workouts.start")}
-						</PluginLink>
-						<PluginLink to={importPage} className={buttonClassName("secondary")}>
-							{text("client.home.import-history")}
-						</PluginLink>
-					</>
-				}
-			/>
-		</ReportProvider>
+		<EmptyState
+			icon={<AppIcon size="lg" name="chart-column" />}
+			title={text("client.analytics.section.empty-title")}
+			action={
+				<>
+					<PluginLink to={fitnessRoute("/workouts/new")} className={buttonClassName("primary")}>
+						{text("client.workouts.start")}
+					</PluginLink>
+					<PluginLink to={importPage} className={buttonClassName("secondary")}>
+						{text("client.home.import-history")}
+					</PluginLink>
+				</>
+			}
+		/>
 	);
 }
 

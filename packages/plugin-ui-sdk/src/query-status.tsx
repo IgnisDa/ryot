@@ -15,13 +15,11 @@ export function QueryStatus<Data>({ query, onRetry, children }: QueryStatusProps
 	const retry = { onClick: onRetry, label: t(kernelMessage("common.action.try-again")) };
 	if (query.data === undefined) {
 		return query.isError ? (
-			<StatusMessage blocked tone="error" action={retry}>
+			<StatusMessage tone="error" action={retry}>
 				{t(kernelMessage("ui.query-status.load-failed"))}
 			</StatusMessage>
 		) : (
-			<StatusMessage blocked tone="pending">
-				{t(kernelMessage("common.status.loading"))}
-			</StatusMessage>
+			<StatusMessage tone="pending">{t(kernelMessage("common.status.loading"))}</StatusMessage>
 		);
 	}
 	return (

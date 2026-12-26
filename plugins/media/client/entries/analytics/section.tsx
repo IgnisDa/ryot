@@ -11,7 +11,6 @@ import {
 	buttonClassName,
 	EmptyState,
 	QueryStatus,
-	ReportProvider,
 	StatusMessage,
 	Tabs,
 } from "@ryot-io/plugin-ui-sdk";
@@ -83,23 +82,21 @@ function ProcessingNotice(props: { readonly processing: MediaAnalyticsProcessing
 function NothingRecorded() {
 	const text = useMediaMessages();
 	return (
-		<ReportProvider report={null}>
-			<EmptyState
-				title={text("analytics.section.empty-title")}
-				icon={<AppIcon size="lg" name="chart-column" />}
-				action={
-					<>
-						<AddTitleMenu variant="button" />
-						<PluginLink
-							className={buttonClassName("secondary")}
-							to={{ kind: "kernel-page", page: "import-data" }}
-						>
-							{text("home.first-run.import")}
-						</PluginLink>
-					</>
-				}
-			/>
-		</ReportProvider>
+		<EmptyState
+			title={text("analytics.section.empty-title")}
+			icon={<AppIcon size="lg" name="chart-column" />}
+			action={
+				<>
+					<AddTitleMenu variant="button" />
+					<PluginLink
+						className={buttonClassName("secondary")}
+						to={{ kind: "kernel-page", page: "import-data" }}
+					>
+						{text("home.first-run.import")}
+					</PluginLink>
+				</>
+			}
+		/>
 	);
 }
 

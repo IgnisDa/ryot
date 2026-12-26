@@ -8,7 +8,6 @@ import type { ReactElement, ReactNode, RefObject } from "react";
 import { IconButton } from "./button";
 import { revealFocusedField } from "./focused-field";
 import { AppIcon } from "./icon";
-import { ReportProvider } from "./report";
 import { returnFocusTo } from "./return-focus";
 import { dismissTopOverlay, ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
@@ -130,9 +129,7 @@ export function Modal({
 		props.containerClassName,
 	);
 	const children = (
-		<ReportProvider report={null}>
-			<ShortcutScopeContext value={overlay.scope}>{props.children}</ShortcutScopeContext>
-		</ReportProvider>
+		<ShortcutScopeContext value={overlay.scope}>{props.children}</ShortcutScopeContext>
 	);
 
 	if (props.kind === "drawer") {

@@ -116,7 +116,6 @@ export function MediaAnalyticsRecords(props: {
 					))}
 				</p>
 				<PagedReport
-					report={false}
 					result={result}
 					caption={loadedCaption}
 					empty={items.length === 0}

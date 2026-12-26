@@ -12,7 +12,6 @@ import { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { areaY, barY, defineChart, dot, lineY } from "@tanstack/charts";
-import { serializeChartSvg } from "@tanstack/charts/export";
 import { group } from "@tanstack/charts/group";
 import { decorative } from "@tanstack/charts/mark/decorative";
 import { Chart } from "@tanstack/charts/react/tooltip";
@@ -23,7 +22,7 @@ import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
 import clsx from "clsx";
 import { DateTime } from "effect";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import { Button } from "./button";
 import {
@@ -33,7 +32,6 @@ import {
 	type MetricUnit,
 	useMetricFormat,
 } from "./metric-format";
-import { type ReportBlock, ReportText, useReportBlock } from "./report";
 import { SegmentedControl } from "./segmented-control";
 import { DataTable, type DataTableColumn } from "./table";
 
@@ -298,21 +296,9 @@ export function CoverageBar(props: {
 				value: props.formatValue(segment),
 			}),
 		);
-	const report = useReportBlock(() => ({
-		kind: "text",
-		title: props.ariaLabel,
-		lines: props.segments.map((segment) =>
-			t(
-				kernelMessage("ui.field-value", {
-					label: segment.label,
-					value: props.formatValue(segment),
-				}),
-			),
-		),
-	}));
 	const total = props.segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
 	return (
-		<div ref={report} className="flex min-w-0 flex-col gap-1.5">
+		<div className="flex min-w-0 flex-col gap-1.5">
 			<div
 				role="img"
 				className="flex h-1.5 overflow-hidden rounded-pill bg-chart-seq-0"
@@ -452,27 +438,25 @@ export function CalendarHeatmap<Day extends CalendarHeatmapDay>({
 	return (
 		<div ref={measure} className="flex min-w-0 flex-col gap-3 text-text">
 			<ChartToolbar view={view} ariaLabel={ariaLabel} onViewChange={setView}>
-				<ReportText>
-					<dl className="flex flex-wrap gap-x-5 gap-y-1 text-label">
-						<div className="flex gap-1.5">
-							<dt className="text-text-muted">{t(kernelMessage("ui.chart.active-days"))}</dt>
-							<dd className="font-medium tabular-nums">
-								{t(
-									kernelMessage("ui.chart.active-days-value", {
-										total: runs.total,
-										active: runs.active,
-									}),
-								)}
-							</dd>
-						</div>
-						<div className="flex gap-1.5">
-							<dt className="text-text-muted">{t(kernelMessage("ui.chart.longest-streak"))}</dt>
-							<dd className="font-medium tabular-nums">
-								{format.formatMetric(runs.longest, dayUnit)}
-							</dd>
-						</div>
-					</dl>
-				</ReportText>
+				<dl className="flex flex-wrap gap-x-5 gap-y-1 text-label">
+					<div className="flex gap-1.5">
+						<dt className="text-text-muted">{t(kernelMessage("ui.chart.active-days"))}</dt>
+						<dd className="font-medium tabular-nums">
+							{t(
+								kernelMessage("ui.chart.active-days-value", {
+									total: runs.total,
+									active: runs.active,
+								}),
+							)}
+						</dd>
+					</div>
+					<div className="flex gap-1.5">
+						<dt className="text-text-muted">{t(kernelMessage("ui.chart.longest-streak"))}</dt>
+						<dd className="font-medium tabular-nums">
+							{format.formatMetric(runs.longest, dayUnit)}
+						</dd>
+					</div>
+				</dl>
 			</ChartToolbar>
 			{view === "table" ? (
 				<ExactValuesTable
@@ -497,7 +481,7 @@ export function CalendarHeatmap<Day extends CalendarHeatmapDay>({
 				<>
 					<div className="flex w-fit max-w-full flex-row-reverse overflow-x-auto">
 						<div className="flex shrink-0">
-							<ReportChart title={ariaLabel}>
+							<div className="min-w-0">
 								<Chart
 									ariaLabel={ariaLabel}
 									definition={definition}
@@ -519,7 +503,7 @@ export function CalendarHeatmap<Day extends CalendarHeatmapDay>({
 												);
 									}}
 								/>
-							</ReportChart>
+							</div>
 						</div>
 					</div>
 					<ChartLegend
@@ -610,7 +594,7 @@ export function Sparkline({ tone, points, ariaLabel }: SparklineProps) {
 		);
 	}
 	return (
-		<ReportChart title={ariaLabel}>
+		<div className="min-w-0">
 			<Chart
 				tabIndex={-1}
 				ariaLabel={ariaLabel}
@@ -618,7 +602,7 @@ export function Sparkline({ tone, points, ariaLabel }: SparklineProps) {
 				width={SPARKLINE_WIDTH}
 				height={SPARKLINE_HEIGHT}
 			/>
-		</ReportChart>
+		</div>
 	);
 }
 
@@ -914,9 +898,9 @@ export function TimeSeriesChart({
 
 	return (
 		<div className="text-text">
-			<ReportChart title={ariaLabel}>
+			<div className="min-w-0">
 				<Chart ariaLabel={ariaLabel} definition={definition} height={compact ? 160 : 240} />
-			</ReportChart>
+			</div>
 		</div>
 	);
 }
@@ -1187,7 +1171,7 @@ export function PeriodTrendChart<Point extends PeriodTrendPoint>({
 					})}
 				/>
 			) : (
-				<ReportChart title={ariaLabel}>
+				<div className="min-w-0">
 					<Chart
 						ariaLabel={ariaLabel}
 						definition={definition}
@@ -1199,7 +1183,7 @@ export function PeriodTrendChart<Point extends PeriodTrendPoint>({
 							}
 						}}
 					/>
-				</ReportChart>
+				</div>
 			)}
 		</div>
 	);
@@ -1211,9 +1195,7 @@ function ChartEmpty(props: { readonly message: Text; readonly compact: boolean }
 			style={{ height: chartHeight(props.compact) }}
 			className="flex items-center justify-center rounded-md border border-dashed border-border px-4"
 		>
-			<ReportText>
-				<p className="text-label text-text-muted">{props.message}</p>
-			</ReportText>
+			<p className="text-label text-text-muted">{props.message}</p>
 		</div>
 	);
 }
@@ -1272,53 +1254,34 @@ function ChartToolbar(props: {
 }
 
 function ChartLegend(props: {
-	readonly items: Extract<ReportBlock, { readonly kind: "legend" }>["items"];
+	readonly items: readonly {
+		readonly label: Text;
+		readonly color: string;
+		readonly dashed?: boolean;
+		readonly mark: "bar" | "line";
+	}[];
 }) {
-	const element = useRef<HTMLDivElement>(null);
-	const read = (): ReportBlock => {
-		const markers = element.current?.querySelectorAll<HTMLElement>("[data-chart-legend-marker]");
-		return {
-			kind: "legend",
-			items: props.items.map((item, index) => {
-				const marker = markers?.[index];
-				if (!marker) {
-					throw new Error("Chart legend is not ready");
-				}
-				const style = getComputedStyle(marker);
-				return {
-					mark: item.mark,
-					label: item.label,
-					dashed: item.dashed,
-					color: item.mark === "bar" ? style.backgroundColor : style.borderTopColor,
-				};
-			}),
-		};
-	};
-	const ref = useReportBlock(read);
 	return (
-		<div ref={ref} className="contents">
-			<div ref={element} className="flex flex-wrap gap-x-3 gap-y-1 text-label text-text-muted">
-				{props.items.map((item) => (
+		<div className="flex flex-wrap gap-x-3 gap-y-1 text-label text-text-muted">
+			{props.items.map((item) => (
+				<span
+					className="inline-flex items-center gap-1.5"
+					key={`${item.mark}:${item.color}:${item.label}`}
+				>
 					<span
-						className="inline-flex items-center gap-1.5"
-						key={`${item.mark}:${item.color}:${item.label}`}
-					>
-						<span
-							aria-hidden="true"
-							data-chart-legend-marker
-							style={
-								item.mark === "bar" ? { backgroundColor: item.color } : { borderColor: item.color }
-							}
-							className={
-								item.mark === "bar"
-									? "size-2.5 rounded-xs"
-									: clsx("w-4 border-t-2", item.dashed === true && "border-dashed")
-							}
-						/>
-						{item.label}
-					</span>
-				))}
-			</div>
+						aria-hidden="true"
+						style={
+							item.mark === "bar" ? { backgroundColor: item.color } : { borderColor: item.color }
+						}
+						className={
+							item.mark === "bar"
+								? "size-2.5 rounded-xs"
+								: clsx("w-4 border-t-2", item.dashed === true && "border-dashed")
+						}
+					/>
+					{item.label}
+				</span>
+			))}
 		</div>
 	);
 }
@@ -1480,7 +1443,7 @@ export function HourlyHistogram<Bucket extends HourlyHistogramBucket>({
 					})}
 				/>
 			) : (
-				<ReportChart title={ariaLabel}>
+				<div className="min-w-0">
 					<Chart
 						ariaLabel={ariaLabel}
 						definition={definition}
@@ -1492,38 +1455,8 @@ export function HourlyHistogram<Bucket extends HourlyHistogramBucket>({
 							}
 						}}
 					/>
-				</ReportChart>
+				</div>
 			)}
-		</div>
-	);
-}
-
-function ReportChart(props: { readonly title: Text; readonly children: ReactNode }) {
-	const ref = useRef<HTMLDivElement>(null);
-	const read = (): ReportBlock => {
-		const svg = ref.current?.querySelector("svg.ts-chart");
-		if (!(svg instanceof SVGSVGElement)) {
-			throw new Error(`Chart is not ready: ${props.title}`);
-		}
-		const dimensions = svg.getBoundingClientRect();
-		if (dimensions.width <= 0 || dimensions.height <= 0) {
-			throw new Error(`Chart is not visible: ${props.title}`);
-		}
-		const scale = Math.min(2, 1120 / dimensions.width);
-		return {
-			kind: "chart",
-			title: props.title,
-			svg: serializeChartSvg(svg),
-			width: Math.ceil(dimensions.width * scale),
-			height: Math.ceil(dimensions.height * scale),
-		};
-	};
-	const blockRef = useReportBlock(read);
-	return (
-		<div ref={blockRef} className="contents">
-			<div ref={ref} className="min-w-0">
-				{props.children}
-			</div>
 		</div>
 	);
 }

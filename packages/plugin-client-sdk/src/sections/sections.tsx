@@ -77,7 +77,6 @@ const SectionFailure = ({ retry }: { readonly retry: () => void }) => {
 	const t = useT();
 	return (
 		<StatusMessage
-			blocked
 			tone="error"
 			action={{ onClick: retry, label: t(kernelMessage("common.action.try-again")) }}
 		>
@@ -123,9 +122,7 @@ const SectionContent = <Props extends object>({
 	}, [registration, schedule]);
 	if (registration.load === null) {
 		return (
-			<StatusMessage blocked tone="pending">
-				{t(kernelMessage("sdk.section.unavailable"))}
-			</StatusMessage>
+			<StatusMessage tone="pending">{t(kernelMessage("sdk.section.unavailable"))}</StatusMessage>
 		);
 	}
 	if (loaded.state === "loading") {

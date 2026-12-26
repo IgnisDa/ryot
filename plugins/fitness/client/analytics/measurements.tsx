@@ -18,7 +18,6 @@ import {
 	measureUnit,
 	Notice,
 	QueryStatus,
-	ReportText,
 	Skeleton,
 	useMetricFormat,
 	useValueChange,
@@ -77,12 +76,7 @@ export function AnalyticsMeasurements(props: {
 					</span>
 				</Button>
 				{metric === null ? null : (
-					<>
-						<ReportText>
-							<span className="sr-only">{metric.name}</span>
-						</ReportText>
-						<SelectedMeasurement scope={scope} metric={metric} compact={compact} />
-					</>
+					<SelectedMeasurement scope={scope} metric={metric} compact={compact} />
 				)}
 			</section>
 			{pickerOpen ? (
@@ -157,11 +151,9 @@ function MeasurementTrendPanel(props: {
 				label={text("client.analytics.measurements.smooth-label")}
 			/>
 			{props.smooth ? (
-				<ReportText>
-					<p className="text-label text-text-muted">
-						{text("client.analytics.measurements.smooth-note")}
-					</p>
-				</ReportText>
+				<p className="text-label text-text-muted">
+					{text("client.analytics.measurements.smooth-note")}
+				</p>
 			) : null}
 			<QueryStatus query={trend} onRetry={trend.refetch}>
 				{(data) => (
@@ -253,11 +245,9 @@ function ReadingsTable(props: {
 				<h2 className="text-heading font-semibold text-text">
 					{text("client.analytics.measurements.readings-heading")}
 				</h2>
-				<ReportText>
-					<p className="text-body text-text-muted tabular-nums">
-						{text("client.analytics.measurements.readings-loaded", { count: readings.length })}
-					</p>
-				</ReportText>
+				<p className="text-body text-text-muted tabular-nums">
+					{text("client.analytics.measurements.readings-loaded", { count: readings.length })}
+				</p>
 			</div>
 			<QueryStatus query={query} onRetry={query.retry} />
 			{firstPage !== undefined ? (

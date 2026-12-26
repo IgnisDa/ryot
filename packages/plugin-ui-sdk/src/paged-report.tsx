@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Button } from "./button";
 import { EmptyState } from "./feedback";
 import { LoadMoreButton } from "./load-more-button";
-import { ReportText } from "./report";
 import { StatusMessage } from "./status-message";
 
 export type PagedReportCopy = {
@@ -34,10 +33,8 @@ export type PagedReportResult = {
 
 type PagedOperation = "append" | "initial" | "refresh";
 
-/** `report` places the caption and first-load notices in the surrounding report. */
 export function PagedReport(props: {
 	readonly empty: boolean;
-	readonly report: boolean;
 	readonly footer?: ReactNode;
 	readonly heading?: ReactNode;
 	readonly children: ReactNode;
@@ -58,16 +55,15 @@ export function PagedReport(props: {
 		);
 	const toolbar = (
 		<>
-			{caption !== null && props.report ? <ReportText>{caption}</ReportText> : caption}
+			{caption}
 			<Button size="sm" variant="secondary" onClick={result.refetch} disabled={result.isFetching}>
 				{copy.refresh}
 			</Button>
 		</>
 	);
-	const error = (blocked: boolean) => (
+	const error = (
 		<StatusMessage
 			tone="error"
-			blocked={blocked}
 			action={{ label: copy.tryAgain, onClick: result.retry, disabled: result.isFetching }}
 		>
 			{failure}
@@ -85,18 +81,16 @@ export function PagedReport(props: {
 					</>
 				)}
 			</div>
-			{result.pages.length === 0 && result.isError ? error(props.report) : null}
+			{result.pages.length === 0 && result.isError ? error : null}
 			{result.pages.length === 0 && !result.isError ? (
-				<StatusMessage tone="pending" blocked={props.report}>
-					{copy.loading}
-				</StatusMessage>
+				<StatusMessage tone="pending">{copy.loading}</StatusMessage>
 			) : null}
 			{result.pages.length > 0 ? (
 				<>
 					{result.operation === "refresh" ? (
 						<StatusMessage tone="pending">{copy.refreshing}</StatusMessage>
 					) : null}
-					{result.isError ? error(false) : null}
+					{result.isError ? error : null}
 					{props.empty ? <EmptyState title={copy.empty} /> : props.children}
 					{props.footer}
 					{result.hasNextPage && !result.isError ? (

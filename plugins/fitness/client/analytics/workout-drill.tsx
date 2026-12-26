@@ -80,7 +80,6 @@ export function AnalyticsWorkoutDrill(props: {
 				aria-label={text("client.analytics.drill.section-label", { title: props.request.title })}
 			>
 				<PagedReport
-					report={false}
 					result={result}
 					caption={caption}
 					empty={items.length === 0}

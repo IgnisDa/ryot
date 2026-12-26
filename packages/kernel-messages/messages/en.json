@@ -4615,10 +4615,6 @@
 		"message": "/ {max, number}",
 		"description": "Shown after a rating value, such as 7.5 / 10. {max} is the top of the rating scale."
 	},
-	"ui.metric.report-figure": {
-		"message": "{bound, select, minimum {{label}: at least {value}} exact {{label}: {value}} other {{label}: {value}}}",
-		"description": "One figure in an exported report. {label} names the figure; {value} is the formatted value; {bound} says whether the value is only a lower bound."
-	},
 	"ui.metric.signed-change": {
 		"message": "{sign, select, positive {+{value}} negative {{value}} other {{value}}}",
 		"description": "A change between periods; {value} is the formatted difference and already carries a minus sign when it decreased."

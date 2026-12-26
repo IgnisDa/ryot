@@ -20,7 +20,6 @@ export function RankingReport(props: {
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
 			<PagedReport
-				report
 				copy={props.copy}
 				result={props.result}
 				footer={props.footer}
