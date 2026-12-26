@@ -22,7 +22,7 @@ layer(legacyDatabaseLayer("legacy_interests"))((test) => {
 						INSERT INTO old_user VALUES
 							('missing','{}'),
 							('empty','{"features_enabled":{"media":{"specific":[]}}}'),
-							('selected','{"features_enabled":{"media":{"specific":["book"]},"fitness":{"workouts":false}}}');
+							('selected','{"features_enabled":{"media":{"specific":["book"]},"fitness":{"workouts":false},"analytics":{"enabled":false}}}');
 						CREATE TEMP TABLE plugin (id text PRIMARY KEY, active_revision_id text);
 						INSERT INTO plugin VALUES ('media','media-revision'), ('fitness','fitness-revision');
 						CREATE TEMP TABLE definition_saved_view (slug text,plugin_revision_id text,sort_order int);
@@ -47,6 +47,7 @@ layer(legacyDatabaseLayer("legacy_interests"))((test) => {
 				const choices = () =>
 					connection.execute(
 						`SELECT application_id AS owner, selection = '[]'::jsonb AS empty,
+ selection ? 'k:analytics' AS analytics,
  selection ? ('v:' || application_id || '-media:all-books') AS books,
  selection ? ('v:' || application_id || '-media:all-movies') AS movies,
  selection ? ('v:' || application_id || '-fitness:all-workouts') AS workouts,
@@ -62,6 +63,7 @@ layer(legacyDatabaseLayer("legacy_interests"))((test) => {
 					movies: false,
 					owner: "empty",
 					workouts: true,
+					analytics: true,
 					measurements: true,
 				};
 				expect(yield* choices()).toEqual([
@@ -71,6 +73,7 @@ layer(legacyDatabaseLayer("legacy_interests"))((test) => {
 						empty: false,
 						movies: false,
 						workouts: false,
+						analytics: false,
 						owner: "selected",
 						measurements: true,
 					},
@@ -87,6 +90,7 @@ layer(legacyDatabaseLayer("legacy_interests"))((test) => {
 						books: false,
 						movies: false,
 						workouts: false,
+						analytics: false,
 						owner: "selected",
 						measurements: false,
 					},

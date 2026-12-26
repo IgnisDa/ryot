@@ -35,7 +35,7 @@ const mediaGroupSavedViewSlugs = [
 ] as const;
 
 export const legacySavedViewTargets = {
-	kernel: ["collections", "calendar"],
+	kernel: ["collections", "calendar", "analytics"],
 	fitness: ["all-exercises", "all-workouts", "all-workout-templates", "all-measurements"],
 	media: [
 		"all-people",
@@ -47,6 +47,7 @@ export const legacySavedViewTargets = {
 
 const hiddenExpressionBySlug = new Map<string, string>([
 	["calendar", `NOT ${featurePreference("others,calendar")}`],
+	["analytics", `NOT ${featurePreference("analytics,enabled")}`],
 	["collections", `NOT ${featurePreference("others,collections")}`],
 	["all-people", `NOT (${mediaEnabled} AND ${featurePreference("media,people")})`],
 	["all-companies", `NOT (${mediaEnabled} AND ${featurePreference("media,people")})`],
