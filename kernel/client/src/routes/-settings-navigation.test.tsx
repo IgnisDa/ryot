@@ -999,6 +999,9 @@ const pluginSettingsQueries = {
 		}),
 } satisfies AuthenticatedApiOverrides["ryotql"];
 
+const dataAccessChecked = () =>
+	screen.getByRole("switch", { name: "Data access" }).getAttribute("aria-checked");
+
 describe("plugin preferences", () => {
 	it.live(
 		"lists a plugin without preferences and changes its permissions",
@@ -1044,6 +1047,29 @@ describe("plugin preferences", () => {
 
 				fireEvent.click(screen.getByRole("switch", { name: "Keep the screen awake" }));
 				expect(permissions.decision(scope, awake)).toBe(true);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows each plugin's own data access when going from one to the next",
+		() =>
+			Effect.gen(function* () {
+				const view = mountView(
+					"/settings/plugin-preferences/installation-1",
+					[catalog[0], { ...catalog[0], dataAllowed: false, installationId: "installation-2" }],
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					pluginSettingsQueries,
+				);
+				yield* Effect.promise(() => waitFor(() => expect(dataAccessChecked()).toBe("true")));
+				yield* Effect.promise(() =>
+					view.router.navigate({ href: "/settings/plugin-preferences/installation-2" }),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(dataAccessChecked()).toBe("false")));
 			}),
 		testTimeout,
 	);
