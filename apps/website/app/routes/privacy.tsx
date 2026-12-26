@@ -66,20 +66,29 @@ const sections = [
 					If you agree, your server counts activity across your devices and sends daily totals to
 					the Umami service shown in the app. Docker defaults to Ryot’s service at umami.diptesh.me.
 					A server operator can choose another recipient. Totals cover active accounts and
-					installations, return visits, platforms, releases, deployment type, plugin use, backup
-					actions, imports, integrations and any country you choose. Private plugins are grouped
-					together.
+					installations, return visits, how a new account’s first week goes, platforms, releases,
+					deployment type, screens and plugins opened, backups, how imports and integrations end and
+					any country you choose.
 				</p>
 				<p>
-					The report excludes account and installation identifiers, page addresses, tracked content,
-					health measurements, locations from your device and conversations. The recipient can see
-					the server’s network address. On a small server, totals may reveal one person’s activity.
+					They also count which kinds of items you add, change or remove, where in the app you add
+					them or how they arrive, and which action follows another on the same day. The kind of
+					item is counted together with that place, but never with your country, platform or
+					release. Names come from a fixed list of what Ryot’s own plugins track. Other plugins are
+					grouped together.
+				</p>
+				<p>
+					The report excludes account and installation identifiers, page addresses, titles, numbers,
+					notes, dates, health measurements, search text, locations from your device and
+					conversations. The recipient can see the server’s network address. On a small server,
+					totals may reveal one person’s activity.
 				</p>
 				<p>
 					Declining has no effect on features. In Settings → Account, you can stop sharing and erase
-					pending contributions. The server keeps daily counts until reporting and activity dates
-					through the 90-day return calculation. We keep reported totals to compare usage over time.
-					We can’t isolate your contribution in totals already sent.
+					pending contributions. The server keeps daily counts and your last counted action until
+					reporting, and activity dates through the 90-day return calculation. We keep reported
+					totals to compare usage over time. We can’t isolate your contribution in totals already
+					sent.
 				</p>
 			</>
 		),
