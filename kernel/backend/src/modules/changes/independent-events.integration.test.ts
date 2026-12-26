@@ -66,6 +66,7 @@ import { EventsRepository } from "#modules/events/repository";
 import { makeIdempotencyKeys } from "#modules/mutations/idempotency";
 import { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { DatabaseSession } from "#platform/db/session";
+import { UsageObserver, type UsageWrite } from "#platform/usage";
 import { user } from "#schema/tables/auth";
 import { importRun } from "#schema/tables/imports";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
@@ -699,6 +700,12 @@ const harnessLayer = (initialOptions: HarnessOptions = {}) =>
 
 const run = (input = payload, folds = unfoldedFolds) =>
 	createEvents(input).pipe(Effect.provideServiceEffect(ChangeSets, eventChangeSets(folds)));
+
+const recordingUsage = (writes: UsageWrite[][]) =>
+	UsageObserver.of({
+		importEnded: () => Effect.void,
+		wrote: (commit) => Effect.sync(() => void writes.push([...commit.writes])),
+	});
 
 const recordingFolds = (calls: Array<string>) =>
 	Folds.of({
@@ -1404,8 +1411,9 @@ layer(harnessLayer({ noHooks: true }))("independent event identities", (test) =>
 layer(harnessLayer({ noHooks: true }))("independent event receipts", (test) => {
 	test.effect(
 		"replays a keyed commit's result without writing again, even under a new execution",
-		() =>
-			Effect.gen(function* () {
+		() => {
+			const counted: UsageWrite[][] = [];
+			return Effect.gen(function* () {
 				const h = yield* IndependentEventsHarness;
 				const first = yield* keyed("entry-event-job");
 				const replay = yield* keyed("entry-event-job", {
@@ -1418,7 +1426,11 @@ layer(harnessLayer({ noHooks: true }))("independent event receipts", (test) => {
 				expect(first).toMatchObject({ count: 1, failure: null });
 				expect(replay).toEqual(first);
 				expect(yield* h.created).toHaveLength(1);
-			}),
+				expect(counted).toEqual([
+					[{ pluginId: null, change: "added", event: "rating", entity: "record" }],
+				]);
+			}).pipe(Effect.provideService(UsageObserver, recordingUsage(counted)));
+		},
 		testTimeout,
 	);
 });
@@ -1431,8 +1443,9 @@ layer(
 )("independent event receipts", (test) => {
 	test.effect(
 		"records a rejected keyed commit and replays it without running policies again",
-		() =>
-			Effect.gen(function* () {
+		() => {
+			const counted: UsageWrite[][] = [];
+			return Effect.gen(function* () {
 				const h = yield* IndependentEventsHarness;
 				const first = yield* keyed("rejected-item");
 				const replay = yield* keyed("rejected-item");
@@ -1443,7 +1456,9 @@ layer(
 				expect(replay).toEqual(first);
 				expect(yield* h.executed).toEqual(["plugin/fail"]);
 				expect(yield* h.created).toEqual([]);
-			}),
+				expect(counted).toEqual([]);
+			}).pipe(Effect.provideService(UsageObserver, recordingUsage(counted)));
+		},
 		testTimeout,
 	);
 });

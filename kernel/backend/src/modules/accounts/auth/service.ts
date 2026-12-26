@@ -78,6 +78,7 @@ import { AppConfig, type AppConfigValue } from "#platform/config/service";
 import { DatabaseSession } from "#platform/db/session";
 import { annotateHttpResponse } from "#platform/http/response-logger";
 import { TransientValues } from "#platform/transient-values";
+import { CurrentUsageOrigin, requestUsageOrigin } from "#platform/usage";
 import * as authSchema from "#schema/tables/auth";
 
 import { API_KEY_SCOPES_PERMISSION } from "./api-key-scopes";
@@ -1223,6 +1224,10 @@ export const makeAuthMiddleware = (
 				Effect.provideService(CurrentApplication, app),
 				Effect.provideService(CurrentUser, user),
 				Effect.provideService(AuthorizationContext, authorization),
+				Effect.provideService(
+					CurrentUsageOrigin,
+					requestUsageOrigin(request.headers, authorization),
+				),
 			);
 		});
 

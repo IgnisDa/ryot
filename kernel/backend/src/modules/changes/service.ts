@@ -126,6 +126,7 @@ import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { DatabaseSession } from "#platform/db/session";
 import { WritePreparation, WriteTransaction } from "#platform/db/write-transaction";
 import { JobQueue } from "#platform/jobs/queue";
+import { UsageObserver, type UsageWrite } from "#platform/usage";
 
 import {
 	authorizeChangeSet,
@@ -159,6 +160,7 @@ import {
 } from "./receipts";
 import { filterRepeatedImports } from "./repeated-imports";
 import { changeSetSummary, emptySummaryNames } from "./summary";
+import { usageWrites } from "./usage-writes";
 
 export const ChangeSetFailure = Schema.Union([
 	DbError,
@@ -703,6 +705,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 			const jobs = yield* JobQueue;
 			const scripts = yield* SandboxRepository;
 			const catalog = yield* DefinitionCatalog;
+			const usage = yield* UsageObserver;
 			const keys = yield* makeIdempotencyKeys;
 			const policyContext = yield* Effect.context<
 				DatabaseSession | LifecyclePolicies | EntitiesRepository
@@ -1707,6 +1710,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 				receipt: CommitReceipt<CommitResult, A>,
 				options: CommitOptions<Refusal>,
 				lock: undefined | ((transaction: WriteTransaction) => Effect.Effect<void, DbError>),
+				counted: Ref.Ref<ReadonlyArray<UsageWrite>>,
 			) {
 				const { script } = writer;
 				const pluginRevision = script?.authority.pluginRevision ?? null;
@@ -1850,6 +1854,17 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					}
 					yield* Ref.set(writeKept, batches.kept);
 					const written = yield* writePrepared(prepared, transaction, validated, batches);
+					yield* Ref.set(
+						counted,
+						usageWrites({
+							changes: input,
+							pluginId: writer.owner.kind === "plugin" ? writer.owner.pluginId : null,
+							recorded: new Set(written.committed.events.map(({ itemIdentity }) => itemIdentity)),
+							events: batches.groups.flatMap(({ group, batches: groupBatches }) =>
+								group.main ? groupBatches.flatMap((batch) => batch.prepared.items) : [],
+							),
+						}),
+					);
 					const global = yield* globalWrites(transaction);
 					if (input.population) {
 						yield* entities.persistPopulation(
@@ -2020,6 +2035,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 						EventCreateRejected: (rejection) =>
 							session.transaction(
 								Effect.gen(function* () {
+									yield* Ref.set(counted, []);
 									const stored = yield* receipt.load;
 									return settled(
 										stored ??
@@ -2248,6 +2264,7 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					}
 				}
 				const writer = yield* resolveWriter(input, options.writer);
+				const counted = yield* Ref.make<ReadonlyArray<UsageWrite>>([]);
 				const written = apply(
 					input,
 					writer,
@@ -2255,14 +2272,24 @@ export class ChangeSets extends Context.Service<ChangeSets>()(
 					receipt,
 					options,
 					lock,
+					counted,
 				);
-				return yield* settledOutcome(
+				const value = yield* settledOutcome(
 					yield* rematchOnce(
 						writer.script || writer.scopeUserId === null
 							? written
 							: retryWhileExpectedHolds(input, writer.scopeUserId, written),
 					).pipe(Effect.catchTags(commitConflicts)),
 				);
+				const writes = yield* Ref.get(counted);
+				if (writer.scopeUserId !== null && writes.length > 0) {
+					yield* usage.wrote({
+						writes,
+						userId: writer.scopeUserId,
+						source: command.causation.source,
+					});
+				}
+				return value;
 			});
 			/**
 			 * Commits changes as `options.writer`, answering the `receipt`'s value, the
