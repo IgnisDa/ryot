@@ -14,6 +14,7 @@ import {
 	CreateApiKeyBody,
 	CreatedApiKey,
 } from "./schemas";
+import { UsageKind, UsageScreen } from "./usage";
 
 export const avatarPath = (seed: string) => `/api/avatars/${seed}`;
 
@@ -35,6 +36,28 @@ const country = Schema.NullOr(
 	Schema.String.check(Schema.makeFilter((value) => usageCountries.includes(value))),
 );
 const dimension = Schema.String.check(Schema.isMaxLength(160));
+const usageSignal = Schema.Union([
+	Schema.Struct({
+		action: Schema.Literals([
+			"active",
+			"backup",
+			"search-empty",
+			"follow-up-used",
+			"follow-up-ignored",
+			"first-steps-finished",
+			"first-steps-dismissed",
+		]),
+	}),
+	Schema.Struct({
+		screen: UsageScreen,
+		action: Schema.Literal("screen"),
+		packageId: Schema.optional(dimension),
+	}),
+	Schema.Struct({
+		service: dimension,
+		action: Schema.Literals(["import", "integration-create", "integration-update"]),
+	}),
+]);
 const usageCommand = Schema.Union([
 	Schema.Struct({ kind: Schema.Literal("status") }),
 	Schema.Struct({
@@ -45,18 +68,10 @@ const usageCommand = Schema.Union([
 	}),
 	Schema.Struct({
 		release: dimension,
+		signal: usageSignal,
 		destination: Schema.String,
 		kind: Schema.Literal("signal"),
-		detail: Schema.optional(dimension),
 		platform: Schema.Literals(["web", "ios", "android"]),
-		action: Schema.Literals([
-			"active",
-			"plugin",
-			"backup",
-			"import",
-			"integration-create",
-			"integration-update",
-		]),
 	}),
 ]);
 export const AccountDeletionGroup = HttpApiGroup.make("accountDeletion")
@@ -79,8 +94,11 @@ export const AccountGroup = HttpApiGroup.make("account")
 			success: Schema.NullOr(
 				Schema.Struct({
 					country,
+					/** Whether the account has used the app enough to be asked about sharing. */
+					ask: Schema.Boolean,
 					recipient: Schema.String,
 					destination: Schema.String,
+					kinds: Schema.Array(UsageKind),
 					allowed: Schema.NullOr(Schema.Boolean),
 				}),
 			),
