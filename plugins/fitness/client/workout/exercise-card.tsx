@@ -260,7 +260,7 @@ function SetTable(props: {
 	const showRpe = card.sets.some((set) => set.rpe !== null);
 	const showOneRm =
 		card.kind === "reps_and_weight" && card.sets.some((set) => set.recordStatus === "ready");
-	const columns = compact ? "grid-cols-[2rem_minmax(0,1fr)_auto]" : wideColumns(showOneRm, showRpe);
+	const columns = compact ? "grid-cols-[2rem_minmax(0,1fr)]" : wideColumns(showOneRm, showRpe);
 	return (
 		<div role="table" aria-label={text("client.workout.sets-for", { name: card.exercise.name })}>
 			{compact ? null : (
@@ -349,9 +349,11 @@ function SetTable(props: {
 								</span>
 							</>
 						)}
-						<span role="cell">
-							<RecordBadges set={set} />
-						</span>
+						{compact && !hasRecords ? null : (
+							<span role="cell" className={clsx(compact && "col-start-2")}>
+								<RecordBadges set={set} />
+							</span>
+						)}
 						{set.note === null ? null : (
 							<span className="col-start-2 col-end-[-1] text-label text-text-muted italic">
 								{text("client.exercise.notes.quote", { note: set.note })}
