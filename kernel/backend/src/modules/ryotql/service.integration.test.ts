@@ -45,6 +45,7 @@ import {
 	measureDescending,
 	neq,
 	not,
+	resemblance,
 	resembles,
 	rows,
 	star,
@@ -2466,6 +2467,12 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 						ids(["k"]),
 					);
 					expect(yield* matchingIds("plain", resembles(name, literal("sea monster")))).toEqual([]);
+					expect(
+						yield* matchingIds(
+							"plain",
+							gte(resemblance(name, literal("pet semetary")), literal(0.5)),
+						),
+					).toEqual(ids(["k"]));
 					for (const { match, columns, literals, nullNeedle } of cases) {
 						for (const [needle, expected] of literals) {
 							expect(yield* matchingIds("plain", match(name, literal(needle)))).toEqual(

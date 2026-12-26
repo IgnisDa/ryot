@@ -172,6 +172,18 @@ const validateExpression = (
 			validateExpression(expr.whenFalse, scope, correlatedDepth, executionScope, elementDepth)
 		);
 	}
+	if (expr.type === "resemblance") {
+		const expressionError =
+			validateExpression(expr.left, scope, correlatedDepth, executionScope, elementDepth) ??
+			validateExpression(expr.right, scope, correlatedDepth, executionScope, elementDepth);
+		if (expressionError) {
+			return expressionError;
+		}
+		return expressionKind(expr.left, scope, executionScope) === "text" &&
+			expressionKind(expr.right, scope, executionScope) === "text"
+			? null
+			: "Text match operands must both be text";
+	}
 	if (expr.type === "transform") {
 		const expressionError = validateExpression(
 			expr.expr,

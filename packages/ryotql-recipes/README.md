@@ -40,7 +40,8 @@ projection keeps the selection's ordering and returns entity IDs or the table's 
 Results and page requests use the authored query name in all modes.
 
 `librarySearchQueries({ source, entity, searchExpressions, search, image?, subtitle? })` authors a ranked
-`librarySearch` query and a `librarySimilar` query for names that `resemble` the text. Global search
+`librarySearch` query and a `librarySimilar` query for names that `resemble` the text, closest
+spelling first. Each hit's `rank` compares across views, lower first. Global search
 requests the rows and count of the first, and the rows of the second only when no view has a match.
 `decodeLibrarySearch` and `decodeLibrarySimilar` decode them.
 

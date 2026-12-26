@@ -501,6 +501,9 @@ const compileExpression = (expr: ScalarExpression, ctx: Context): SqlFragment =>
 	if (expr.type === "conditional") {
 		return compileConditional(expr, ctx);
 	}
+	if (expr.type === "resemblance") {
+		return sql`word_similarity(${compileExpression(expr.right, ctx)}, ${compileExpression(expr.left, ctx)})::double precision`;
+	}
 	if (expr.type === "transform") {
 		return compileTextTransform(expr, ctx);
 	}

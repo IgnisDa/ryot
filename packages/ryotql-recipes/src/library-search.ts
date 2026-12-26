@@ -7,23 +7,28 @@ import {
 	and,
 	ascending,
 	castText,
+	coalesce,
 	column,
 	concat,
 	conditional,
 	contains,
+	gte,
 	literal,
 	or,
+	resemblance,
 	resembles,
 	selectedField,
 	selectedRows,
 	startsWith,
+	subtract,
 } from "@ryot-io/ryotql";
 import type { RowsQuery } from "@ryot-io/ryotql/filters";
 import { Result, Schema } from "effect";
 
 /**
  * The `librarySearch` query of exact matches, best first, and the `librarySimilar` query global search
- * falls back to when nothing matches exactly.
+ * falls back to when nothing matches exactly. A hit's `rank` orders it, lower first; a similar hit's is
+ * how far its spelling is from the query.
  */
 export const librarySearchQueries = (input: {
 	readonly source: RowsQuery;
@@ -44,27 +49,36 @@ export const librarySearchQueries = (input: {
 		literal(0),
 		conditional(matching(contains, concat(literal(" "), input.search)), literal(1), literal(2)),
 	);
+	const distance = subtract(
+		literal(1),
+		input.searchExpressions
+			.map((expression) => coalesce(resemblance(castText(expression), input.search), literal(0)))
+			.reduce<ScalarExpression>(
+				(best, next) => conditional(gte(best, next), best, next),
+				literal(0),
+			),
+	);
 	if ("type" in orderBy) {
 		throw new Error("Library search requires fixed source ordering");
 	}
-	const query = (match: typeof contains) =>
+	const query = (match: typeof contains, order: ScalarExpression) =>
 		selectedRows(input.source.from, {
 			limit: 5,
 			joins: input.source.joins,
-			orderBy: [ascending(rank), ...orderBy, ascending(column(input.entity, "id"))],
+			orderBy: [ascending(order), ...orderBy, ascending(column(input.entity, "id"))],
 			where: and(
 				...(input.source.where ? [input.source.where] : []),
 				matching(match, input.search),
 			),
 			selection: {
-				rank: selectedField(rank, Schema.Finite),
+				rank: selectedField(order, Schema.Finite),
 				name: selectedField(column(input.entity, "name"), Schema.String),
 				entityId: selectedField(column(input.entity, "id"), Schema.String),
 				image: selectedField(input.image ?? literal(null), Schema.NullOr(AssetLocator)),
 				subtitle: selectedField(input.subtitle?.expression ?? literal(null), JsonValue),
 			},
 		}).document;
-	return { librarySearch: query(contains), librarySimilar: query(resembles) };
+	return { librarySearch: query(contains, rank), librarySimilar: query(resembles, distance) };
 };
 
 const hit = Schema.Struct({
@@ -110,14 +124,18 @@ export const decodeLibrarySimilar = (hits: unknown, subtitleKind: null | SavedVi
 		total: items.length,
 	}));
 
+/** Without a `count`, the hits are every match. */
 export const decodeLibrarySearch = (
 	hits: unknown,
-	count: unknown,
+	count: undefined | { readonly response: unknown },
 	subtitleKind: null | SavedViewDisplayKind,
 ) =>
 	Result.gen(function* () {
 		const decoded = yield* decodeHits(hits, "librarySearch", subtitleKind);
-		const countEnvelope = yield* Schema.decodeUnknownResult(envelope)(count);
+		if (count === undefined) {
+			return { hits: decoded, total: decoded.length };
+		}
+		const countEnvelope = yield* Schema.decodeUnknownResult(envelope)(count.response);
 		const totals = yield* Schema.decodeUnknownResult(countResult)(
 			countEnvelope.data["librarySearch"],
 		);

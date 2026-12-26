@@ -71,6 +71,7 @@ export const operands = (node: Node): Operands => {
 		case "arithmetic":
 		case "comparison":
 		case "startsWith":
+		case "resemblance":
 			return { element: [], row: [node.left, node.right] };
 		case "aggregate":
 			return {

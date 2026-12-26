@@ -308,30 +308,29 @@ const searchLibraryView = <Failure>(
 			return yield* new RyotClientError({ reason: "invalid-input" });
 		}
 		const argumentsValue = { [search]: query };
-		const results = yield* Effect.all(
-			{
-				count: execute({
-					arguments: argumentsValue,
-					source: {
-						result: "count",
-						kind: "savedView",
-						query: "librarySearch",
-						reference: view.reference,
-					},
-				}),
-				hits: execute({
-					arguments: argumentsValue,
-					pages: { librarySearch: { limit: LIBRARY_HITS_PER_VIEW } },
-					source: { kind: "savedView", query: "librarySearch", reference: view.reference },
-				}),
+		const hits = yield* execute({
+			arguments: argumentsValue,
+			pages: { librarySearch: { limit: LIBRARY_HITS_PER_VIEW } },
+			source: { kind: "savedView", query: "librarySearch", reference: view.reference },
+		});
+		const subtitleKind = view.settings.summary.subtitle?.displayKind ?? null;
+		const page = decodeLibrarySearch(hits, undefined, subtitleKind);
+		if (Result.isFailure(page)) {
+			return yield* new RyotClientError({ reason: "malformed-result" });
+		}
+		if (page.success.hits.length < LIBRARY_HITS_PER_VIEW) {
+			return page.success;
+		}
+		const count = yield* execute({
+			arguments: argumentsValue,
+			source: {
+				result: "count",
+				kind: "savedView",
+				query: "librarySearch",
+				reference: view.reference,
 			},
-			{ concurrency: 2 },
-		);
-		const decoded = decodeLibrarySearch(
-			results.hits,
-			results.count,
-			view.settings.summary.subtitle?.displayKind ?? null,
-		);
+		});
+		const decoded = decodeLibrarySearch(hits, { response: count }, subtitleKind);
 		return Result.isFailure(decoded)
 			? yield* new RyotClientError({ reason: "malformed-result" })
 			: decoded.success;

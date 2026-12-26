@@ -382,7 +382,7 @@ describe("command center library search", () => {
 				yield* TestClock.adjust(1);
 				yield* Fiber.join(fiber);
 
-				expect(queries).toBe(4);
+				expect(queries).toBe(2);
 				expect(commits.map(({ complete, outcomes }) => [complete, outcomes.length])).toEqual([
 					[true, 2],
 				]);
@@ -452,7 +452,7 @@ describe("command center library search", () => {
 				yield* Effect.yieldNow;
 				yield* Fiber.interrupt(fiber);
 
-				expect(interrupted).toBe(4);
+				expect(interrupted).toBe(2);
 			}),
 		testTimeout,
 	);
@@ -482,6 +482,50 @@ describe("command center library search", () => {
 				});
 				expect(yield* found(searchResult())).toEqual(["Dusk", "Dusk"]);
 				expect(yield* found(searchResult(hit("Dsuk")))).toEqual(["Dsuk", "Dsuk"]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"asks for a view's count only when its page of hits is full",
+		() =>
+			Effect.gen(function* () {
+				const counted: string[] = [];
+				const commits: LibraryCommit[] = [];
+				const full = Array.from({ length: 8 }, (_, index) => hit(`Dusk ${index}`));
+				const fiber = yield* Effect.forkChild(
+					runLibrarySearch({
+						query: "du",
+						views: views(),
+						searchRecords: Effect.succeed([]),
+						onCommit: (commit) => commits.push(commit),
+						execute: (request) => {
+							const slug =
+								request.source.kind === "savedView" && request.source.reference.kind === "kernel"
+									? request.source.reference.slug
+									: "";
+							if (request.source.kind === "savedView" && request.source.result === "count") {
+								counted.push(slug);
+							}
+							return libraryTransport(() =>
+								Effect.succeed(
+									slug === "a" ? { total: 30, hits: full } : searchResult(hit("Dune")),
+								),
+							)(request);
+						},
+					}),
+				);
+				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS);
+				yield* Fiber.join(fiber);
+
+				expect(counted).toEqual(["a"]);
+				expect(
+					commits
+						.at(-1)
+						?.outcomes.map(({ outcome }) =>
+							Result.isSuccess(outcome) ? outcome.success.total : undefined,
+						),
+				).toEqual([30, 1]);
 			}),
 		testTimeout,
 	);
@@ -559,6 +603,16 @@ describe("command center results", () => {
 		expect(groupLabels(commit)).toEqual([
 			["Top results", ["Dark", "Darkness", "Dark chocolate", "Fix dark theme", "Notes after dark"]],
 		]);
+	});
+
+	it("puts the closest misspelt name first, whichever view holds it", () => {
+		const [tasks, journals] = resultViews();
+		const commit = commitOf("wildwod", [
+			[tasks, searchResult(hit("Will Wood", 0.375))],
+			[journals, searchResult(hit("Wildwood", 0.25))],
+		]);
+
+		expect(groupLabels(commit)).toEqual([["Top results", ["Wildwood", "Will Wood"]]]);
 	});
 
 	it("offers one filter per view with matches plus pages, falling back to all", () => {

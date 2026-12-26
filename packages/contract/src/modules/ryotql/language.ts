@@ -206,6 +206,11 @@ export type ScalarExpressionOf<D extends LanguageDialect> =
 			readonly values: readonly [ScalarExpressionOf<D>, ...ScalarExpressionOf<D>[]];
 	  }
 	| {
+			readonly type: "resemblance";
+			readonly left: ScalarExpressionOf<D>;
+			readonly right: ScalarExpressionOf<D>;
+	  }
+	| {
 			readonly type: "transform";
 			readonly expr: ScalarExpressionOf<D>;
 			readonly name: typeof TransformName.Type;
@@ -446,6 +451,7 @@ export const languageCodecs = <
 			unary("integer"),
 			unary("isNotNull"),
 			unary("round"),
+			binary("resemblance"),
 			strictStruct({
 				expr: input.expression,
 				timeZone: input.timeZone,
@@ -742,6 +748,7 @@ export const languageMapper = (input: Partial<LanguageMapping>) => {
 					...(value.where === undefined ? {} : { where: predicate(value.where) }),
 				};
 			case "arithmetic":
+			case "resemblance":
 				return { ...value, left: expression(value.left), right: expression(value.right) };
 			case "conditional":
 				return {

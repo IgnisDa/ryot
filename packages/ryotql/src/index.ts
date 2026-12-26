@@ -274,6 +274,12 @@ export const resembles = (left: ScalarExpression, right: ScalarExpression): Pred
 	type: "resembles",
 });
 
+/** How closely `left` holds `right` spelled with a few letters wrong, from 0 to 1; to order by. */
+export const resemblance = (
+	left: ScalarExpression,
+	right: ScalarExpression,
+): Extract<ScalarExpression, { type: "resemblance" }> => ({ left, right, type: "resemblance" });
+
 export const startsWith = (left: ScalarExpression, right: ScalarExpression): Predicate => ({
 	left,
 	right,
