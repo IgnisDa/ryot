@@ -9,7 +9,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { artworkFit, EntityArtWell } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { Match } from "effect";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 import type { ProviderEntityImportEntry } from "#/modules/provider-add/import-controller";
 import { describeProviderSearchResultItem } from "#/modules/provider-add/result-display";
@@ -38,17 +38,12 @@ export function ProviderSearchResultRow(props: {
 	const t = useT();
 	const formatters = useFormatters();
 	const display = describeProviderSearchResultItem(props.item, t, formatters);
-	const [requested, setRequested] = useState<string>();
 	const { onPreview, onOpenItem } = props;
 	const addedId =
 		props.linkedEntityId ?? (props.entry.status === "imported" ? props.entry.entityId : undefined);
 	const openAdded =
 		addedId === undefined || onOpenItem === undefined ? undefined : () => onOpenItem(addedId);
 	const press = openAdded ?? onPreview;
-	const add = (eventSchemaSlug?: string) => {
-		setRequested(eventSchemaSlug);
-		props.onAdd(eventSchemaSlug);
-	};
 	const pending =
 		props.linkedEntityId === undefined &&
 		(props.entry.status === "queued" || props.entry.status === "importing");
@@ -88,13 +83,12 @@ export function ProviderSearchResultRow(props: {
 				</div>
 			</RowTarget>
 			<ResultAction
-				onAdd={add}
 				onOpen={openAdded}
+				onAdd={props.onAdd}
 				entry={props.entry}
 				ready={props.ready}
 				title={display.title}
 				actions={props.actions}
-				onRetry={() => add(requested)}
 				linkedEntityId={props.linkedEntityId}
 			/>
 		</div>
@@ -149,7 +143,6 @@ function Added(props: { readonly title: string; readonly onOpen: undefined | (()
 function ResultAction(props: {
 	readonly title: string;
 	readonly ready: boolean;
-	readonly onRetry: () => void;
 	readonly onOpen: undefined | (() => void);
 	readonly entry: ProviderEntityImportEntry;
 	readonly linkedEntityId: EntityId | undefined;
@@ -184,11 +177,11 @@ function ResultAction(props: {
 	}
 	return Match.value(props.entry).pipe(
 		Match.when({ status: "imported" }, () => <Added title={props.title} onOpen={props.onOpen} />),
-		Match.when({ status: "failed" }, () => (
+		Match.when({ status: "failed" }, ({ entryEventSchemaSlug }) => (
 			<Button
 				variant="link"
 				className="shrink-0"
-				onClick={props.onRetry}
+				onClick={() => props.onAdd(entryEventSchemaSlug)}
 				aria-label={t(kernelMessage("client.provider-add.row.retry-label", { title: props.title }))}
 			>
 				{t(kernelMessage("common.action.try-again"))}
