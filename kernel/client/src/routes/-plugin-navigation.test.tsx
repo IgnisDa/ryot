@@ -394,24 +394,7 @@ const allowButton = () => screen.queryByTestId<HTMLButtonElement>("allow-plugin-
 
 describe("client page routes", () => {
 	it.live(
-		"asks before a plugin page loads for an account that has not allowed the plugin",
-		() =>
-			Effect.gen(function* () {
-				const [plugin] = catalog;
-				const view = mount({
-					entry: "/p/test/plugin-1",
-					entries: [{ ...plugin, dataAllowed: false }],
-				});
-				yield* Effect.promise(() => screen.findByTestId("allow-plugin-data"));
-				expect(document.querySelector("iframe")).toBeNull();
-				expect(view.getDocumentLoads()).toBe(0);
-				view.unmount();
-			}),
-		testTimeout,
-	);
-
-	it.live(
-		"keeps the answer pending until the refreshed plugins arrive",
+		"asks before a plugin page loads, and keeps the answer pending until the refreshed plugins arrive",
 		() =>
 			Effect.gen(function* () {
 				const [plugin] = catalog;
@@ -428,11 +411,13 @@ describe("client page routes", () => {
 						enabled.push(!button.disabled);
 					}
 				});
-				fireEvent.click(yield* Effect.promise(() => screen.findByTestId("allow-plugin-data")));
+				const allow = yield* Effect.promise(() => screen.findByTestId("allow-plugin-data"));
+				expect(document.querySelector("iframe")).toBeNull();
+				expect(view.getDocumentLoads()).toBe(0);
+				fireEvent.click(allow);
 				yield* Effect.promise(() => waitFor(() => expect(allowButton()?.disabled).toBe(true)));
 				observer.observe(document, { subtree: true, childList: true, attributes: true });
 				yield* Effect.promise(() => waitFor(() => expect(view.getCatalogLoads()).toBe(2)));
-				expect(allowButton()?.disabled).toBe(true);
 				yield* Deferred.succeed(refreshed, undefined);
 				yield* Effect.promise(() => waitFor(() => expect(allowButton()).toBeNull()));
 				observer.disconnect();

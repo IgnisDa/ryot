@@ -267,7 +267,7 @@ export function PluginArchiveWizard(props: {
 							pendingLabel={pendingLabel}
 							stored={props.installation?.config}
 							schema={stampPropertySchema(REVIEW_NAMESPACE, inspection.configSchema)}
-							seedKey={`${uploadToken}:${inspection.review.metadata.version}:${JSON.stringify(props.installation?.config)}`}
+							seedKey={`${uploadToken}:${JSON.stringify(props.installation?.config)}`}
 							actions={
 								<Button
 									type="button"

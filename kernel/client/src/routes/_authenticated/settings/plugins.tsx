@@ -53,7 +53,7 @@ function PluginManagement() {
 	const query = useRyotQuery(pluginManagementQuery, undefined);
 	const mutation = useRyotMutation(pluginManagementMutation);
 	const [feedback, setFeedback] = useState<PluginManagementFeedback>();
-	const [archive, setArchive] = useState<{ readonly installationId?: string }>();
+	const [archive, setArchive] = useState<{ readonly installationId: string | undefined }>();
 	const updating = query.data?.installations.find(
 		({ installationId }) => installationId === archive?.installationId,
 	);
@@ -101,7 +101,7 @@ function PluginManagement() {
 	const openArchive = (installationId?: string) => {
 		mutation.reset();
 		setFeedback(undefined);
-		setArchive(installationId === undefined ? {} : { installationId });
+		setArchive({ installationId });
 	};
 
 	const content = (() => {
