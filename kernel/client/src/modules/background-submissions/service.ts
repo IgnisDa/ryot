@@ -24,6 +24,7 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Cause, Clock, Context, Effect, Exit, type Fiber, Layer, Option, Schema } from "effect";
 
 import type { ApiScope } from "#/api/scope";
+import { currentUsagePlace } from "#/modules/analytics/place";
 import {
 	type PluginOperationDispatchOutcome,
 	PluginOperationsService,
@@ -83,8 +84,11 @@ type SubmissionRecord = {
 	readonly id: string;
 	rating: null | number;
 	transportSeen: boolean;
+	place: ApiScope["place"];
 	readonly session: object;
 	request: PluginOperationRequest;
+	/** Whether the entry offered anything to do next, and whether someone did. */
+	offers: "none" | "used" | "open";
 	state: BackgroundSubmissionState;
 	createdEventIds: readonly string[];
 	followUps: undefined | OperationFollowUps;
@@ -203,6 +207,8 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 			const open = Effect.fn("BackgroundSubmissionService.open")(function* (options: {
 				readonly scope: ApiScope;
 				readonly onSucceeded: () => void;
+				/** An entry that offered things to do next is gone, with or without any of them done. */
+				readonly onOffersClosed: (used: boolean) => void;
 			}) {
 				const context = yield* Effect.context();
 				const runFork = Effect.runForkWith(context);
@@ -244,6 +250,12 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						entries: [...records.values()].filter((record) => !record.reserved).map(toEntry),
 					};
 					listeners.notify();
+				};
+				const remove = (record: SubmissionRecord) => {
+					records.delete(record.id);
+					if (record.offers !== "none") {
+						options.onOffersClosed(record.offers === "used");
+					}
 				};
 				const schedule = (delayMs: number, run: () => void) => {
 					const fiber: Fiber.Fiber<void> = runFork(
@@ -303,7 +315,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						record.followUps === undefined ? SUCCESS_DISMISS_MS : FOLLOW_UP_DISMISS_MS,
 						() => {
 							if (records.get(record.id)?.state.status === "succeeded") {
-								records.delete(record.id);
+								remove(record);
 								publish();
 							}
 						},
@@ -316,6 +328,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					if (action === undefined) {
 						record.followUps = Option.getOrUndefined(decodeFollowUps(saved.value))?.followUps;
 						record.createdEventIds = createdEventIds(saved);
+						record.offers = record.followUps === undefined ? "none" : "open";
 						return;
 					}
 					record.createdEventIds = [...record.createdEventIds, ...createdEventIds(saved)];
@@ -371,7 +384,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						for (const other of records.values()) {
 							if (other !== record && other.state.status === "succeeded") {
 								other.dismissal?.interruptUnsafe();
-								records.delete(other.id);
+								remove(other);
 							}
 						}
 						scheduleDismissal(record);
@@ -386,9 +399,11 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							.invoke({
 								request: record.request,
 								contentHash: record.target.contentHash,
-								scope: record.target.readOnlyFrame
-									? { ...options.scope, readOnlyFrame: record.target.readOnlyFrame }
-									: options.scope,
+								scope: {
+									...options.scope,
+									place: record.place,
+									...(record.target.readOnlyFrame ? { readOnlyFrame: true } : {}),
+								},
 							})
 							.pipe(
 								Effect.onExit((exit) =>
@@ -428,7 +443,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					if (evictable === undefined) {
 						return false;
 					}
-					records.delete(evictable.id);
+					remove(evictable);
 					return true;
 				};
 
@@ -453,7 +468,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					dismiss: (id) => {
 						const record = records.get(id);
 						if (record !== undefined && !record.reserved && record.state.status !== "pending") {
-							records.delete(id);
+							remove(record);
 							publish();
 						}
 					},
@@ -491,6 +506,8 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						record.dismissal?.interruptUnsafe();
 						record.dismissal = undefined;
 						record.followingUp = action;
+						record.offers = "used";
+						record.place = "follow-up";
 						record.label =
 							action.kind === "more"
 								? (toEntry(record).followUps?.more ?? record.label)
@@ -527,6 +544,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							target,
 							held: false,
 							rating: null,
+							offers: "none",
 							reserved: true,
 							fiber: undefined,
 							createdEventIds: [],
@@ -536,6 +554,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							followingUp: undefined,
 							settle: binding.settle,
 							session: binding.session,
+							place: currentUsagePlace(),
 							state: { status: "pending" },
 							label: stampNamespace(target.pluginId, request.label),
 							request: {

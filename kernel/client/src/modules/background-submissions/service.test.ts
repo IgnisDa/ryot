@@ -145,10 +145,18 @@ const drain = Effect.gen(function* () {
 	}
 });
 
-const openTray = (test: ReturnType<typeof harness>, hints: string[] = []) =>
+const openTray = (
+	test: ReturnType<typeof harness>,
+	hints: string[] = [],
+	offersClosed: boolean[] = [],
+) =>
 	Effect.gen(function* () {
 		const service = yield* BackgroundSubmissionService;
-		return yield* service.open({ scope, onSucceeded: () => hints.push("hint") });
+		return yield* service.open({
+			scope,
+			onSucceeded: () => hints.push("hint"),
+			onOffersClosed: (used) => offersClosed.push(used),
+		});
 	}).pipe(
 		Effect.provideServiceEffect(BackgroundSubmissionService, BackgroundSubmissionService.make),
 		Effect.provideService(PluginOperationsService, test.operations),
@@ -512,7 +520,8 @@ describe("background submission tray", () => {
 			Effect.gen(function* () {
 				const test = harness();
 				const settled: BackgroundSubmissionOutcome[] = [];
-				const tray = yield* openTray(test);
+				const offersClosed: boolean[] = [];
+				const tray = yield* openTray(test, [], offersClosed);
 				const only = () => tray.getSnapshot().entries[0];
 				tray
 					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
@@ -561,6 +570,7 @@ describe("background submission tray", () => {
 				expect(only().followUps?.rating).toBe(80);
 				present(tray, only()).actions?.[0]?.onClick();
 				yield* drain;
+				expect(test.calls[3].invocation.scope.place).toBe("follow-up");
 				expect(test.calls[3].invocation.request).toMatchObject({
 					operationSlug: "entry-follow-up",
 					input: {
@@ -576,6 +586,9 @@ describe("background submission tray", () => {
 				expect<string>(present(tray, only()).title).toBe("Undone");
 				expect(only().followUps).toBeUndefined();
 				expect(settled).toEqual([{ status: "succeeded" }]);
+				expect(offersClosed).toEqual([]);
+				tray.dismiss(only().id);
+				expect(offersClosed).toEqual([true]);
 			}),
 		testTimeout,
 	);
@@ -585,7 +598,8 @@ describe("background submission tray", () => {
 		() =>
 			Effect.gen(function* () {
 				const test = harness();
-				const tray = yield* openTray(test);
+				const offersClosed: boolean[] = [];
+				const tray = yield* openTray(test, [], offersClosed);
 				const save = (key: string, index: number) =>
 					Effect.gen(function* () {
 						tray.reserve({ target: journal, binding: binding(), request: request(key) })?.start();
@@ -612,6 +626,7 @@ describe("background submission tray", () => {
 				yield* TestClock.adjust(FOLLOW_UP_DISMISS_MS);
 				yield* drain;
 				expect(tray.getSnapshot().entries).toEqual([]);
+				expect(offersClosed).toEqual([false, false]);
 			}),
 		testTimeout,
 	);
