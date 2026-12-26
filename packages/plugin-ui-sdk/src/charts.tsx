@@ -46,7 +46,7 @@ const reportingStyles = {
 	weekday: { weekday: "short" },
 	day: { day: "numeric", month: "short" },
 	monthYear: { month: "long", year: "numeric" },
-	monthShortYear: { month: "short", year: "2-digit" },
+	monthShortYear: { month: "short", year: "numeric" },
 	date: { day: "numeric", month: "short", year: "numeric" },
 	dateTime: { day: "numeric", month: "short", hour: "numeric", year: "numeric", minute: "2-digit" },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;

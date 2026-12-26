@@ -362,7 +362,7 @@ describe("PeriodTrendChart", () => {
 			previous: undefined,
 			unit: plural("review", "reviews"),
 		});
-		const monthYear = testFormatters.dateTime({ month: "short", timeZone: "UTC", year: "2-digit" });
+		const monthYear = testFormatters.dateTime({ month: "short", timeZone: "UTC", year: "numeric" });
 		const labels = axisText(months.container);
 		for (const { at } of current) {
 			expect(labels).toContain(monthYear.format(new Date(at)));
