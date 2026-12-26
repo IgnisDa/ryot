@@ -14,6 +14,7 @@ import {
 	lte,
 	not,
 	parameters,
+	propertyBoolean,
 	propertyText,
 	readAllPages,
 	schemaOwnerPredicate,
@@ -84,6 +85,10 @@ const laterProgressRecipe = (() => {
 						propertyText(event, "calendarDate"),
 						Schema.NullOr(CalendarDate),
 					),
+					dateUnknown: selectedField(
+						propertyBoolean(event, "dateUnknown"),
+						Schema.NullOr(Schema.Boolean),
+					),
 				},
 				where: and(
 					inArray(column(event, "entityId"), args.list("entityIds")),
@@ -126,4 +131,10 @@ export const loadLaterProgress = (
 			{ ...input, finishIds: input.finishIds ?? [] },
 			{ pages: { progress: { after } } },
 		),
-	).pipe(Effect.map(({ items }) => items.map((item) => ({ ...item, kind: "progress" as const }))));
+	).pipe(
+		Effect.map(({ items }) =>
+			items.map(({ dateUnknown, calendarDate, ...item }) =>
+				dateUnknown === true ? item : { ...item, calendarDate },
+			),
+		),
+	);

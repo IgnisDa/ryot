@@ -129,4 +129,4 @@ export const loadLaterBacklog = (
 			{ ...input, eventIds: input.eventIds ?? [] },
 			{ pages: { backlog: { after } } },
 		),
-	).pipe(Effect.map(({ items }) => items.map((item) => ({ ...item, kind: "backlog" as const }))));
+	).pipe(Effect.map(({ items }) => items));

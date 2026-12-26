@@ -308,7 +308,7 @@ export default defineOperation({
 								: [...later, ...backlog].map((activity) =>
 										placeActivity(activity, {
 											occurredAt,
-											calendarDate: typeof calendarDate === "string" ? calendarDate : undefined,
+											calendarDate: typeof calendarDate === "string" ? calendarDate : null,
 										}),
 									)),
 							...unlinked.map((reviewId) =>

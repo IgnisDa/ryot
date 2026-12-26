@@ -201,6 +201,54 @@ describe("media activity follow up", () => {
 	);
 
 	it.live(
+		"leaves moved activity where someone else has dated it since",
+		() =>
+			Effect.gen(function* () {
+				const later = event("later", "movie-2", "progress", {}, "2026-03-09T09:00:00.000Z");
+				const eventIds = ["finish"];
+				const logged = [later, event("finish", "movie-2", "complete")];
+				const early = yield* run(logged, {
+					eventIds,
+					action: { kind: "date", calendarDate: "2026-03-05" },
+				});
+				const elsewhere = event("later", "movie-2", "progress", {}, "2026-03-04T09:00:00.000Z");
+				const edited = [elsewhere, ...saved(logged, early).filter(({ id }) => id !== elsewhere.id)];
+				const undone = yield* run(edited, {
+					eventIds,
+					context: early.context,
+					action: { kind: "undo" },
+				});
+				expect(days(saved(edited, undone))).toEqual([["later", "2026-03-04"]]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"moves progress on an unknown date without giving it a day",
+		() =>
+			Effect.gen(function* () {
+				const unknown = event(
+					"later",
+					"movie-2",
+					"progress",
+					{ dateUnknown: true },
+					"2026-03-09T09:00:00.000Z",
+				);
+				const logged = [unknown, event("finish", "movie-2", "complete")];
+				const moved = saved(
+					logged,
+					yield* run(logged, {
+						eventIds: ["finish"],
+						action: { kind: "date", calendarDate: "2026-03-05" },
+					}),
+				);
+				expect(moved[0]).toMatchObject({ occurredAt: moved[1]?.occurredAt });
+				expect(moved[0]?.properties).toEqual({ dateUnknown: true });
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"marks earlier episodes on the day the activity was moved to",
 		() =>
 			Effect.gen(function* () {

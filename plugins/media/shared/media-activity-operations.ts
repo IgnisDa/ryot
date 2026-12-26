@@ -236,15 +236,12 @@ export const MediaActivityDeleteInput = Schema.Struct({
 export type MediaActivityDeleteInput = typeof MediaActivityDeleteInput.Type;
 
 /** An activity a log or a new date moved, as it was before. */
-const MovedActivity = Schema.Union([
-	Schema.Struct({ id: EventId, occurredAt: IsoTimestamp, kind: Schema.Literal("backlog") }),
-	Schema.Struct({
-		id: EventId,
-		occurredAt: IsoTimestamp,
-		kind: Schema.Literal("progress"),
-		calendarDate: Schema.NullOr(CalendarDate),
-	}),
-]);
+const MovedActivity = Schema.Struct({
+	id: EventId,
+	occurredAt: IsoTimestamp,
+	/** Left out for a record that keeps no day: a backlog entry, or progress on an unknown date. */
+	calendarDate: Schema.optionalKey(Schema.NullOr(CalendarDate)),
+});
 
 export type MovedActivity = typeof MovedActivity.Type;
 
@@ -253,8 +250,10 @@ const MediaActivityFollowUpContext = Schema.Union([
 	Schema.Struct({
 		kind: Schema.Literal("logged"),
 		rateEntityId: Schema.optionalKey(EntityId),
-		/** Progress and backlog entries dated after this activity that were moved to it. */
-		moved: Schema.optionalKey(Schema.Array(MovedActivity)),
+		/** Progress and backlog entries dated after this activity that were moved to it, at `to`. */
+		moved: Schema.optionalKey(
+			Schema.Struct({ to: IsoTimestamp, activity: Schema.Array(MovedActivity) }),
+		),
 		earlier: Schema.optionalKey(
 			Schema.Struct({
 				when: MediaActivityWhen,

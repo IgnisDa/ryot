@@ -470,7 +470,8 @@ const followUps = (
 	entry: LoggedEntry,
 	schemaSlug: string,
 	wholeSeason: boolean,
-	moved: readonly MovedActivity[],
+	activity: readonly MovedActivity[],
+	to: string,
 	submittedAt: string,
 ) =>
 	Effect.gen(function* () {
@@ -479,7 +480,7 @@ const followUps = (
 		}
 		const context: { kind: "logged" } & Partial<
 			Extract<MediaActivityFollowUpContext, { readonly kind: "logged" }>
-		> = { kind: "logged", ...(moved.length === 0 ? {} : { moved }) };
+		> = { kind: "logged", ...(activity.length === 0 ? {} : { moved: { to, activity } }) };
 		const offered = {
 			context,
 			undo: true as const,
@@ -570,10 +571,11 @@ export default defineOperation({
 				schemaSlug,
 				input.entry.kind === "season",
 				moved,
+				date.occurredAt,
 				input.submittedAt,
 			);
 			const { occurredAt } = date;
-			const { calendarDate } = date.properties;
+			const { calendarDate = null } = date.properties;
 			const placed = moved.map((activity) => placeActivity(activity, { occurredAt, calendarDate }));
 			return {
 				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
