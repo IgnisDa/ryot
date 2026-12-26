@@ -35,7 +35,7 @@ import {
 	loadEditTargets,
 	reviewCombinations,
 } from "./media-activity-edits";
-import { placeActivity } from "./moved-activity";
+import { placeActivity, type Placement } from "./moved-activity";
 
 type FollowUpHost = Pick<ScriptHost, "executeRyotql" | "getUserPreferences">;
 
@@ -120,13 +120,15 @@ const loadTargets = (host: FollowUpHost, ids: readonly string[]) =>
 		catalogMessage("rejection.record.activity-only-edit"),
 	);
 
-const sameInstant = (left: string, right: string) => Date.parse(left) === Date.parse(right);
+/** Whether a record moved from `before` still has the date that placing it `at` gave it. */
+const standsAt = (now: EditTarget, before: MovedActivity, at: Placement) =>
+	Date.parse(now.occurredAt) === Date.parse(at.occurredAt) &&
+	(now.properties["dateUnknown"] === true) === (before.dateUnknown === true) &&
+	(now.properties["calendarDate"] ?? null) ===
+		(before.calendarDate === undefined ? null : (at.calendarDate ?? null));
 
 /** The moved activity, as it is now, that nothing else has dated or deleted since. */
-const loadMoved = (
-	host: FollowUpHost,
-	{ to, activity }: NonNullable<Logged["moved"]> = { to: "", activity: [] },
-) =>
+const loadMoved = (host: FollowUpHost, { to, activity }: NonNullable<Logged["moved"]>) =>
 	loadTargets(
 		host,
 		activity.map(({ id }) => id),
@@ -135,9 +137,8 @@ const loadMoved = (
 			const current = new Map(targets.map((target) => [target.id, target]));
 			return activity.flatMap((before) => {
 				const now = current.get(before.id);
-				return now !== undefined &&
-					(sameInstant(now.occurredAt, to) || sameInstant(now.occurredAt, before.occurredAt))
-					? [{ before, expected: expectedEventFields(now, ["calendarDate"]) }]
+				return now !== undefined && (standsAt(now, before, to) || standsAt(now, before, before))
+					? [{ before, expected: expectedEventFields(now, ["calendarDate", "dateUnknown"]) }]
 					: [];
 			});
 		}),
@@ -193,7 +194,7 @@ const dateChanges = (
 		const dated = targets.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "review");
 		const { timeZone } = yield* host.getUserPreferences();
 		const occurredAt = finishInstant(calendarDate, timeZone, submittedAt);
-		const known = yield* loadMoved(host, context.moved);
+		const known = context.moved === undefined ? [] : yield* loadMoved(host, context.moved);
 		const knownIds = new Set(known.map(({ before }) => before.id));
 		const later = yield* laterActivity(host, dated, occurredAt);
 		const moved = [
@@ -206,7 +207,7 @@ const dateChanges = (
 		return {
 			context: {
 				...context,
-				moved: { to: occurredAt, activity: moved.map(({ before }) => before) },
+				moved: { to: { occurredAt, calendarDate }, activity: moved.map(({ before }) => before) },
 				...(earlier === undefined
 					? {}
 					: { earlier: { ...earlier, when: { kind: "day" as const, finishedOn: calendarDate } } }),
@@ -229,7 +230,7 @@ const dateChanges = (
 const undoChanges = (host: FollowUpHost, context: Logged, eventIds: readonly string[]) =>
 	Effect.gen(function* () {
 		const created = yield* loadTargets(host, eventIds);
-		const moved = yield* loadMoved(host, context.moved);
+		const moved = context.moved === undefined ? [] : yield* loadMoved(host, context.moved);
 		return [
 			...deleteTargetChanges(created.map(({ id }) => id)).events.changes,
 			...moved.map(({ before, expected }) => placeActivity(before, before, expected)),

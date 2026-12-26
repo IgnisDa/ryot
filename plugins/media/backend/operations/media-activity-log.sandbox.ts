@@ -464,23 +464,22 @@ const canDateAgain = (host: ActivityHost, entry: LoggedEntry, submittedAt: strin
 		return entry.episodeEntityIds.length + progress.length <= MAX_ACTIVITY_EPISODES;
 	});
 
+type LoggedContext = Extract<MediaActivityFollowUpContext, { readonly kind: "logged" }>;
+
 /** What the client offers beside the saved message; nothing for one part of a larger choice. */
 const followUps = (
 	host: ActivityHost,
 	entry: LoggedEntry,
 	schemaSlug: string,
 	wholeSeason: boolean,
-	activity: readonly MovedActivity[],
-	to: string,
+	moved: LoggedContext["moved"],
 	submittedAt: string,
 ) =>
 	Effect.gen(function* () {
 		if (entry.kind === "episodes" && entry.partial === true) {
 			return undefined;
 		}
-		const context: { kind: "logged" } & Partial<
-			Extract<MediaActivityFollowUpContext, { readonly kind: "logged" }>
-		> = { kind: "logged", ...(activity.length === 0 ? {} : { moved: { to, activity } }) };
+		const context: LoggedContext = { kind: "logged", ...(moved === undefined ? {} : { moved }) };
 		const offered = {
 			context,
 			undo: true as const,
@@ -564,19 +563,18 @@ export default defineOperation({
 			} = yield* buildEvents(entry, date, input.submittedAt, host);
 			const backlog = yield* backlogBefore(host, entry, date.occurredAt, input.submittedAt);
 			const moved = [...progress, ...backlog];
+			const { calendarDate = null } = date.properties;
+			const to = { calendarDate, occurredAt: date.occurredAt };
 			const settings = yield* rememberedLists(host, schemaSlug, details);
 			const offered = yield* followUps(
 				host,
 				entry,
 				schemaSlug,
 				input.entry.kind === "season",
-				moved,
-				date.occurredAt,
+				moved.length === 0 ? undefined : { to, activity: moved },
 				input.submittedAt,
 			);
-			const { occurredAt } = date;
-			const { calendarDate = null } = date.properties;
-			const placed = moved.map((activity) => placeActivity(activity, { occurredAt, calendarDate }));
+			const placed = moved.map((activity) => placeActivity(activity, to));
 			return {
 				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
 				changes: {

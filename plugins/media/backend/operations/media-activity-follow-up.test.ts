@@ -200,9 +200,12 @@ describe("media activity follow up", () => {
 		testTimeout,
 	);
 
-	it.live(
-		"leaves moved activity where someone else has dated it since",
-		() =>
+	it.live.each([
+		["on another day", { calendarDate: "2026-03-04" }, "2026-03-04T09:00:00.000Z"],
+		["as unknown", { dateUnknown: true }, "2026-03-05T14:59:59.999Z"],
+	] as const)(
+		"leaves moved activity that was since dated %s",
+		([, properties, occurredAt]) =>
 			Effect.gen(function* () {
 				const later = event("later", "movie-2", "progress", {}, "2026-03-09T09:00:00.000Z");
 				const eventIds = ["finish"];
@@ -211,14 +214,14 @@ describe("media activity follow up", () => {
 					eventIds,
 					action: { kind: "date", calendarDate: "2026-03-05" },
 				});
-				const elsewhere = event("later", "movie-2", "progress", {}, "2026-03-04T09:00:00.000Z");
+				const elsewhere = event("later", "movie-2", "progress", properties, occurredAt);
 				const edited = [elsewhere, ...saved(logged, early).filter(({ id }) => id !== elsewhere.id)];
 				const undone = yield* run(edited, {
 					eventIds,
 					context: early.context,
 					action: { kind: "undo" },
 				});
-				expect(days(saved(edited, undone))).toEqual([["later", "2026-03-04"]]);
+				expect(saved(edited, undone)).toEqual([elsewhere]);
 			}),
 		testTimeout,
 	);

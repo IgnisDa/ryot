@@ -377,7 +377,10 @@ describe("media activity log", () => {
 				expect(result.output).toMatchObject({
 					followUps: {
 						context: {
-							moved: { to: endOfDay, activity: [{ occurredAt: added, id: `backlog-${titleId}` }] },
+							moved: {
+								to: { occurredAt: endOfDay, calendarDate: "2026-03-05" },
+								activity: [{ occurredAt: added, id: `backlog-${titleId}` }],
+							},
 						},
 					},
 				});

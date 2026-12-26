@@ -2,8 +2,8 @@ import { type EventChange, updateEventChange } from "@ryot-io/plugin-backend-sdk
 
 import type { MovedActivity } from "../../shared/media-activity-operations";
 
+export type Placement = Pick<MovedActivity, "occurredAt" | "calendarDate">;
 type Expected = Parameters<typeof updateEventChange>[2];
-type Placement = Pick<MovedActivity, "occurredAt" | "calendarDate">;
 
 /** Moves `activity` to `at`, in time only when it keeps no day of its own. */
 export const placeActivity = (

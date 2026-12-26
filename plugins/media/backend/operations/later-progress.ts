@@ -134,7 +134,7 @@ export const loadLaterProgress = (
 	).pipe(
 		Effect.map(({ items }) =>
 			items.map(({ dateUnknown, calendarDate, ...item }) =>
-				dateUnknown === true ? item : { ...item, calendarDate },
+				dateUnknown === true ? { ...item, dateUnknown } : { ...item, calendarDate },
 			),
 		),
 	);
