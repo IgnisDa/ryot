@@ -561,6 +561,8 @@ export const EventHistory = strictStruct({
 	sessionStart: Schema.optionalKey(Schema.NonEmptyString),
 	calculatedBy: Schema.optionalKey(Schema.NonEmptyString),
 	calendarDate: Schema.optionalKey(Schema.NonEmptyString),
+	/** Counts the records of one session as one, where a day or week counts each item once. */
+	countedBy: Schema.optionalKey(Schema.Literal("session")),
 	/** The first sentence whose properties the record has replaces the event's name. */
 	sentences: Schema.optionalKey(Schema.Array(HistorySentence)),
 	role: Schema.optionalKey(Schema.Literals(["completion", "session"])),

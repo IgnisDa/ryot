@@ -252,16 +252,16 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
 		const recent = moments.concat(overflow.slice(0, limit - moments.length));
 		const groups = yield* session.run((db) =>
 			db.execute<{
-				date: string;
 				count: number;
-				items: number;
+				/** Null for what the whole week holds, where an item counts once however many days it is on. */
+				date: null | string;
 				scope: null | string;
 				name: null | HistoryRow["label"];
 			}>(
 				sql`
  with dates as (select (now() at time zone ${zone})::date-i as day from generate_series(0,6) i),
  moments as (
- select case when e.properties->>(d.history->>'calendarDate') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (e.properties->>(d.history->>'calendarDate'))::date else (e.occurred_at at time zone ${zone})::date end as day,p.package_id||':'||de.slug as scope,de.name||coalesce(d.history->'totalName','{}'::jsonb) as name,case when d.history ? 'together' then e.entity_id end as item
+ select case when e.properties->>(d.history->>'calendarDate') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (e.properties->>(d.history->>'calendarDate'))::date else (e.occurred_at at time zone ${zone})::date end as day,p.package_id||':'||de.slug as scope,de.name||coalesce(d.history->'totalName','{}'::jsonb) as name,case when d.history->>'countedBy'='session' then coalesce(e.session_entity_id,e.entity_id) else e.entity_id end as item
  from event e join entity x on x.id=e.entity_id join plugin p on p.id=e.event_schema_plugin_id
  join plugin_installation i on i.plugin_id=p.id and i.user_id=e.user_id
  join definition_entity_schema de on de.plugin_revision_id=p.active_revision_id and de.slug=x.entity_schema_slug
@@ -270,20 +270,23 @@ where href is not null and "occurredAt" is not null order by "sortTime" desc,key
  and (e.properties->>(d.history->>'unknownDate')) is distinct from 'true'
  and e.user_id=${userId} and e.occurred_at>=now()-interval '8 days' and e.occurred_at<=now()
  and (x.user_id is null or x.user_id=${userId}) and d.history is not null and (d.history->>'component') is distinct from 'true'
- union all select coalesce(local_date::date,(occurred_at at time zone ${zone})::date), 't:'||e.tracker_id,null::jsonb,null from personal_entry e
+ union all select coalesce(local_date::date,(occurred_at at time zone ${zone})::date), 't:'||e.tracker_id,null::jsonb,e.id from personal_entry e
  where e.user_id=${userId} and occurred_at<=now() and ${inArray(sql`e.tracker_id`, trackerIds)}
  )
- select to_char(d.day,'YYYY-MM-DD') as date,m.scope,m.name,count(m.day)::int as count,count(distinct m.item)::int as items from dates d left join moments m on m.day=d.day group by d.day,m.scope,m.name order by d.day,m.scope`,
+ select to_char(d.day,'YYYY-MM-DD') as date,m.scope,m.name,count(distinct m.item)::int as count from dates d left join moments m on m.day=d.day group by grouping sets ((d.day,m.scope,m.name),(m.scope,m.name)) order by d.day,m.scope`,
 				"objects",
 			),
 		);
 		const days = new Map<string, { date: string; count: number }>();
 		const totals = new Map<string, { count: number; label: HistoryRow["label"] }>();
 		const itemsOn = new Map<string, number>();
-		for (const { date, name, items, scope, count } of groups) {
-			itemsOn.set(`${date}|${scope}`, items);
+		for (const { date, name, scope, count } of groups) {
+			if (date !== null) {
+				itemsOn.set(`${date}|${scope}`, count);
+				days.set(date, { date, count: (days.get(date)?.count ?? 0) + count });
+				continue;
+			}
 			const label = scope ? (names.get(scope) ?? name) : undefined;
-			days.set(date, { date, count: (days.get(date)?.count ?? 0) + count });
 			if (label && count) {
 				const key = stableStringify(label);
 				totals.set(key, { label, count: (totals.get(key)?.count ?? 0) + count });

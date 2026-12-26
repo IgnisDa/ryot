@@ -27,6 +27,8 @@ is the manifest's `configSchema`.
 - A string field with `format: { kind: "server-url" }` holds the address of a server the person runs,
   which the plugin's scripts may call. See
   [Servers people enter](/plugins/reference/manifest#servers-people-enter).
+- A string field with `format: { kind: "multiline" }` holds prose, and forms give it a box of several
+  lines.
 - A stored configuration may be at most 64 KiB; larger saves and restores are rejected.
 - Configuration is never copied into automation input or history.
 
@@ -207,6 +209,7 @@ Home and in Analytics. All fields are optional:
 | `sentences`    | What a record says happened, such as "Read to page 120". Without a match, it shows the event's name |
 | `together`     | Text with a `count` argument for one row that stands for every item a day's records are on          |
 | `totalName`    | Plural name for a count of the items, for an entity schema that no navigation destination names     |
+| `countedBy`    | `session` to count the records of one session as one. Otherwise each item counts once               |
 | `component`    | `true` for records that are part of another one, such as the sets of a workout                      |
 | `role`         | `completion` for finishing the item, or `session` for time spent on it                              |
 | `sessionStart` | The item property that holds when a session started                                                 |

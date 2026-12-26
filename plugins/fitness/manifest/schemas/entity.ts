@@ -176,6 +176,7 @@ export const fitnessEntitySchemas = [
 				propertiesSchema: measurementReadingPropertiesSchema,
 				name: catalogMessage("event-schema.measurement-metric.measurement-reading.name"),
 				history: {
+					countedBy: "session",
 					sentences: [
 						catalogRowText("event-schema.measurement-metric.measurement-reading.sentence", {
 							unit: { entity: "unit" },

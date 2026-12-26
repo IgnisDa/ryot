@@ -37,7 +37,7 @@ it.live("counts watched episodes under a plural name in the week's totals", () =
 	}),
 );
 
-it.live("counts a day's songs in one row beside the page someone read to", () =>
+it.live("counts a song played twice once, in one row beside the page someone read to", () =>
 	Effect.gen(function* () {
 		const { client } = yield* createAuthenticatedClient();
 		const book = yield* createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "book" });
@@ -50,12 +50,13 @@ it.live("counts a day's songs in one row beside the page someone read to", () =>
 		const songs = yield* Effect.forEach([1, 2, 3], () =>
 			createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "music" }),
 		);
-		yield* Effect.forEach(songs, ({ entityId }) =>
+		yield* Effect.forEach([...songs, ...songs.slice(0, 1)], ({ entityId }) =>
 			createEventFixture(client, { entityId, occurredAt: nowIso(), eventSchemaSlug: "complete" }),
 		);
 
-		const { recent } = yield* client.call((api) => api.applications.journal());
+		const { recent, totals } = yield* client.call((api) => api.applications.journal());
 
+		expect(totals?.map(({ count }) => count)).toEqual([3, 1]);
 		expect(recent).toMatchObject([
 			{ href: null, title: { params: { count: 3 }, key: "event-schema.complete.together-songs" } },
 			{
