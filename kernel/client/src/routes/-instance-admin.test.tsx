@@ -85,6 +85,11 @@ describe("Server administration route", () => {
 				expect(
 					yield* Effect.promise(() => view.runtime.runPromise(view.sessions.get("god-session"))),
 				).toEqual({ origin: server, token: "admin-token" });
+				expect(
+					screen
+						.getAllByRole("link", { name: "Back to settings" })
+						.map((link) => link.getAttribute("href")),
+				).toEqual(["/settings/administration", "/settings/administration"]);
 			}),
 		testTimeout,
 	);
