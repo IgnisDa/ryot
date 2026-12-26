@@ -6,25 +6,25 @@ import { defineKernelMutation, type KernelOperationContext, runHostGroup } from 
 
 import { usePluginCatalog } from "./provider";
 
+type DataAccessChange = { readonly refetch: () => void; readonly payload: SetPluginDataAccessBody };
+
+// Refreshing the catalog before the save settles leaves no moment where neither is in flight.
 const setDataAccessMutation = defineKernelMutation(
-	({ input, hostServices }: KernelOperationContext<SetPluginDataAccessBody>) =>
-		runHostGroup(hostServices, "plugins", (group) => group.setDataAccess({ payload: input })),
+	({ input, hostServices }: KernelOperationContext<DataAccessChange>) =>
+		runHostGroup(hostServices, "plugins", (group) =>
+			group.setDataAccess({ payload: input.payload }),
+		).pipe(Effect.tap(() => Effect.sync(input.refetch))),
 );
 
 /** Sets which plugins may use the account's data; the catalog carries the stored answer. */
 export function usePluginDataAccess() {
-	const { refetch } = usePluginCatalog();
+	const { refetch, isRefreshing } = usePluginCatalog();
 	const save = useRyotMutation(setDataAccessMutation);
 	return {
-		isPending: save.isPending,
 		isError: save.error !== null,
-		set: (input: SetPluginDataAccessBody) => {
-			Effect.runFork(
-				save.mutateEffect(input).pipe(
-					Effect.tap(() => Effect.sync(refetch)),
-					Effect.ignore,
-				),
-			);
+		isPending: save.isPending || (save.status === "success" && isRefreshing),
+		set: (payload: SetPluginDataAccessBody) => {
+			Effect.runFork(Effect.ignore(save.mutateEffect({ payload, refetch })));
 		},
 	};
 }

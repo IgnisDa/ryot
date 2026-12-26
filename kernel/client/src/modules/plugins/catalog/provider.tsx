@@ -17,18 +17,19 @@ import type { ApiScope } from "#/api/scope";
 import { PluginCatalogEventsService } from "#/modules/plugins/catalog/events";
 import { type LoadedPluginCatalog, pluginCatalogQuery } from "#/modules/plugins/catalog/service";
 
-type PluginCatalogContextValue = {
-	readonly version: string;
-	readonly refetch: () => void;
-	readonly catalog: PluginClientCatalog;
-	readonly invalidationRevision: number;
-};
-
 type PluginCatalogProviderRuntime = {
 	readonly runFork: (
 		effect: Effect.Effect<never, never, PluginCatalogEventsService>,
 		options?: Effect.RunOptions,
 	) => Fiber.Fiber<never>;
+};
+
+type PluginCatalogContextValue = {
+	readonly version: string;
+	readonly refetch: () => void;
+	readonly isRefreshing: boolean;
+	readonly catalog: PluginClientCatalog;
+	readonly invalidationRevision: number;
 };
 
 const PluginCatalogContext = createContext<undefined | PluginCatalogContextValue>(undefined);
@@ -67,11 +68,11 @@ export function PluginCatalogProvider(props: {
 	readonly runtime: PluginCatalogProviderRuntime;
 }) {
 	const { userId, serverUrl } = props.scope;
-	const { refetch, data = props.initialCatalog } = useRyotQuery(
-		pluginCatalogQuery,
-		props.initialCatalog,
-		{ refreshOnMutation: false },
-	);
+	const {
+		refetch,
+		isFetching: isRefreshing,
+		data = props.initialCatalog,
+	} = useRyotQuery(pluginCatalogQuery, props.initialCatalog, { refreshOnMutation: false });
 	const visible = useSyncExternalStore(subscribeVisibility, documentVisible);
 	const [invalidationRevision, setInvalidationRevision] = useState(0);
 	const onInvalidated = useEffectEvent(() => {
@@ -101,8 +102,8 @@ export function PluginCatalogProvider(props: {
 
 	const { version, entries: catalog } = data;
 	const value = useMemo(
-		() => ({ catalog, refetch, version, invalidationRevision }),
-		[catalog, refetch, version, invalidationRevision],
+		() => ({ catalog, refetch, version, isRefreshing, invalidationRevision }),
+		[catalog, refetch, version, isRefreshing, invalidationRevision],
 	);
 
 	return (
