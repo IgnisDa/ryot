@@ -106,12 +106,18 @@ const sharedAudiences = (
 ): readonly {
 	readonly label: Text;
 	readonly disabled?: boolean;
+	readonly description?: Text;
 	readonly value: SharedAudience;
 }[] => [
-	{ value: "link", label: t(kernelMessage("client.shared-pages.audience.link")) },
+	{
+		value: "link",
+		label: t(kernelMessage("client.shared-pages.audience.link")),
+		description: t(kernelMessage("client.shared-pages.audience.link-hint")),
+	},
 	{
 		value: "public",
 		disabled: !pro && current !== "public",
+		description: t(kernelMessage("client.shared-pages.audience.public-hint")),
 		label: entitlementActionLabel(
 			t,
 			t(kernelMessage("client.shared-pages.audience.public")),
@@ -147,6 +153,7 @@ export function FirstAudience(props: {
 	const pro = useEntitlement("pro");
 	return (
 		<RadioList
+			variant="card"
 			value={props.value}
 			onChange={props.onChange}
 			options={sharedAudiences(t, pro)}
@@ -244,6 +251,7 @@ export function PageAccess({
 					{t(kernelMessage("client.shared-pages.audience"))}
 				</h3>
 				<RadioList
+					variant="card"
 					onChange={choose}
 					value={addressing ? "public" : page.audience}
 					label={t(kernelMessage("client.shared-pages.audience"))}

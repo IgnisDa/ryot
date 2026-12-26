@@ -3039,6 +3039,8 @@
 	"client.shared-pages.audience.private": "Moi uniquement",
 	"client.shared-pages.audience.link": "Toute personne disposant du lien",
 	"client.shared-pages.audience.public": "Tout le monde",
+	"client.shared-pages.audience.link-hint": "Uniquement les personnes à qui vous envoyez le lien.",
+	"client.shared-pages.audience.public-hint": "Toute personne sur le web peut la voir, à une adresse lisible contenant votre nom public.",
 	"client.shared-pages.edit-address": "Modifier l’adresse",
 	"client.shared-pages.handle": "Votre nom public",
 	"client.shared-pages.path": "Nom de la page",

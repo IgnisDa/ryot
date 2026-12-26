@@ -4953,6 +4953,8 @@
 	"client.shared-pages.audience.private": "Only me",
 	"client.shared-pages.audience.link": "Anyone with the link",
 	"client.shared-pages.audience.public": "Everyone",
+	"client.shared-pages.audience.link-hint": "Only people you send the link to.",
+	"client.shared-pages.audience.public-hint": "Anyone on the web can see it, at a readable address with your public name.",
 	"client.shared-pages.edit-address": "Change address",
 	"client.shared-pages.handle": "Your public name",
 	"client.shared-pages.path": "Page name",

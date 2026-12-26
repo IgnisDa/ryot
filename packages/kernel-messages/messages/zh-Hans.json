@@ -3039,6 +3039,8 @@
 	"client.shared-pages.audience.private": "仅自己",
 	"client.shared-pages.audience.link": "拥有链接的任何人",
 	"client.shared-pages.audience.public": "所有人",
+	"client.shared-pages.audience.link-hint": "仅限你发送链接给的人。",
+	"client.shared-pages.audience.public-hint": "网上的任何人都可以通过包含你公开名称的易读网址查看。",
 	"client.shared-pages.edit-address": "更改地址",
 	"client.shared-pages.handle": "你的公开名称",
 	"client.shared-pages.path": "页面名称",
