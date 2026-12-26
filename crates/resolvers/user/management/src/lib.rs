@@ -130,7 +130,7 @@ impl UserManagementMutationResolver {
         gql_ctx: &Context<'_>,
         input: CreateAccessLinkInput,
     ) -> Result<StringIdObject> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
         Ok(access_link_operations::create_access_link(service, input, user_id).await?)
     }
 
@@ -150,8 +150,11 @@ impl UserManagementMutationResolver {
         gql_ctx: &Context<'_>,
         access_link_id: String,
     ) -> Result<bool> {
-        let (service, user_id) = self.dependency_and_user(gql_ctx).await?;
-        Ok(authentication_operations::revoke_access_link(service, &user_id, access_link_id).await?)
+        let (service, user_id) = self.dependency_and_direct_user(gql_ctx).await?;
+        Ok(
+            authentication_operations::revoke_access_link(service, &user_id, access_link_id)
+                .await?,
+        )
     }
 
     /// Generate a user impersonation link. Requires admin access token.
