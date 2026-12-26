@@ -203,7 +203,6 @@ const UsageCatalogLive = Layer.effect(
 	),
 ).pipe(Layer.provide(SystemPlugins.layer));
 
-// Feature Layers read the observer while they are built, so it sits below all of them.
 const UsageLive = Layer.effect(
 	UsageObserver,
 	Effect.map(UsageService, ({ observer }) => observer),
@@ -415,7 +414,7 @@ export const MigrationInfrastructureLive = Layer.mergeAll(
 	Layer.provideMerge(ReminderEntityLifecycleLive),
 	Layer.provideMerge(AdmittedWorkflowCatalogueLive),
 	Layer.provideMerge(WorkflowEngineLive),
-	Layer.provideMerge(Layer.merge(JobQueue.layer, JobHandlers.layer)),
+	Layer.provideMerge(Layer.mergeAll(JobQueue.layer, JobHandlers.layer, UsageLive)),
 	Layer.provideMerge(PgClientLive),
 	// Legacy migration and system ingestion consume these repositories directly.
 	Layer.provideMerge(

@@ -24,6 +24,7 @@ import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
 import * as tables from "#schema/tables/combined";
 import { isolatedDatabaseLayer } from "#testing/isolated-database";
+import { uncountedUsageLayer } from "#testing/usage";
 
 import { makeIntegration } from "./test-support";
 
@@ -39,6 +40,7 @@ layer(
 				Layer.mock(PluginUserSettingsReader)({}),
 				Layer.mock(ScriptExecutionService)({}),
 				ImportsRepository.layer,
+				uncountedUsageLayer,
 			),
 		),
 		Layer.provideMerge(isolatedDatabaseLayer("integration_recovery")),

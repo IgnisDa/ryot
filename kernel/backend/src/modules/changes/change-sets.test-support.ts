@@ -29,6 +29,7 @@ import { RelationshipsService } from "#modules/relationships/service";
 import type { ScriptExecutionPrincipal } from "#modules/scripts/authorization/principal";
 import { SandboxRepository } from "#modules/scripts/registry/repository";
 import { JobQueue } from "#platform/jobs/queue";
+import { uncountedUsageLayer } from "#testing/usage";
 
 import {
 	type Changes,
@@ -172,6 +173,7 @@ export const changeSetsLayerWithNotificationFailure = (failAdmission: boolean) =
 			),
 		),
 		Layer.provideMerge(JobQueue.layer),
+		Layer.provideMerge(uncountedUsageLayer),
 	);
 
 export const changeSetsTestLayer = changeSetsLayerWithNotificationFailure(false);
@@ -195,6 +197,7 @@ const partialChangeSets = (
 			Layer.mock(FoldMarks)({}),
 			Layer.mock(JobQueue)({}),
 			Layer.mock(SandboxRepository)({}),
+			uncountedUsageLayer,
 		),
 	).pipe(
 		Effect.flatMap((absent) =>

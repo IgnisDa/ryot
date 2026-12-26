@@ -13,6 +13,7 @@ import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-su
 import { IngestionReadinessService } from "#modules/plugins/catalog/readiness-service";
 import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-settings-reader";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
+import { uncountedUsageLayer } from "#testing/usage";
 
 import { IngestionCaptures } from "./capture-service";
 import { IngestionExecution } from "./execution-service";
@@ -72,6 +73,7 @@ const runCase = (
 				calls.push({ input, method });
 			});
 		const dependencies = Layer.mergeAll(
+			uncountedUsageLayer,
 			Layer.mock(ScriptExecutionService)({}),
 			mutationAdmissionTestLayer,
 			Layer.mock(IngestionCaptures)({ recover: () => record("recover", null) }),

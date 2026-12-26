@@ -9,6 +9,7 @@ import { ImportWorkflowPinning } from "#modules/imports/workflow-pinning";
 import { SandboxWorkflowReferenceRepository } from "#modules/scripts/registry/workflow-references";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import { makeAppConfigLayer } from "#testing/effect";
+import { uncountedUsageLayer } from "#testing/usage";
 
 export const ingestionRetirementTestLayer = Layer.effect(
 	IngestionExecution,
@@ -32,6 +33,11 @@ export const ingestionRetirementTestLayer = Layer.effect(
 		).pipe(Layer.provide(SandboxWorkflowReferenceRepository.layer)),
 	),
 	Layer.provide(
-		Layer.mergeAll(BunServices.layer, makeAppConfigLayer(), WorkflowExecutionNotifications.layer),
+		Layer.mergeAll(
+			BunServices.layer,
+			makeAppConfigLayer(),
+			WorkflowExecutionNotifications.layer,
+			uncountedUsageLayer,
+		),
 	),
 );

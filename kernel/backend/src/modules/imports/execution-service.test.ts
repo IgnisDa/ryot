@@ -10,6 +10,7 @@ import { WorkflowEngine } from "effect/workflow/WorkflowEngine";
 
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import { makeWorkflowEngine } from "#testing/effect";
+import { uncountedUsageLayer } from "#testing/usage";
 
 import { IngestionCaptures } from "./capture-service";
 import { IngestionExecution } from "./execution-service";
@@ -51,6 +52,7 @@ for (const mode of ["removal", "quarantine"] as const) {
 					inputFingerprint: "fingerprint",
 				};
 				const dependencies = Layer.mergeAll(
+					uncountedUsageLayer,
 					WorkflowExecutionNotifications.layer,
 					ingestionTestDatabase(),
 					Layer.succeed(
