@@ -41,7 +41,7 @@ import {
 	migrateIntegrationProgressCache,
 	readLegacyIntegrationProgressCache,
 } from "./integration-progress-cache-mapping";
-import { buildLegacyS3AssetReportSql, migrateLegacyS3Assets } from "./legacy-asset-migration";
+import { migrateLegacyS3Assets, reportLegacyS3Assets } from "./legacy-asset-migration";
 import { migrateLegacyMediaGenres } from "./media-genre-mapping";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import {
@@ -707,7 +707,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 	);
 	const legacyS3AssetMigration = yield* migrateLegacyS3Assets;
 	yield* withReservedConnection((connection) =>
-		connection.executeRaw(buildLegacyS3AssetReportSql(legacyS3AssetMigration), []),
+		reportLegacyS3Assets(connection, legacyS3AssetMigration),
 	);
 	reportSequence = yield* withReservedConnection((connection) =>
 		logReportRows(connection, reportSequence),

@@ -2,6 +2,7 @@ import {
 	uploadContentTypeExtensions,
 	uploadContentTypes,
 } from "@ryot-io/contract/modules/assets/upload-policy";
+import type { MigrationReportDetail } from "@ryot-io/contract/modules/instance-admin/migration-report";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { ManagedAssetsRepository } from "@ryot-io/kernel-backend/modules/assets/storage/managed-assets-repository";
 import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
@@ -11,15 +12,17 @@ import { event } from "@ryot-io/kernel-backend/schema/tables/events";
 import { CryptoHasher } from "bun";
 import { eq, sql } from "drizzle-orm";
 import { Clock, Effect, Stream } from "effect";
+import type * as SqlConnection from "effect/sql/SqlConnection";
 
-import { buildReportSql, type ReportEntry } from "./shared";
+import { buildReportSql, insertAnomalyReport, type ReportEntry } from "./shared";
 
 type JsonRecord = Record<string, unknown>;
 
-type LegacyS3AssetReference = { key: string; userId: null | string };
+type LegacyS3AssetReference = { key: string; itemName: string; userId: null | string };
 
 type LegacyS3Row = {
 	id: string;
+	itemName: string;
 	userId: null | string;
 	properties: JsonRecord;
 	source: "event" | "entity";
@@ -28,12 +31,12 @@ type LegacyS3Row = {
 type LegacyS3AssetMigrationResult = {
 	deleted: number;
 	discovered: number;
-	unresolved: number;
 	updatedRows: number;
 	elapsedSeconds: number;
 	deletionFailures: number;
 	managedAssetRows: number;
 	referencesMigrated: number;
+	unresolved: ReadonlyArray<MigrationReportDetail>;
 };
 
 const isJsonRecord = (value: unknown): value is JsonRecord =>
@@ -115,22 +118,55 @@ const resolvePermanentExtension = (contentType: string) => {
 
 const ownerNamespace = (userId: string) => new CryptoHasher("sha256").update(userId).digest("hex");
 
+const failureSentences = {
+	"no-owner": "was not copied because it has no owner.",
+	"storage-not-set-up": "was not copied because file storage is not set up.",
+	"unsupported-type": "was not copied because Ryot does not support its file type.",
+	"copy-failed":
+		"could not be copied. Check that the original file is in S3 and that Ryot can read and write to the bucket.",
+};
+
+const failed = (reason: keyof typeof failureSentences) => ({ reason, key: null });
+
+const unresolvedDetail = (
+	asset: LegacyS3AssetReference,
+	reason: keyof typeof failureSentences,
+): MigrationReportDetail => {
+	const fileName = asset.key.slice(asset.key.lastIndexOf("/") + 1);
+	return {
+		key: asset.key,
+		label: fileName,
+		sentence: `${fileName}, attached to ${asset.itemName}, ${failureSentences[reason]}`,
+		provenance: [
+			{ key: "file", value: asset.key },
+			{ key: "item", value: asset.itemName },
+			{ key: "reason", value: reason },
+		],
+	};
+};
+
 const migrateAsset = (
 	s3: S3Service["Service"],
 	repository: ManagedAssetsRepository["Service"],
 	asset: LegacyS3AssetReference,
 ) =>
 	Effect.gen(function* () {
-		if (asset.userId === null || !s3.isConfigured) {
-			return null;
+		if (asset.userId === null) {
+			return failed("no-owner");
+		}
+		if (!s3.isConfigured) {
+			return failed("storage-not-set-up");
 		}
 
 		const info = yield* s3.statObject(asset.key);
 		const size = info.size;
 		const contentType = info.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
 		const extension = resolvePermanentExtension(contentType);
-		if (!Number.isSafeInteger(size) || size < 0 || extension === null) {
-			return null;
+		if (extension === null) {
+			return failed("unsupported-type");
+		}
+		if (!Number.isSafeInteger(size) || size < 0) {
+			return failed("copy-failed");
 		}
 
 		const hasher = new CryptoHasher("sha256");
@@ -152,8 +188,8 @@ const migrateAsset = (
 			provider: "s3",
 			ownerUserId: UserId.make(asset.userId),
 		});
-		return key;
-	}).pipe(Effect.catchCause(() => Effect.succeed(null)));
+		return { key, reason: null };
+	}).pipe(Effect.catchCause(() => Effect.succeed(failed("copy-failed"))));
 
 export const migrateLegacyS3Assets = Effect.gen(function* () {
 	const startedAt = yield* Clock.currentTimeMillis;
@@ -163,13 +199,15 @@ export const migrateLegacyS3Assets = Effect.gen(function* () {
 	const rows = yield* session.run((database) =>
 		database.execute<LegacyS3Row>(
 			sql`
-				SELECT "id", "user_id" AS "userId", "properties", 'entity' AS "source"
+				SELECT "id", "user_id" AS "userId", "name" AS "itemName", "properties", 'entity' AS "source"
 				FROM "entity"
 				WHERE jsonb_path_exists("properties", '$.** ? (@.type == "s3")')
 				UNION ALL
-				SELECT "id", "user_id" AS "userId", "properties", 'event' AS "source"
+				SELECT "event"."id", "event"."user_id" AS "userId", "entity"."name" AS "itemName",
+					"event"."properties", 'event' AS "source"
 				FROM "event"
-				WHERE jsonb_path_exists("properties", '$.** ? (@.type == "s3")')
+				INNER JOIN "entity" ON "entity"."id" = "event"."entity_id"
+				WHERE jsonb_path_exists("event"."properties", '$.** ? (@.type == "s3")')
 			`,
 			"objects",
 		),
@@ -179,7 +217,11 @@ export const migrateLegacyS3Assets = Effect.gen(function* () {
 		const keys = new Set<string>();
 		collectS3Keys(row.properties, keys);
 		for (const key of keys) {
-			references.set(referenceKey(row.userId, key), { key, userId: row.userId });
+			references.set(referenceKey(row.userId, key), {
+				key,
+				userId: row.userId,
+				itemName: row.itemName,
+			});
 		}
 	}
 
@@ -187,12 +229,12 @@ export const migrateLegacyS3Assets = Effect.gen(function* () {
 	const managedAssetKeys = new Set<string>();
 	const migratedKeys = new Set<string>();
 	const retainedKeys = new Set<string>();
-	let unresolved = 0;
+	const unresolved: MigrationReportDetail[] = [];
 	for (const asset of references.values()) {
-		const replacement = yield* migrateAsset(s3, repository, asset);
+		const { reason, key: replacement } = yield* migrateAsset(s3, repository, asset);
 		if (replacement === null) {
 			retainedKeys.add(asset.key);
-			unresolved += 1;
+			unresolved.push(unresolvedDetail(asset, reason));
 		} else {
 			replacements.set(referenceKey(asset.userId, asset.key), replacement);
 			managedAssetKeys.add(replacement);
@@ -262,7 +304,7 @@ export const migrateLegacyS3Assets = Effect.gen(function* () {
 	} satisfies LegacyS3AssetMigrationResult;
 });
 
-export const buildLegacyS3AssetReportSql = (result: LegacyS3AssetMigrationResult) => {
+const buildLegacyS3AssetReportSql = (result: LegacyS3AssetMigrationResult) => {
 	const entries: ReportEntry[] = [
 		{ count: String(result.discovered), message: "asset locator(s) discovered" },
 		{
@@ -276,15 +318,6 @@ export const buildLegacyS3AssetReportSql = (result: LegacyS3AssetMigrationResult
 		},
 		{ count: String(result.deleted), message: "legacy S3 object(s) deleted" },
 	];
-	if (result.unresolved > 0) {
-		entries.push({
-			level: "warning" as const,
-			code: "asset-locator-unresolved",
-			count: String(result.unresolved),
-			message:
-				"Ryot could not copy some attachments into managed storage. The original references were kept, but Ryot cannot serve these files or clean them up automatically. Check that the original files are available in S3, that Ryot can read and write to the bucket, and that each attachment has an owner and a supported file type. This report does not identify individual files.",
-		});
-	}
 	if (result.deletionFailures > 0) {
 		entries.push({
 			level: "warning" as const,
@@ -302,3 +335,21 @@ export const buildLegacyS3AssetReportSql = (result: LegacyS3AssetMigrationResult
 		END $$;
 	`;
 };
+
+export const reportLegacyS3Assets = Effect.fn("reportLegacyS3Assets")(function* (
+	connection: SqlConnection.Connection,
+	result: LegacyS3AssetMigrationResult,
+) {
+	if (result.unresolved.length > 0) {
+		yield* insertAnomalyReport(connection, {
+			details: result.unresolved,
+			count: result.unresolved.length,
+			code: "asset-locator-unresolved",
+			elapsedSeconds: result.elapsedSeconds,
+			phase: "legacy S3 assets -> managed_asset",
+			message:
+				"Ryot could not copy some attachments into managed storage. The original references were kept, but Ryot cannot serve these files or clean them up automatically. Each file is listed with its item and the reason.",
+		});
+	}
+	yield* connection.executeRaw(buildLegacyS3AssetReportSql(result), []);
+});
