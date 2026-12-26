@@ -15,6 +15,7 @@ import {
 } from "@ryot-io/contract/schema/user-preferences";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import type { UserSettingsResult } from "@ryot-io/ryotql-recipes/user-settings";
+import { MAX_DOCUMENT_QUERIES } from "@ryot-io/ryotql/paging";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Deferred, Effect, Layer } from "effect";
@@ -435,7 +436,7 @@ it.live("lists the first steps in order until each is done or the list is dismis
 					}
 					return {
 						data: {
-							imports: rowsOf([]),
+							import: rowsOf([]),
 							"garden:rate": rowsOf([]),
 							user: accountRows({ gettingStartedDismissed: dismissed }),
 							"garden:add": rowsOf(plant === null ? [] : [{ itemId: plant }]),
@@ -481,6 +482,53 @@ it.live("lists the first steps in order until each is done or the list is dismis
 			waitFor(() => expect(screen.queryByRole("region", { name: "Get started" })).toBeNull()),
 		);
 		expect(dismissed).toBe(true);
+	}),
+);
+
+it.live("lists more first steps than one request can ask about", () =>
+	Effect.gen(function* () {
+		const slugs = Array.from({ length: MAX_DOCUMENT_QUERIES + 2 }, (_, index) => `step-${index}`);
+		const home = mountHome({
+			personal: true,
+			plugins: [
+				{
+					...gardenPlugin,
+					gettingStarted: slugs.map((slug, sortOrder) => ({
+						slug,
+						sortOrder,
+						action: testMessage("Add"),
+						opens: { kind: "trackers" as const },
+						completedBy: { schemaSlug: "plant", kind: "entity" as const },
+						title: testMessage(slug === "step-11" ? "Rate it" : "Add a plant"),
+					})),
+				},
+			],
+			query: ({ source }) => {
+				const asked = source.kind === "inline" ? Object.keys(source.document.queries) : [];
+				return asked.length > MAX_DOCUMENT_QUERIES
+					? Effect.die("too many queries in one document")
+					: Effect.succeed({
+							data: {
+								...Object.fromEntries(
+									asked.map((key) => [
+										key,
+										rowsOf(key === "garden:step-11" || key === "import" ? [] : [{ itemId: key }]),
+									]),
+								),
+								user: accountRows({ gettingStartedDismissed: false }),
+							},
+						});
+			},
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		const list = within(
+			yield* Effect.promise(() => screen.findByRole("region", { name: "Get started" })),
+		);
+		expect(list.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+			...slugs.slice(1).map(() => "Add a plant Done"),
+			"Rate itAdd",
+			"Bring your history from another appImport",
+		]);
 	}),
 );
 

@@ -18,14 +18,17 @@ import {
 } from "@ryot-io/ryotql";
 import { Result, Schema } from "effect";
 
-type Step = {
-	readonly key: string;
-	readonly completedBy: PluginGettingStartedCompletion & { readonly pluginId: PluginId };
-};
+export type GettingStartedCheck = { readonly key: string; readonly completedBy: CompletedBy };
 
-const IMPORTS = "imports";
+type CompletedBy =
+	{ readonly kind: "import" } | (PluginGettingStartedCompletion & { readonly pluginId: PluginId });
 
-const finished = ({ kind, pluginId, schemaSlug }: Step["completedBy"]) => {
+const finished = (completedBy: CompletedBy) => {
+	if (completedBy.kind === "import") {
+		const source = table("importRun", "finished");
+		return { source, item: "id", where: isNull(column(source, "integrationId")) };
+	}
+	const { kind, pluginId, schemaSlug } = completedBy;
 	const owner = { pluginId, kind: "local" } as const;
 	const source = table(kind, "finished");
 	if (kind === "event") {
@@ -62,25 +65,14 @@ const newest = ({
 		orderBy: [descending(column(source, "createdAt")), ascending(column(source, "id"))],
 	});
 
-/** The newest item that finished each first step, by step key, and whether anything was imported. */
-export const gettingStartedRecipe = (steps: readonly Step[]) => {
-	const importRun = table("importRun", "finished");
-	return defineRecipe({
+/** The newest item that finished each first step, by its key; at most `MAX_DOCUMENT_QUERIES` steps. */
+export const gettingStartedRecipe = (checks: readonly GettingStartedCheck[]) =>
+	defineRecipe({
+		queries: Object.fromEntries(
+			checks.map(({ key, completedBy }) => [key, newest(finished(completedBy))] as const),
+		),
 		map: (queries) =>
-			Result.succeed({
-				imported: (queries[IMPORTS]?.items.length ?? 0) > 0,
-				items: new Map(steps.map(({ key }) => [key, queries[key]?.items[0]?.itemId ?? null])),
-			}),
-		queries: Object.fromEntries([
-			...steps.map(({ key, completedBy }) => [key, newest(finished(completedBy))] as const),
-			[
-				IMPORTS,
-				newest({
-					item: "id",
-					source: importRun,
-					where: isNull(column(importRun, "integrationId")),
-				}),
-			] as const,
-		]),
+			Result.succeed(
+				new Map(checks.map(({ key }) => [key, queries[key]?.items[0]?.itemId ?? null])),
+			),
 	});
-};
