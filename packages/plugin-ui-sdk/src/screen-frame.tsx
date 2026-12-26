@@ -132,7 +132,7 @@ export function ScreenFrame({
 		header = hasTitleBlock ? <div className="px-4 pb-4">{titleBlock}</div> : null;
 	} else if (hideTitle !== true || actions !== undefined) {
 		header = (
-			<header className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+			<header className="@container mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
 				{hideTitle === true ? null : titleBlock}
 				{actions}
 			</header>

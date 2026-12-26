@@ -572,19 +572,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					</Button>
 				)
 			}
-			actions={
-				empty ? undefined : (
-					<>
-						{canSearch && searchField("w-60")}
-						<SegmentedControl
-							value={layout}
-							options={layouts}
-							onChange={setLayout}
-							label={t(kernelMessage("sdk.browser.layout", { name }))}
-						/>
-					</>
-				)
-			}
 			barActions={
 				canSearch &&
 				!empty && (
@@ -595,6 +582,19 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					>
 						<AppIcon size="lg" name="search" />
 					</ScreenBarButton>
+				)
+			}
+			actions={
+				empty ? undefined : (
+					<>
+						{canSearch && searchField("w-full @2xl:w-60")}
+						<SegmentedControl
+							value={layout}
+							options={layouts}
+							onChange={setLayout}
+							label={t(kernelMessage("sdk.browser.layout", { name }))}
+						/>
+					</>
 				)
 			}
 			searchRow={
@@ -611,47 +611,37 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 				) : undefined
 			}
 			meta={
-				<>
-					<div
-						role="status"
-						className="flex h-10 items-center gap-2 text-label text-text-muted @2xl:text-body"
-					>
-						{initial || empty ? null : (
-							<span>
-								{viewResultLabel(t, formatters, {
-									noun,
-									hasMore,
-									narrowed,
-									total: knownMatching,
-									loaded: current.items.length,
-								})}
-							</span>
-						)}
-						{selectedSort && !empty && (
-							<span>
-								{t(
-									kernelMessage("sdk.browser.sorted-by", { sort: displayText(selectedSort.label) }),
-								)}
-							</span>
-						)}
-						{hasMore && !unfiltered && count && (
-							<BrowserCount
-								count={count}
-								key={identity}
-								onTotal={setTotal}
-								input={{ searchText, filter: filter ?? null }}
-							/>
-						)}
-						<SyncCountLine populating={summary.populating} translating={summary.translating} />
-						{state && transitioning && <span>{t(kernelMessage("sdk.browser.updating"))}</span>}
-					</div>
-					<FilterChips
-						filter={filter}
-						onChange={setFilter}
-						fields={filterFields}
-						onOpen={() => setOptionsOpen(true)}
-					/>
-				</>
+				<div
+					role="status"
+					className="flex h-10 items-center gap-2 text-label text-text-muted @2xl:text-body"
+				>
+					{initial || empty ? null : (
+						<span>
+							{viewResultLabel(t, formatters, {
+								noun,
+								hasMore,
+								narrowed,
+								total: knownMatching,
+								loaded: current.items.length,
+							})}
+						</span>
+					)}
+					{selectedSort && !empty && (
+						<span>
+							{t(kernelMessage("sdk.browser.sorted-by", { sort: displayText(selectedSort.label) }))}
+						</span>
+					)}
+					{hasMore && !unfiltered && count && (
+						<BrowserCount
+							count={count}
+							key={identity}
+							onTotal={setTotal}
+							input={{ searchText, filter: filter ?? null }}
+						/>
+					)}
+					<SyncCountLine populating={summary.populating} translating={summary.translating} />
+					{state && transitioning && <span>{t(kernelMessage("sdk.browser.updating"))}</span>}
+				</div>
 			}
 			viewOptions={
 				empty
@@ -742,8 +732,14 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 		>
 			<section
 				aria-busy={result.isFetching}
-				className="@container grid w-full grid-cols-1 content-start gap-5"
+				className={`@container grid w-full grid-cols-1 content-start gap-5 ${floatingAction === undefined ? "" : "pb-28"}`}
 			>
+				<FilterChips
+					filter={filter}
+					onChange={setFilter}
+					fields={filterFields}
+					onOpen={() => setOptionsOpen(true)}
+				/>
 				{renderSummary?.(listState)}
 				{content}
 				{!initial && result.isError && (
