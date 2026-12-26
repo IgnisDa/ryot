@@ -1,4 +1,5 @@
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { roundHalfUp } from "@ryot-io/plugin-kit/schema";
 
 import type { MediaItemUnit, MediaPosition } from "../../../shared/consumption";
 import type { EpisodicLifecycleState } from "../../../shared/lifecycle-expressions";
@@ -176,7 +177,12 @@ export const updateAmount = (logger: MediaActivityLogger, title: MarkableTitle) 
 	const unit = activityProgressUnit(logger);
 	const { position } = title;
 	if (unit === undefined) {
-		return { total: 100, unit: "percent" as const, current: title.progressPercent ?? undefined };
+		const percent = title.progressPercent ?? undefined;
+		return {
+			total: 100,
+			unit: "percent" as const,
+			current: percent === undefined ? undefined : roundHalfUp(percent, 2),
+		};
 	}
 	return {
 		unit: unit.unit,

@@ -117,6 +117,12 @@ describe("intents", () => {
 		).toBe(28);
 	});
 
+	it("shows a long percentage to two decimals", () => {
+		expect(initialActivityDraft(flat, loaded({ progressPercent: 100 / 3 }), TODAY).amount).toBe(
+			"33.33",
+		);
+	});
+
 	it("saves Yesterday as a finish on the day before, across a month boundary", () => {
 		const chosen = draft({ startedDay: "2026-10-01", ...chosenWhen("yesterday", "2026-11-01") });
 		expect(
@@ -532,6 +538,11 @@ const edit = (input: {
 };
 
 describe("activity edits", () => {
+	it("keeps a long stored percentage when the amount is left alone", () => {
+		const record = stored({ progressPercent: 100 / 3 });
+		expect(edit({ record, change: {}, intent: "progress" })).toBeUndefined();
+	});
+
 	it("edits independent item identity while retaining fractional time and date precision", () => {
 		const record = stored({
 			timeSpent: 61.25,

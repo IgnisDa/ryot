@@ -1,6 +1,7 @@
 import { type Formatters, localDay } from "@ryot-io/plugin-client-sdk/react";
 import { Option, Schema } from "@ryot-io/plugin-kit/effect";
 import type { DisplayText, LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { roundHalfUp } from "@ryot-io/plugin-kit/schema";
 import {
 	type DurationDraft,
 	durationDraft,
@@ -289,7 +290,7 @@ const amountFields = (
 	const percent = recorded.progressPercent ?? null;
 	return percent === null
 		? { amount: "", amountUnit: unit === undefined ? "percent" : "unit" }
-		: { amountUnit: "percent", amount: String(percent) };
+		: { amountUnit: "percent", amount: String(roundHalfUp(percent, 2)) };
 };
 
 /** A title already under way is more often updated than finished. */
@@ -1098,7 +1099,7 @@ export const activityEditPatch = (input: {
 					position: draft.position,
 				};
 			}
-		} else {
+		} else if (draft.amount !== initial.amount || draft.amountUnit !== initial.amountUnit) {
 			const amount = draftAmount(input.logger, draft);
 			const stored = {
 				position: storedPosition(ref),
