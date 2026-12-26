@@ -2,5 +2,5 @@
 kind: feature
 ---
 
-Use [Analytics](https://docs.ryot.io/concepts/analytics.html) to compare the last seven days of
-reading, watching and training with the week before.
+Compare your reading, watching and training against the previous period in
+[Analytics](https://docs.ryot.io/concepts/analytics.html), and switch between charts and tables.

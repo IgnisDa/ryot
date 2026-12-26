@@ -188,6 +188,14 @@ If you set `SERVER_SMTP_MAILBOX`, use a plain email address or a name followed b
 in angle brackets, such as `Ryot <no-reply@example.com>`. Ryot rejects invalid sender and
 recipient addresses.
 
+If you sent telemetry to your own Umami instance, replace `FRONTEND_UMAMI_SCRIPT_URL` and
+`FRONTEND_UMAMI_WEBSITE_ID` with `UMAMI_HOST_URL` (the Umami address without `/api/send`) and
+`UMAMI_WEBSITE_ID`. See [Telemetry](/self-hosting/telemetry).
+
+If you set `NOTIFICATIONS_ALLOW_PRIVATE_NETWORKS`, remove it and allow those addresses in
+`SERVER_EGRESS_ALLOWED_NETWORKS` instead. See
+[Private network access](/self-hosting/configuration#private-network-access).
+
 These settings no longer exist and can be deleted:
 
 - `SERVER_BACKEND_HOST`
@@ -195,6 +203,7 @@ These settings no longer exist and can be deleted:
 - `SERVER_CORS_ORIGINS`
 - `SERVER_DISABLE_BACKGROUND_JOBS`
 - `SERVER_GRAPHQL_PLAYGROUND_ENABLED`
+- `SERVER_IS_DEMO_INSTANCE`
 - `SERVER_MAX_FILE_SIZE_MB`
 - `SERVER_SLEEP_BEFORE_STARTUP_SECONDS`
 - `USERS_TOKEN_VALID_FOR_DAYS`
