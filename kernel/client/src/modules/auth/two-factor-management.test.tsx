@@ -2,7 +2,7 @@ import { describe, expect } from "bun:test";
 
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -104,14 +104,11 @@ describe("two-factor management", () => {
 					user.click(screen.getByRole("button", { name: "Turn on two-factor authentication" })),
 				);
 
-				const codes = yield* Effect.promise(() =>
-					screen.findByRole("list", { name: "Backup codes" }),
+				const copy = yield* Effect.promise(() => screen.findByRole("button", { name: "Copy" }));
+				yield* Effect.promise(() => user.click(copy));
+				expect(yield* Effect.promise(() => navigator.clipboard.readText())).toBe(
+					"setup-code-1\nsetup-code-2",
 				);
-				expect(
-					within(codes)
-						.getAllByRole("listitem")
-						.map((item) => item.textContent),
-				).toEqual(["setup-code-1", "setup-code-2"]);
 				expect(screen.getByText(/Two-factor authentication is on\./).textContent).toContain(
 					"won't be shown again",
 				);
@@ -137,14 +134,7 @@ describe("two-factor management", () => {
 					user.click(screen.getByRole("button", { name: "Generate new codes" })),
 				);
 
-				const codes = yield* Effect.promise(() =>
-					screen.findByRole("list", { name: "Backup codes" }),
-				);
-				expect(
-					within(codes)
-						.getAllByRole("listitem")
-						.map((item) => item.textContent),
-				).toEqual(["fresh-code-1", "fresh-code-2"]);
+				yield* Effect.promise(() => screen.findByText(/fresh-code-1\s+fresh-code-2/));
 				expect(calls).toEqual(["regenerate:correct-password"]);
 			}),
 		testTimeout,

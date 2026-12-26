@@ -46,11 +46,7 @@ it.live("enrolls and removes an authenticator app from account settings", () =>
 		const secret = yield* page.getByLabel("Setup key").innerText();
 		yield* page.getByLabel("Authenticator code").fill(generateTotpCode(secret));
 		yield* page.getByRole("button", { name: "Turn on two-factor authentication" }).click();
-		yield* page
-			.getByRole("list", { name: "Backup codes" })
-			.getByRole("listitem")
-			.first()
-			.waitFor({ state: "visible" });
+		yield* page.getByRole("button", { name: "Copy" }).waitFor({ state: "visible" });
 		yield* returnToSettings(page, "On");
 
 		yield* openManagement(page, email, password);
