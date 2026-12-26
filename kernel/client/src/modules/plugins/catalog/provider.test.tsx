@@ -40,6 +40,7 @@ const catalog: PluginClientCatalog = [
 		hasRootRoute: false,
 		assistantStarters: null,
 		contentHash: "source-hash",
+		activationId: "activation",
 		name: testMessage("Fixture"),
 		installationId: "installation-1",
 		pluginId: PluginId.make("plugin-1"),

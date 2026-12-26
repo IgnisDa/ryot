@@ -1,8 +1,11 @@
 import { DbError } from "@ryot-io/contract/errors";
-import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
+import type {
+	PluginInstallationIncompatibilityReason,
+	SetPluginDataAccessBody,
+} from "@ryot-io/contract/modules/plugins/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import { and, asc, eq, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 import { lockPluginIngestionShared } from "#modules/plugins/packages/ingestion-fence";
@@ -674,17 +677,25 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 
 			const setDataAccess = Effect.fn("PluginInstallationRepository.setDataAccess")(function* (
 				userId: UserId,
-				input: { readonly allowed: boolean; readonly installationIds: readonly string[] },
+				input: SetPluginDataAccessBody,
 			) {
+				const answered = sql.join(
+					input.installations.map(
+						({ activationId, installationId }) => sql`(${installationId}, ${activationId})`,
+					),
+					sql`, `,
+				);
 				yield* database.run((db) =>
 					db
 						.update(schema.pluginInstallation)
 						.set({ dataAllowed: input.allowed })
+						.from(schema.plugin)
 						.where(
 							and(
 								eq(schema.pluginInstallation.userId, userId),
 								isNull(schema.pluginInstallation.uninstalledAt),
-								inArray(schema.pluginInstallation.id, input.installationIds),
+								eq(schema.plugin.id, schema.pluginInstallation.pluginId),
+								sql`(${schema.pluginInstallation.id}, ${schema.plugin.activationId}) in (${answered})`,
 							),
 						),
 				);

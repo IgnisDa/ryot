@@ -52,6 +52,7 @@ export const pluginClientCatalogRecipe = defineRecipe({
 				contentHash: selectedField(column(plugin, "contentHash"), Schema.String),
 				installationId: selectedField(column(installation, "id"), Schema.String),
 				isHidden: selectedField(column(installation, "isHidden"), Schema.Boolean),
+				activationId: selectedField(column(plugin, "activationId"), Schema.String),
 				sortOrder: selectedField(column(installation, "sortOrder"), Schema.Finite),
 				dataAllowed: selectedField(column(installation, "dataAllowed"), Schema.Boolean),
 				health: selectedField(column(installation, "health"), PluginInstallationHealth),

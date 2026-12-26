@@ -54,6 +54,7 @@ const catalogEntry = (target: BackgroundSubmissionTarget) =>
 		hasRootRoute: false,
 		assistantStarters: null,
 		pluginId: target.pluginId,
+		activationId: "activation",
 		packageId: target.packageId,
 		contentHash: target.contentHash,
 		installationId: target.installationId,

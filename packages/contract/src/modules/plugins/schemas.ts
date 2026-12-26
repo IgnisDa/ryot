@@ -332,9 +332,12 @@ export const UpdatePluginInstallationBody = strictStruct({
 
 export type UpdatePluginInstallationBody = typeof UpdatePluginInstallationBody.Type;
 
+/** Each answer names the activation it was given to, so one that arrives after a reinstall changes nothing. */
 export const SetPluginDataAccessBody = strictStruct({
 	allowed: Schema.Boolean,
-	installationIds: Schema.NonEmptyArray(Schema.String).pipe(Schema.check(Schema.isMaxLength(100))),
+	installations: Schema.NonEmptyArray(
+		strictStruct({ activationId: Schema.String, installationId: Schema.String }),
+	).pipe(Schema.check(Schema.isMaxLength(100))),
 });
 
 export type SetPluginDataAccessBody = typeof SetPluginDataAccessBody.Type;

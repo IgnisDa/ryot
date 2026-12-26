@@ -31,6 +31,7 @@ const catalog: PluginClientCatalog = [
 		contentHash: "source",
 		assistantStarters: null,
 		name: testMessage("Owner"),
+		activationId: "activation",
 		installationId: "installation",
 		pluginId: PluginId.make("owner"),
 		packageId: PluginPackageId.make("test/owner"),

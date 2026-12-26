@@ -19,7 +19,7 @@ import { ClientStorage } from "#/persistence/storage";
 export function PluginPermissions(props: {
 	readonly plugin: Pick<
 		PluginClientCatalogEntry,
-		"dataAllowed" | "capabilities" | "installationId"
+		"dataAllowed" | "activationId" | "capabilities" | "installationId"
 	>;
 }) {
 	const t = useT();
@@ -27,7 +27,7 @@ export function PluginPermissions(props: {
 	const { permissions } = runtime.runSync(ClientStorage);
 	const [failed, setFailed] = useState(false);
 	useSyncExternalStore(permissions.subscribe, () => permissions.snapshot(scope));
-	const { dataAllowed, capabilities, installationId } = props.plugin;
+	const { dataAllowed, activationId, capabilities, installationId } = props.plugin;
 	const dataAccess = usePluginDataAccess();
 	const { catalog } = usePluginCatalog();
 	const [choice, setChoice] = useState({ catalog, allowed: dataAllowed });
@@ -36,7 +36,7 @@ export function PluginPermissions(props: {
 
 	function setData(allow: boolean) {
 		setChoice({ catalog, allowed: allow });
-		dataAccess.set({ allowed: allow, installationIds: [installationId] });
+		dataAccess.set({ allowed: allow, installations: [{ activationId, installationId }] });
 	}
 
 	function setCapability(capability: PluginClientCapability, allow: boolean) {

@@ -333,7 +333,7 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		})
 			.annotate(
 				OpenApi.Description,
-				"Sets whether the caller's plugins may use the account's data on every signed-in device.",
+				"Sets whether the caller's plugins may use the account's data on every signed-in device. Installations whose plugin has since been uninstalled or reinstalled are left unchanged.",
 			)
 			.annotate(MutationPolicy, "demo-write"),
 	)

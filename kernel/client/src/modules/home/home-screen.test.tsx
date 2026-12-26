@@ -356,6 +356,7 @@ const gardenPlugin: PluginClientCatalog[number] = {
 	createRoutes: null,
 	assistantStarters: null,
 	contentHash: "garden-1",
+	activationId: "activation",
 	name: testMessage("Plants"),
 	pluginId: PluginId.make("garden"),
 	installationId: "installation-garden",
