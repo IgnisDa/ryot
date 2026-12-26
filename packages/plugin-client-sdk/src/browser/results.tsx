@@ -113,7 +113,9 @@ function SortCaption(props: {
 	const displayText = useDisplayText();
 	return (
 		<p className="flex min-w-0 items-center gap-1.5 text-label text-text-muted">
-			<span className="truncate">{displayText(props.label)}</span>
+			<span className={props.value.displayKind === "date" ? "sr-only" : "truncate"}>
+				{displayText(props.label)}
+			</span>
 			<span className="shrink-0 font-medium text-text tabular-nums">
 				<CellValue value={props.value} />
 			</span>

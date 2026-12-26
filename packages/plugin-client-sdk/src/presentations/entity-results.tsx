@@ -787,7 +787,9 @@ export const EntityResults = ({
 														: "flex min-w-0 items-center gap-2"
 												}
 											>
-												<div className={`flex-1 ${frameClass}`}>
+												<div
+													className={`flex-1 ${frameClass} ${layout === "grid" ? "[--result-art-align:start]" : ""}`}
+												>
 													<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
 												</div>
 												<div
