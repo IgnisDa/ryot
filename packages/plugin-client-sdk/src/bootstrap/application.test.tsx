@@ -800,7 +800,7 @@ describe("bootstrapClientPlugin", () => {
 	);
 
 	it.live(
-		"contains fatal window errors before activation",
+		"contains fatal window errors before activation, but not late resize notifications",
 		() =>
 			Effect.gen(function* () {
 				document.body.innerHTML = '<div id="app"></div>';
@@ -811,6 +811,13 @@ describe("bootstrapClientPlugin", () => {
 				port.start();
 				port.postMessage(init);
 				yield* waitForMessagePortMacrotask;
+				window.dispatchEvent(
+					new ErrorEvent("error", {
+						message: "ResizeObserver loop completed with undelivered notifications.",
+					}),
+				);
+				yield* waitForMessagePortMacrotask;
+				expect(messages).not.toContainEqual({ reason: "failed", type: "lifecycle-close" });
 				const error = new ErrorEvent("error", { cancelable: true, error: new Error("fatal") });
 				window.dispatchEvent(error);
 

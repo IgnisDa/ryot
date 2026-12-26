@@ -96,6 +96,10 @@ const bootstrapClientApplication = (
 		);
 	};
 	const handleFatalEvent = (event: Event) => {
+		// The browser reports resizes it delivers in the next frame as an error; nothing has failed.
+		if (event instanceof ErrorEvent && event.message.startsWith("ResizeObserver loop")) {
+			return;
+		}
 		event.preventDefault();
 		runtime?.fatal();
 	};
