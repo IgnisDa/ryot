@@ -6,6 +6,7 @@ import {
 	useNow,
 	useRyotQuery,
 	useT,
+	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { Card, Skeleton } from "@ryot-io/plugin-ui-sdk";
@@ -19,6 +20,11 @@ import { startChoicesQuery } from "../../home/queries";
 import { useFitnessMessages } from "../../messages";
 
 export default function FitnessStartWorkoutSection() {
+	const preferences = useUserPreferences();
+	// The skeletons here are as tall as a full card, so the sections below stay put.
+	if (preferences.data === undefined && !preferences.isError) {
+		return <Skeleton className="h-73 rounded-xl" />;
+	}
 	return (
 		<PreferencesGate>{({ timeZone }) => <StartWorkout timeZone={timeZone} />}</PreferencesGate>
 	);
@@ -62,7 +68,7 @@ function StartWorkout(props: { readonly timeZone: TimeZone }) {
 			: buildStartChoices(t, formatters, text, { ...data, now, timeZone: props.timeZone });
 	return (
 		<Card className="grid gap-1 p-2">
-			{data === undefined ? <Skeleton className="h-24 rounded-lg" /> : null}
+			{data === undefined ? <Skeleton className="h-55 rounded-lg" /> : null}
 			{choices.map((choice) => (
 				<StartRow
 					key={choice.key}
