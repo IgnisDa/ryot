@@ -2042,7 +2042,7 @@
 	"client.route.onboarding.cloud-failed": "Impossible de se connecter à Ryot Cloud. Réessayez.",
 	"client.route.onboarding.cloud-label": "Ryot Cloud",
 	"client.route.onboarding.intro": "Votre bibliothèque est stockée sur le serveur que vous choisissez.",
-	"client.route.onboarding.invalid-url": "Saisissez une URL valide commençant par https://.",
+	"client.route.onboarding.invalid-url": "Saisissez une adresse de serveur valide. Elle doit utiliser HTTPS.",
 	"client.route.onboarding.page-title": "Configurer votre serveur",
 	"client.route.onboarding.self-hosted-detail": "Connectez-vous à votre propre serveur ou à un serveur auquel vous êtes invité.",
 	"client.route.onboarding.self-hosted-label": "Auto-hébergé",

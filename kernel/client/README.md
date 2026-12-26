@@ -495,9 +495,9 @@ until a new authorization commits, even if storage deletion fails.
 
 ### Server Compatibility
 
-Native clients connect only to HTTPS servers. Onboarding rejects any other address, and a saved
-selection that isn't HTTPS is ignored, so the app returns to onboarding. The web client uses the
-origin that served it.
+Native clients connect only to HTTPS servers. Onboarding adds `https://` to an address typed without
+a scheme and rejects any other scheme, and a saved selection that isn't HTTPS is ignored, so the app
+returns to onboarding. The web client uses the origin that served it.
 
 App-store builds and self-hosted servers update independently, so native clients check the selected
 server before any route runs. The root route's `beforeLoad` asks `ServerService.compatibility`, which

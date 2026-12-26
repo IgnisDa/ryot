@@ -25,6 +25,14 @@ describe("server origins", () => {
 	});
 
 	it.each([
+		[" example.com/ ", "https://example.com"],
+		["192.168.1.20:8443", "https://192.168.1.20:8443"],
+		["localhost:8000", "https://localhost:8000"],
+	])("assumes HTTPS for the typed address %s", (value, origin) => {
+		expect(resolveServerOrigin("self-hosted", value)).toEqual<unknown>({ origin, ok: true });
+	});
+
+	it.each([
 		"",
 		"example.com",
 		"ftp://example.com",
@@ -38,4 +46,14 @@ describe("server origins", () => {
 	])("rejects malformed, unsupported or insecure self-hosted origin %s", (value) => {
 		expect(parseServerSelection(value)).toEqual({ ok: false, reason: "invalid-server-origin" });
 	});
+
+	it.each(["", "http://example.com", "user@example.com", "example.com/ryot"])(
+		"rejects the typed address %s",
+		(value) => {
+			expect(resolveServerOrigin("self-hosted", value)).toEqual({
+				ok: false,
+				reason: "invalid-server-origin",
+			});
+		},
+	);
 });

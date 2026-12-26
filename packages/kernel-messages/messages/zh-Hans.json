@@ -2116,7 +2116,7 @@
 	"client.route.onboarding.cloud-failed": "无法连接到 Ryot Cloud。请重试。",
 	"client.route.onboarding.cloud-label": "Ryot Cloud",
 	"client.route.onboarding.intro": "你的资料库存储在你选择的服务器上。",
-	"client.route.onboarding.invalid-url": "请输入以 https:// 开头的有效 URL。",
+	"client.route.onboarding.invalid-url": "请输入有效的服务器地址。地址必须使用 HTTPS。",
 	"client.route.onboarding.page-title": "设置你的服务器",
 	"client.route.onboarding.self-hosted-detail": "连接到你自己的服务器，或邀请你加入的服务器。",
 	"client.route.onboarding.self-hosted-label": "自托管",
