@@ -74,8 +74,9 @@ export const seriesWindow = (
 	};
 };
 
-export const selectPinnedMetrics = (summaries: readonly MeasurementSummary[]) =>
-	summaries
+/** The pinned metrics, or the only one there is while nothing is pinned. */
+export const selectPinnedMetrics = (summaries: readonly MeasurementSummary[]) => {
+	const pinned = summaries
 		.flatMap((summary) =>
 			summary.pinnedAt === null ? [] : [{ summary, pinnedAt: Date.parse(summary.pinnedAt) }],
 		)
@@ -85,6 +86,8 @@ export const selectPinnedMetrics = (summaries: readonly MeasurementSummary[]) =>
 		)
 		.slice(0, MEASUREMENT_PIN_LIMIT)
 		.map(({ summary }) => summary);
+	return pinned.length === 0 && summaries.length === 1 ? summaries : pinned;
+};
 
 export const isStale = (latestAt: string, now: number) =>
 	DateTime.isGreaterThan(
@@ -163,12 +166,18 @@ export const groupReadings = (entries: readonly MeasurementLogEntry[]): readonly
 		);
 };
 
-export type MonthSection = { readonly label: string; readonly groups: readonly ReadingGroup[] };
+export type MonthSection = {
+	readonly label: string;
+	/** Older readings of this month are still to be loaded. */
+	readonly partial: boolean;
+	readonly groups: readonly ReadingGroup[];
+};
 
 export const groupByMonth = (
 	formatters: Formatters,
 	groups: readonly ReadingGroup[],
 	timeZone: TimeZone,
+	hasMore: boolean,
 ): readonly MonthSection[] => {
 	const format = dateFormat(formatters, "monthYear", timeZone);
 	const sections: { label: string; groups: ReadingGroup[] }[] = [];
@@ -181,5 +190,9 @@ export const groupByMonth = (
 			sections.push({ label, groups: [group] });
 		}
 	}
-	return sections;
+	return sections.map(({ label, groups: readings }, index) => ({
+		label,
+		groups: readings,
+		partial: hasMore && index === sections.length - 1,
+	}));
 };

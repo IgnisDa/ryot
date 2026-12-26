@@ -47,7 +47,7 @@ describe("OAuth storage", () => {
 						),
 					);
 
-					yield* TestClock.adjust("20 minutes");
+					yield* TestClock.adjust("48 hours");
 					const service = yield* OAuthStorage;
 					expect(yield* service.getTokenSet(origin)).toBeNull();
 					expect(yield* service.takePending(origin, "expired")).toBeNull();
@@ -85,7 +85,7 @@ describe("OAuth storage", () => {
 					const storage = yield* FakeOAuthStorage;
 					const fresh = makePendingAuthorization("https://ryot.example", {
 						state: "fresh",
-						createdAt: 20 * 60 * 1000,
+						createdAt: 47 * 60 * 60 * 1000,
 					});
 					const otherOrigin = { ...fresh, state: "other", serverOrigin: "https://other.example" };
 					yield* storage.seed(oauthPendingKey(origin, fresh.state), yield* encodeJson(fresh));
@@ -99,7 +99,7 @@ describe("OAuth storage", () => {
 						yield* encodeJson(otherOrigin),
 					);
 
-					yield* TestClock.adjust("20 minutes");
+					yield* TestClock.adjust("48 hours");
 					const service = yield* OAuthStorage;
 					yield* service.setPending({ ...fresh, state: "new" });
 

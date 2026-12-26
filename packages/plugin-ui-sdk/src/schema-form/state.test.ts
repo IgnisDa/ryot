@@ -7,6 +7,7 @@ import { objectContaining } from "@ryot-io/testing/matchers";
 import {
 	describeSchemaFormFields,
 	initialSchemaFormValues,
+	type SchemaFormValues,
 	toSchemaFormPayload,
 	validateSchemaFormValues,
 } from "./state";
@@ -156,10 +157,14 @@ describe("schema form state", () => {
 		expect(toSchemaFormPayload(cascadingVisibilitySchema, values)).toEqual({ advanced: false });
 	});
 
-	it("accepts empty strings and selections but requires a missing declared field", () => {
-		const errors = validateSchemaFormValues(schema, { title: "", region: "us", categories: [] }, t);
+	it("takes an emptied text field for an unanswered one", () => {
+		const errors = validateSchemaFormValues(
+			schema,
+			{ note: "", title: "", region: "us", categories: [] },
+			t,
+		);
 
-		expect(errors.size).toBe(0);
+		expect([...errors.keys()]).toEqual(["title"]);
 		expect(
 			validateSchemaFormValues(schema, { region: "us", title: undefined }, t).has("title"),
 		).toBe(true);
@@ -199,9 +204,24 @@ describe("schema form state", () => {
 			objectContaining({ key: "note", required: true }),
 		);
 		expect(validateSchemaFormValues(defaultedSchema, values, t).get("note")).toBe(
-			"Defaults make note required",
+			"Note is required",
 		);
 		expect(toSchemaFormPayload(defaultedSchema, values)).toEqual({ text: "", selections: [] });
+	});
+
+	it("says what a number field takes", () => {
+		const bounded = {
+			fields: {
+				pages: { ...described("Pages"), type: "integer" },
+				score: { ...described("Score"), type: "number", validation: { minimum: 0, maximum: 10 } },
+			},
+		} satisfies PropertySchema;
+		const message = (values: SchemaFormValues) => [
+			...validateSchemaFormValues(bounded, values, t).values(),
+		];
+
+		expect(message({ pages: "abc" })).toEqual(["Enter a whole number."]);
+		expect(message({ score: 11 })).toEqual(["Enter a number from 0 to 10."]);
 	});
 
 	it("lets explicit null override a default", () => {
@@ -230,7 +250,7 @@ describe("schema form state", () => {
 		expect(toSchemaFormPayload(defaultedSchema, { region: null })).toEqual({ region: null });
 	});
 
-	it("preserves empty strings and materialized defaults in the payload", () => {
+	it("leaves emptied text out of the payload and keeps materialized defaults", () => {
 		expect(
 			toSchemaFormPayload(schema, {
 				note: "",
@@ -240,16 +260,8 @@ describe("schema form state", () => {
 				region: undefined,
 				categories: ["work"],
 			}),
-		).toEqual({
-			note: "",
-			year: 2026,
-			region: "us",
-			archived: false,
-			title: "Sample",
-			categories: ["work"],
-		});
+		).toEqual({ year: 2026, region: "us", archived: false, title: "Sample", categories: ["work"] });
 		expect(toSchemaFormPayload(schema, { note: "", region: undefined })).toEqual({
-			note: "",
 			year: 2026,
 			region: "us",
 			archived: false,

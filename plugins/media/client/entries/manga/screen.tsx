@@ -1,4 +1,5 @@
 import { mangaRecipes } from "../../../shared/manga-recipes";
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type {
 	MediaActivityEventOf,
 	MediaPresentationDataOf,
@@ -7,7 +8,6 @@ import type {
 import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy, mediaListStateDetail } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
 import { mediaActivityCountFigure } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../../media/summary-state";
@@ -35,8 +35,8 @@ export const mangaSchema = defineFlatMediaSchema({
 	recipes: mangaRecipes,
 	facts: mangaSummaryFacts,
 	aspect: mediaSchemaAspects.manga,
+	logActivity: mediaActivityProfiles.manga,
 	presentationFacts: mangaPresentationFacts,
-	logActivity: mediaActivityLogger("manga", { verb: "read", kind: "manga" }),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.chapters") },
 	creditCopy: {
 		notice: catalogMessage("credits.notice.manga"),
@@ -45,8 +45,7 @@ export const mangaSchema = defineFlatMediaSchema({
 	},
 	activityCopy: (copy) =>
 		mediaFlatActivityCopy<MangaListStateSnapshot>(copy, {
-			verb: "read",
-			kind: "manga",
+			...mediaActivityProfiles.manga,
 			snapshot: { source: "anilist", detail: mediaListStateDetail },
 		}),
 });

@@ -12,7 +12,7 @@ import {
 	insertLibraryMembership,
 	logMediaActivity,
 } from "~/fixtures/plugins/media";
-import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
+import { mediaPluginFrame, openActivityLog } from "~/fixtures/plugins/media/frame";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
@@ -42,7 +42,7 @@ it.live("suggests the next volume of a volume-only Manga and completes at its vo
 			.getByRole("button", { exact: true, name: "Mark volume 4 read" })
 			.waitFor({ state: "visible", timeout: 150_000 });
 
-		yield* media.getByRole("button", { exact: true, name: "More logging options" }).click();
+		yield* openActivityLog(media);
 		const dialog = media.getByRole("dialog", { name: "Log activity" });
 		yield* dialog.waitFor({ state: "visible" });
 		expect(

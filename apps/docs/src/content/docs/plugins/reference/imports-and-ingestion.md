@@ -24,6 +24,47 @@ export const LogEntryInput = Schema.Struct({ ...SubmissionEnvelope.fields, note:
 
 `NonBlankString` rejects whitespace-only text.
 
+### Follow-ups
+
+When a page saves something with `useBackgroundSubmission`, Ryot shows a message once it's saved. Return `followUps` in
+the operation's output to offer what a person can still do about it from that message.
+
+| Field           | Meaning                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------- |
+| `operationSlug` | The operation Ryot runs for whatever the person picks                                   |
+| `context`       | JSON your follow-up operation needs                                                     |
+| `undo`          | Optional. `true` offers **Undo**                                                        |
+| `date`          | Optional. `true` offers **Change date**                                                 |
+| `rate`          | Optional. `true` offers a star rating in the person's scale                             |
+| `more`          | Optional. One more action: its `label`, and `done`, the message shown once it's applied |
+
+The follow-up operation takes `FollowUpInput`: the submission fields, `context`, `eventIds` (every
+event created from this message so far, not the ones it changed) and `action`.
+
+| `action.kind` | Carries                                |
+| ------------- | -------------------------------------- |
+| `undo`        | Nothing                                |
+| `more`        | Nothing                                |
+| `date`        | `calendarDate`, such as `2026-09-25`   |
+| `rate`        | `rating`, from 0 to 100 in every scale |
+
+```ts title="shared/log-operations.ts"
+import { FollowUpInput, OperationFollowUps } from "@ryot-io/plugin-kit/schema";
+
+export const LogEntryOutput = Schema.Struct({ followUps: Schema.optionalKey(OperationFollowUps) });
+
+export const LogFollowUpInput = Schema.Struct({
+  ...FollowUpInput.fields,
+  context: Schema.Struct({ entityId: Schema.String }),
+});
+```
+
+`context` comes back as you returned it. When an action changes what the next one needs, such as a new
+date that **Undo** has to take back too, return the new context from the follow-up operation as
+`followUpContext`. `OperationFollowUpResult` holds that field.
+
+Check that the events in `eventIds` still exist and belong to your plugin before you change them.
+
 ## Import sources
 
 Import sources map strict input schemas to workflows. A workflow lists the sources that start it in

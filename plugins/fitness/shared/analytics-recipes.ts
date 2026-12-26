@@ -45,6 +45,7 @@ import {
 	selectedAggregate,
 	selectedField,
 	selectedMeasure,
+	selectedOptionalRow,
 	selectedRows,
 	sumOf,
 	table,
@@ -147,6 +148,29 @@ const analyticsSources = (
 			),
 		),
 	};
+};
+/** Whether the person ever recorded a workout or a measurement, whatever the period. */
+export const fitnessRecordedRecipe = (reference: PluginIdentityReference) => {
+	const workout = table("entity", "recordedWorkout");
+	const reading = table("event", "recordedReading");
+	return defineRecipe({
+		map: (data) => Result.succeed(data.workout !== undefined || data.reading !== undefined),
+		queries: {
+			workout: selectedOptionalRow(workout, {
+				orderBy: [ascending(column(workout, "id"))],
+				where: entitySchemaPredicate(workout, "workout", reference),
+				selection: { id: selectedField(column(workout, "id"), Schema.String) },
+			}),
+			reading: selectedOptionalRow(reading, {
+				orderBy: [ascending(column(reading, "id"))],
+				selection: { id: selectedField(column(reading, "id"), Schema.String) },
+				where: and(
+					schemaOwnerPredicate(reading, "eventSchemaPluginId", reference),
+					eq(column(reading, "eventSchemaSlug"), literal("measurement-reading")),
+				),
+			}),
+		},
+	});
 };
 export const fitnessAnalyticsTotalsRecipe = (structural: {
 	readonly reference: PluginIdentityReference;

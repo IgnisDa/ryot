@@ -34,10 +34,13 @@ const catalog: PluginClientCatalog = [
 		health: "ready",
 		isHidden: false,
 		scope: "system",
+		dataAllowed: true,
+		gettingStarted: [],
+		createRoutes: null,
 		hasRootRoute: false,
-		clientEntities: null,
 		assistantStarters: null,
 		contentHash: "source-hash",
+		activationId: "activation",
 		name: testMessage("Fixture"),
 		installationId: "installation-1",
 		pluginId: PluginId.make("plugin-1"),
@@ -84,6 +87,12 @@ const makeView = (
 		removeProvider: () => view.rerender(<RyotProvider runtime={ryot.runtime}>{null}</RyotProvider>),
 	};
 };
+
+const showDocument = (value: DocumentVisibilityState) =>
+	act(() => {
+		Object.defineProperty(document, "visibilityState", { value, configurable: true });
+		document.dispatchEvent(new Event("visibilitychange"));
+	});
 
 describe("plugin catalog provider", () => {
 	it.live(
@@ -225,6 +234,45 @@ describe("plugin catalog provider", () => {
 				view.unmount();
 				yield* Effect.promise(() => view.runtime.dispose());
 			}),
+		testTimeout,
+	);
+
+	it.live(
+		"gives its connection back while the document is hidden and catches up when it returns",
+		() => {
+			const visibility = Object.getOwnPropertyDescriptor(document, "visibilityState");
+			return Effect.gen(function* () {
+				const view = makeView(() =>
+					Effect.succeed(
+						loadedPluginCatalog(
+							[{ ...catalog[0], contentHash: "updated-source-hash" }],
+							"version-2",
+						),
+					),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(true)));
+
+				showDocument("hidden");
+				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(false)));
+
+				showDocument("visible");
+				yield* Effect.promise(() => waitFor(() => expect(view.events.isSubscribed()).toBe(true)));
+				act(() => view.events.connect("version-2"));
+				yield* Effect.promise(() => screen.findByText("catalog:updated-source-hash"));
+				view.unmount();
+				yield* Effect.promise(() => view.runtime.dispose());
+			}).pipe(
+				Effect.ensuring(
+					Effect.sync(() => {
+						if (visibility) {
+							Object.defineProperty(document, "visibilityState", visibility);
+						} else {
+							Reflect.deleteProperty(document, "visibilityState");
+						}
+					}),
+				),
+			);
+		},
 		testTimeout,
 	);
 

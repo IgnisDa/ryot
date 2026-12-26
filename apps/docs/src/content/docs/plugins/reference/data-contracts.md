@@ -27,6 +27,8 @@ is the manifest's `configSchema`.
 - A string field with `format: { kind: "server-url" }` holds the address of a server the person runs,
   which the plugin's scripts may call. See
   [Servers people enter](/plugins/reference/manifest#servers-people-enter).
+- A string field with `format: { kind: "multiline" }` holds prose, and forms give it a box of several
+  lines.
 - A stored configuration may be at most 64 KiB; larger saves and restores are rejected.
 - Configuration is never copied into automation input or history.
 
@@ -46,7 +48,7 @@ Private configuration never reads environment variables.
 ## User settings
 
 System and private plugins may declare `userSettingsSchema`: non-secret per-user preferences that
-the kernel renders under **Settings → Plugin preferences**.
+the kernel renders under **Settings → Plugins**.
 
 | Supported                                                                       | Not supported                                                    |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
@@ -70,8 +72,9 @@ the kernel renders under **Settings → Plugin preferences**.
 - Retained execution reads use the pinned manifest schema; durable activity replay retains the
   recorded read.
 - System execution without a user can't read user settings.
-- `getUserPreferences` exposes the kernel-owned `disableIntegrations`. Interface locale, entity
-  content language and week start remain kernel preferences.
+- `getUserPreferences` returns the kernel-owned `timeZone`, the IANA zone the person's days are
+  counted in, and `disableIntegrations`. Interface locale, entity content language and week start
+  remain kernel preferences.
 - Client code reads the same resolved settings with the client SDK's
   `usePluginUserSettings(pluginId)`.
 
@@ -141,8 +144,8 @@ recipe its backend or client runs inline, is a `PluginRyotQLDocument`.
 | Field                     | Contract                                                                                                                                                   |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `mergeIdentityProperties` | Unique top-level entity properties whose persisted JSON values must match before user state can merge. Omission means no property-based merge restriction. |
-| `occursAtProperties`      | Top-level string or datetime properties, in order, used as the entity's date (see below)                                                                   |
-| `artworkShape`            | `portrait`, `square` or `wide`: the shape search results show artwork in. Omission means `portrait`                                                        |
+| `occursAtProperties`      | Top-level date, datetime or string properties, in order, used as the entity's date (see below)                                                             |
+| `artworkShape`            | `portrait`, `square`, `wide` or `logo` (whole, on a light square): the shape search results show artwork in. Omission means `portrait`                     |
 | `editor`                  | Opts the schema into the kernel entity editor (see below)                                                                                                  |
 | `refreshIntervalDays`     | Provider refresh interval; see [Population levels](/plugins/reference/package-layout#population-levels)                                                    |
 | `browse`                  | Filters and sorts; see [Browse fields](/plugins/reference/manifest#browse-fields)                                                                          |
@@ -182,10 +185,63 @@ Set `library` on an entity schema to list it in **Add to library**. Search group
 and uses the schema name and icon. A saved view is optional. A single-subject entity browser
 opens the matching type directly.
 
-Use `librarySchemaSlug` and `relationshipSlug` to identify existing library items. Set `entryEvent`
-to `null` or supply an `eventSchemaSlug` on the same entity schema and a translated `label` for
-the additional import action. Register search providers for the entity schema. Each provider
+Use `librarySchemaSlug` and `relationshipSlug` to identify existing library items. `entryActions`
+lists the buttons on each result that is not in the library yet. Each has an `icon`, a translated
+`label` and the `eventSchemaSlug` to record on the added item, declared on the same entity schema, or
+`null` to only add it. An empty list shows one **Add** button. Register search providers for the entity schema. Each provider
 can supply its own advanced options. A manual creation route belongs in `client.entities`.
+
+`bulkActions` adds buttons to the bar people see after selecting several items in one of the
+schema's saved views. Each has a `key`, an `icon`, a translated `label` and the `operationSlug` of a
+public operation in the same manifest. The operation is called with `{ action, entitySchemaSlug,
+entityIds }`, where `action` is the `key`, and with at most 20 entities a call, so a large selection
+takes several calls. When a call fails, the person can try again: Ryot repeats that call with the same
+idempotency key and goes on with the rest. Its input schema declares those three fields. Add a `warning` to an action that
+destroys something: it says what is lost, and the person confirms it first. A screen with its own
+`EntityBrowserController` builds the same buttons with `libraryBulkAction` from
+`@ryot-io/plugin-client-sdk/browser`.
+
+### Event history
+
+An event schema's `history` tells the kernel how to describe its records under **Recently** on
+Home and in Analytics. All fields are optional:
+
+| Field          | Meaning                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| `sentences`    | What a record says happened, such as "Read to page 120". Without a match, it shows the event's name |
+| `together`     | Text with a `count` argument for one row that stands for every item a day's records are on          |
+| `totalName`    | Plural name for a count of the items, for an entity schema that no navigation destination names     |
+| `countedBy`    | `session` to count the records of one session as one. Otherwise each item counts once               |
+| `component`    | `true` for records that are part of another one, such as the sets of a workout                      |
+| `role`         | `completion` for finishing the item, or `session` for time spent on it                              |
+| `sessionStart` | The item property that holds when a session started                                                 |
+| `calendarDate` | The event property that holds the day of a record whose time is unknown                             |
+| `unknownDate`  | The event property that is true when the date is unknown                                            |
+| `importedBy`   | The event property that is set on imported records                                                  |
+| `calculatedBy` | The event property that is set on records the plugin works out from others                          |
+
+`sentences` are tried in order, and the first one whose properties the record has is used. Each is
+row text from `catalogRowText(key, params)`, where a parameter is one of:
+
+- `{ event: "progress" }` or `{ entity: "pages" }`: a property of the record or of its item, by its
+  dotted path. `amount` converts a number first: `percent`, or `hours-of-minutes`,
+  `minutes-of-minutes`, `hours-of-seconds` and `minutes-of-seconds` to split a duration.
+- `{ partOf: ["show-season-to-show-episode", "show-to-show-season"] }`: the name of what the item is part of, reached by
+  following these relationships to their source in turn.
+- `{ text: "pages" }`: fixed text, such as a value a `select` argument chooses on.
+
+```ts title="manifest/schemas/entity.ts"
+history: {
+	role: "session",
+	sessionStart: "startedAt",
+	sentences: [
+		catalogRowText("event-schema.workout.workout-completed.sentence", {
+			hours: { entity: "activeDuration", amount: "hours-of-seconds" },
+			minutes: { entity: "activeDuration", amount: "minutes-of-seconds" },
+		}),
+	],
+},
+```
 
 ### Entity editor
 
@@ -196,6 +252,11 @@ create and edit their own entities of that schema, together with the listed rela
 - Each entry is `{ slug, direction }`, where `direction` is `outgoing`, `incoming` or `parent`.
 - Each slug must be unique and name a relationship schema declared in the same manifest that is
   anchored on this entity schema: its source for `outgoing`, its target for `incoming` and `parent`.
+- `createTitle` titles the form for a new entity, such as "New book". Without it, the form is titled by
+  the schema's name.
+- `leadingFields` lists the fields the form shows first. `providerFields` lists optional fields only a
+  provider fills in: the form leaves them out, and a save keeps their values.
+- A relationship can have its own `name` in the form, and `leading: true` puts it right after the name.
 - Omission means the schema has no editor.
 - Adding, changing or removing an editor is an allowed evolution.
 

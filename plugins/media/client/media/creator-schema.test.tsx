@@ -42,7 +42,6 @@ const renderBody = (
 			compact
 			state={state}
 			safeAreaTop={0}
-			settled={undefined}
 			refresh={() => undefined}
 			panels={{ activity: null }}
 			refreshOverview={() => undefined}

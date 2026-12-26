@@ -48,7 +48,6 @@ const exercise = (id: string, name: string, kind: string) => ({
 const pageContext = () => ({
 	...savedViewPageContext({
 		settings: {},
-		dataSources: { queries: {} },
 		savedViewId: "workout-exercise-picker",
 		rendererName: "workout-exercise-picker",
 		view: { icon: "dumbbell", name: "Workout exercise picker" },
@@ -238,7 +237,7 @@ describe("ExercisePicker", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => {
 						answerRequests(page, { exercisePage: (index) => pickerPage(index) });
-						expect(screen.getByText("No exercises match these filters")).toBeTruthy();
+						expect(screen.getByText("No exercises yet")).toBeTruthy();
 					}),
 				);
 

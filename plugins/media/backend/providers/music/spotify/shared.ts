@@ -1,11 +1,14 @@
 import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { parsePublishDate, parsePublishYear } from "../../../lib/publish-date";
 import { trimmedString } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchItem, searchNames } from "../../../lib/search-item";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	getFirstImage,
 	getImagesSortedBySize,
@@ -13,68 +16,56 @@ import {
 	spotifyGet,
 } from "../../../lib/vendors/spotify";
 
-const getPublishYear = (releaseDate: unknown) => {
-	const value = stringValue(releaseDate);
-	if (!value) {
-		return null;
-	}
-	const parsed = DateTime.make(value);
-	if (Option.isNone(parsed)) {
-		return null;
-	}
-	const year = DateTime.getPartUtc(parsed.value, "year");
-	return year > 0 ? year : null;
-};
-
-const getPublishDate = (releaseDate: unknown) => {
-	const value = stringValue(releaseDate);
-	if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-		return null;
-	}
-	return value;
-};
-
-export const search = defineProviderOperation("search", (input, host) => {
-	const offset = (input.page - 1) * SPOTIFY_SEARCH_PAGE_SIZE;
-	return spotifyGet(host, "/search", {
-		type: "track",
-		q: input.query,
-		offset: String(offset),
-		limit: String(SPOTIFY_SEARCH_PAGE_SIZE),
-	}).pipe(
-		Effect.map((dataValue) => {
-			const tracks = asRecord(asRecord(dataValue)?.["tracks"]);
-			const totalItems = numberValue(tracks?.["total"]) ?? 0;
-			const trackItems = asArray(tracks?.["items"]);
-			const items = trackItems.flatMap((track) => {
-				const record = asRecord(track);
-				const externalId = stringValue(record?.["id"]);
-				if (!externalId) {
-					return [];
-				}
-				const title = stringValue(record?.["name"]) ?? externalId;
-				const album = asRecord(record?.["album"]);
-				const publishYear = album ? getPublishYear(album["release_date"]) : null;
-				const imageUrl = album ? getFirstImage(album["images"]) : null;
-				return [
-					{
-						title,
-						externalId,
-						...(imageUrl === null ? {} : { imageUrl }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
+export const search = defineProviderOperation("search", (input, host) =>
+	searchWithYear(input, ({ page, year, query }) => {
+		const offset = (page - 1) * SPOTIFY_SEARCH_PAGE_SIZE;
+		return spotifyGet(host, "/search", {
+			type: "track",
+			offset: String(offset),
+			limit: String(SPOTIFY_SEARCH_PAGE_SIZE),
+			q: year === null ? query : `${query} year:${year}`,
+		}).pipe(
+			Effect.map((dataValue) => {
+				const tracks = asRecord(asRecord(dataValue)?.["tracks"]);
+				const totalItems = numberValue(tracks?.["total"]) ?? 0;
+				const trackItems = asArray(tracks?.["items"]);
+				const items = trackItems.flatMap((track) => {
+					const record = asRecord(track);
+					const externalId = stringValue(record?.["id"]);
+					if (!externalId) {
+						return [];
+					}
+					const title = stringValue(record?.["name"]) ?? externalId;
+					const album = asRecord(record?.["album"]);
+					const publishYear = album ? parsePublishYear(album["release_date"]) : null;
+					const imageUrl = album ? getFirstImage(album["images"]) : null;
+					return [
+						searchItem({
+							title,
+							imageUrl,
+							externalId,
+							metadata: [
+								...searchNames(
+									asArray(record?.["artists"]).map((entry) =>
+										stringValue(asRecord(entry)?.["name"]),
+									),
+								),
+								publishYear,
+							],
+						}),
+					];
+				});
+				return {
+					items,
+					details: {
+						totalItems,
+						nextPage: offset + trackItems.length < totalItems ? page + 1 : null,
 					},
-				];
-			});
-			return {
-				items,
-				details: {
-					totalItems,
-					nextPage: offset + trackItems.length < totalItems ? input.page + 1 : null,
-				},
-			};
-		}),
-	);
-});
+				};
+			}),
+		);
+	}),
+);
 
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {
@@ -115,7 +106,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 			});
 		}
 
-		const publishYear = album ? getPublishYear(album["release_date"]) : null;
+		const publishYear = album ? parsePublishYear(album["release_date"]) : null;
 		const durationMs = numberValue(track?.["duration_ms"]);
 		const duration = durationMs === null ? null : Math.trunc(durationMs / 1000);
 		const popularity = numberValue(track?.["popularity"]);
@@ -132,7 +123,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 				explicitLanguage,
 				byVariousArtists,
 				providerRating: popularity,
-				publishDate: album ? getPublishDate(album["release_date"]) : null,
+				publishDate: album ? parsePublishDate(album["release_date"]) : null,
 				images: getImagesSortedBySize(album?.["images"]).map((url) => ({
 					url,
 					type: "remote" as const,

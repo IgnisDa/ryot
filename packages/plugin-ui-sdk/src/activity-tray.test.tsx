@@ -14,7 +14,7 @@ const trayWith = (entries: ReadonlyArray<ActivityTrayEntry>) => (
 		compact={false}
 		announcement=""
 		entries={entries}
-		safeAreaBottom={0}
+		edge={{ inset: 0, side: "bottom" }}
 		label={testText("Background activity")}
 	/>
 );
@@ -25,7 +25,7 @@ describe("ActivityTray", () => {
 		render(
 			<ActivityTray
 				compact={false}
-				safeAreaBottom={0}
+				edge={{ inset: 0, side: "bottom" }}
 				label={testText("Background activity")}
 				announcement="Journal: Logged entry 3 saved"
 				entries={[
@@ -123,4 +123,45 @@ describe("ActivityTray", () => {
 			}),
 		testTimeout,
 	);
+
+	it("starts a date from today once saved, and waits while one is being picked", () => {
+		const held: boolean[] = [];
+		const saved: string[] = [];
+		const entry = {
+			id: "a",
+			status: "Saved",
+			source: "Garden",
+			title: testText("Finished"),
+			onHold: (hold: boolean) => held.push(hold),
+		};
+		const view = render(trayWith([{ ...entry, tone: "pending" }]));
+		view.rerender(
+			trayWith([
+				{
+					...entry,
+					tone: "success",
+					date: {
+						disabled: false,
+						latest: "2026-03-10",
+						label: testText("Change date"),
+						onSave: (day) => saved.push(day),
+					},
+				},
+			]),
+		);
+		const article = screen.getByRole("article", { name: "Garden: Finished" });
+		fireEvent.pointerEnter(article);
+		fireEvent.click(within(article).getByRole("button", { name: "Change date" }));
+		const field = within(article).getByLabelText("Change date");
+		expect(field).toHaveProperty("value", "2026-03-10");
+		fireEvent.pointerLeave(article);
+		fireEvent.blur(field);
+		expect(held.at(-1)).toBe(true);
+
+		fireEvent.change(field, { target: { value: "2026-03-08" } });
+		fireEvent.click(within(article).getByRole("button", { name: "Save" }));
+		expect(saved).toEqual(["2026-03-08"]);
+		expect(held.at(-1)).toBe(false);
+		view.unmount();
+	});
 });

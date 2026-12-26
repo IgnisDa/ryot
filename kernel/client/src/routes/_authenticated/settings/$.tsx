@@ -14,7 +14,7 @@ function SettingsNotFound() {
 			title={t(kernelMessage("client.route.settings.not-found.title"))}
 		>
 			<p role="status" className="text-text-muted">
-				{t(kernelMessage("client.route.page-not-found.detail"))}
+				{t(kernelMessage("client.route.page-not-found.help"))}
 			</p>
 		</SettingsFrame>
 	);

@@ -13,6 +13,8 @@ import { normalizePlainDescription } from "../plain-description";
 import { recordsValue, type UnknownRecord } from "../records";
 import { remoteImages } from "../remote-images";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
+import { searchItem } from "../search-item";
+import { youtubeIdFromUrl, youtubeTrailers } from "../trailers";
 import { mediaTranslationResult } from "../translation-result";
 import { fetchVendorJson } from "./http";
 
@@ -233,6 +235,14 @@ export const collectImages = (
 		...recordsValue(artworks).map((art) => [art["image"], getArtworkPurpose(art)] as const),
 	);
 
+export const collectTrailers = (trailers: unknown) =>
+	youtubeTrailers(
+		recordsValue(trailers).map((trailer) => ({
+			name: stringValue(trailer["name"]),
+			youtubeId: youtubeIdFromUrl(stringValue(trailer["url"])),
+		})),
+	);
+
 export const collectCompanyTypes = (companyTypes: unknown) =>
 	new Map(
 		recordsValue(companyTypes).flatMap((companyType) => {
@@ -388,6 +398,7 @@ export const searchTvdb = (
 	input: ProviderSearchInput,
 	options: {
 		readonly type: string;
+		readonly year?: null | number;
 		readonly nameKeys: readonly string[];
 		readonly imageKeys?: readonly string[];
 	},
@@ -398,6 +409,7 @@ export const searchTvdb = (
 		type: options.type,
 		offset: String(offset),
 		limit: String(input.pageSize),
+		...(options.year == null ? {} : { year: String(options.year) }),
 	}).pipe(
 		Effect.map((data) => {
 			const results = recordsValue(data["data"]);
@@ -413,7 +425,18 @@ export const searchTvdb = (
 				}
 				const imageValue = imageKeys.reduce<unknown>((value, key) => value ?? item[key], null);
 				const image = stringValue(imageValue);
-				return [{ title, externalId: id, ...(image === null ? {} : { imageUrl: image }) }];
+				return [
+					searchItem({
+						title,
+						externalId: id,
+						imageUrl: image,
+						description: item["overview"],
+						metadata: [
+							stringValue(item["director"]) ?? stringValue(item["network"]),
+							stringValue(item["year"]),
+						],
+					}),
+				];
 			});
 			return { items, details: { totalItems, nextPage: hasNext ? input.page + 1 : null } };
 		}),

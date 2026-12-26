@@ -389,7 +389,7 @@ describe("EntityResults", () => {
 				yield* flush(clock);
 				expect(definitionLoads).toBe(1);
 				expect(preparations).toBe(0);
-				expect(container.querySelectorAll('[role="status"]')).toHaveLength(20);
+				expect(container.querySelectorAll('[aria-busy="true"]')).toHaveLength(20);
 				act(() => definitionLoad?.resolve(definition));
 				yield* flush(clock);
 				expect({ mounts, preparations, definitionLoads }).toEqual({

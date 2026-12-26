@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { type RefObject, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
 import { Button } from "./button";
 import { Dialog } from "./dialog";
@@ -15,6 +15,8 @@ export function DestructiveConfirmation(props: {
 	readonly cancelLabel?: Text;
 	readonly pendingLabel?: Text;
 	readonly onClose: () => void;
+	/** A choice that changes what is deleted. */
+	readonly children?: ReactNode;
 	readonly onConfirm: () => void;
 	readonly actionDisabled?: boolean;
 	readonly confirmationPhrase?: string;
@@ -56,8 +58,9 @@ export function DestructiveConfirmation(props: {
 				</>
 			}
 		>
-			{requiresConfirmation || props.errorMessage !== undefined ? (
+			{requiresConfirmation || props.errorMessage !== undefined || props.children ? (
 				<div className="grid gap-3">
+					{props.children}
 					{requiresConfirmation ? (
 						<label
 							htmlFor={confirmationId}

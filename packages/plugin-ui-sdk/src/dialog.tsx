@@ -5,6 +5,7 @@ import clsx from "clsx";
 import type { ReactNode, RefObject } from "react";
 
 import { Modal, ModalClose } from "./modal";
+import { useViewport } from "./viewport";
 
 const sizeClasses = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-2xl" } as const;
 
@@ -16,33 +17,31 @@ const containerClasses = {
 
 const panelClasses = {
 	side: "h-full max-w-md",
-	sheet: "max-h-[92%] rounded-t-xl",
 	center: "max-h-[min(90%,48rem)] rounded-xl",
+	sheet: "max-h-[calc(100%-4rem)] rounded-t-xl",
 } as const;
 
-type DialogPlacement =
-	| { readonly kind: "alert"; readonly placement?: "side" | "center" }
-	| { readonly kind?: "dialog"; readonly placement?: "side" | "sheet" | "center" };
-
-export function Dialog(
-	props: DialogPlacement & {
-		readonly title: Text;
-		readonly open?: boolean;
-		readonly closeLabel: Text;
-		readonly footer?: ReactNode;
-		readonly onClose: () => void;
-		readonly children?: ReactNode;
-		readonly closeButton?: boolean;
-		readonly dismissible?: boolean;
-		readonly description?: ReactNode;
-		readonly safeAreaBottom?: number;
-		readonly size?: keyof typeof sizeClasses;
-		readonly onClosed?: undefined | (() => void);
-		readonly initialFocusRef?: RefObject<null | HTMLElement>;
-		readonly triggerRef?: undefined | RefObject<null | HTMLElement>;
-	},
-) {
-	const placement = props.placement ?? "center";
+/** On a compact screen every dialog but an alert opens as a bottom sheet. */
+export function Dialog(props: {
+	readonly title: Text;
+	readonly open?: boolean;
+	readonly closeLabel: Text;
+	readonly footer?: ReactNode;
+	readonly onClose: () => void;
+	readonly children?: ReactNode;
+	readonly closeButton?: boolean;
+	readonly dismissible?: boolean;
+	readonly description?: ReactNode;
+	readonly kind?: "alert" | "dialog";
+	readonly placement?: "side" | "center";
+	readonly size?: keyof typeof sizeClasses;
+	readonly onClosed?: undefined | (() => void);
+	readonly initialFocusRef?: RefObject<null | HTMLElement>;
+	readonly triggerRef?: undefined | RefObject<null | HTMLElement>;
+}) {
+	const { compact, safeAreaBottom } = useViewport();
+	const placement = compact && props.kind !== "alert" ? "sheet" : (props.placement ?? "center");
+	const footed = props.footer !== undefined;
 	const Content = placement === "sheet" ? Drawer.Content : "div";
 	return (
 		<Modal
@@ -97,20 +96,25 @@ export function Dialog(
 				)}
 			</header>
 			{props.children !== undefined && (
-				<Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 text-body">
+				<Content
+					className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 text-body"
+					style={
+						placement === "sheet" && !footed
+							? { paddingBottom: Math.max(20, safeAreaBottom + 12) }
+							: undefined
+					}
+				>
 					{props.children}
 				</Content>
 			)}
-			{props.footer !== undefined && (
+			{footed && (
 				<footer
 					style={
-						placement === "sheet"
-							? { paddingBottom: Math.max(14, (props.safeAreaBottom ?? 0) + 12) }
-							: undefined
+						placement === "sheet" ? { paddingBottom: Math.max(14, safeAreaBottom + 12) } : undefined
 					}
 					className={clsx(
 						"flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3.5",
-						placement === "sheet" && "*:flex-1",
+						placement === "sheet" && "*:flex-auto",
 					)}
 				>
 					{props.footer}

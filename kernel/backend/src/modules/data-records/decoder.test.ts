@@ -7,8 +7,8 @@ import { DataRecordsDecodeError, decodeDataJsonDocument } from "./decoder";
 const timestamp = "2024-01-02T03:04:05.000Z";
 const kernel = { kind: "kernel" };
 const entity = {
-	key: "book",
-	name: "Book",
+	key: "bed",
+	name: "Bed",
 	kind: "custom",
 	properties: {},
 	entitySchema: { owner: kernel, slug: "record" },
@@ -16,14 +16,14 @@ const entity = {
 const relationship = {
 	key: "link",
 	properties: {},
-	sourceEntityKey: "book",
-	targetEntityKey: "book",
+	sourceEntityKey: "bed",
+	targetEntityKey: "bed",
 	relationshipSchema: { slug: "link", owner: kernel },
 };
 const event = {
-	key: "read",
+	key: "dug",
 	properties: {},
-	entityKey: "book",
+	entityKey: "bed",
 	occurredAt: timestamp,
 	eventSchemaSlug: "recorded",
 };
@@ -60,19 +60,19 @@ it("refuses a document whose records carry fields only a backup restores", () =>
 		{
 			entities: [
 				{
-					key: "book",
-					name: "Book",
+					key: "bed",
+					name: "Bed",
 					kind: "reference",
 					entitySchema: entity.entitySchema,
 					restore: {
 						provider: null,
-						externalId: "book",
+						externalId: "bed",
 						dependency: {
 							kind: "bootstrap-reference",
 							identity: {
 								pluginKey: "p",
 								kind: "bootstrap",
-								externalId: "book",
+								externalId: "bed",
 								entitySchemaSlug: "record",
 							},
 						},

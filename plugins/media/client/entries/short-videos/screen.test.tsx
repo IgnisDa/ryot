@@ -39,7 +39,6 @@ const openPage = (days: readonly { app: string; date: string; count: number }[])
 			...savedViewPageContext({
 				settings: {},
 				savedViewId: "short-videos",
-				dataSources: { queries: {} },
 				rendererName: "short-videos",
 				view: { icon: "smartphone", name: "Short videos" },
 			}),

@@ -4,11 +4,14 @@ import type { ComponentProps, KeyboardEvent } from "react";
 const submitOnEnterInputTypes = new Set([
 	"tel",
 	"url",
+	"date",
 	"text",
+	"time",
 	"email",
 	"number",
 	"search",
 	"password",
+	"datetime-local",
 ]);
 
 type ActionFormProps = Omit<ComponentProps<"div">, "role" | "onSubmit" | "aria-label"> & {
@@ -19,6 +22,7 @@ type ActionFormProps = Omit<ComponentProps<"div">, "role" | "onSubmit" | "aria-l
 const isSubmitOnEnterInput = (target: null | EventTarget): target is HTMLInputElement =>
 	target instanceof HTMLInputElement && submitOnEnterInputTypes.has(target.type);
 
+/** Enter submits from a one-line field, and with Command or Control from anywhere in the form. */
 export function ActionForm({ label, onSubmit, onKeyDown, ...props }: ActionFormProps) {
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		onKeyDown?.(event);
@@ -27,7 +31,7 @@ export function ActionForm({ label, onSubmit, onKeyDown, ...props }: ActionFormP
 			event.key !== "Enter" ||
 			event.repeat ||
 			event.nativeEvent.isComposing ||
-			!isSubmitOnEnterInput(event.target)
+			!(event.metaKey || event.ctrlKey || isSubmitOnEnterInput(event.target))
 		) {
 			return;
 		}

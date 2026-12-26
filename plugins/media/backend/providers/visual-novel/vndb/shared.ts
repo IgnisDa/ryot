@@ -5,8 +5,10 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { parsePublishDate } from "../../../lib/publish-date";
+import { searchItem, searchMinutes, searchNames } from "../../../lib/search-item";
+import { searchWithYear } from "../../../lib/search-year";
 import {
-	extractDate,
 	extractYear,
 	readNextPage,
 	readResults,
@@ -15,7 +17,7 @@ import {
 } from "../../../lib/vendors/vndb";
 import { normalizeVndbDescription } from "../../../lib/vndb-description";
 
-const SEARCH_FIELDS = "title,image.url,released";
+const SEARCH_FIELDS = "title,image.url,released,description,length_minutes,developers.name";
 const DETAIL_FIELDS =
 	"title,image.url,released,screenshots.url,developers.id,developers.name," +
 	"length_minutes,tags.name,devstatus,description,rating";
@@ -54,45 +56,61 @@ const collectDevelopers = (developers: unknown): Developer[] => {
 const imageUrl = (value: unknown) => stringValue(asRecord(value)?.["url"]);
 
 export const search = defineProviderOperation("search", (input, host) =>
-	vndbPost(
-		host,
-		"vn",
-		{
-			count: true,
-			page: input.page,
-			fields: SEARCH_FIELDS,
-			results: input.pageSize,
-			filters: ["search", "=", input.query],
-		},
-		"VNDB VN search request failed",
-	).pipe(
-		Effect.map((payload) => {
-			const items = readResults(payload).flatMap((vn) => {
-				const record = asRecord(vn);
-				const externalId = stringValue(record?.["id"]);
-				const name = stringValue(record?.["title"]);
-				if (!externalId || !name) {
-					return [];
-				}
-				const image = imageUrl(record?.["image"]);
-				const publishYear = extractYear(record?.["released"]);
-				return [
-					{
-						externalId,
-						title: name,
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
-				];
-			});
-			return {
-				items,
-				details: {
-					totalItems: readTotalItems(payload),
-					nextPage: readNextPage(payload, input.page),
-				},
-			};
-		}),
+	searchWithYear(input, ({ page, year, query, pageSize }) =>
+		vndbPost(
+			host,
+			"vn",
+			{
+				page,
+				count: true,
+				results: pageSize,
+				fields: SEARCH_FIELDS,
+				filters:
+					year === null
+						? ["search", "=", query]
+						: [
+								"and",
+								["search", "=", query],
+								["released", ">=", `${year}-01-01`],
+								["released", "<=", `${year}-12-31`],
+							],
+			},
+			"VNDB VN search request failed",
+		).pipe(
+			Effect.map((payload) => {
+				const items = readResults(payload).flatMap((vn) => {
+					const record = asRecord(vn);
+					const externalId = stringValue(record?.["id"]);
+					const name = stringValue(record?.["title"]);
+					if (!externalId || !name) {
+						return [];
+					}
+					const image = imageUrl(record?.["image"]);
+					const publishYear = extractYear(record?.["released"]);
+					return [
+						searchItem({
+							externalId,
+							title: name,
+							imageUrl: image,
+							description: record?.["description"],
+							metadata: [
+								...searchNames(
+									asArray(record?.["developers"]).map((entry) =>
+										stringValue(asRecord(entry)?.["name"]),
+									),
+								),
+								publishYear,
+								searchMinutes(numberValue(record?.["length_minutes"])),
+							],
+						}),
+					];
+				});
+				return {
+					items,
+					details: { totalItems: readTotalItems(payload), nextPage: readNextPage(payload, page) },
+				};
+			}),
+		),
 	),
 );
 
@@ -171,9 +189,9 @@ export const details = defineProviderOperation("details", (input, host) => {
 			properties: {
 				images,
 				lengthMinutes,
-				publishDate: extractDate(vn["released"]),
 				publishYear: extractYear(vn["released"]),
 				providerRating: numberValue(vn["rating"]),
+				publishDate: parsePublishDate(vn["released"]),
 				sourceUrl: `https://vndb.org/${input.externalId}`,
 				productionStatus: devstatusToString(vn["devstatus"]),
 				description: yield* normalizeVndbDescription(vn["description"], "https://vndb.org"),

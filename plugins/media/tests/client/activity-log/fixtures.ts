@@ -30,10 +30,13 @@ export const contextTarget = (overrides: Row = {}) => ({
 	chapters: null,
 	episodes: null,
 	position: null,
+	timeSpent: null,
 	restriction: null,
 	state: "untracked",
 	schemaSlug: "movie",
+	positionTotal: null,
 	progressPercent: null,
+	latestActivityAt: null,
 	platformReleases: null,
 	seasons: includeRows([]),
 	showNextUp: includeRows([]),
@@ -44,6 +47,9 @@ export const contextTarget = (overrides: Row = {}) => ({
 	...overrides,
 });
 
+/** An episode nobody has started, as far as its position goes. */
+export const unplayed = { runtime: 48, position: null, progressPercent: null };
+
 export const seasonRow = (seasonNumber: number) => ({
 	seasonNumber,
 	id: `season-${seasonNumber}`,
@@ -52,7 +58,10 @@ export const seasonRow = (seasonNumber: number) => ({
 
 export const choiceRow = (seasonNumber: number, episodeNumber: number, state = "untracked") => ({
 	state,
+	runtime: 48,
 	episodeNumber,
+	position: null,
+	progressPercent: null,
 	publishDate: "2025-01-01",
 	id: `s${seasonNumber}e${episodeNumber}`,
 	name: `Episode ${episodeNumber} of ${seasonNumber}`,
@@ -83,6 +92,7 @@ export type ActivityLogFake = {
 	readonly consumedOn?: readonly string[];
 	readonly earlier?: Readonly<Record<string, Pages>>;
 	readonly seasons?: Readonly<Record<number, Pages>>;
+	readonly reviewLinks?: { readonly reviews: readonly Row[]; readonly occurrences: readonly Row[] };
 };
 
 const pagedRows = (pages: Pages, after: string | undefined) => {
@@ -172,6 +182,16 @@ export const activityLogQuery =
 						fake.earlier?.[anchor ?? ""] ?? [],
 						rowsPagination(document, "episodes")?.after,
 					),
+				},
+			});
+		}
+		if (reads("reviewLinkReview")) {
+			const { reviews = [], occurrences = [] } = fake.reviewLinks ?? {};
+			const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
+			return Effect.succeed({
+				data: {
+					reviews: rowsResult(reviews, pageInfo),
+					occurrences: rowsResult(occurrences, pageInfo),
 				},
 			});
 		}

@@ -14,7 +14,7 @@ pages, Home, calendar and stats.
 ## What's in your library
 
 A title joins your library when you add it, log something for it, import it, record a copy you own,
-or start monitoring it. Its page then shows **In your library** under the title.
+or start monitoring it.
 
 Titles you only come across, such as a recommendation or a movie in an actor's credits, aren't in
 your library until you add them. Wherever Ryot lists titles, the ones in your library have a small
@@ -23,13 +23,13 @@ check mark.
 ## Find titles
 
 Each type has a page, such as **Movies**, **Shows** or **Books**, plus pages for series and
-franchises, **All people** and **All companies**. Useful filters include:
+franchises, **People** and **Companies**. Useful filters include:
 
 - **Status**, such as **Backlog**, **In progress**, **On hold** or **Completed**.
-- **Your rating**, **Times completed** and **Last completed**.
+- **Your rating**, **Public rating**, **Times completed** and **Last completed**.
 - **Date added to library** and **Activity** (when you last did something with it).
 - **Monitored** and **Owned**.
-- **Genres**, **Source** and **Publish year**.
+- **Genres**, and **Details from**, the source a title's details came from.
 
 See [Views](/concepts/views) for how search, filters and layouts work, and
 [Collections](/concepts/collections) to make your own lists, such as comfort movies.
@@ -40,7 +40,7 @@ Record the DVDs, Blu-rays, digital purchases and other copies you own.
 
 <Steps>
 
-1. Open the title, or an episode, and select **Owned copies**.
+1. Open the title, or an episode, then open its **⋯** menu and select **Owned copies**.
 2. Select **Add copy**.
 3. Fill in what you know, such as **Format**, **Resolution**, **HDR** or **Audio codec**. Every
    field is optional.
@@ -65,11 +65,17 @@ marked **Synced**, and the integration keeps them up to date, so you can't edit 
   videos.
 
 Titles without a known date don't appear. For a one-time reminder about a title, choose
-**Reminders** from its menu; see [Reminders](/concepts/reminders).
+**Reminders** from its **⋯** menu; see [Reminders](/concepts/reminders).
+
+## Change several titles at once
+
+Open the **⋯** menu of a page such as **Movies**, choose **Select** and tick the titles. The bar at the
+bottom can add them to a collection, add them to your backlog, mark them finished or remove them from
+your library.
 
 ## Remove a title or merge duplicates
 
-Open the title and use its menu:
+Open the title and use its **⋯** menu:
 
 - **Delete your data…** deletes everything you recorded for the title, its seasons and episodes:
   history, reviews, owned copies and monitoring. It also takes the title out of your collections.
@@ -77,12 +83,14 @@ Open the title and use its menu:
 - **Merge your data into…** moves everything you recorded to another title of the same type, such as
   when you added the same movie twice from two different sources. Episodes are paired by season and
   episode number. If some can't be paired, nothing is merged.
+- **Delete title…** deletes a title you created yourself, with its seasons, episodes and everything
+  you recorded for it. You can't undo this.
 
 An import or integration can add a removed title back the next time it runs.
 
 ## Media settings
 
-Open **Settings**, then **Plugin preferences**, and choose **Media**:
+Open **Settings**, then **Plugins**, and choose **Preferences** under **Media**:
 
 | Setting                                          | What it does                                                                                          |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -104,6 +112,10 @@ in [Preferences](/concepts/preferences).
 **"Where to watch" is missing.**
 It only appears for movies and shows, and only when there are services for your
 **Viewing country**. Pick your country in Media settings if the automatic choice is wrong.
+
+**A title has no trailers.**
+Trailers appear for movies, shows, anime and video games when the source of the details lists one on
+YouTube. If you added the title a while ago, open it and select **Refresh details**.
 
 **A title I removed came back.**
 An import or integration added it again. Pause that integration, or remove the title from the other

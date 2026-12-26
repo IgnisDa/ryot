@@ -851,8 +851,7 @@ it.live("keeps one rich mixed entity browser runtime across pagination and layou
 		expect(assetRequests).not.toContain(fitnessCss);
 		yield* runtime.locator("body").evaluate((body) => body.setAttribute("data-e2e-page", "stable"));
 
-		yield* runtime.getByRole("button", { name: "Count all" }).click();
-		yield* expectVisibleText(runtime.locator("body"), "2 of 5 results");
+		yield* expectVisibleText(runtime.locator("body"), "5 items");
 		yield* runtime.getByRole("button", { name: "Load more" }).click();
 		yield* runtime
 			.getByRole("link", { exact: true, name: "04 Composed Strength Workout" })

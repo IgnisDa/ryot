@@ -16,6 +16,8 @@ type MenuButtonProps = {
 	readonly disabled?: boolean;
 	readonly note?: Text | undefined;
 	readonly align?: "end" | "start";
+	/** `glass` sits on artwork; it styles only the inline trigger. */
+	readonly tone?: "ghost" | "glass";
 	readonly value?: Text | undefined;
 	readonly matchTriggerWidth?: boolean;
 	readonly triggerElement?: ReactElement;
@@ -72,7 +74,7 @@ function menuTrigger(t: ReturnType<typeof useT>, { triggerRef, ...props }: MenuB
 			label={props.label}
 			disabled={props.disabled}
 			size={props.trigger === "toolbar" ? "md" : "sm"}
-			tone={props.trigger === "toolbar" ? "filled" : "ghost"}
+			tone={props.trigger === "toolbar" ? "filled" : (props.tone ?? "ghost")}
 		>
 			{icon}
 		</IconButton>

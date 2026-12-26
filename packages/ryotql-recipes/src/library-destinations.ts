@@ -1,5 +1,5 @@
 import { ProviderLibraryMembership } from "@ryot-io/contract/modules/entity-providers/schemas";
-import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
+import { EntitySchemaSlug, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { Message } from "@ryot-io/i18n/message";
 import {
 	and,
@@ -45,6 +45,7 @@ export const libraryDestinationsRecipe = defineRecipe({
 				workspace: selectedField(column(plugin, "name"), Message),
 				icon: selectedField(column(entity, "icon"), Schema.String),
 				slug: selectedField(column(entity, "slug"), EntitySchemaSlug),
+				packageId: selectedField(column(plugin, "packageId"), PluginPackageId),
 				library: selectedField(column(entity, "library"), ProviderLibraryMembership),
 			},
 		}),

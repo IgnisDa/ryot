@@ -18,7 +18,7 @@ import { pollUntil } from "~/fixtures/kernel/polling";
 import { executeRyotQLRecipe } from "~/fixtures/kernel/ryotql";
 import { designCode, diary, diaryWithGuest } from "~/fixtures/kernel/trackers";
 import { seedWeeks, weeksCode } from "~/fixtures/kernel/weekly-history";
-import { createMeasurementMetric } from "~/fixtures/plugins/fitness/measurements";
+import { weightMetricId } from "~/fixtures/plugins/fitness/measurements";
 import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
 import { assert, expect, it } from "~/support/effect-test";
@@ -249,7 +249,7 @@ it.live("reviews an ordered navigation change in Ryo before committing it", () =
 it.live("tries a numeric shortcut locally and approves only its placement", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
-		const { entityId } = yield* createMeasurementMetric(client, { unit: "kg", name: "Weight" });
+		const entityId = yield* weightMetricId(client);
 		const apps = yield* client.call((api) => Effect.succeed(api.applications));
 		const { action } = requirePresent((yield* apps.get()).actions[0], "measurement");
 		const change = { action, remove: false, kind: "shortcut", optionId: entityId };

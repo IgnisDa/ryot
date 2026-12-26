@@ -5,6 +5,10 @@
 	--color-hover: var(--hover);
 	--color-focus: var(--focus);
 	--color-overlay: var(--overlay);
+	--color-glass: var(--glass);
+	--color-glass-ink: var(--glass-ink);
+	--color-glass-track: var(--glass-track);
+	--color-glass-progress: var(--glass-progress);
 	--color-accent-deep: var(--accent-deep);
 	--color-accent: var(--accent);
 	--color-brand: var(--brand);
@@ -19,6 +23,7 @@
 	--color-surface: var(--surface);
 	--color-surface-2: var(--surface-2);
 	--color-surface-3: var(--surface-3);
+	--color-logo-tile: var(--logo-tile);
 	--color-info-soft: var(--info-soft);
 	--color-translate: var(--translate);
 	--color-text-muted: var(--text-muted);
@@ -77,7 +82,10 @@
 	--shadow-small: var(--elevation-small);
 	--shadow-raised: var(--elevation-raised);
 	--shadow-overlay: var(--elevation-overlay);
+	--animate-appear: appear 200ms ease-out;
+	--animate-appear-late: appear 200ms ease-out 400ms backwards;
 	--animate-sync-pulse: sync-pulse 1.4s ease-in-out infinite;
+	--animate-settle-done: settle-done 400ms ease-out;
 	--animate-settle-ring: settle-ring 900ms ease-out forwards;
 	--animate-sync-sweep: sync-sweep 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
@@ -86,6 +94,27 @@
 	font-family: var(--font-family-display);
 	font-weight: 800;
 	letter-spacing: -0.01em;
+}
+
+/* Gives a small control a 44px touch area without moving what surrounds it. The control sets its own position. */
+@utility touch-target {
+	@media (pointer: coarse) {
+		&::before {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: max(100%, 2.75rem);
+			height: max(100%, 2.75rem);
+			content: "";
+			translate: -50% -50%;
+		}
+	}
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
 }
 
 @keyframes sync-pulse {
@@ -106,6 +135,22 @@
 
 	to {
 		transform: translateX(100%);
+	}
+}
+
+@keyframes settle-done {
+	from {
+		transform: scale(0.85);
+		box-shadow: 0 0 0 0 var(--brand);
+	}
+
+	45% {
+		transform: scale(1.1);
+	}
+
+	to {
+		transform: scale(1);
+		box-shadow: 0 0 0 8px transparent;
 	}
 }
 

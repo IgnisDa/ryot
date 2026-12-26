@@ -3,7 +3,7 @@ import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 import { formatDuration } from "@ryot-io/plugin-ui-sdk";
-import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import type { MediaPosition } from "../../shared/consumption";
 import type {
@@ -12,7 +12,7 @@ import type {
 	mediaReviewEventSelection,
 } from "../../shared/media-recipes";
 import type { MediaText } from "../messages";
-import { formatLocalDateKey, localDayCount } from "./date";
+import { calendarDateKey, calendarDayCount, formatLocalDateKey } from "./date";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "./query-state";
 
 export type NonEmpty<Value> = readonly [Value, ...Value[]];
@@ -61,7 +61,9 @@ export type ActivityAnchor = {
 	readonly dateUnknown?: boolean;
 };
 
+/** The calendar days dated activity covers, from the first start to the last entry. */
 export type MediaActivitySpan =
+	| undefined
 	| { readonly latest: string; readonly bound: "partial" }
 	| {
 			readonly days: number;
@@ -73,6 +75,7 @@ export type MediaActivitySpan =
 export type MediaActivityRowBase = ActivityAnchor & {
 	readonly type: string;
 	readonly absorbed?: number;
+	readonly startedOn?: string | undefined;
 	readonly consumptionEventIds?: readonly string[];
 	readonly events?: readonly MediaActivityEventRef[];
 };
@@ -386,17 +389,24 @@ export const absorbProgressRun = <
 	},
 });
 
-const activitySpan = <Row extends ActivityAnchor>(
-	rows: NonEmpty<Row>,
+const activitySpan = (
+	rows: readonly (ActivityAnchor & { readonly startedOn?: string | undefined })[],
 	truncated: boolean,
 ): MediaActivitySpan => {
-	const [latestRow] = rows;
-	const latest = latestRow.occurredAt;
-	const earliest = rows.at(-1)?.occurredAt ?? latest;
-	if (truncated) {
-		return { latest, bound: "partial" };
+	const dated = rows.filter(({ dateUnknown }) => dateUnknown !== true);
+	const days = dated
+		.flatMap(({ dateKey, startedOn }) =>
+			startedOn === undefined ? [dateKey] : [dateKey, calendarDateKey(startedOn)],
+		)
+		.sort(compareCodeUnits);
+	const latest = days.at(-1);
+	const earliest = days.at(0);
+	if (latest === undefined || earliest === undefined) {
+		return undefined;
 	}
-	return { latest, earliest, bound: "full", days: localDayCount(earliest, latest) };
+	return truncated
+		? { latest, bound: "partial" }
+		: { latest, earliest, bound: "full", days: calendarDayCount(earliest, latest) };
 };
 
 export const mediaCollectionRowLabel = (text: MediaText, row: MediaActivityCollectionRow) =>
@@ -405,7 +415,9 @@ export const mediaCollectionRowLabel = (text: MediaText, row: MediaActivityColle
 		: text("timeline.collection-removed", { name: row.name });
 
 /** Rows newest first as a timeline and its span, or `undefined` when nothing was recorded. */
-export const mediaActivityRowsView = <Row extends ActivityAnchor>(
+export const mediaActivityRowsView = <
+	Row extends ActivityAnchor & { readonly startedOn?: string | undefined },
+>(
 	rows: readonly Row[],
 	predicates: ActivityRowPredicates<Row>,
 	truncated: boolean,
@@ -415,14 +427,18 @@ export const mediaActivityRowsView = <Row extends ActivityAnchor>(
 		(left, right) =>
 			compareCodeUnits(right.occurredAt, left.occurredAt) || compareCodeUnits(left.key, right.key),
 	);
-	const spanned = nonEmpty(sorted);
 	const timeline = mediaActivityTimeline(
 		merge === undefined ? sorted : mergeActivityRuns(sorted, merge),
 		predicates,
 	);
-	return timeline === undefined || spanned === undefined
-		? undefined
-		: { timeline, span: activitySpan(spanned, truncated) };
+	if (timeline === undefined) {
+		return undefined;
+	}
+	// A truncated list only reports its latest activity, of any kind.
+	const spanned = truncated
+		? sorted
+		: sorted.filter((row) => predicates.isWatching(row) || predicates.isCompletion(row));
+	return { timeline, span: activitySpan(spanned, truncated) };
 };
 
 export const mapMediaActivity = <Result, View>(
@@ -440,11 +456,20 @@ export const mapMediaActivity = <Result, View>(
 export const mediaActivityDateLabel = (
 	text: MediaText,
 	formatters: Formatters,
-	row: ActivityAnchor & { readonly dateUnknown?: boolean },
+	row: ActivityAnchor,
 ) =>
 	row.dateUnknown === true
 		? text("property.date-unknown")
-		: (row.calendarDate ?? formatDate(formatters, "date", row.occurredAt));
+		: formatCalendarDate(formatters, "date", row.dateKey);
+
+export const mediaActivityStartLabel = (
+	text: MediaText,
+	formatters: Formatters,
+	startedOn: string,
+) =>
+	text("activity.started-on", {
+		date: formatCalendarDate(formatters, "date", calendarDateKey(startedOn)),
+	});
 
 export const mediaActivityTimeLabel = (
 	formatters: Formatters,
@@ -465,36 +490,42 @@ const spanRangeLabel = (
 	earliest: string,
 	latest: string,
 ) => {
-	if (formatLocalDateKey(earliest) === formatLocalDateKey(latest)) {
-		return formatDate(formatters, "date", latest);
-	}
-	return text("timeline.span-range", {
-		end: formatDate(formatters, "date", latest),
-		start:
-			formatDate(formatters, "year", earliest) === formatDate(formatters, "year", latest)
-				? formatDate(formatters, "dayMonth", earliest)
-				: formatDate(formatters, "date", earliest),
-	});
+	const end = formatCalendarDate(formatters, "date", latest);
+	const sameYear = earliest.slice(0, 4) === latest.slice(0, 4);
+	return earliest === latest
+		? end
+		: text("timeline.span-range", {
+				end,
+				start: formatCalendarDate(formatters, sameYear ? "dayMonth" : "date", earliest),
+			});
 };
 
-export const mediaActivitySpanLabel = (
+/** The span as a figure, or none when no activity has a date. */
+export const mediaActivitySpanFigures = (
 	text: MediaText,
 	formatters: Formatters,
 	span: MediaActivitySpan,
-) => {
+): readonly MediaActivityFigure[] => {
+	if (span === undefined) {
+		return [];
+	}
 	if (span.bound === "partial") {
-		return {
-			detail: undefined,
-			label: text("timeline.latest"),
-			value: formatDate(formatters, "date", span.latest),
-		};
+		return [
+			{
+				detail: undefined,
+				label: text("timeline.latest"),
+				value: formatCalendarDate(formatters, "date", span.latest),
+			},
+		];
 	}
 	const { days, latest, earliest } = span;
-	return {
-		label: text("timeline.span"),
-		value: text("timeline.span-days", { count: days }),
-		detail: spanRangeLabel(text, formatters, earliest, latest),
-	};
+	return [
+		{
+			label: text("timeline.span"),
+			value: text("timeline.span-days", { count: days }),
+			detail: spanRangeLabel(text, formatters, earliest, latest),
+		},
+	];
 };
 
 export const mediaActivityError = (text: MediaText) => ({ title: text("timeline.error-title") });

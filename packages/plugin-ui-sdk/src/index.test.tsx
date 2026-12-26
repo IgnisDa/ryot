@@ -22,6 +22,22 @@ describe("ActionForm", () => {
 		expect(submissions).toBe(1);
 	});
 
+	it("submits on Enter from a date and on Command or Control with Enter from anywhere", () => {
+		let submissions = 0;
+		render(
+			<ActionForm label={testText("Log")} onSubmit={() => (submissions += 1)}>
+				<input type="date" aria-label="Finished" />
+				<textarea aria-label="Note" />
+			</ActionForm>,
+		);
+
+		fireEvent.keyDown(screen.getByLabelText("Finished"), { key: "Enter" });
+		fireEvent.keyDown(screen.getByLabelText("Note"), { key: "Enter", metaKey: true });
+		fireEvent.keyDown(screen.getByLabelText("Note"), { key: "Enter", ctrlKey: true });
+
+		expect(submissions).toBe(3);
+	});
+
 	it("does not submit from multiline inputs or during IME composition", () => {
 		let submissions = 0;
 		render(

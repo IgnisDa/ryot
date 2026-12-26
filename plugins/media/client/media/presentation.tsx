@@ -1,28 +1,23 @@
-import {
-	useEntitySchemaName,
-	usePluginIdentity,
-	useUserPreferences,
-} from "@ryot-io/plugin-client-sdk/react";
+import { useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import { RatingValue } from "@ryot-io/plugin-ui-sdk";
 
 import {
 	type MediaPresentationData,
 	mediaPresentationSource,
 } from "../../shared/entity-presentations";
-import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
-import { defineMediaPresentationPair } from "./entity-presentation";
+import { useMediaCopy } from "../messages";
+import { defineMediaPresentationPair, mediaEntityFacts } from "./entity-presentation";
 
 function Facts({ data }: { readonly data: MediaPresentationData }) {
+	const copy = useMediaCopy();
 	const scale = useUserPreferences().data?.ratingScale;
-	const schemaName = useEntitySchemaName();
-	const { pluginId } = usePluginIdentity(PLUGIN_PACKAGE_ID);
 	return (
 		<div className="grid min-w-0 gap-1 text-label text-text-muted">
-			<span className="truncate">
-				{schemaName({ ownerPluginId: pluginId, entitySchemaSlug: data.schemaSlug })}
-			</span>
-			{data.primary !== null && <span className="truncate">{data.primary}</span>}
-			{data.secondary !== null && <span className="truncate">{data.secondary}</span>}
+			{mediaEntityFacts(copy, data).map((fact) => (
+				<span key={fact} className="truncate">
+					{fact}
+				</span>
+			))}
 			{data.rating !== null && scale !== undefined && (
 				<RatingValue
 					scale={scale}

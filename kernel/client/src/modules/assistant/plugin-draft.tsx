@@ -10,7 +10,6 @@ import { type RefObject, useRef, useState } from "react";
 
 import { EmbeddedPluginDraftPreview } from "#/modules/pages/runtime/embedded-preview";
 import { pluginDraftPreviewHref } from "#/modules/plugins/catalog/location";
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 /** A built plugin draft, named as its installed plugin when it has one. */
 export function AssistantPluginDraft(props: {
@@ -52,7 +51,6 @@ function PluginDraftDialog(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const navigate = useNavigate();
 	return (
 		<Dialog
@@ -60,7 +58,6 @@ function PluginDraftDialog(props: {
 			title={props.name}
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
-			placement={edge.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("client.assistant.draft.close-preview"))}
 			description={t(kernelMessage("client.assistant.draft.preview-description"))}
 			footer={

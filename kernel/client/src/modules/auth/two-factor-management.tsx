@@ -1,13 +1,14 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, CopyField, type CopyFieldAction, FieldMessage } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { renderSVG } from "uqr";
 
 import type { HostedAuthService } from "#/modules/auth/hosted-service";
+import { shareActionWith } from "#/modules/device/share";
 
 type TwoFactorEnrollment = Effect.Success<ReturnType<TwoFactorActions["enableTwoFactor"]>>;
 
@@ -22,6 +23,12 @@ type ManagementView =
 	| { readonly kind: "enroll"; readonly enrollment: TwoFactorEnrollment }
 	| { readonly kind: "confirm"; readonly action: "disable" | "regenerate" }
 	| { readonly message: Message; readonly kind: "backup-codes"; readonly codes: readonly string[] };
+
+const share = shareActionWith((work: Parameters<CopyFieldAction["run"]>[0]) => {
+	const controller = new AbortController();
+	void Effect.runPromiseExit(work, { signal: controller.signal });
+	return () => controller.abort();
+});
 
 const confirmActions = {
 	disable: {
@@ -136,16 +143,12 @@ export function TwoFactorManagement(props: {
 	if (view.kind === "backup-codes") {
 		return (
 			<ManagementPanel subtitle={view.message}>
-				<ul
-					aria-label={t(kernelMessage("client.auth.management.backup-codes-label"))}
-					className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface-2 p-3"
-				>
-					{view.codes.map((code) => (
-						<li key={code}>
-							<code className="font-mono text-body text-text">{code}</code>
-						</li>
-					))}
-				</ul>
+				<CopyField
+					multiline
+					value={view.codes.join("\n")}
+					action={share({ text: view.codes.join("\n") })}
+					label={t(kernelMessage("client.auth.management.backup-codes-label"))}
+				/>
 				<Button width="full" type="button" variant="primary" onClick={props.onDone}>
 					{t(kernelMessage("common.action.done"))}
 				</Button>
@@ -209,37 +212,6 @@ function ManagementPanel(props: { readonly subtitle: Message; readonly children:
 	);
 }
 
-function TotpEnrollmentDetails(props: { readonly enrollment: TwoFactorEnrollment }) {
-	const t = useT();
-	const qrCode = useMemo(
-		() => `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(props.enrollment.totpURI))}`,
-		[props.enrollment.totpURI],
-	);
-	return (
-		<div className="ui-stack items-center">
-			<img
-				width={192}
-				height={192}
-				src={qrCode}
-				className="rounded-lg"
-				alt={t(kernelMessage("client.auth.management.qr-alt"))}
-			/>
-			<p className="text-body text-text-muted">
-				{t(kernelMessage("client.auth.management.cant-scan"))}
-			</p>
-			<code
-				className="font-mono text-body break-all text-text"
-				aria-label={t(kernelMessage("client.auth.management.setup-key"))}
-			>
-				{props.enrollment.secret}
-			</code>
-			<a href={props.enrollment.totpURI} className="text-body font-semibold text-accent-text">
-				{t(kernelMessage("client.auth.management.open-authenticator"))}
-			</a>
-		</div>
-	);
-}
-
 function ActionButton(props: {
 	readonly submit: Message;
 	readonly pending: Message;
@@ -269,6 +241,40 @@ function ActionButton(props: {
 			<Button width="full" type="button" onClick={run} variant="primary" disabled={pending}>
 				{t(pending ? props.pending : props.submit)}
 			</Button>
+		</div>
+	);
+}
+
+function TotpEnrollmentDetails(props: { readonly enrollment: TwoFactorEnrollment }) {
+	const t = useT();
+	const qrCode = useMemo(
+		() => `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(props.enrollment.totpURI))}`,
+		[props.enrollment.totpURI],
+	);
+	return (
+		<div className="ui-stack items-center">
+			<img
+				width={192}
+				height={192}
+				src={qrCode}
+				className="rounded-lg"
+				alt={t(kernelMessage("client.auth.management.qr-alt"))}
+			/>
+			<p className="text-body text-text-muted">
+				{t(kernelMessage("client.auth.management.cant-scan"))}
+			</p>
+			<code
+				className="font-mono text-body break-all text-text"
+				aria-label={t(kernelMessage("client.auth.management.setup-key"))}
+			>
+				{props.enrollment.secret}
+			</code>
+			<a
+				href={props.enrollment.totpURI}
+				className="touch-target relative text-body font-semibold text-accent-text"
+			>
+				{t(kernelMessage("client.auth.management.open-authenticator"))}
+			</a>
 		</div>
 	);
 }

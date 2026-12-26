@@ -2,9 +2,10 @@ import { reviewPropertyKeys } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailKeys, mediaActivityDetailKeysFor } from "./activity-details";
 import {
+	isEpisode,
 	isEpisodicParent,
 	isPositional,
-	mediaSupportsPageProgress,
+	mediaProgressUnits,
 } from "./media-activity-profiles";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
@@ -25,7 +26,6 @@ export const mediaActivityEntitySchemaSlugs = [
 ] as const;
 
 const activityEntities = new Set<string>(mediaActivityEntitySchemaSlugs);
-const episodeEntities = new Set(["show-episode", "podcast-episode"]);
 
 const DATE_FIELDS = ["startedOn", "dateUnknown", "calendarDate"] as const;
 
@@ -34,7 +34,6 @@ export const mediaActivityPatchableKeys = [
 	...DATE_FIELDS,
 	...mediaActivityDetailKeys,
 	"progressPercent",
-	"progressPages",
 	"consumptionBasis",
 	"sourceRun",
 	"sourceProgress",
@@ -43,8 +42,7 @@ export const mediaActivityPatchableKeys = [
 
 const progressFields = (entitySchemaSlug: string): readonly string[] => [
 	"progressPercent",
-	...(mediaSupportsPageProgress(entitySchemaSlug) ? ["progressPages"] : []),
-	...(isPositional(entitySchemaSlug) ? ["position"] : []),
+	...(mediaProgressUnits(entitySchemaSlug) === undefined ? [] : ["position"]),
 ];
 
 /** The properties the manifest declares for an activity event, or `undefined` when it has none. */
@@ -55,7 +53,7 @@ export const mediaActivityDeclaredProperties = (
 	if (!activityEntities.has(entitySchemaSlug)) {
 		return undefined;
 	}
-	const episode = episodeEntities.has(entitySchemaSlug);
+	const episode = isEpisode(entitySchemaSlug);
 	const parent = isEpisodicParent(entitySchemaSlug);
 	const details = mediaActivityDetailKeysFor(entitySchemaSlug, eventSchemaSlug);
 	switch (eventSchemaSlug) {
@@ -115,14 +113,17 @@ export const mediaActivityDeclaredProperties = (
 	}
 };
 
-/** Progress is a cumulative position on positional media and a percent everywhere else. */
+/**
+ * Progress is a cumulative position on positional media. Everywhere else it is a percent, or a
+ * position in the title's own unit when it has one.
+ */
 export const mediaProgressRuleError = (
 	entitySchemaSlug: string,
 	progress: { readonly percent: boolean; readonly position: boolean },
 	requirePosition: boolean,
 ) => {
 	const positional = isPositional(entitySchemaSlug);
-	if (!positional && progress.position) {
+	if (progress.position && mediaProgressUnits(entitySchemaSlug) === undefined) {
 		return catalogMessage("rejection.progress.percent-only");
 	}
 	if (positional && (progress.percent || (requirePosition && !progress.position))) {
@@ -136,11 +137,11 @@ export const mediaActivityPatchableProperties = (
 	entitySchemaSlug: string,
 	eventSchemaSlug: string,
 ): readonly string[] => {
-	const progress = isPositional(entitySchemaSlug) ? "position" : "progressPercent";
+	const positional = isPositional(entitySchemaSlug);
 	return (mediaActivityDeclaredProperties(entitySchemaSlug, eventSchemaSlug) ?? []).filter(
 		(key) =>
-			key === progress ||
-			key === "progressPages" ||
+			key === "position" ||
+			(key === "progressPercent" && !positional) ||
 			[...DATE_FIELDS, ...mediaActivityDetailKeys].some((field) => field === key),
 	);
 };

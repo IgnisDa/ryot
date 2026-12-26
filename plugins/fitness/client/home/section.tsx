@@ -60,7 +60,7 @@ export function MuscleList(props: { readonly more: number; readonly names: reado
 	const formatters = useFormatters();
 	const names =
 		props.more > 0
-			? [...props.names, text("client.format.more-count", { count: props.more })]
+			? [...props.names, text("client.format.more-in-list", { count: props.more })]
 			: props.names;
 	return (
 		<p className="text-label text-text-muted">

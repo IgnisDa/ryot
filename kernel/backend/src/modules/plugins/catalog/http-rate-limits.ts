@@ -1,5 +1,5 @@
 import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
-import { PluginHttpRateLimit } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginHttpRateLimit } from "@ryot-io/contract/modules/plugins/manifest/http";
 import {
 	definitionKey,
 	type DefinitionOwner,

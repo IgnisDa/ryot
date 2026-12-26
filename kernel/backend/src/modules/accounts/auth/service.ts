@@ -12,7 +12,11 @@ import {
 } from "@ryot-io/contract/auth-middleware";
 import { DbError, unknownToDbError } from "@ryot-io/contract/errors";
 import { mutationPolicy } from "@ryot-io/contract/http-annotations";
-import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
+import type {
+	ChangePasswordBody,
+	ChangePasswordState,
+	CreateApiKeyBody,
+} from "@ryot-io/contract/modules/account/schemas";
 import { APPLICATION_HEADER } from "@ryot-io/contract/modules/applications/profiles";
 import { BrowserAccess } from "@ryot-io/contract/modules/browser-sources/contract";
 import {
@@ -28,6 +32,7 @@ import {
 	getOAuthIssuer,
 	getOAuthResource,
 	INTERFACE_LOCALE_HEADER,
+	isFirstPartyCredential,
 	OAUTH_BROWSER_EXTENSION_CLIENT_ID,
 	OAUTH_DEMO_WEB_CLIENT_ID,
 	OAUTH_LOGIN_PATH,
@@ -84,6 +89,7 @@ import { makeImpersonationHandoffs } from "./impersonation-handoffs";
 import { impersonationOAuthExtension, isImpersonationClient } from "./impersonation-oauth";
 import { impersonationPlugin } from "./impersonation-plugin";
 import { makeImpersonationSessions } from "./impersonation-sessions";
+import { isSignUpPath, makeInvitations } from "./invitations";
 import { LifecycleWriteGuard } from "./lifecycle-write-guard";
 import { mcpOAuthPlugin } from "./mcp-oauth-plugin";
 import { oauthProviderOptions, requiredScopesForResource } from "./oauth-policy";
@@ -96,6 +102,8 @@ import { userInitializationPlugin } from "./user-initialization-plugin";
 
 const RESET_LINK_TIMEOUT_MS = 10_000;
 const RESET_PASSWORD_TOKEN_TTL_SECONDS = 30 * 60;
+const PASSWORD_CHANGE_ATTEMPTS = 5;
+const PASSWORD_CHANGE_WINDOW = "15 minutes";
 
 const lifecycleProtectedAuthPaths = new Set([
 	"/delete-user",
@@ -242,6 +250,7 @@ const makeAuthInstance = (args: {
 	readonly repository: AuthRepository["Service"];
 	readonly lifecycle: LifecycleWriteGuard["Service"];
 	readonly runtime: Context.Context<DatabaseSession>;
+	readonly invitations: ReturnType<typeof makeInvitations>;
 	readonly handoffs: Effect.Success<typeof makeImpersonationHandoffs>;
 	readonly sessionGate: Effect.Success<typeof makeSessionCreationGate>;
 	readonly revokeResetToken: (token: string) => Effect.Effect<void, DbError>;
@@ -328,8 +337,8 @@ const makeAuthInstance = (args: {
 			enabled: true,
 			autoSignIn: true,
 			revokeSessionsOnPasswordReset: true,
+			disableSignUp: args.config.users.disableLocalAuth,
 			resetPasswordTokenExpiresIn: RESET_PASSWORD_TOKEN_TTL_SECONDS,
-			disableSignUp: !args.config.users.allowRegistration || args.config.users.disableLocalAuth,
 			onPasswordReset: ({ user }) =>
 				Effect.runPromiseWith(args.runtime)(args.revokePasswordResetAccess(UserId.make(user.id))),
 			sendResetPassword: ({ user, token }, request) =>
@@ -404,6 +413,10 @@ const makeAuthInstance = (args: {
 				create: {
 					after: (user, context) =>
 						Effect.runPromiseWith(args.runtime)(initializeUser(user.id, context)),
+					before: (_user, context) =>
+						isSignUpPath(context?.path)
+							? database.runInCurrentContext(context, args.invitations.consume(context.body))
+							: Promise.resolve(undefined),
 				},
 			},
 			session: {
@@ -451,6 +464,9 @@ const makeAuthInstance = (args: {
 			before: createAuthMiddleware((ctx) =>
 				Effect.runPromiseWith(args.runtime)(
 					Effect.gen(function* () {
+						if (isSignUpPath(ctx.path)) {
+							return yield* args.invitations.admit(ctx.body);
+						}
 						const needsSession =
 							demoProtectedAuthPaths.has(ctx.path) ||
 							ctx.path === "/oauth2/authorize" ||
@@ -820,6 +836,7 @@ export class AuthService extends Context.Service<AuthService>()(
 			const sessionGate = yield* makeSessionCreationGate;
 			const impersonationSessions = yield* makeImpersonationSessions;
 			const handoffs = yield* makeImpersonationHandoffs;
+			const invitations = makeInvitations({ config, repository });
 			const runtime = yield* Effect.context<DatabaseSession>();
 			const auth = makeAuthInstance({
 				config,
@@ -829,6 +846,7 @@ export class AuthService extends Context.Service<AuthService>()(
 				lifecycle,
 				repository,
 				sessionGate,
+				invitations,
 				resetTransport,
 				impersonationSessions,
 				scheduleUserBootstrap: userBootstrap.schedule,
@@ -961,14 +979,56 @@ export class AuthService extends Context.Service<AuthService>()(
 					yield* repository.deleteUserPasskeys(userId);
 				},
 			);
+			const publishEnded = (sessionIds: readonly string[]) =>
+				Effect.forEach(sessionIds, publishImpersonationEnded, { discard: true }).pipe(
+					Effect.provideService(DatabaseSession, session),
+				);
 			const revokeUserAccess = Effect.fn("AuthService.revokeUserAccess")(function* (
 				userId: UserId,
 			) {
-				for (const sessionId of yield* repository.revokeUserAccess(userId)) {
-					yield* publishImpersonationEnded(sessionId).pipe(
-						Effect.provideService(DatabaseSession, session),
-					);
+				yield* publishEnded(yield* repository.revokeUserAccess(userId));
+			});
+			const changePassword = Effect.fn("AuthService.changePassword")(function* (
+				userId: UserId,
+				authorization: AuthorizationContextValue,
+				input: ChangePasswordBody,
+			): Effect.fn.Return<ChangePasswordState, DbError> {
+				const { credential, accessClass, impersonation } = authorization;
+				const stored = config.users.disableLocalAuth
+					? null
+					: yield* repository.findCredential(userId);
+				if (
+					stored === null ||
+					impersonation !== undefined ||
+					accessClass !== "standard" ||
+					credential.kind !== "oauth" ||
+					credential.sessionId === undefined ||
+					!isFirstPartyCredential(credential)
+				) {
+					return "denied";
 				}
+				const attempts = `auth:password-change:${userId}`;
+				if ((yield* values.count(attempts, PASSWORD_CHANGE_WINDOW)) > PASSWORD_CHANGE_ATTEMPTS) {
+					return "too-many-attempts";
+				}
+				const { password } = yield* Effect.promise(() => auth.$context);
+				const correct = yield* Effect.promise(() =>
+					password.verify({ hash: stored.password, password: input.currentPassword }),
+				);
+				if (!correct) {
+					return "wrong-password";
+				}
+				const ended = yield* session.transaction(
+					repository.replacePassword({
+						userId,
+						accountId: stored.id,
+						keepSessionId: credential.sessionId,
+						password: yield* Effect.promise(() => password.hash(input.newPassword)),
+					}),
+				);
+				yield* values.remove(attempts);
+				yield* publishEnded(ended);
+				return "changed";
 			});
 			const requestPasswordResetLink = Effect.fn("AuthService.requestPasswordResetLink")(function* (
 				email: string,
@@ -1018,6 +1078,7 @@ export class AuthService extends Context.Service<AuthService>()(
 
 			return {
 				browserUser,
+				changePassword,
 				revokeUserApiKey,
 				createUserApiKey,
 				revokeUserAccess,
@@ -1025,9 +1086,11 @@ export class AuthService extends Context.Service<AuthService>()(
 				requestPasswordResetLink,
 				resolveRequestCredential,
 				writableApp: repository.writableApp,
+				createInvitation: invitations.create,
 				startUserImpersonation: handoffs.create,
 				releaseNotesState: repository.releaseNotesState,
 				updateAuthUserDisabled: repository.updateUserDisabled,
+				dismissGettingStarted: repository.dismissGettingStarted,
 				initializeInterfaceLocale: repository.initializeInterfaceLocale,
 				setReleaseNotesSeenVersion: repository.setReleaseNotesSeenVersion,
 				apiKeyUser: (key: string) => authenticate({ key, kind: "api-key" }),

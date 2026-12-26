@@ -5,12 +5,14 @@ import {
 	isEntitled,
 } from "@ryot-io/contract/schema/entitlement";
 import { ProKeyVerification } from "@ryot-io/instance-contract/pro-key";
-import { Context, DateTime, Duration, Effect, Layer, Option, Redacted } from "effect";
+import { Context, DateTime, Duration, Effect, Exit, Layer, Option, Redacted } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { AppConfig } from "./config/service";
 
 const PRO_KEY_VERIFICATION_TIMEOUT = Duration.seconds(5);
+const PRO_KEY_ANSWER_TTL = Duration.hours(1);
+const PRO_KEY_FAILURE_TTL = Duration.minutes(1);
 const decodeVerification = HttpClientResponse.schemaBodyJson(ProKeyVerification);
 
 const makeEntitlementService = Effect.gen(function* () {
@@ -26,7 +28,7 @@ const makeEntitlementService = Effect.gen(function* () {
 			return false;
 		}
 
-		const response = yield* client
+		const { valid, expiry } = yield* client
 			.execute(
 				HttpClientRequest.post(config.server.proKeyVerificationUrl).pipe(
 					HttpClientRequest.bearerToken(config.server.proKey.value),
@@ -38,13 +40,7 @@ const makeEntitlementService = Effect.gen(function* () {
 				Effect.flatMap(decodeVerification),
 				Effect.timeout(PRO_KEY_VERIFICATION_TIMEOUT),
 				Effect.tapError(() => Effect.logWarning("Failed to verify Pro Key.")),
-				Effect.option,
 			);
-		if (Option.isNone(response)) {
-			return false;
-		}
-
-		const { valid, expiry } = response.value;
 		if (!valid) {
 			yield* Effect.logDebug("Pro Key is no longer valid.");
 			return false;
@@ -59,9 +55,16 @@ const makeEntitlementService = Effect.gen(function* () {
 		return true;
 	});
 
-	const proValidated = yield* verify.pipe(Effect.cachedWithTTL(Duration.hours(1)));
+	const proValidated = yield* verify.pipe(
+		Effect.cachedWithTTL((exit) =>
+			Exit.isSuccess(exit) ? PRO_KEY_ANSWER_TTL : PRO_KEY_FAILURE_TTL,
+		),
+	);
 	return entitlementServiceFrom(
-		Effect.map(proValidated, (validated): Entitlements => (validated ? ["pro"] : [])),
+		proValidated.pipe(
+			Effect.orElseSucceed(() => false),
+			Effect.map((validated): Entitlements => (validated ? ["pro"] : [])),
+		),
 	);
 });
 

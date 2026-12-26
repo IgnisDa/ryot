@@ -12,10 +12,10 @@ import {
 } from "./history-handoff-sql";
 // V1 review.entity_id (generated COALESCE of the entity FK columns) equals the V2 entity.id since
 // legacy ids are preserved; reviews whose entity was not migrated are skipped via INNER JOIN.
-// Ratings are clamped to 100 via a CASE guard — LEAST(NULL, 100) returns 100, not NULL. Manga
-// chapter is a rust_decimal JSON string, extracted with ->> before ::float8. Exercise reviews keep
-// only rating and text because their event schema rejects unknown keys. Dropped: visibility,
-// comments (no V2 equivalent).
+// V1's Trakt import stored some ratings on a larger scale; _legacy_review_rating_scale brings those
+// users' ratings above 100 back down. Manga chapter is a rust_decimal JSON string, extracted with
+// ->> before ::float8. Exercise reviews keep only rating and text because their event schema rejects
+// unknown keys. Dropped: visibility, comments (no V2 equivalent).
 import {
 	buildAnomalyReportSql,
 	buildReportDetailSql,
@@ -86,6 +86,18 @@ const buildReviewSeasonsSql = (mediaPluginId: string) => `
 	ANALYZE _legacy_review_seasons;
 `;
 
+/** Oversized ratings run to 1000 in steps of 100 for some users and to 2000 in steps of 200 for others. */
+const reviewRatingScaleSql = `
+	CREATE TEMP TABLE _legacy_review_rating_scale ON COMMIT DROP AS
+	SELECT user_id, CASE WHEN MAX(rating) > 1000 THEN 20 ELSE 10 END AS divisor
+	FROM "review"
+	WHERE rating > 100
+	GROUP BY user_id;
+
+	CREATE UNIQUE INDEX ON _legacy_review_rating_scale (user_id);
+	ANALYZE _legacy_review_rating_scale;
+`;
+
 const showSeasonResolutionSql = (review: string, entity: string) => `
 	LEFT JOIN _legacy_review_seasons show_season
 		ON ${entity}.entity_schema_slug = 'show' AND ${seasonOnlyLocatorSql(review)}
@@ -94,7 +106,13 @@ const showSeasonResolutionSql = (review: string, entity: string) => `
 
 const reviewPropertiesSql = (r: string) => `jsonb_strip_nulls(
 	jsonb_build_object(
-		'rating', CASE WHEN ${r}.rating IS NOT NULL THEN LEAST(${r}.rating, 100) END,
+		'rating', CASE
+			WHEN ${r}.rating > 100 THEN LEAST(${r}.rating / (
+				SELECT scale.divisor FROM _legacy_review_rating_scale scale
+				WHERE scale.user_id = ${r}.user_id
+			), 100)
+			ELSE ${r}.rating
+		END,
 		'text',   NULLIF(${r}.text, '')
 	) || CASE WHEN ${r}.entity_schema_slug = 'exercise' THEN '{}'::jsonb ELSE jsonb_build_object(
 		'isSpoiler', ${r}.is_spoiler,
@@ -137,6 +155,7 @@ BEGIN
 
 	${buildEpisodeResolutionFallbackSql(mediaPluginId)}
 	${buildReviewSeasonsSql(mediaPluginId)}
+	${reviewRatingScaleSql}
 
 	LOOP
 		WITH batch AS (

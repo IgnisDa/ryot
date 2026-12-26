@@ -1,6 +1,6 @@
 export { loadStylesheet } from "./stylesheets";
 export { createUuid } from "@ryot-io/ts-utils/uuid";
-export { AnalyticsReport } from "./analytics/export";
+export { SaveScreenImage } from "./analytics/export";
 export * as HttpClient from "effect/http/HttpClient";
 export { ShareNumbersButton } from "./analytics/share";
 export { systemRegion } from "@ryot-io/i18n/formatters";

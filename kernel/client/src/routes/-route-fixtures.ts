@@ -109,10 +109,13 @@ export const catalog: PluginClientCatalog = [
 		scope: "system",
 		health: "ready",
 		isHidden: false,
+		dataAllowed: true,
+		gettingStarted: [],
+		createRoutes: null,
 		hasRootRoute: false,
-		clientEntities: null,
 		assistantStarters: null,
 		contentHash: "source-hash",
+		activationId: "activation-1",
 		installationId: "installation-1",
 		pluginId: PluginId.make("plugin-1"),
 		packageId: PluginPackageId.make("test/plugin-1"),
@@ -193,8 +196,10 @@ export const unauthenticated = { status: "missing" } as const;
 export const userSettings: UserSettingsResult = {
 	image: null,
 	name: "Test User",
+	timeZoneAssumed: false,
 	id: UserId.make("user-1"),
 	email: "user@ryot.example",
+	gettingStartedDismissed: true,
 	preferences: {
 		weekStart: null,
 		interfaceLocale: "en",
@@ -246,6 +251,7 @@ export const makeOAuthRouteStubs = (
 			verifyTwoFactor: () => Effect.void,
 			addPasskey: Effect.die("not used"),
 			cancelPasskeyAutofill: Effect.void,
+			acceptInvitation: () => Effect.void,
 			listPasskeys: Effect.die("not used"),
 			twoFactorSession: Effect.die("not used"),
 			submitConsent: () => Effect.die("not used"),
@@ -262,6 +268,7 @@ export const makeOAuthRouteStubs = (
 			openHostedManagement: () => Effect.die("not used"),
 			regenerateBackupCodes: () => Effect.die("not used"),
 			signInDemo: Effect.succeed({ mode: "demo" } as const),
+			freshOAuthQuery: (oauthQuery) => Effect.succeed(oauthQuery),
 			initializationStatus: Effect.succeed({ status: "ready" } as const),
 			submitCredentials: () => Effect.succeed({ _tag: "Authenticated" } as const),
 			...hostedOverrides,
@@ -464,7 +471,6 @@ export const preparePluginPage = (
 			view: null,
 			contributors,
 			settings: {},
-			dataSources: null,
 			route: { params: {} },
 			target:
 				target.kind === "entity"
@@ -541,20 +547,8 @@ export const ClientPageSessionsRouteStubs = Layer.succeed(ClientPageFreshness, {
 	check: () => Effect.succeed(true),
 });
 
-export const makeStorageStub = (entries: PluginClientCatalog = catalog): ClientStorage["Service"] =>
-	makeClientStorageStub({
-		getServerSelection: Effect.succeed(server),
-		permissions: {
-			...makeClientStorageStub().permissions,
-			allowsData: (_scope, owners) =>
-				owners.every((id) =>
-					entries.some(
-						({ pluginId, installationId }) =>
-							id === installationId || id === `installation-${pluginId}`,
-					),
-				),
-		},
-	});
+export const makeStorageStub = (): ClientStorage["Service"] =>
+	makeClientStorageStub({ getServerSelection: Effect.succeed(server) });
 
 export const StorageStubLayer = Layer.sync(ClientStorage, makeStorageStub);
 

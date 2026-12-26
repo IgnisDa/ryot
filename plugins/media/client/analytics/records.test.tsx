@@ -105,7 +105,6 @@ const mountRecords = (clock: ReturnType<typeof createTestRyotClock>) =>
 					settings: {},
 					savedViewId: "analytics",
 					rendererName: "analytics",
-					dataSources: { queries: {} },
 					view: { icon: "chart", name: "Analytics" },
 				}),
 				contributors: [
@@ -194,7 +193,6 @@ describe("Media analytics records drill", () => {
 								eventType: "item-complete",
 								facts: {
 									timeSpent: 0,
-									progressPages: 0,
 									completionKey: "source/independent-item",
 									position: { position: 12, unit: "episodes" },
 								},
@@ -224,7 +222,6 @@ describe("Media analytics records drill", () => {
 					);
 					const itemRow = within(table).getByRole("row", { name: /Independent episode item/ });
 					expect(within(itemRow).getByText("0s")).toBeDefined();
-					expect(within(itemRow).getByText("0 pages")).toBeDefined();
 					expect(within(itemRow).getByText("0.25 recorded, 1.75 estimated")).toBeDefined();
 					expect(within(itemRow).getByText("Episode completions:")).toBeDefined();
 					expect(within(itemRow).queryByText("Title completions:")).toBeNull();

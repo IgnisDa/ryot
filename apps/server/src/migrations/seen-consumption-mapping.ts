@@ -77,7 +77,7 @@ export const buildSeenConsumptionFactsSql = (mediaPluginId: string) => `
 		${consumptionBasisSql(recordedSlug, (rule) => rule.unit)} AS basis_unit,
 		${consumptionBasisSql(recordedSlug, (rule) => rule.property)} AS basis_property,
 		${consumptionBasisSql(recordedSlug, (rule) => rule.divisor ?? 1)} AS basis_divisor,
-		CASE e.entity_schema_slug
+		NULLIF(CASE e.entity_schema_slug
 			WHEN 'audiobook' THEN m.audio_book_specifics ->> 'runtime'
 			WHEN 'movie' THEN m.movie_specifics ->> 'runtime'
 			WHEN 'music' THEN m.music_specifics ->> 'duration'
@@ -88,7 +88,7 @@ export const buildSeenConsumptionFactsSql = (mediaPluginId: string) => `
 			WHEN 'manga' THEN NULLIF(m.manga_specifics ->> 'chapters', '')
 			WHEN 'show' THEN episode.properties ->> 'runtime'
 			WHEN 'podcast' THEN episode.properties ->> 'runtime'
-		END AS basis_total
+		END, '0') AS basis_total
 	FROM "seen" s
 	INNER JOIN "metadata" m ON m.id = s.metadata_id
 	INNER JOIN "entity" e ON e.id = s.metadata_id
@@ -185,9 +185,20 @@ export const buildSeenConsumptionFactsSql = (mediaPluginId: string) => `
 	})}
 `;
 
+/** Whether V1 knew only the day: its date-only imports wrote UTC midnight. */
+const isDayOnlySql = (finishedOn: string) => `(${finishedOn} AT TIME ZONE 'UTC')::time = '00:00'`;
+
+/** When a completion happened; one known only by its day is placed at the end of that day. */
+export const seenFinishedAtSql = (finishedOn: string, timeZone: string, latest: string) => `
+	CASE WHEN ${isDayOnlySql(finishedOn)} THEN LEAST(
+		((${finishedOn} AT TIME ZONE 'UTC')::date + 1)::timestamp AT TIME ZONE ${quoteSqlString(timeZone)}
+			- interval '1 millisecond',
+		${latest}
+	) ELSE ${finishedOn} END`;
+
 const finishedOnDateSql = (finishedOn: string) => `jsonb_strip_nulls(jsonb_build_object(
 	'dateUnknown', CASE WHEN ${finishedOn} IS NULL THEN true END,
-	'calendarDate', CASE WHEN (${finishedOn} AT TIME ZONE 'UTC')::time = '00:00'
+	'calendarDate', CASE WHEN ${isDayOnlySql(finishedOn)}
 		THEN to_char(${finishedOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD') END
 ))`;
 

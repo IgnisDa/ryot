@@ -1,21 +1,18 @@
 import { PluginDraftClientPageTarget } from "@ryot-io/contract/modules/pages/schemas";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 
 import { runHostGroup } from "#/host-services";
 import { ClientPagePending } from "#/modules/pages/loading";
-import { ClientPageNotice } from "#/modules/pages/notice";
+import { PageLoadError } from "#/modules/pages/notice";
 
 export const Route = createFileRoute("/_authenticated/plugin-preview/$pluginId")({
 	gcTime: 0,
 	component: () => null,
+	errorComponent: PageLoadError,
 	staticData: { clientPage: true },
 	loaderDeps: ({ search }) => search,
 	pendingComponent: ClientPagePending,
-	errorComponent: () => (
-		<ClientPageNotice title={kernelMessage("client.route.plugin-preview.unavailable")} />
-	),
 	validateSearch: (search) => ({
 		draftRevision: Number(search.draftRevision),
 		path: typeof search.path === "string" ? search.path : "/",

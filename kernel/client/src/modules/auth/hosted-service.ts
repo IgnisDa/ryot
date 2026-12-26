@@ -220,12 +220,72 @@ type HostedManagementPath = "/oauth/passkeys" | "/oauth/two-factor";
 const oauthQueryBody = (oauthQuery: string) =>
 	new URLSearchParams(oauthQuery).has("sig") ? { oauth_query: oauthQuery } : {};
 
+const RenewedAuthorization = Schema.Struct({ url: Schema.String });
+const RENEW_BEFORE_SECONDS = 60;
+const signatureParameters = ["sig", "exp", "ba_pl", "ba_iat", "ba_param"];
+
+/** When the signed sign-in request `oauthQuery` has to be renewed, or null for one that never expires. */
+export const oauthQueryRenewsAt = (oauthQuery: string) => {
+	const expires = Number(new URLSearchParams(oauthQuery).get("exp") ?? Number.NaN);
+	return Number.isFinite(expires) ? (expires - RENEW_BEFORE_SECONDS) * 1000 : null;
+};
+
+const requestExpired = () =>
+	new HostedAuthError({ reason: kernelMessage("client.auth.hosted.request-expired") });
+
+/**
+ * The same sign-in request under a fresh signature. The server signs one for ten minutes, which someone
+ * can spend on this page; asking to authorize again leads back to it with a new signature.
+ */
+export const requestFreshOAuthQuery = Effect.fn("HostedAuthService.requestFreshOAuthQuery")(
+	function* (fetcher: OAuthFetch, baseURL: string, oauthQuery: string) {
+		const parameters = new URLSearchParams(oauthQuery);
+		for (const name of signatureParameters) {
+			parameters.delete(name);
+		}
+		const response = yield* Effect.tryPromise({
+			catch: requestExpired,
+			try: () =>
+				fetcher(new URL(`/api/auth/oauth2/authorize?${parameters.toString()}`, baseURL), {
+					method: "GET",
+					cache: "no-store",
+					credentials: "same-origin",
+					headers: { accept: "application/json" },
+				}),
+		});
+		const payload = yield* Effect.tryPromise({
+			catch: requestExpired,
+			try: () => response.json() as Promise<unknown>,
+		});
+		const { url } = yield* Schema.decodeUnknownEffect(RenewedAuthorization)(payload).pipe(
+			Effect.mapError(requestExpired),
+		);
+		const renewed = new URL(url, baseURL);
+		if (!renewed.searchParams.has("sig")) {
+			return yield* requestExpired();
+		}
+		return renewed.search.slice(1);
+	},
+);
+
+const freshOAuthQuery = (oauthQuery: string) =>
+	requestFreshOAuthQuery(globalThis.fetch, window.location.origin, oauthQuery);
+
 const makeHostedClient = (baseURL = window.location.origin) =>
 	createAuthClient({
 		baseURL,
 		fetchOptions: { credentials: "same-origin" },
 		plugins: [twoFactorClient(), passkeyClient(), oauthProviderClient()],
 	});
+
+/** Failures someone can put right themselves; every other one gets the request's own message. */
+const knownFailures: Readonly<Record<string, Message>> = {
+	USER_ALREADY_EXISTS: kernelMessage("client.auth.hosted.email-taken"),
+	INVITATION_INVALID: kernelMessage("client.auth.hosted.invitation-invalid"),
+	INVALID_TWO_FACTOR_COOKIE: kernelMessage("client.auth.hosted.request-expired"),
+	INVALID_EMAIL_OR_PASSWORD: kernelMessage("client.auth.hosted.wrong-credentials"),
+	USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: kernelMessage("client.auth.hosted.email-taken"),
+};
 
 const request = <A>(operation: () => Promise<AuthResponse<A>>, fallback: Message) =>
 	Effect.tryPromise({
@@ -236,7 +296,7 @@ const request = <A>(operation: () => Promise<AuthResponse<A>>, fallback: Message
 			response.error
 				? Effect.fail(
 						new HostedAuthError({
-							reason: fallback,
+							reason: knownFailures[response.error.code ?? ""] ?? fallback,
 							...(response.error.code ? { code: response.error.code } : {}),
 						}),
 					)
@@ -253,29 +313,32 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 			const signInDemo = Effect.suspend(() =>
 				requestDemoSignIn(globalThis.fetch, window.location.origin),
 			);
+			const signUp = (
+				values: CredentialsValues,
+				proof: { readonly invitation: string } | ReturnType<typeof oauthQueryBody>,
+			) =>
+				request(
+					() =>
+						client().signUp.email(
+							{ ...values, ...proof, name: registrationName(values.email) },
+							{
+								headers: {
+									[REPORTING_TIME_ZONE_HEADER]: deviceTimeZone(),
+									[INTERFACE_LOCALE_HEADER]: resolveDeviceLocale(),
+								},
+							},
+						),
+					kernelMessage("client.auth.hosted.sign-up-failed"),
+				).pipe(Effect.asVoid);
+			const acceptInvitation = (invitation: string, values: CredentialsValues) =>
+				signUp(values, { invitation });
 			const submitCredentials = Effect.fn("HostedAuthService.submitCredentials")(function* (input: {
 				readonly oauthQuery: string;
 				readonly mode: "login" | "signup";
 				readonly values: CredentialsValues;
 			}) {
 				if (input.mode === "signup") {
-					yield* request(
-						() =>
-							client().signUp.email(
-								{
-									...input.values,
-									...oauthQueryBody(input.oauthQuery),
-									name: registrationName(input.values.email),
-								},
-								{
-									headers: {
-										[REPORTING_TIME_ZONE_HEADER]: deviceTimeZone(),
-										[INTERFACE_LOCALE_HEADER]: resolveDeviceLocale(),
-									},
-								},
-							),
-						kernelMessage("client.auth.hosted.sign-up-failed"),
-					);
+					yield* signUp(input.values, oauthQueryBody(input.oauthQuery));
 					return { _tag: "Authenticated" } as const;
 				}
 				const result = yield* request(
@@ -469,6 +532,8 @@ export class HostedAuthService extends Context.Service<HostedAuthService>()(
 				signInWithOidc,
 				enableTwoFactor,
 				verifyTwoFactor,
+				freshOAuthQuery,
+				acceptInvitation,
 				disableTwoFactor,
 				twoFactorSession,
 				confirmTwoFactor,

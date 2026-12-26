@@ -10,7 +10,7 @@ import type {
 	PluginNavigationTarget,
 } from "@ryot-io/plugin-client-sdk/plugin";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { PluginId, PluginPackageId } from "@ryot-io/plugin-kit/schema";
+import { PluginId, PluginPackageId, TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import { createWorkoutEditorController } from "../../client/workout-editor/controller";
 import type { WorkoutEditorControllerPorts } from "../../client/workout-editor/controller-types";
@@ -66,10 +66,14 @@ export const controllerHarness = (
 		now: options.now ?? Effect.succeed(Date.parse(startTime)),
 		pluginId: options.pluginId ?? PluginId.make("fitness-installation"),
 		device: options.device ?? (() => Effect.succeed({ status: "done" })),
-		refreshContext: Effect.succeed({ pro: options.pro ?? true, settings: preferenceSettings }),
 		upload:
 			options.upload ??
 			(() => Effect.fail(new RyotClientError({ reason: "unsupported-capability" }))),
+		refreshContext: Effect.succeed({
+			pro: options.pro ?? true,
+			settings: preferenceSettings,
+			timeZone: TimeZone.make("UTC"),
+		}),
 		save: (input) =>
 			Effect.gen(function* () {
 				submissions.push(input);

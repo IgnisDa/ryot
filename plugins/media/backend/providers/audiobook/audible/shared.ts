@@ -10,6 +10,7 @@ import { scaledRating, trimmedString } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { type CodedUnlinkedCreator, createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchItem, searchMinutes, searchNames } from "../../../lib/search-item";
 import {
 	audibleFetchJson,
 	type AudibleHost,
@@ -41,7 +42,7 @@ const productImageUrl = (product: Record<string, unknown>, order: readonly strin
 const fetchSuggestions = (host: AudibleHost, externalId: string) => {
 	const suggestionByKey = new Map<
 		string,
-		{ name: string; externalId: string; providerSlug: string }
+		{ name: string; externalId: string; providerSlug: string; language: null | string }
 	>();
 	const fetchType = (
 		index: number,
@@ -51,8 +52,8 @@ const fetchSuggestions = (host: AudibleHost, externalId: string) => {
 			return Effect.void;
 		}
 		const params = new URLSearchParams({
-			response_groups: "media",
 			similarity_type: similarityType,
+			response_groups: "media,product_attrs",
 		});
 		return audibleFetchJson(
 			host,
@@ -73,6 +74,7 @@ const fetchSuggestions = (host: AudibleHost, externalId: string) => {
 						name,
 						externalId: relatedExternalId,
 						providerSlug: "audiobook.audible",
+						language: stringValue(record?.["language"]),
 					});
 				}
 				return fetchType(index + 1);
@@ -88,7 +90,7 @@ export const search = defineProviderOperation("search", (input, host) => {
 		page: String(input.page - 1),
 		products_sort_by: "Relevance",
 		num_results: String(input.pageSize),
-		response_groups: "media,product_attrs",
+		response_groups: "media,contributors,product_attrs,product_desc,product_extended_attrs",
 	});
 	return audibleFetchJson(
 		host,
@@ -110,12 +112,22 @@ export const search = defineProviderOperation("search", (input, host) => {
 				const publishYear = parseReleaseYear(record["release_date"]);
 				const imageUrl = productImageUrl(record, ["500", "2400"]);
 				return [
-					{
+					searchItem({
 						title,
+						imageUrl,
 						externalId,
-						...(imageUrl === null ? {} : { imageUrl }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						description: record["publisher_summary"] ?? record["merchandising_summary"],
+						metadata: [
+							...searchNames(
+								asArray(record["authors"]).map((entry) => stringValue(asRecord(entry)?.["name"])),
+							),
+							...searchNames(
+								asArray(record["narrators"]).map((entry) => stringValue(asRecord(entry)?.["name"])),
+							).slice(0, 1),
+							publishYear,
+							searchMinutes(numberValue(record["runtime_length_min"])),
+						],
+					}),
 				];
 			});
 			return { items, details: searchPageDetails(input, totalItems) };
@@ -215,6 +227,7 @@ export const details = defineProviderOperation("details", (input, host) => {
 			return yield* new MediaSandboxError({ message: "Audible product is missing title" });
 		}
 
+		const language = stringValue(product["language"]);
 		const imageUrl = productImageUrl(product, ["2400", "500"]);
 		const runtime = numberValue(product["runtime_length_min"]);
 		const rating = asRecord(product["rating"]);
@@ -276,11 +289,14 @@ export const details = defineProviderOperation("details", (input, host) => {
 					),
 				},
 				{
-					entities: suggestions,
 					direction: "outgoing" as const,
 					synchronization: "authoritative" as const,
 					coverage: { status: "complete" as const },
 					relationshipSchemaSlug: "media-suggestion",
+					// Audible also suggests the translated editions of an author's books.
+					entities: suggestions.flatMap(({ language: suggested, ...entity }) =>
+						language === null || suggested === null || suggested === language ? [entity] : [],
+					),
 				},
 				...mediaGenreGroups("audiobook", genres),
 			],

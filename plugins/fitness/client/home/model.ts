@@ -8,7 +8,12 @@ import {
 import { formatDate, formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { countMuscleSets } from "../../shared/fitness-metrics";
-import type { HomePersonalBest, HomeTemplate, MuscleActivity } from "../../shared/home-recipes";
+import type {
+	HomePersonalBest,
+	HomeTemplate,
+	MuscleActivity,
+	StartChoices,
+} from "../../shared/home-recipes";
 import type { WorkoutExerciseTargets, WorkoutSummary } from "../../shared/workout-list-recipes";
 import type { ActiveEditorDraft } from "../exercise/active-draft";
 import { daysSince, personalBestTitle } from "../exercise/details-model";
@@ -158,6 +163,52 @@ export const buildTemplateCards = (
 	});
 };
 
+const START_TEMPLATES = 3;
+const START_ROWS = 4;
+
+/** Up to four ways to start: templates first, always leaving room for the latest free workout. */
+export const buildStartChoices = (
+	t: FitnessT,
+	formatters: Formatters,
+	text: FitnessText,
+	input: StartChoices & { readonly now: number; readonly timeZone: TimeZone },
+) => {
+	const lastDone = (at: null | string) => {
+		const days = daysSince(at, input.now, input.timeZone);
+		return days === null
+			? null
+			: text("client.home.last-done", { ago: formatDaysAgo(formatters, days) });
+	};
+	const names = new Set<string>();
+	const workouts = input.workouts.filter(({ name }) => {
+		const seen = names.has(name);
+		names.add(name);
+		return !seen;
+	});
+	const templates = input.templates.slice(0, workouts.length === 0 ? START_ROWS : START_TEMPLATES);
+	return [
+		...templates.map((template) => ({
+			icon: "play",
+			key: template.id,
+			name: template.name,
+			path: `/templates/${encodeURIComponent(template.id)}/start`,
+			detail: joinMeta(t, [
+				countLabel(text, "exercise", template.exerciseCount),
+				lastDone(template.lastDoneAt),
+			]),
+		})),
+		...workouts
+			.slice(0, START_ROWS - templates.length)
+			.map((workout) => ({
+				key: workout.id,
+				icon: "rotate-ccw",
+				name: workout.name,
+				path: `/workouts/${encodeURIComponent(workout.id)}/repeat`,
+				detail: joinMeta(t, [text("client.home.repeat"), lastDone(workout.lastDoneAt)]),
+			})),
+	];
+};
+
 export const buildPersonalBests = (
 	t: FitnessT,
 	formatters: Formatters,
@@ -244,7 +295,7 @@ export const draftBanner = (
 
 export const setupSteps = (
 	text: FitnessText,
-	input: { readonly goalSet: boolean; readonly hasMetric: boolean; readonly hasTemplate: boolean },
+	input: { readonly goalSet: boolean; readonly hasReading: boolean; readonly hasTemplate: boolean },
 ) => [
 	{
 		key: "goal",
@@ -261,10 +312,10 @@ export const setupSteps = (
 	},
 	{
 		key: "metric",
-		done: input.hasMetric,
+		done: input.hasReading,
+		action: text("client.measurements.log"),
 		hint: text("client.home.setup.metric-hint"),
 		title: text("client.home.setup.metric-title"),
-		action: text("client.measurements.add-metric"),
 	},
 ];
 

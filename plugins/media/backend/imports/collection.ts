@@ -3,18 +3,20 @@ import { readArtifactRange } from "@ryot-io/plugin-backend-sdk/filesystem";
 import {
 	collectImportPage,
 	csvFraming,
+	decodeImportText,
 	importSourceBytes,
 	jsonArrayFrames,
 	xmlElementFraming,
 } from "@ryot-io/plugin-backend-sdk/import-source";
 import {
+	ImportPipelineError,
 	importRecordReader,
 	importRecordSerializer,
 	mergeImportRecords,
 	readImportCapture,
 	writeImportCapture,
 } from "@ryot-io/plugin-backend-sdk/imports";
-import { type OperationRejectedError, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { OperationRejectedError, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
@@ -39,8 +41,20 @@ import type { MediaImportAdapterFailure, MediaIntegrationAdapterResult } from ".
 
 export const WINDOW_BYTES = 256 * 1024;
 const encoder = new TextEncoder();
-const decoder = new TextDecoder("utf-8", { fatal: true });
 export const decodeUnknownJson = Schema.decodeEffect(Schema.fromJsonString(Schema.Unknown));
+
+/** Reports a file whose text or structure can't be read as one the person can export again. */
+export const rejectUnreadableFile = <Success, Failure, Requirements>(
+	collected: Effect.Effect<Success, Failure, Requirements>,
+) =>
+	collected.pipe(
+		Effect.mapError((error) =>
+			error instanceof ImportPipelineError || Schema.isSchemaError(error)
+				? new OperationRejectedError({ reason: catalogMessage("import-failure.unreadable-file") })
+				: error,
+		),
+	);
+
 export const sourceOutput = Effect.fn(function* (fields: Partial<typeof MediaSourceOutput.Type>) {
 	return {
 		offset: 0,
@@ -324,34 +338,33 @@ export const collectMediaCsv = Effect.fn(function* (
 			headerPending: !input.header,
 			eventOffset: input.eventOffset ?? 0,
 		},
-		take: (frame, state) => {
-			const text = decoder.decode(frame);
+		take: Effect.fnUntraced(function* (frame, state) {
+			const text = yield* decodeImportText(frame);
 			if (state.headerPending) {
 				const header = text.trim();
 				if (encoder.encode(header).length > 8192) {
-					return reject(catalogMessage("import-failure.too-large"));
+					return yield* reject(catalogMessage("import-failure.too-large"));
 				}
 				const missing = missingColumns(parseCsvText(header).headers);
-				return missing.length
-					? reject(
-							catalogMessage("import-failure.missing-columns", { columns: missing.join(", ") }),
-						)
-					: Effect.succeed({ records: [], state: { ...state, header, headerPending: false } });
+				if (missing.length) {
+					return yield* reject(
+						catalogMessage("import-failure.missing-columns", { columns: missing.join(", ") }),
+					);
+				}
+				return { records: [], state: { ...state, header, headerPending: false } };
 			}
 			if (!text.trim()) {
-				return Effect.succeed({ state, records: [] });
+				return { state, records: [] };
 			}
 			const row = `${state.header}\n${text}`;
 			const result = adapt(row, state.eventOffset);
-			return Effect.succeed(
-				takeMediaFrame(state, {
-					result,
-					records: mapRecord
-						? mapRecord(row, state.itemIndex)
-						: normalizeMediaRecords(result, state.itemIndex, source, state.eventOffset),
-				}),
-			);
-		},
+			return takeMediaFrame(state, {
+				result,
+				records: mapRecord
+					? mapRecord(row, state.itemIndex)
+					: normalizeMediaRecords(result, state.itemIndex, source, state.eventOffset),
+			});
+		}),
 	});
 	if (page.state.headerPending) {
 		return yield* reject(catalogMessage("import-failure.empty-file"));
@@ -364,7 +377,7 @@ export const collectMediaCsv = Effect.fn(function* (
 		eventOffset: page.state.eventOffset,
 		done: page.eof && !page.tail.length,
 	});
-});
+}, rejectUnreadableFile);
 
 export const mergeMediaRecords = Effect.fn(function* (input: MediaSourceInput) {
 	const { contents, ...merged } = yield* mergeImportRecords({
@@ -431,7 +444,10 @@ const collectJsonRows = Effect.fnUntraced(function* (
 		serialize: serializeMediaRecords,
 		carry: yield* readMediaCarry(input),
 		take: (frame, state) =>
-			decodeUnknownJson(decoder.decode(frame)).pipe(Effect.flatMap((row) => readRow(row, state))),
+			decodeImportText(frame).pipe(
+				Effect.flatMap(decodeUnknownJson),
+				Effect.flatMap((row) => readRow(row, state)),
+			),
 		frame: (bytes, eof) =>
 			bytes.length || eof
 				? jsonArrayFrames(bytes, eof, opened, false, expectSeparator)
@@ -445,7 +461,7 @@ const collectJsonRows = Effect.fnUntraced(function* (
 		done: page.eof && page.closed && page.allConsumed,
 		header: page.closed && page.allConsumed ? JSON_CLOSED : `${JSON_OPENED}${page.state.context}`,
 	});
-});
+}, rejectUnreadableFile);
 
 export const collectMediaJson = (
 	source: string,
@@ -507,14 +523,16 @@ export const collectMediaXml = Effect.fn(function* (
 			gzip: signature.bytes[0] === 31 && signature.bytes[1] === 139,
 		}),
 		take: (frame, state) =>
-			Effect.succeed({
-				state: { itemIndex: state.itemIndex + 1 },
-				records: normalizeMediaRecords(
-					adapt(`<myanimelist>${decoder.decode(frame)}</myanimelist>`),
-					state.itemIndex,
-					"myanimelist",
-				),
-			}),
+			decodeImportText(frame).pipe(
+				Effect.map((text) => ({
+					state: { itemIndex: state.itemIndex + 1 },
+					records: normalizeMediaRecords(
+						adapt(`<myanimelist>${text}</myanimelist>`),
+						state.itemIndex,
+						"myanimelist",
+					),
+				})),
+			),
 	});
 	const finished = page.allConsumed && (page.eof || page.closed);
 	if (finished && !page.closed) {
@@ -528,4 +546,4 @@ export const collectMediaXml = Effect.fn(function* (
 		itemIndex: page.state.itemIndex,
 		done: page.closed && !tail.length,
 	});
-});
+}, rejectUnreadableFile);

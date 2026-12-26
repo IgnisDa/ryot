@@ -1,4 +1,4 @@
-import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import { joinMetadata, useT, useUserPreferences } from "@ryot-io/plugin-client-sdk/react";
 import type { RatingScale } from "@ryot-io/plugin-kit/schema";
 import {
@@ -9,14 +9,13 @@ import {
 	type MetricFormat,
 	MetricGrid,
 	ratingUnit,
-	ReportText,
 	useMetricFormat,
 } from "@ryot-io/plugin-ui-sdk";
 import { CoverageBar } from "@ryot-io/plugin-ui-sdk/charts";
 import { DataTable } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo } from "react";
 
-import { consumptionMeasureUnits } from "../../shared/consumption-allocation";
+import { consumptionAmountUnits } from "../../shared/consumption-allocation";
 import { type MediaT, useMediaMessages } from "../messages";
 import {
 	measureLabel,
@@ -38,7 +37,7 @@ const typeAmounts = (
 ) =>
 	joinMetadata(
 		t,
-		consumptionMeasureUnits
+		consumptionAmountUnits
 			.filter((unit) => unit !== "minutes" && row.quantities[unit].value !== null)
 			.map((unit) => format.formatMetric(row.quantities[unit].value, units.measureUnits[unit])),
 	);
@@ -56,7 +55,6 @@ const useReviewUnits = () => {
 };
 
 export function MediaAnalyticsSummary(props: SummaryChartsProps) {
-	const periodCaption = usePeriodCaption();
 	const format = useMetricFormat();
 	const { formatMetric, formatNumber } = format;
 	const { compact } = useRyotViewport();
@@ -64,7 +62,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 	const text = useMediaMessages();
 	const units = useAnalyticsUnits();
 	const { undatedUnit } = useReviewUnits();
-	const { dayUnit, titleUnit, entryUnit, episodeUnit, measureUnits, uniqueTitleUnit } = units;
+	const { dayUnit, titleUnit, entryUnit, episodeUnit, measureUnits, completionUnit } = units;
 	const ratingScale = useUserPreferences().data?.ratingScale;
 	const model = summaryModel(props.summary);
 	const { current, previous } = model;
@@ -75,10 +73,10 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 		{
 			unit: titleUnit,
 			key: "title-completions",
-			value: current.titleCompletions,
+			value: current.distinctTitles,
 			label: text("analytics.metric.titles-completed"),
-			hint: formatMetric(current.distinctTitles, uniqueTitleUnit),
-			delta: delta(current.titleCompletions, previous?.titleCompletions),
+			hint: formatMetric(current.titleCompletions, completionUnit),
+			delta: delta(current.distinctTitles, previous?.distinctTitles),
 		},
 		{
 			unit: episodeUnit,
@@ -105,7 +103,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 			hint: formatMetric(current.activeObservations, entryUnit),
 		},
 	];
-	const amounts = consumptionMeasureUnits.filter((unit) => current.quantities[unit].value !== null);
+	const amounts = consumptionAmountUnits.filter((unit) => current.quantities[unit].value !== null);
 	const types = current.types
 		.filter(
 			(row) =>
@@ -121,18 +119,6 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 			className="flex min-w-0 flex-col gap-4"
 			aria-label={text("analytics.summary.aria-label")}
 		>
-			<ReportText>
-				<p className="flex flex-wrap gap-x-3 text-label text-text-muted">
-					<span>{periodCaption(props.summary.reporting.resolved.current)}</span>
-					{props.summary.reporting.resolved.previous === null ? null : (
-						<span>
-							{text("analytics.summary.compares-with", {
-								period: periodCaption(props.summary.reporting.resolved.previous),
-							})}
-						</span>
-					)}
-				</p>
-			</ReportText>
 			<MetricGrid
 				variant="tiles"
 				compact={compact}
@@ -152,15 +138,13 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 							const measure = measureUnits[unit];
 							return (
 								<div key={unit} className="flex min-w-0 flex-col gap-2">
-									<ReportText>
-										<div className="flex min-w-0 items-baseline justify-between gap-3">
-											<span className="text-label text-text-muted">{measureLabel(text, unit)}</span>
-											<span className="text-body font-semibold text-text tabular-nums">
-												{quantity.partial ? "≥ " : ""}
-												{formatMetric(quantity.value, measure)}
-											</span>
-										</div>
-									</ReportText>
+									<div className="flex min-w-0 items-baseline justify-between gap-3">
+										<span className="text-label text-text-muted">{measureLabel(text, unit)}</span>
+										<span className="text-body font-semibold text-text tabular-nums">
+											{quantity.partial ? "≥ " : ""}
+											{formatMetric(quantity.value, measure)}
+										</span>
+									</div>
 									<CoverageBar
 										formatValue={(segment) => formatMetric(segment.value, measure)}
 										ariaLabel={text("analytics.summary.sources-label", {
@@ -182,26 +166,22 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 										]}
 									/>
 									{quantity.missing > 0 ? (
-										<ReportText>
-											<p className="text-micro text-text-muted">
-												{text("analytics.summary.missing-amount", {
-													amount: formatMetric(quantity.missing, entryUnit),
-												})}
-											</p>
-										</ReportText>
+										<p className="text-micro text-text-muted">
+											{text("analytics.summary.missing-amount", {
+												amount: formatMetric(quantity.missing, entryUnit),
+											})}
+										</p>
 									) : null}
 								</div>
 							);
 						})}
 					</div>
 					{model.unknownDate > 0 ? (
-						<ReportText>
-							<p className="text-micro text-text-muted">
-								{text("analytics.summary.undated", {
-									amount: formatMetric(model.unknownDate, undatedUnit),
-								})}
-							</p>
-						</ReportText>
+						<p className="text-micro text-text-muted">
+							{text("analytics.summary.undated", {
+								amount: formatMetric(model.unknownDate, undatedUnit),
+							})}
+						</p>
 					) : null}
 				</ChartCard>
 			)}
@@ -231,7 +211,7 @@ export function MediaAnalyticsSummary(props: SummaryChartsProps) {
 							{
 								align: "end",
 								id: "episodes",
-								header: measureLabel(text, "episodes"),
+								header: text("property.episodes"),
 								cell: (row) => formatNumber(row.episodeCompletions),
 							},
 							{

@@ -149,7 +149,6 @@ export function RecipientPicker(props: {
 export function EntrySharing(props: {
 	readonly onClose: () => void;
 	readonly entry: TrackerRecordEntry;
-	readonly placement: "sheet" | "center";
 	readonly definition: TrackerDefinition;
 }) {
 	const t = useT();
@@ -238,7 +237,6 @@ export function EntrySharing(props: {
 		<Dialog
 			dismissible={!pending}
 			onClose={props.onClose}
-			placement={props.placement}
 			title={t(kernelMessage("client.sharing.title"))}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			description={t(kernelMessage("client.sharing.entry", { when, item: props.entry.itemName }))}

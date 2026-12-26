@@ -9,7 +9,7 @@ import type {
 	showSeasonEpisodesRecipe,
 	showSeasonsRecipe,
 } from "../../shared/show-recipes";
-import { seasonLabel } from "../media/activity-log/state";
+import { seasonLabel } from "../media/activity-log/episodes";
 import { optionalText } from "../media/activity-timeline";
 import { mediaDateLabel } from "../media/episodes-state";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "../media/query-state";
@@ -82,8 +82,14 @@ export const mapShowSeasons = (result: RyotQueryResult<ShowSeasonsResult>): Show
 
 export const showSeasonsError = (text: MediaText) => ({ title: text("show.seasons-error-title") });
 
-export const selectedShowSeason = (seasons: ShowSeasonList, seasonId: null | string) =>
+/** The season someone picked, or else the one they are on. */
+export const selectedShowSeason = (
+	seasons: ShowSeasonList,
+	seasonId: null | string,
+	currentSeason: null | number,
+) =>
 	seasons.find((season) => season.id === seasonId) ??
+	seasons.find((season) => season.seasonNumber === currentSeason) ??
 	seasons.find((season) => !isSpecialsSeason(season)) ??
 	seasons[0];
 

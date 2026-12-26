@@ -8,7 +8,7 @@ import type { ReactElement, ReactNode, RefObject } from "react";
 import { IconButton } from "./button";
 import { revealFocusedField } from "./focused-field";
 import { AppIcon } from "./icon";
-import { ReportProvider } from "./report";
+import { returnFocusTo } from "./return-focus";
 import { dismissTopOverlay, ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
 type ModalPlacement =
@@ -121,17 +121,15 @@ export function Modal({
 		id: props.id,
 		"aria-label": props.label,
 		...(props.labelledBy === undefined ? {} : { "aria-labelledby": props.labelledBy }),
-		finalFocus: props.triggerRef,
 		initialFocus: props.initialFocusRef,
+		finalFocus: () => returnFocusTo(props.triggerRef),
 	};
 	const viewportClassName = clsx(
-		"pointer-events-none fixed inset-0 z-50 flex",
+		"pointer-events-none fixed inset-x-0 top-0 bottom-[var(--keyboard-inset,0px)] z-50 flex",
 		props.containerClassName,
 	);
 	const children = (
-		<ReportProvider report={null}>
-			<ShortcutScopeContext value={overlay.scope}>{props.children}</ShortcutScopeContext>
-		</ReportProvider>
+		<ShortcutScopeContext value={overlay.scope}>{props.children}</ShortcutScopeContext>
 	);
 
 	if (props.kind === "drawer") {

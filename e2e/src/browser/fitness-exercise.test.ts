@@ -138,6 +138,7 @@ it.live("saves exercise preferences and focuses the note composer for a review",
 		yield* detail.getByRole("menuitem", { exact: true, name: "Rate or review" }).click();
 		const composer = detail.getByLabel("New note");
 		yield* visible(composer);
+		yield* detail.locator("[role=menu]").waitFor({ state: "detached" });
 		expect(
 			yield* composer.evaluate((element) => element === element.ownerDocument.activeElement),
 		).toBe(true);
@@ -206,7 +207,7 @@ it.live("edits the name, targets, and images while keeping the kind read-only", 
 
 		yield* visible(exerciseName(frame));
 		expect(
-			yield* frame.getByRole("radio", { exact: true, name: "reps_and_weight" }).isDisabled(),
+			yield* frame.getByRole("radio", { exact: true, name: "Reps and weight" }).isDisabled(),
 		).toBe(true);
 		yield* exerciseName(frame).fill(`Edited ${id}`);
 
@@ -215,7 +216,7 @@ it.live("edits the name, targets, and images while keeping the kind read-only", 
 		yield* picker.getByLabel("Search", { exact: true }).fill(`Edit target ${id}`);
 		yield* picker.getByRole("button", { exact: true, name: `Edit target ${id}` }).click();
 		yield* visible(frame.getByText(`Edit target ${id}`, { exact: true }).filter({ visible: true }));
-		yield* frame.getByRole("radio", { exact: true, name: "primary" }).click();
+		yield* frame.getByRole("radio", { exact: true, name: "Primary" }).click();
 
 		const chooser = yield* page
 			.eventStream("filechooser")
@@ -234,7 +235,7 @@ it.live("edits the name, targets, and images while keeping the kind read-only", 
 		yield* visible(frame.getByText(`Edit target ${id}`, { exact: true }).filter({ visible: true }));
 		yield* visible(frame.getByRole("button", { exact: true, name: "Remove Images 2" }));
 		expect(
-			yield* frame.getByRole("radio", { exact: true, name: "reps_and_weight" }).isDisabled(),
+			yield* frame.getByRole("radio", { exact: true, name: "Reps and weight" }).isDisabled(),
 		).toBe(true);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

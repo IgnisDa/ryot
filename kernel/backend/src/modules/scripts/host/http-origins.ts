@@ -3,7 +3,7 @@ import {
 	httpRequestOrigin,
 	serverUrlOrigins,
 } from "@ryot-io/contract/modules/plugins/http-origins";
-import type { PluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest/network-access";
 import { PluginConfigRevisionId, PluginRevisionId, UserId } from "@ryot-io/contract/schema/brands";
 import type { SandboxHostError } from "@ryot-io/plugin-backend-sdk/wire";
 import { Cache, Context, Duration, Effect, Equal, Exit, Hash, Layer } from "effect";

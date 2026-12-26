@@ -478,14 +478,14 @@ it("requires text prefix operands visible to the execution audience", () => {
 		[column(entity, "name"), literal(null)],
 	] as const) {
 		expect(validateAuthoredFixture(prefixQuery(left, right), userAccess).error).toBe(
-			"Query 'entities': Prefix operands must both be text",
+			"Query 'entities': Text match operands must both be text",
 		);
 	}
 
 	const installation = table("pluginInstallation", "installation");
 	const integration = table("integration", "integration");
 	for (const [source, fieldName, kernelError] of [
-		[installation, "config", "Query 'rows': Prefix operands must both be text"],
+		[installation, "config", "Query 'rows': Text match operands must both be text"],
 		[integration, "webhookToken", null],
 	] as const) {
 		const query = document({

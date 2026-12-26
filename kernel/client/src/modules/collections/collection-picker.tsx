@@ -28,6 +28,8 @@ import { type ReactNode, useState } from "react";
 
 import { CollectionEditor } from "#/modules/collections/collection-editor";
 
+export type ChosenCollection = Pick<CollectionOption, "id" | "added" | "hasFields">;
+
 type CollectionOption = CollectionPickerResult["items"][number];
 
 const collectionOptions = createRyotQuery(
@@ -56,8 +58,10 @@ export function CollectionPicker(props: {
 	readonly closeLabel: Text;
 	readonly footer: ReactNode;
 	readonly onClose: () => void;
+	readonly error?: Text | undefined;
 	readonly entityId?: EntityId | undefined;
-	readonly onChosen: (collectionId: EntityId, name?: string) => void;
+	readonly pendingId?: EntityId | undefined;
+	readonly onChosen: (collection: ChosenCollection) => void;
 }) {
 	const t = useT();
 	const [search, setSearch] = useState("");
@@ -66,9 +70,12 @@ export function CollectionPicker(props: {
 		return (
 			<CollectionEditor
 				initialName={creating}
-				onSaved={props.onChosen}
 				onClose={() => setCreating(null)}
 				onDeleted={() => setCreating(null)}
+				onSaved={(id, { hasFields }) => {
+					setCreating(null);
+					props.onChosen({ id, hasFields, added: false });
+				}}
 			/>
 		);
 	}
@@ -79,6 +86,7 @@ export function CollectionPicker(props: {
 			footer={props.footer}
 			onClose={props.onClose}
 			closeLabel={props.closeLabel}
+			dismissible={props.pendingId === undefined}
 		>
 			<div className="grid gap-3">
 				<Field label={t(kernelMessage("client.collections.picker.search"))}>
@@ -97,11 +105,13 @@ export function CollectionPicker(props: {
 							: kernelMessage("client.collections.picker.create-and-add", { name: query }),
 					)}
 				</Button>
+				{props.error === undefined ? null : <Notice tone="danger">{props.error}</Notice>}
 				<CollectionOptions
 					key={search}
 					search={search}
 					entityId={props.entityId}
-					onSelect={(option) => props.onChosen(option.id, option.name)}
+					onSelect={props.onChosen}
+					pendingId={props.pendingId}
 				/>
 			</div>
 		</Dialog>
@@ -111,6 +121,7 @@ export function CollectionPicker(props: {
 function CollectionOptions(props: {
 	readonly search: string;
 	readonly entityId: EntityId | undefined;
+	readonly pendingId: EntityId | undefined;
 	readonly onSelect: (option: CollectionOption) => void;
 }) {
 	const t = useT();
@@ -167,7 +178,13 @@ function CollectionOptions(props: {
 			<ul className="grid gap-2">
 				{items.map((option) => (
 					<li key={option.id}>
-						<Button width="full" variant="secondary" onClick={() => props.onSelect(option)}>
+						<Button
+							width="full"
+							variant="secondary"
+							onClick={() => props.onSelect(option)}
+							loading={props.pendingId === option.id}
+							disabled={props.pendingId !== undefined}
+						>
 							<span className="min-w-0 flex-1 text-left wrap-break-word">{option.name}</span>
 							{option.added ? (
 								<span className="flex shrink-0 items-center gap-1 text-label text-brand-text">

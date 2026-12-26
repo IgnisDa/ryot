@@ -20,6 +20,8 @@ import { readAllPages } from "@ryot-io/ryotql/paging";
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 
+import { arrangementQuery } from "#/modules/applications/service";
+import type { Arrangement } from "#/modules/home/daily-actions";
 import { EntityPickerModal } from "#/modules/provider-add/modal";
 import { SheetModal } from "#/modules/ui/sheet-modal";
 
@@ -38,8 +40,9 @@ const destinationsQuery = createRyotQuery<boolean, readonly LibraryDestination[]
 
 type LibraryAddProps = {
 	readonly onClose: () => void;
+	/** Leaves the dialog for an item or for the page that creates one. */
+	readonly onOpen: (href: string) => void;
 	readonly onBack: (query: string) => void;
-	readonly onCreate: (href: string) => void;
 	readonly initialQuery?: string | undefined;
 	readonly destinations: readonly LibraryDestination[];
 	readonly initialLibrary?: LibraryDestination["library"];
@@ -50,9 +53,31 @@ export function useLibraryDestinations(open: boolean) {
 	return useRyotQuery(destinationsQuery, open, { refreshOnMutation: false });
 }
 
+/** What the person tracks first, in their own order, then what plugins suggest tracking. */
+const destinationRank = (arrangement: undefined | Arrangement) => {
+	const order = new Map<string, number>();
+	const catalog = arrangement?.catalog ?? [];
+	const byKey = new Map(catalog.map((destination) => [destination.key, destination]));
+	const listed = [
+		...(arrangement?.active ?? []).flatMap((key) => byKey.get(key) ?? []),
+		...catalog.filter(({ tracker }) => tracker?.suggested === true),
+	];
+	for (const { search, packageId } of listed) {
+		for (const slug of search) {
+			const key = `${packageId}:${slug}`;
+			if (!order.has(key)) {
+				order.set(key, order.size);
+			}
+		}
+	}
+	return ({ schema, packageId }: LibraryDestination) =>
+		order.get(`${packageId}:${schema.slug}`) ?? order.size;
+};
+
 export function LibraryAdd(props: LibraryAddProps) {
 	const t = useT();
 	const formatters = useFormatters();
+	const arrangement = useRyotQuery(arrangementQuery);
 	const [query, setQuery] = useState(props.initialQuery ?? "");
 	const [filter, setFilter] = useState("");
 	const [selected, setSelected] = useState(
@@ -80,8 +105,8 @@ export function LibraryAdd(props: LibraryAddProps) {
 				schema={selected}
 				library={library}
 				initialQuery={query}
+				onOpen={props.onOpen}
 				onClose={props.onClose}
-				onCreate={props.onCreate}
 				destination={
 					current
 						? {
@@ -96,6 +121,7 @@ export function LibraryAdd(props: LibraryAddProps) {
 		);
 	}
 	const title = t(kernelMessage("client.provider-add.type-title"));
+	const rank = destinationRank(arrangement.data);
 	const byWorkspace = new Map<string, LibraryDestination[]>();
 	for (const item of props.destinations) {
 		const key = item.schema.owner.pluginId;
@@ -106,32 +132,39 @@ export function LibraryAdd(props: LibraryAddProps) {
 			byWorkspace.set(key, [item]);
 		}
 	}
-	const groups = Array.from(byWorkspace, ([key, items]) => ({
-		key,
-		label: t(items[0].workspace),
-		items: items
-			.sort((left, right) => formatters.compareText(t(left.name), t(right.name)))
-			.filter((item) =>
-				[t(item.name), t(item.workspace)].some((label) =>
-					label.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()),
-				),
-			)
-			.map((item) => ({
-				key: item.id,
-				label: t(item.name),
-				onSelect: () => {
-					setSelected(item.schema);
-					setChoosing(false);
-				},
-				content: (
-					<>
-						<AppIcon name={item.icon} />
-						<span className="flex-1">{t(item.name)}</span>
-						<AppIcon name={current?.id === item.id ? "check" : "chevron-right"} />
-					</>
-				),
-			})),
-	})).filter((group) => group.items.length);
+	const best = (items: readonly LibraryDestination[]) => Math.min(...items.map(rank));
+	const workspaces = [...byWorkspace].sort(([, left], [, right]) => best(left) - best(right));
+	const groups = workspaces
+		.map(([key, items]) => ({
+			key,
+			label: t(items[0].workspace),
+			items: items
+				.sort(
+					(left, right) =>
+						rank(left) - rank(right) || formatters.compareText(t(left.name), t(right.name)),
+				)
+				.filter((item) =>
+					[t(item.name), t(item.workspace)].some((label) =>
+						label.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()),
+					),
+				)
+				.map((item) => ({
+					key: item.id,
+					label: t(item.name),
+					onSelect: () => {
+						setSelected(item.schema);
+						setChoosing(false);
+					},
+					content: (
+						<>
+							<AppIcon name={item.icon} />
+							<span className="flex-1">{t(item.name)}</span>
+							<AppIcon name={current?.id === item.id ? "check" : "chevron-right"} />
+						</>
+					),
+				})),
+		}))
+		.filter((group) => group.items.length);
 	const back = () => {
 		if (current && props.initialSchema) {
 			setChoosing(false);

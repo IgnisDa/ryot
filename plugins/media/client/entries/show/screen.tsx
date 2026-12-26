@@ -1,21 +1,27 @@
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type {
 	MediaActivityOf,
 	MediaPresentationDataOf,
 	MediaSummaryOf,
 } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
-import { originalLanguageFact } from "../../../shared/original-language";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { showRecipes } from "../../../shared/show-recipes";
 import { mediaEpisodicActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger, seasonMessage } from "../../media/activity-log/state";
+import { seasonMessage } from "../../media/activity-log/episodes";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,
 } from "../../media/episodic-activity-state";
 import { defineEpisodicMediaSchema } from "../../media/episodic-schema";
 import { mediaWatchProvidersTrailing } from "../../media/overview";
-import { mediaCountFact, mediaCountLabel, type MediaSummaryFact } from "../../media/summary-state";
+import {
+	mediaCountFact,
+	mediaCountLabel,
+	mediaLanguageFact,
+	type MediaSummaryFact,
+} from "../../media/summary-state";
+import { mediaTrailersLeading } from "../../media/trailers";
 import { type MediaCopy, mediaMetadata, type MediaText } from "../../messages";
 import { ShowEpisodesTab } from "../../show/episodes";
 import { isSpecialsSeason, seasonOrder, showEpisodeOriginLabel } from "../../show/episodes-state";
@@ -43,11 +49,11 @@ export const showActivityCoverage = (result: ShowActivity): MediaEpisodicCoverag
 	return { headline: result.headline, rows: ordered.map(seasonCoverageRow) };
 };
 
-const showSummaryFacts = (show: ShowSummary, { text }: MediaCopy): readonly MediaSummaryFact[] =>
+const showSummaryFacts = (show: ShowSummary, copy: MediaCopy): readonly MediaSummaryFact[] =>
 	[
-		...originalLanguageFact(text("property.original-language"), show.originalLanguage),
-		mediaCountFact(text, show.totalSeasons, "season"),
-		mediaCountFact(text, show.totalEpisodes, "episode"),
+		mediaLanguageFact(copy, show.originalLanguage),
+		mediaCountFact(copy.text, show.totalSeasons, "season"),
+		mediaCountFact(copy.text, show.totalEpisodes, "episode"),
 	].filter((fact) => fact !== undefined);
 
 const showPresentationFacts = (show: ShowPresentation) =>
@@ -84,12 +90,13 @@ export const showSchema = defineEpisodicMediaSchema({
 	coverage: showActivityCoverage,
 	aspect: mediaSchemaAspects.show,
 	episodeOrigin: showEpisodeOriginLabel,
+	overviewLeading: mediaTrailersLeading,
+	logActivity: mediaActivityProfiles.show,
 	presentationFacts: showPresentationFacts,
 	presentationDetail: showPresentationDetail,
 	overviewTrailing: mediaWatchProvidersTrailing((summary) => summary),
-	logActivity: mediaActivityLogger("show", { kind: "show", verb: "watch" }),
 	activityCopy: (copy) =>
-		mediaEpisodicActivityCopy(copy.text, { kind: "show", verb: "watch", watched: "watched" }),
+		mediaEpisodicActivityCopy(copy.text, { ...mediaActivityProfiles.show, watched: "watched" }),
 	episodeOrder: (episode) => [
 		isSpecialsSeason(episode) ? 1 : 0,
 		episode.seasonNumber,

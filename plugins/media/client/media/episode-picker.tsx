@@ -3,12 +3,12 @@ import { paginationItems, useRyotInfiniteQuery } from "@ryot-io/plugin-client-sd
 import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import { Field, LoadMoreButton, RadioGroup, Select, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 
 import { useMediaMessages } from "../messages";
 import { podcastEpisodesQuery } from "../podcast/episodes-query";
+import { type ActivityEpisode, episodeCode, seasonLabel } from "./activity-log/episodes";
 import { activityLogSeasonsQuery, showSeasonChoicesQuery } from "./activity-log/queries";
-import { type ActivityEpisode, episodeCode, seasonLabel } from "./activity-log/state";
 
 export type EpisodePager = {
 	readonly isError: boolean;
@@ -44,7 +44,10 @@ export function PodcastEpisodes(props: {
 		name: item.name,
 		state: item.state,
 		seasonNumber: null,
+		runtime: item.runtime,
+		position: item.position,
 		episodeNumber: item.episodeNumber,
+		progressPercent: item.progressPercent,
 	}));
 	return props.children({
 		choices,
@@ -79,8 +82,11 @@ export function ShowEpisodes(props: {
 		id: item.id,
 		name: item.name,
 		state: item.state,
+		runtime: item.runtime,
+		position: item.position,
 		seasonNumber: props.seasonNumber,
 		episodeNumber: item.episodeNumber,
+		progressPercent: item.progressPercent,
 	}));
 	return props.children({
 		choices,
@@ -204,6 +210,18 @@ export function ActivitySeasonSelector(props: {
 	);
 }
 
+const useSelectedInView = (list: RefObject<null | HTMLElement>, firstId: string | undefined) => {
+	useLayoutEffect(() => {
+		const option = firstId === undefined ? null : list.current?.querySelector("[data-checked]");
+		const scroller = option?.closest<HTMLElement>("[role=radiogroup]");
+		if (option && scroller) {
+			const box = option.getBoundingClientRect();
+			const view = scroller.getBoundingClientRect();
+			scroller.scrollTop += box.top - view.top - (view.height - box.height) / 2;
+		}
+	}, [list, firstId]);
+};
+
 export function EpisodeList(props: {
 	readonly emptyMessage: Text;
 	readonly pager: EpisodePager;
@@ -214,6 +232,8 @@ export function EpisodeList(props: {
 }) {
 	const { pager, family } = props;
 	const text = useMediaMessages();
+	const list = useRef<HTMLDivElement>(null);
+	useSelectedInView(list, pager.choices[0]?.id);
 	if (pager.isError && pager.choices.length === 0) {
 		return (
 			<StatusMessage
@@ -231,7 +251,7 @@ export function EpisodeList(props: {
 		return <p className="text-text-muted">{props.emptyMessage}</p>;
 	}
 	return (
-		<div className="flex flex-col gap-2">
+		<div ref={list} className="flex flex-col gap-2">
 			<RadioGroup
 				value={props.selectedId}
 				onChange={props.onSelect}

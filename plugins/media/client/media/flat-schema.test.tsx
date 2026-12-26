@@ -87,7 +87,6 @@ const renderBody = (
 			compact
 			state={state}
 			safeAreaTop={0}
-			settled={undefined}
 			refreshOverview={() => undefined}
 			refresh={options.refresh ?? (() => undefined)}
 			overview={mapMediaOverview(readyQueryResult(options.overview ?? overviewOf()))}
@@ -107,10 +106,12 @@ const renderBody = (
 const presentationData = (overrides: Record<string, unknown> = {}) => {
 	const decoded = flatFixtureRecipes.presentationSource.decode({
 		id: "media-1",
+		position: null,
 		publishDate: null,
 		publishYear: 1999,
 		restriction: null,
 		name: "Fight Club",
+		positionTotal: null,
 		progressPercent: 42,
 		state: "in_progress",
 		schemaSlug: "fixture",
@@ -421,7 +422,6 @@ describe("flat media overview", () => {
 						<fixtureSchema.ScreenBody
 							compact
 							safeAreaTop={0}
-							settled={undefined}
 							state={readyState()}
 							refresh={() => undefined}
 							panels={{ activity: null }}
@@ -449,7 +449,6 @@ const railed = (overview: ReturnType<typeof overviewOf>) =>
 		<railedFixtureSchema.ScreenBody
 			compact
 			safeAreaTop={0}
-			settled={undefined}
 			state={readyState()}
 			refresh={() => undefined}
 			panels={{ activity: null }}
@@ -505,7 +504,7 @@ describe("flat media entity presentations", () => {
 			noopAdapter,
 			<fixtureSchema.CardContent compact entityId="media-1" data={presentationData()} />,
 		);
-		expect(inProgress.container.textContent).toContain("42% done");
+		expect(inProgress.container.textContent).toContain("42% through");
 		inProgress.unmount();
 
 		const complete = mountRyotClient(

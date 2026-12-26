@@ -3,8 +3,8 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
-import { createFileRoute } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { Clock, Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { PrivacyLink } from "#/modules/analytics/privacy-link";
@@ -12,8 +12,9 @@ import { deriveAuthMethods } from "#/modules/auth/config";
 import type { AuthMode, TwoFactorMethod } from "#/modules/auth/flow";
 import type { CredentialsValues } from "#/modules/auth/form-values";
 import { CredentialsForm, TwoFactorForm } from "#/modules/auth/forms";
-import { HostedAuthService } from "#/modules/auth/hosted-service";
+import { HostedAuthService, oauthQueryRenewsAt } from "#/modules/auth/hosted-service";
 import { PasskeySignIn } from "#/modules/auth/passkey-sign-in";
+import { clearSessionEnded, SessionEndedNotice } from "#/modules/auth/session-ended";
 import { AuthStatus, hostedOAuthRoute } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
@@ -34,6 +35,24 @@ function OAuthLoginFrame(props: { readonly children: ReactNode }) {
 	);
 }
 
+/** A server sends no mail of its own, so a new password starts with whoever runs it. */
+function ForgotPassword(props: { readonly hostname: string }) {
+	const t = useT();
+	const [open, setOpen] = useState(false);
+	return (
+		<div className="grid justify-items-center gap-2 text-center text-label">
+			<Button size="sm" variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+				{t(kernelMessage("client.route.oauth-login.forgot"))}
+			</Button>
+			{open ? (
+				<p className="text-text-muted">
+					{t(kernelMessage("client.route.oauth-login.forgot-detail", { hostname: props.hostname }))}
+				</p>
+			) : null}
+		</div>
+	);
+}
+
 function OAuthLogin() {
 	const t = useT();
 	const config = Route.useLoaderData();
@@ -51,11 +70,39 @@ function OAuthLogin() {
 	const methods = deriveAuthMethods(config);
 	const passkeys = methods.passkeys && mode === "login" && browserSupportsWebAuthn();
 
+	const router = useRouter();
+	const [query, setQuery] = useState(hostedOAuthQuery);
+	const renewsAt = oauthQueryRenewsAt(query);
+	const renewal = auth.freshOAuthQuery(query).pipe(
+		Effect.tap((fresh) =>
+			Effect.sync(() => {
+				// Passkey sign-in reads the request from the address, so that has to hold the fresh one too.
+				router.history.replace(`${router.history.location.pathname}?${fresh}`);
+				setQuery(fresh);
+			}),
+		),
+	);
+	const currentQuery = Effect.flatMap(Clock.currentTimeMillis, (now) =>
+		renewsAt !== null && now >= renewsAt ? renewal : Effect.succeed(query),
+	);
+	const renew = useEffectEvent(() => {
+		runtime.runFork(renewal.pipe(Effect.ignore), { signal: controller.current.signal });
+	});
+	useEffect(() => {
+		if (renewsAt === null) {
+			return undefined;
+		}
+		const timeout = window.setTimeout(renew, Math.max(0, renewsAt - Date.now()));
+		return () => window.clearTimeout(timeout);
+	}, [renewsAt]);
+
 	function submitCredentials(values: CredentialsValues) {
-		return auth.submitCredentials({ mode, values, oauthQuery: hostedOAuthQuery() }).pipe(
+		return currentQuery.pipe(
+			Effect.flatMap((oauthQuery) => auth.submitCredentials({ mode, values, oauthQuery })),
 			Effect.match({
 				onFailure: (error) => error.reason,
 				onSuccess: (result) => {
+					clearSessionEnded();
 					if (result._tag === "TwoFactor") {
 						setTwoFactorMethods(result.methods);
 						setTwoFactorMethod(result.methods[0]);
@@ -67,9 +114,10 @@ function OAuthLogin() {
 	}
 
 	function submitTwoFactor(code: string) {
-		return auth
-			.verifyTwoFactor(twoFactorMethod, code, hostedOAuthQuery())
-			.pipe(Effect.match({ onSuccess: () => undefined, onFailure: (error) => error.reason }));
+		return currentQuery.pipe(
+			Effect.flatMap((oauthQuery) => auth.verifyTwoFactor(twoFactorMethod, code, oauthQuery)),
+			Effect.match({ onSuccess: () => undefined, onFailure: (error) => error.reason }),
+		);
 	}
 
 	function signInWithOidc() {
@@ -79,7 +127,8 @@ function OAuthLogin() {
 		setOidcError(undefined);
 		setOidcPending(true);
 		runtime.runFork(
-			auth.signInWithOidc(hostedOAuthQuery()).pipe(
+			currentQuery.pipe(
+				Effect.flatMap((oauthQuery) => auth.signInWithOidc(oauthQuery)),
 				Effect.catch((failure) =>
 					Effect.sync(() => {
 						setOidcError(failure.reason);
@@ -139,6 +188,7 @@ function OAuthLogin() {
 					/>
 				) : (
 					<>
+						<SessionEndedNotice />
 						{!methods.emailSignIn && (
 							<h1 id="auth-title" className="ui-heading">
 								{t(kernelMessage("client.auth.mode.login.title"))}
@@ -154,6 +204,9 @@ function OAuthLogin() {
 								signupAllowed={methods.emailSignUp}
 							/>
 						)}
+						{methods.emailSignIn && mode === "login" ? (
+							<ForgotPassword hostname={new URL(server).hostname} />
+						) : null}
 						{(passkeys || methods.oidc) && (
 							<div className="ui-stack">
 								{methods.emailSignIn && (

@@ -4,7 +4,6 @@ import {
 	PreparedClientPageViewIdentity,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -97,7 +96,6 @@ export type ClientPageOperationTarget = Schema.Schema.Type<typeof ClientPageOper
 export const ClientPageContext = strictStruct({
 	target: ClientPageTarget,
 	renderer: ClientPageRenderer,
-	dataSources: Schema.NullOr(RyotQLDocument),
 	settings: Schema.Record(Schema.String, JsonValue),
 	view: Schema.NullOr(PreparedClientPageViewIdentity),
 	contributors: Schema.Array(ClientPageCodeContributor),
@@ -127,14 +125,14 @@ export const PluginLogicalLocation = Schema.Union([PluginRouteLocation, PluginEn
 
 export type PluginLogicalLocation = Schema.Schema.Type<typeof PluginLogicalLocation>;
 
-export const KernelPage = Schema.Literals(["import-data", "plugin-preferences", "preferences"]);
+export const KernelPage = Schema.Literals(["plugins", "import-data", "preferences"]);
 
 export type KernelPage = Schema.Schema.Type<typeof KernelPage>;
 
 export const kernelPagePaths = {
+	plugins: "/settings/plugins",
 	preferences: "/settings/preferences",
 	"import-data": "/settings/import-data",
-	"plugin-preferences": "/settings/plugin-preferences",
 } as const satisfies Record<KernelPage, string>;
 
 export const PluginNavigationTarget = Schema.Union([

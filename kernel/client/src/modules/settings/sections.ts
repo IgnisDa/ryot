@@ -14,15 +14,15 @@ export const settingsGroups = [
 			},
 			{
 				icon: "puzzle",
-				slug: "plugin-preferences",
-				path: "/settings/plugin-preferences",
-				label: kernelMessage("client.settings.section.plugin-preferences"),
-			},
-			{
-				icon: "box",
 				slug: "plugins",
 				path: "/settings/plugins",
 				label: kernelMessage("client.settings.section.plugins"),
+			},
+			{
+				icon: "list",
+				slug: "trackers",
+				path: "/trackers",
+				label: kernelMessage("client.trackers.title"),
 			},
 			{
 				icon: "grid",
@@ -44,9 +44,9 @@ export const settingsGroups = [
 			},
 			{
 				icon: "eye-off",
-				slug: "hidden-titles",
-				path: "/settings/hidden-titles",
-				label: kernelMessage("client.settings.section.hidden-titles"),
+				slug: "hidden-items",
+				path: "/settings/hidden-items",
+				label: kernelMessage("client.settings.section.hidden-items"),
 			},
 		],
 	},
@@ -128,8 +128,13 @@ const settingsSections = settingsGroups.flatMap(
 );
 export type SettingsSectionSlug = SettingsSection["slug"];
 
+/** Where a plugin's own preferences open from its entry under Plugins. */
+const PLUGIN_PREFERENCES_PATH = "/settings/plugin-preferences/";
+
 const matchesSection = (pathname: string, section: SettingsSection) =>
-	pathname === section.path || pathname.startsWith(`${section.path}/`);
+	pathname === section.path ||
+	pathname.startsWith(`${section.path}/`) ||
+	(section.slug === "plugins" && pathname.startsWith(PLUGIN_PREFERENCES_PATH));
 
 export const activeSettingsSection = (pathname: string): null | SettingsSectionSlug =>
 	settingsSections.find((section) => matchesSection(pathname, section))?.slug ?? null;

@@ -78,16 +78,22 @@ export const storeEntityImportOutcome = Effect.fnUntraced(function* (
 
 type EntityImportState = EntityImportOutcome | { readonly _tag: "queued" | "running" };
 
-const storedEntityImportOutcome = Effect.fnUntraced(function* (executionId: string) {
+const storedEntityImportOutcome = Effect.fnUntraced(function* <Missing extends EntityImportState>(
+	executionId: string,
+	missing: Missing,
+) {
 	const stored = yield* (yield* TransientValues).get(outcomeKey(executionId));
 	return stored === null
-		? ({ _tag: "cancelled" } satisfies EntityImportOutcome)
+		? missing
 		: yield* Schema.decodeEffect(OutcomeJson)(stored).pipe(Effect.orDie);
 });
 
+const CANCELLED = { _tag: "cancelled" } satisfies EntityImportOutcome;
+
 /**
  * An import's state. The job row goes only after its outcome is stored, so reading the row first never
- * mistakes a finished import for a cancelled one. An import with neither lost its job with its account.
+ * mistakes a finished import for a cancelled one. Waiters are notified between the two, so a stored
+ * outcome counts while the row is still there. An import with neither lost its job with its account.
  */
 export const readEntityImport = Effect.fn("readEntityImport")(function* (executionId: string) {
 	const session = yield* DatabaseSession;
@@ -104,10 +110,7 @@ export const readEntityImport = Effect.fn("readEntityImport")(function* (executi
 			message: row.error ?? "Entity import failed",
 		} satisfies EntityImportState;
 	}
-	if (row) {
-		return { _tag: row.status } satisfies EntityImportState;
-	}
-	return yield* storedEntityImportOutcome(executionId);
+	return yield* storedEntityImportOutcome(executionId, row ? { _tag: row.status } : CANCELLED);
 });
 
 const attemptOutcome = (exit: Exit.Exit<unknown, unknown>) => {
@@ -268,7 +271,7 @@ export const awaitEntityImport = Effect.fn("awaitEntityImport")(function* (
 		error: EntityImportError,
 		success: EntityImportOutcome,
 		name: `entity-import-outcome-${executionId}`,
-		execute: storedEntityImportOutcome(executionId).pipe(Effect.mapError(failure)),
+		execute: storedEntityImportOutcome(executionId, CANCELLED).pipe(Effect.mapError(failure)),
 	});
 	if (outcome._tag === "completed") {
 		return outcome.entity;

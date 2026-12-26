@@ -28,4 +28,11 @@ describe("app manifest", () => {
 			{ name: "Work", url: "https://ryot.example/home?app=work%20club" },
 		]);
 	});
+
+	it("names the default app after the product", () => {
+		const manifest = appManifest("https://ryot.example", personal, [personal]);
+
+		expect(manifest.name).toBe("Ryot");
+		expect(manifest.short_name).toBe("Ryot");
+	});
 });

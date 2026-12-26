@@ -1,4 +1,5 @@
 import type { Message } from "@ryot-io/i18n/message";
+import type { Text } from "@ryot-io/i18n/text";
 import { Field, TextField } from "@ryot-io/plugin-ui-sdk";
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -33,6 +34,7 @@ export function AuthForm(props: { readonly children: ReactNode; readonly onSubmi
 }
 
 export function AuthTextField({
+	hint,
 	field,
 	label,
 	onEdit,
@@ -40,10 +42,11 @@ export function AuthTextField({
 }: Omit<ComponentProps<typeof TextField>, "name" | "value" | "onBlur" | "onChange"> & {
 	readonly label: string;
 	readonly onEdit: () => void;
+	readonly hint?: Text | undefined;
 	readonly field: TextFieldBinding;
 }) {
 	return (
-		<Field label={label} error={field.errors[0]?.message}>
+		<Field hint={hint} label={label} error={field.errors[0]?.message}>
 			{(control) => (
 				<TextField
 					{...control}

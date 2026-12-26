@@ -2,7 +2,10 @@ import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
+import { positiveInt } from "../../../lib/records";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchWithYear } from "../../../lib/search-year";
+import { youtubeTrailers } from "../../../lib/trailers";
 import {
 	anilistConnection,
 	anilistMediaDetails,
@@ -15,7 +18,7 @@ import {
 type Airing = { readonly episode: number; readonly airingAt: number };
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchAnilistMedia(host, input, "ANIME"),
+	searchWithYear(input, (request) => searchAnilistMedia(host, request, "ANIME")),
 );
 
 const parseAiringSchedule = (nodes: ReadonlyArray<Airing>, next: null | Airing) => {
@@ -79,10 +82,6 @@ export const details = defineProviderOperation("details", (input, host) =>
 					airingNodes.push(...airing.items);
 				}
 				return {
-					properties: {
-						episodes: media.episodes === null ? null : Math.max(0, media.episodes),
-						airingSchedule: parseAiringSchedule(airingNodes, media.nextAiringEpisode),
-					},
 					relatedEntityGroups: [
 						{
 							entities: companies.entities,
@@ -92,6 +91,15 @@ export const details = defineProviderOperation("details", (input, host) =>
 							relationshipSchemaSlug: "company-to-anime",
 						},
 					],
+					properties: {
+						episodes: positiveInt(media.episodes),
+						airingSchedule: parseAiringSchedule(airingNodes, media.nextAiringEpisode),
+						trailers: youtubeTrailers(
+							media.trailer?.site === "youtube"
+								? [{ name: null, youtubeId: media.trailer.id }]
+								: [],
+						),
+					},
 				};
 			}),
 	),

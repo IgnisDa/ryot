@@ -38,12 +38,7 @@ const renderDetails = (
 		{
 			catalogs: fitnessCatalogs,
 			location: routeLocation("/"),
-			page: fitnessSavedViewPage({
-				settings: {},
-				savedViewId: "workout",
-				rendererName: "workout",
-				dataSources: { queries: {} },
-			}),
+			page: fitnessSavedViewPage({ settings: {}, savedViewId: "workout", rendererName: "workout" }),
 		},
 	);
 
@@ -86,7 +81,6 @@ describe("workout details view", () => {
 							settings: {},
 							savedViewId: "workout",
 							rendererName: "workout",
-							dataSources: { queries: {} },
 						}),
 					},
 				);
@@ -159,7 +153,7 @@ describe("workout details view", () => {
 				expect(text).toContain("Superset A");
 				expect(text).toContain("A1");
 				expect(text).toContain("A2");
-				expect(text).toContain("+310 kg × reps vs Mar 28, 2023");
+				expect(text).toContain("+310 kg vs Mar 28, 2023");
 				expect(text).toContain("Updating personal bests…");
 				expect(text).toContain("“Had a spotter.”");
 				const rowCard = page.container?.querySelector('[data-exercise-id="row"]');

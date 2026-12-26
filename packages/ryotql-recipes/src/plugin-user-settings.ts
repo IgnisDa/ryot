@@ -1,5 +1,5 @@
-import { PluginUserSettingsSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { PluginUserSettingsSchema } from "@ryot-io/contract/modules/plugins/manifest/property-schemas";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
 import { Message } from "@ryot-io/i18n/message";

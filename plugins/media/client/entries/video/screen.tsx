@@ -1,11 +1,11 @@
 import { formatCompactNumber } from "@ryot-io/plugin-ui-sdk";
 
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { videoRecipes } from "../../../shared/video-recipes";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import {
@@ -53,10 +53,10 @@ export const videoSchema = defineFlatMediaSchema({
 	links: mediaSourceLinks,
 	facts: videoSummaryFacts,
 	aspect: mediaSchemaAspects.video,
+	logActivity: mediaActivityProfiles.video,
 	presentationFacts: videoPresentationFacts,
-	logActivity: mediaActivityLogger("video", { verb: "watch", kind: "video" }),
+	activityCopy: (copy) => mediaFlatActivityCopy(copy, mediaActivityProfiles.video),
 	overviewTrailing: ({ summary }) => <VideoTagsSection tags={summary.tags ?? []} />,
-	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "watch", kind: "video" }),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	overviewLeading: ({ compact, summary }) => (
 		<VideoChaptersSection compact={compact} chapters={summary.chapters ?? []} />

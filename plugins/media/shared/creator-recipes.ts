@@ -105,6 +105,7 @@ const creditInclude = <const Selection extends SelectedSelection>(
 const releaseSelection = (credit: Table) => ({
 	duration: mediaNumberField(credit, "duration"),
 	publishDate: mediaTextField(credit, "publishDate"),
+	publishYear: mediaNumberField(credit, "publishYear"),
 });
 
 const newestFirst = (credit: Table) =>
@@ -341,9 +342,11 @@ export const mediaCreatorRecipes = <
 					}),
 					selection: {
 						...creditSelection(credit, relationship),
-						...releaseSelection(credit),
 						...Object.fromEntries(
-							Object.entries(config.creditFields(relationship)).map(([key, field]) => [
+							Object.entries({
+								...releaseSelection(credit),
+								...config.creditFields(relationship),
+							}).map(([key, field]) => [
 								key,
 								selectedField(
 									creatorCreditParameters.choice("target", {

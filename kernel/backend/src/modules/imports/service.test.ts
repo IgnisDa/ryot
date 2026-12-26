@@ -62,7 +62,13 @@ const source: UploadSource = {
 	name: { key: "test.fixture", namespace: "plugin-1" },
 	description: { key: "test.fixture", namespace: "plugin-1" },
 	reference: { slug: "fixture", owner: { kind: "plugin", pluginId: PluginId.make("plugin-1") } },
-	readinessMetadata: { scripts: [], workflows: [], oauthProviders: [], availableConfigKeys: [] },
+	readinessMetadata: {
+		scripts: [],
+		workflows: [],
+		configLabels: {},
+		oauthProviders: [],
+		availableConfigKeys: [],
+	},
 	configContext: {
 		kind: "revision",
 		ownerUserId: null,

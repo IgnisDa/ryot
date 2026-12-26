@@ -7,15 +7,18 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
-import { Button, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
-import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
+import { Button, liftClass, Shelf, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import { artworkFit, fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { Children, type ReactNode } from "react";
 
+import { mediaActivityProfile } from "../../shared/media-activity-profiles";
 import type { MediaImageAsset } from "../../shared/media-image";
 import { useMediaCopy, useMediaMessages } from "../messages";
+import type { MarkableTitle } from "./activity-log/title-mark";
 import {
 	mediaArtworkClass,
+	MediaCardActions,
 	mediaRailWidthClass,
 	type MediaSavedViewPresentationSubject,
 } from "./entity-presentation";
@@ -135,23 +138,31 @@ export function MediaEntityRailSection<
 
 export function MediaEntityTile(props: {
 	readonly compact: boolean;
-	readonly overlay?: ReactNode;
 	readonly aspect: EntityArtworkShape;
 	readonly art?: undefined | MediaImageAsset;
 	readonly isInMediaLibrary?: boolean | undefined;
 	readonly item: MediaSavedViewPresentationSubject;
 	readonly lines?: undefined | readonly (string | undefined)[];
+	/** Set to offer the title's marks and menu on its artwork. */
+	readonly markable?: undefined | (MarkableTitle & { readonly schemaSlug: string });
 }) {
 	const { item } = props;
 	const text = useMediaMessages();
 	const art = props.art ?? item.image ?? undefined;
 	const name = useEntityName()(item);
-	return (
+	const logger = props.markable && mediaActivityProfile(props.markable.schemaSlug);
+	const artworkClass = mediaArtworkClass({
+		layout: "rail",
+		aspect: props.aspect,
+		compact: props.compact,
+	});
+	const link = (
 		<PluginLink
 			to={{ kind: "entity", entityId: item.id }}
 			aria-label={text("common.open-named", { name })}
 			aria-description={props.isInMediaLibrary ? text("library.in-library") : undefined}
 			className={clsx(
+				props.markable === undefined && liftClass,
 				"group flex flex-col gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-accent",
 				mediaRailWidthClass({ aspect: props.aspect, compact: props.compact }),
 			)}
@@ -160,17 +171,11 @@ export function MediaEntityTile(props: {
 				<AssetArtWell
 					asset={art}
 					monogram={item.name}
+					className={artworkClass}
+					fit={artworkFit(props.aspect)}
 					state={fieldSyncState(art, item)}
 					icon={item.restriction ? "lock" : undefined}
-					className={mediaArtworkClass({
-						layout: "rail",
-						aspect: props.aspect,
-						compact: props.compact,
-					})}
 				/>
-				{props.overlay === undefined ? null : (
-					<div className="pointer-events-none absolute inset-0">{props.overlay}</div>
-				)}
 			</div>
 			<MediaLibraryTitle
 				name={name}
@@ -185,5 +190,18 @@ export function MediaEntityTile(props: {
 				),
 			)}
 		</PluginLink>
+	);
+	return props.markable === undefined || logger === undefined ? (
+		link
+	) : (
+		<div className={clsx("relative", liftClass)}>
+			{link}
+			<MediaCardActions
+				logger={logger}
+				compact={props.compact}
+				className={artworkClass}
+				title={{ ...props.markable, name }}
+			/>
+		</div>
 	);
 }

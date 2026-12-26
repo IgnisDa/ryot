@@ -16,6 +16,7 @@ import {
 	inArray,
 	join,
 	literal,
+	or,
 	parameters,
 	propertyJson,
 	propertyText,
@@ -63,6 +64,7 @@ export const WorkoutExercisePickerSortSchema = Schema.Literals([
 
 export const WorkoutExercisePickerFiltersSchema = Schema.Struct({
 	search: Schema.optional(Schema.String),
+	ownOnly: Schema.optional(Schema.Boolean),
 	exerciseIds: Schema.optional(Schema.Array(EntityId)),
 	sort: Schema.optional(WorkoutExercisePickerSortSchema),
 	targetIds: Schema.optional(Schema.Array(Schema.String)),
@@ -149,6 +151,12 @@ const pickerParameters = parameters({
 			choices: staticChoices(exerciseMechanics),
 			label: catalogMessage("query-parameter.mechanics"),
 		},
+		ownOnly: {
+			type: "boolean",
+			label: catalogMessage("query-parameter.own-only"),
+			description:
+				"Leave out exercises of the free library that are not in the person's own library",
+		},
 		sort: {
 			type: "enum",
 			defaultValue: "times-performed",
@@ -165,7 +173,11 @@ const exercisePickerWhere = (reference: PluginIdentityReference, exercise: Table
 	const membership = table("relationship", "pickerCollectionMembership");
 	return and(
 		entitySchemaPredicate(exercise, "exercise", reference),
-		fitnessLibraryLinkExists(exercise, "pickerLibrary"),
+		or(
+			eq(column(exercise, "ownership"), literal("global")),
+			fitnessLibraryLinkExists(exercise, "pickerSavedLibrary"),
+		),
+		pickerParameters.whenSet("ownOnly", fitnessLibraryLinkExists(exercise, "pickerLibrary")),
 		contains(column(exercise, "name"), pickerParameters.value("search")),
 		pickerParameters.whenSet(
 			"exerciseIds",
@@ -257,12 +269,15 @@ export const workoutExercisePickerRecipe = (input: {
 	const exercise = table("entity", "pickerExercise");
 	const orderBy = pickerParameters.choice("sort", {
 		name: [ascending(column(exercise, "name")), ascending(column(exercise, "id"))],
-		"times-performed": [
-			descending(workoutSetCount(exercise, input.reference)),
-			ascending(column(exercise, "id")),
-		],
 		"recently-added": [
 			descending(membershipField(exercise, input.reference, "createdAt")),
+			ascending(column(exercise, "name")),
+			ascending(column(exercise, "id")),
+		],
+		"times-performed": [
+			descending(workoutSetCount(exercise, input.reference)),
+			descending(membershipField(exercise, input.reference, "createdAt")),
+			ascending(column(exercise, "name")),
 			ascending(column(exercise, "id")),
 		],
 	});

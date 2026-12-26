@@ -1,6 +1,5 @@
 import { ClientPageCodeContributor } from "@ryot-io/contract/modules/pages/schemas";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
-import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type { QueryExecution } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	EntityId,
@@ -332,7 +331,6 @@ export const entityPageContext = (options: {
 	ClientPageContext.make({
 		view: null,
 		contributors: [],
-		dataSources: null,
 		settings: options.settings ?? {},
 		route: { params: options.params ?? {} },
 		renderer: { kind: "plugin", pluginId: options.pluginId, exportName: options.exportName },
@@ -347,7 +345,6 @@ export const entityPageContext = (options: {
 export const savedViewPageContext = (options: {
 	readonly savedViewId: string;
 	readonly rendererName: string;
-	readonly dataSources: RyotQLDocument;
 	readonly settings: Record<string, JsonValue>;
 	readonly view?: undefined | ClientPageContext["view"];
 }): ClientPageContext =>
@@ -355,7 +352,6 @@ export const savedViewPageContext = (options: {
 		contributors: [],
 		route: { params: {} },
 		settings: options.settings,
-		dataSources: options.dataSources,
 		renderer: { kind: "kernel", name: options.rendererName },
 		view: options.view ?? { icon: "library", name: "All Records" },
 		target: { kind: "saved-view", reference: { kind: "kernel", slug: options.savedViewId } },
@@ -370,7 +366,6 @@ export const kernelEntityPageContext = (options: {
 	ClientPageContext.make({
 		view: null,
 		contributors: [],
-		dataSources: null,
 		route: { params: {} },
 		settings: options.settings ?? {},
 		renderer: { kind: "kernel", name: options.rendererName },

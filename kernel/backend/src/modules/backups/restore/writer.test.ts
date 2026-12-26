@@ -405,7 +405,9 @@ const provenanceDefinitions: DefinitionSnapshot = {
 		[definitionKey("calendar-source", definitionOwner("owner-id"), "owner-dates")]: {
 			art: null,
 			done: null,
+			opens: null,
 			caption: null,
+			together: null,
 			icon: "calendar",
 			precision: "date",
 			startAt: "startAt",

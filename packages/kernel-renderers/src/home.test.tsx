@@ -23,7 +23,6 @@ const context: ClientPageContext = {
 	view: null,
 	settings: {},
 	contributors: [],
-	dataSources: null,
 	route: { params: {} },
 	target: { kind: "home" },
 	renderer: { name: "Home", kind: "kernel" },

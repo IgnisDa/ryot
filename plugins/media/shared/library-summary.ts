@@ -17,7 +17,7 @@ import {
 	literal,
 	parameters,
 	propertyDate,
-	propertyText,
+	propertyNumber,
 	type Recipe,
 	selectedField,
 	selectedRows,
@@ -158,7 +158,7 @@ const computedSummary = (
 ): Summary => {
 	const releaseDate = coalesce(
 		propertyDate(entity, "publishDate"),
-		castDate(concat(propertyText(entity, "publishYear"), literal("-01-01T00:00:00.000Z"))),
+		castDate(concat(propertyNumber(entity, "publishYear"), literal("-01-01T00:00:00.000Z"))),
 	);
 	if (kind === "other") {
 		return {

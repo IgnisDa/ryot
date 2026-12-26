@@ -39,7 +39,7 @@ it.live("creates an all-field-controls item from a saved view on plain HTTP", ()
 		});
 		yield* page.goto(`${frontendUrl}${viewPath}`);
 		const frame = pluginFrame(page);
-		yield* frame.getByRole("button", { name: "Add", exact: true }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Search online" }).click();
 		const provider = page.getByRole("dialog", { exact: true, name: "Add to library" });
 		yield* provider.getByLabel("Search sources", { exact: true }).fill(name);
 		yield* provider.getByRole("button", { exact: true, name: "Create manually" }).click();

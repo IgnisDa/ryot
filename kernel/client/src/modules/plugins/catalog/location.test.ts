@@ -24,11 +24,14 @@ const catalog: PluginClientCatalog = [
 		scope: "system",
 		health: "ready",
 		isHidden: false,
+		dataAllowed: true,
+		gettingStarted: [],
+		createRoutes: null,
 		hasRootRoute: false,
-		clientEntities: null,
 		contentHash: "source",
 		assistantStarters: null,
 		name: testMessage("Owner"),
+		activationId: "activation",
 		installationId: "installation",
 		pluginId: PluginId.make("owner"),
 		packageId: PluginPackageId.make("test/owner"),
@@ -103,13 +106,14 @@ describe("plugin logical locations", () => {
 				catalog.map((entry) => ({
 					...entry,
 					isHidden: true,
+					dataAllowed: true,
 					installationId: "another/installation",
 				})),
 			),
 		).toEqual({ replace: true, href: "/settings/plugin-preferences/another%2Finstallation" });
 		expect(toNavigationRequest({ target, mode: "push", type: "navigate" }, [])).toBeUndefined();
-		expect(toGlobalHref({ kind: "kernel-page", page: "plugin-preferences" }, catalog)).toBe(
-			"/settings/plugin-preferences",
+		expect(toGlobalHref({ page: "plugins", kind: "kernel-page" }, catalog)).toBe(
+			"/settings/plugins",
 		);
 	});
 

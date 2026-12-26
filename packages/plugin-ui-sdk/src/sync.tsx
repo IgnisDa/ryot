@@ -17,22 +17,31 @@ export {
 
 export const SETTLE_RING_DURATION_MS = 900;
 
-type ArtFit = "cover" | "contain";
+/** `logo` shows the whole picture with room around it, on a tile dark artwork stands out from. */
+type ArtFit = "logo" | "cover" | "contain";
 
-type ArtShape = "circle" | "rounded";
+export const artworkFit = (shape: null | string | undefined): ArtFit =>
+	shape === "logo" ? "logo" : "cover";
+
+type ArtShape = "circle" | "square" | "rounded";
 
 const reasonBackground = (reason: SyncReason) =>
 	reason === "translating" ? "bg-translate" : "bg-info";
 
-const fitClassName = (fit: ArtFit | undefined) =>
-	fit === "contain" ? "object-contain" : "object-cover";
-
-const shapeClassName = (shape: ArtShape | undefined) => {
-	if (shape === undefined) {
-		return undefined;
-	}
-	return shape === "circle" ? "rounded-full" : "rounded-lg";
+const fitClassNames: Record<ArtFit, string> = {
+	cover: "object-cover",
+	contain: "object-contain",
+	logo: "object-contain p-[8%]",
 };
+
+const shapeClassNames: Record<ArtShape, string> = {
+	rounded: "rounded-lg",
+	circle: "rounded-full",
+	square: "rounded-none",
+};
+
+const shapeClassName = (shape: ArtShape | undefined) =>
+	shape === undefined ? undefined : shapeClassNames[shape];
 
 export function SyncPip(props: {
 	readonly reason: SyncReason;
@@ -115,42 +124,44 @@ export const entityArtworkClassName = (layout: "grid" | "list", compact = false)
 	return compact ? "h-24 w-16 rounded-sm" : "h-16 w-11 rounded-sm";
 };
 
-export function EntityArtWell(props: {
+type ArtPlaceholderProps = {
 	readonly monogram: string;
-	readonly className: string;
 	readonly state: FieldSyncState;
-	readonly url: string | undefined;
-	readonly fit?: ArtFit | undefined;
-	/** Shown instead of the monogram, for an entity whose identity is withheld. */
+	/** Shown instead of the monogram, such as for an entity whose identity is withheld. */
 	readonly icon?: string | undefined;
-	readonly shape?: ArtShape | undefined;
+};
+
+type ArtImageProps = {
+	readonly fit?: ArtFit | undefined;
 	readonly sizes?: ImgHTMLAttributes<HTMLImageElement>["sizes"];
 	readonly srcSet?: ImgHTMLAttributes<HTMLImageElement>["srcSet"];
 	readonly loading?: ImgHTMLAttributes<HTMLImageElement>["loading"];
 	readonly referrerPolicy?: ImgHTMLAttributes<HTMLImageElement>["referrerPolicy"];
-}) {
+};
+
+export function EntityArtWell(
+	props: ArtImageProps &
+		ArtPlaceholderProps & {
+			readonly className: string;
+			readonly url: string | undefined;
+			readonly shape?: ArtShape | undefined;
+		},
+) {
 	const [failedUrl, setFailedUrl] = useState<string>();
 	if (props.url !== undefined && failedUrl !== props.url) {
 		return (
-			<img
-				alt=""
-				key={props.url}
-				src={props.url}
-				sizes={props.sizes}
-				srcSet={props.srcSet}
-				loading={props.loading ?? "lazy"}
-				referrerPolicy={props.referrerPolicy}
-				onError={() => setFailedUrl(props.url)}
+			<div
 				className={clsx(
 					props.className,
-					"overflow-hidden bg-surface-2",
-					fitClassName(props.fit),
+					"grid grid-cols-[100%] grid-rows-[100%] place-items-center overflow-hidden *:col-start-1 *:row-start-1",
+					props.fit === "logo" ? "border border-border-card bg-logo-tile" : "bg-surface-2",
 					shapeClassName(props.shape),
 				)}
-			/>
+			>
+				<ArtImage {...props} url={props.url} key={props.url} onError={setFailedUrl} />
+			</div>
 		);
 	}
-	const pending = props.state === "pending";
 	return (
 		<div
 			className={clsx(
@@ -159,20 +170,60 @@ export function EntityArtWell(props: {
 				shapeClassName(props.shape),
 			)}
 		>
-			{props.icon === undefined ? (
-				<span
-					aria-hidden="true"
-					className={clsx(
-						"font-semibold text-heading",
-						pending ? "text-text-muted/40" : "text-text-muted",
-					)}
-				>
-					{entityMonogram(props.monogram)}
-				</span>
-			) : (
-				<AppIcon size="lg" name={props.icon} className="text-text-muted" />
+			<ArtPlaceholder {...props} />
+			{props.state === "pending" && (
+				<SyncPip reason="populating" className="absolute top-1 right-1" />
 			)}
-			{pending && <SyncPip reason="populating" className="absolute top-1 right-1" />}
 		</div>
+	);
+}
+
+function ArtPlaceholder(props: ArtPlaceholderProps) {
+	return props.icon === undefined ? (
+		<span
+			aria-hidden="true"
+			className={clsx(
+				"font-semibold text-heading",
+				props.state === "pending" ? "text-text-muted/40" : "text-text-muted",
+			)}
+		>
+			{entityMonogram(props.monogram)}
+		</span>
+	) : (
+		<AppIcon size="lg" name={props.icon} className="text-text-muted" />
+	);
+}
+
+/** Fades a picture in over its placeholder; one the browser already holds is simply there. */
+function ArtImage(
+	props: ArtImageProps &
+		ArtPlaceholderProps & { readonly url: string; readonly onError: (url: string) => void },
+) {
+	const [state, setState] = useState<"held" | "arrived" | "waiting">("waiting");
+	return (
+		<>
+			{state === "waiting" && <ArtPlaceholder {...props} />}
+			<img
+				alt=""
+				src={props.url}
+				sizes={props.sizes}
+				srcSet={props.srcSet}
+				loading={props.loading ?? "lazy"}
+				referrerPolicy={props.referrerPolicy}
+				onError={() => props.onError(props.url)}
+				onLoad={() => setState((current) => (current === "held" ? current : "arrived"))}
+				ref={(node) => {
+					if (node?.complete === true) {
+						setState((current) => (current === "waiting" ? "held" : current));
+					}
+				}}
+				className={clsx(
+					"size-full",
+					fitClassNames[props.fit ?? "cover"],
+					state === "waiting" && "opacity-0",
+					state === "arrived" && "animate-appear",
+				)}
+			/>
+		</>
 	);
 }

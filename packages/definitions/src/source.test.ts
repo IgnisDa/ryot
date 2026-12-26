@@ -296,7 +296,9 @@ it("materializes calendar sources with self references bound to the stable plugi
 		{
 			art: null,
 			done: null,
+			opens: null,
 			slug: "dates",
+			together: null,
 			icon: "calendar",
 			precision: "date",
 			startAt: "startAt",

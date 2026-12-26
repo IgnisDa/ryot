@@ -3,7 +3,6 @@ import type { DisplayText } from "@ryot-io/plugin-kit/messages";
 import {
 	Button,
 	Card,
-	Chip,
 	Field,
 	MenuButton,
 	MultiSelect,
@@ -137,9 +136,7 @@ export function PickerToolbar({
 						onChange={(kinds) => onFilter("kinds", kinds)}
 						choices={exerciseKinds.map((value) => ({ value, label: labels.kind(value) }))}
 					/>
-				) : (
-					<Chip checked label={labels.kind(props.replacementKind)} />
-				)}
+				) : null}
 				<MultiSelect
 					variant="chip"
 					selected={filters.targetIds}

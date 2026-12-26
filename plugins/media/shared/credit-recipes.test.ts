@@ -209,7 +209,7 @@ describe("credit pagination recipes", () => {
 			}),
 			"credits",
 		);
-		expect(JSON.stringify(query)).not.toContain("publishYear");
+		expect(JSON.stringify(query)).not.toContain('"path":["publishYear"]');
 		expect(
 			query.output.fields.find((field) => "key" in field && field.key === "character"),
 		).toEqual({ key: "character", expr: { value: null, type: "literal" } });

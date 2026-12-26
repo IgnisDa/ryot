@@ -15,6 +15,7 @@ import { resolveDeviceLocale } from "./device-locale";
 
 export type PluginCatalogLoader = (
 	locale: string,
+	version: string,
 ) => Effect.Effect<PluginLocaleCatalogs["catalogs"], unknown>;
 
 /**
@@ -32,10 +33,9 @@ export type I18nSnapshot = {
 export type I18nStore = {
 	readonly deviceLocale: string;
 	readonly getSnapshot: () => I18nSnapshot;
-	readonly invalidatePluginCatalogs: () => void;
 	readonly subscribe: (listener: () => void) => () => void;
 	readonly setInterfaceLocale: (preference: null | string) => void;
-	readonly setPluginCatalogLoader: (load: null | PluginCatalogLoader) => void;
+	readonly setPluginCatalogSource: (source: null | PluginCatalogSource) => void;
 };
 
 /**
@@ -43,6 +43,9 @@ export type I18nStore = {
  * message may still arrive.
  */
 type PluginCatalogsState = "none" | "ready" | "loading";
+
+/** Catalogs read from one loader stay published while a later version of them loads. */
+type PluginCatalogSource = { readonly version: string; readonly load: PluginCatalogLoader };
 
 const pluginCatalogRetrySchedule = Schedule.exponential("1 second");
 const PLUGIN_CATALOG_RETRIES = 3;
@@ -70,12 +73,12 @@ export function createI18nStore(input: {
 		{ locale: SOURCE_LOCALE, namespace: KERNEL_NAMESPACE, catalog: input.sourceCatalog },
 	]);
 	let plugins = new Map<string, PluginLocaleCatalogs["catalogs"]>();
-	let pluginLoader: null | PluginCatalogLoader = null;
+	let pluginSource: null | PluginCatalogSource = null;
 	let pluginGeneration = 0;
 	const freshPluginLocales = new Set<string>();
 	const pendingPluginLocales = new Set<string>();
 	const pluginCatalogsState = (): PluginCatalogsState => {
-		if (pluginLoader === null) {
+		if (pluginSource === null) {
 			return "none";
 		}
 		return pendingPluginLocales.size > 0 ? "loading" : "ready";
@@ -115,8 +118,8 @@ export function createI18nStore(input: {
 	};
 
 	const loadPluginCatalogs = (locale: string) => {
-		const load = pluginLoader;
-		if (load === null) {
+		const source = pluginSource;
+		if (source === null) {
 			return;
 		}
 		const generation = pluginGeneration;
@@ -130,7 +133,7 @@ export function createI18nStore(input: {
 		for (const candidate of missing) {
 			input.run(
 				Effect.matchCause(
-					Effect.retry(load(candidate), {
+					Effect.retry(source.load(candidate, source.version), {
 						times: PLUGIN_CATALOG_RETRIES,
 						schedule: pluginCatalogRetrySchedule,
 						while: () => generation === pluginGeneration,
@@ -215,14 +218,14 @@ export function createI18nStore(input: {
 		setInterfaceLocale: select,
 		getSnapshot: () => snapshot,
 		subscribe: listeners.subscribe,
-		invalidatePluginCatalogs: () => {
+		setPluginCatalogSource: (source) => {
+			if (pluginSource?.load === source?.load && pluginSource?.version === source?.version) {
+				return;
+			}
 			resetPluginCatalogs();
-			loadPluginCatalogs(requested);
-		},
-		setPluginCatalogLoader: (load) => {
-			resetPluginCatalogs();
-			pluginLoader = load;
-			if (plugins.size > 0) {
+			const sameLoader = pluginSource?.load === source?.load;
+			pluginSource = source;
+			if (!sameLoader && plugins.size > 0) {
 				plugins = new Map();
 			}
 			loadPluginCatalogs(requested);

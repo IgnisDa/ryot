@@ -159,7 +159,7 @@ beforeAll(() =>
 						slug: ENTITY_SCHEMA_SLUG,
 						name: manifestText("Saved View Add Record"),
 						library: {
-							entryEvent: null,
+							entryActions: [],
 							librarySchemaSlug: LIBRARY_SCHEMA_SLUG,
 							relationshipSlug: `in-${LIBRARY_SCHEMA_SLUG}`,
 						},
@@ -345,7 +345,7 @@ it.live("imports through the configured renderer provider search and refreshes m
 		const frame = page.locator("iframe");
 		const runtime = frame.contentFrame();
 		yield* runtime.getByRole("heading", { level: 1, name: VIEW_NAME }).waitFor();
-		yield* runtime.getByRole("button", { name: "Add", exact: true }).click();
+		yield* runtime.getByRole("button", { exact: true, name: "Search online" }).click();
 		yield* dialog(page).waitFor({ state: "visible" });
 		yield* page.waitForURL((url) => url.searchParams.get("add") === "true");
 		expect(new URL(page.url()).searchParams.get("keep")).toBe("1");
@@ -363,7 +363,8 @@ it.live("imports through the configured renderer provider search and refreshes m
 			yield* adding.evaluate((element) => element.closest('[aria-busy="true"]') !== null),
 		).toBe(true);
 		yield* dialog(page)
-			.getByRole("link", { name: `Open ${FIRST_RESULT_TITLE}` })
+			.getByRole("button", { name: `Open ${FIRST_RESULT_TITLE}` })
+			.first()
 			.waitFor({ state: "visible", timeout: IMPORT_TIMEOUT });
 		expect(yield* adding.count).toBe(0);
 		expect(yield* dialog(page).isVisible()).toBe(true);

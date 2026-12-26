@@ -69,15 +69,6 @@ type SourceFeedData = {
 	readonly items: readonly CalendarOccurrence[];
 };
 
-type Entry = {
-	readonly key: string;
-	readonly day: string;
-	readonly source: Source;
-	readonly color: GroupColor;
-	readonly caption: null | string;
-	readonly occurrence: CalendarOccurrence;
-};
-
 type FeedState = {
 	readonly failed: boolean;
 	readonly pending: boolean;
@@ -85,6 +76,17 @@ type FeedState = {
 	readonly retry: () => void;
 	readonly truncated: boolean;
 	readonly items: readonly CalendarOccurrence[];
+};
+
+type Entry = {
+	readonly key: string;
+	readonly day: string;
+	readonly done: boolean;
+	readonly source: Source;
+	readonly opensId: string;
+	readonly color: GroupColor;
+	readonly caption: null | string;
+	readonly occurrence: CalendarOccurrence;
 };
 
 const utcDay = (date: Date) => date.toISOString().slice(0, 10);
@@ -139,7 +141,7 @@ const useCalendarLabels = (timeZone: TimeZone) => {
 			occurrence.precision === "date"
 				? ""
 				: formatters
-						.dateTime({ timeZone, hour: "2-digit", hourCycle: "h23", minute: "2-digit" })
+						.dateTime({ timeZone, hour: "numeric", minute: "2-digit" })
 						.format(new Date(occurrence.startAt)),
 	};
 };
@@ -152,11 +154,47 @@ const compareEntries = (compareText: Formatters["compareText"]) => (left: Entry,
 	compareText(left.occurrence.subject.name, right.occurrence.subject.name) ||
 	compareCodeUnits(left.caption ?? "", right.caption ?? "");
 
+const joinGroup = (
+	key: string,
+	group: readonly [Entry, ...Entry[]],
+	t: ReturnType<typeof useT>,
+): Entry => {
+	const [first] = group;
+	const { together } = first.source;
+	return group.length === 1 || together === null
+		? first
+		: {
+				...first,
+				key,
+				opensId: first.occurrence.subject.id,
+				done: group.every(({ done }) => done),
+				caption: t({ ...together.text, params: { count: group.length } }),
+			};
+};
+
+/** Joins the occurrences one subject has in a day into one row, where the source can count them. */
+const joinSubjects = (entries: readonly Entry[], t: ReturnType<typeof useT>): readonly Entry[] => {
+	const groups = new Map<string, readonly [Entry, ...Entry[]]>();
+	for (const entry of entries) {
+		const { source, occurrence } = entry;
+		const key =
+			source.together === null
+				? entry.key
+				: JSON.stringify([source.sourceKey, entry.day, occurrence.subject.id]);
+		const [first, ...rest] = groups.get(key) ?? [entry];
+		groups.set(key, first === entry ? [entry] : [first, ...rest, entry]);
+	}
+	return [...groups].map(([key, group]) => joinGroup(key, group, t));
+};
+
 const sourcesQuery = createRyotQuery(({ client }) => client.data.query(calendarSourcesRecipe, {}), {
 	cancelOnUnmount: true,
 });
 
 type CalendarLabels = ReturnType<typeof useCalendarLabels>;
+
+/** The day the agenda moves to once it has loaded, or the next one with something on it. */
+type Arrival = { readonly day: string; readonly focus: boolean };
 
 export default function CalendarPage() {
 	return (
@@ -289,7 +327,7 @@ function AgendaRow({
 		<li className="border-t border-border first:border-t-0">
 			<PluginLink
 				data-past={past ? "" : undefined}
-				to={{ kind: "entity", entityId: occurrence.subject.id }}
+				to={{ kind: "entity", entityId: entry.opensId }}
 				className={clsx(
 					"flex min-h-11 items-center gap-3.5 px-3.5 py-2.5 text-text hover:bg-hover",
 					past && "opacity-70",
@@ -299,7 +337,7 @@ function AgendaRow({
 				<span className="grid min-w-0 flex-1 gap-0.5">
 					<span className="flex min-w-0 items-center gap-1.5">
 						<span className="truncate text-body font-semibold">{occurrence.subject.name}</span>
-						{occurrence.done && <DoneMark />}
+						{entry.done && <DoneMark />}
 					</span>
 					{(compact || entry.caption !== null) && (
 						<span className="flex min-w-0 items-center gap-1.5 text-label text-text-muted">
@@ -367,7 +405,7 @@ function SourceChips({
 								<span className="text-text-muted">{source.pluginLabel}</span>
 							)}
 							<span className="tabular-nums">
-								{source.isHidden ? "–" : (counts.get(source.sourceKey) ?? 0)}
+								{source.isHidden ? "–" : counts.get(source.sourceKey)}
 							</span>
 						</ChipButton>
 					);
@@ -443,27 +481,45 @@ function Agenda({
 	today,
 	labels,
 	compact,
-	focusDay,
-	onFocused,
+	settled,
+	arrival,
+	onArrived,
 	emptyLabel,
 }: {
 	readonly today: string;
 	readonly compact: boolean;
 	readonly emptyLabel: Text;
-	readonly onFocused: () => void;
+	readonly settled: boolean;
+	readonly onArrived: () => void;
 	readonly labels: CalendarLabels;
-	readonly focusDay: string | undefined;
+	readonly arrival: Arrival | undefined;
 	readonly days: readonly (readonly [string, readonly Entry[]])[];
 }) {
 	const t = useT();
 	const headings = useRef(new Map<string, HTMLElement>());
-	const focusReady = days.some(([day]) => day === focusDay);
+	const target =
+		arrival === undefined ? undefined : (days.find(([day]) => day >= arrival.day) ?? days.at(-1));
+	const targetDay = target?.[0];
+	const leads = targetDay === days[0]?.[0];
 	useEffect(() => {
-		if (focusDay !== undefined && focusReady) {
-			headings.current.get(focusDay)?.focus();
-			onFocused();
+		if (arrival === undefined || targetDay === undefined || !settled) {
+			return;
 		}
-	}, [focusDay, focusReady, onFocused]);
+		const heading = headings.current.get(targetDay);
+		if (arrival.focus) {
+			heading?.focus({ preventScroll: true });
+		}
+		if (arrival.focus || !leads) {
+			heading?.scrollIntoView({ block: "start" });
+		}
+		onArrived();
+	}, [arrival, leads, onArrived, settled, targetDay]);
+	// An early partial list would move under the reader once the rest arrived.
+	if (!settled && (days.length === 0 || arrival !== undefined)) {
+		return (
+			<StatusMessage tone="pending">{t(kernelMessage("renderer.calendar.loading"))}</StatusMessage>
+		);
+	}
 	if (days.length === 0) {
 		return <EmptyState title={emptyLabel} />;
 	}
@@ -484,7 +540,7 @@ function Agenda({
 					>
 						<h2
 							tabIndex={-1}
-							className="flex items-start gap-2.5 outline-none"
+							className="flex scroll-mt-20 items-start gap-2.5 outline-none"
 							ref={(element) => {
 								if (element === null) {
 									headings.current.delete(day);
@@ -670,27 +726,34 @@ function MonthGrid({
 									{visible.map((entry) => (
 										<PluginLink
 											key={entry.key}
-											to={{ kind: "entity", entityId: entry.occurrence.subject.id }}
+											to={{ kind: "entity", entityId: entry.opensId }}
 											className={clsx(
 												"flex min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-label text-text hover:bg-hover",
 												day < today && "opacity-70",
 											)}
-										>
-											<SourceDot size="size-1.5" color={entry.color} />
-											{entry.occurrence.precision === "instant" && (
-												<span className="shrink-0 text-text-muted tabular-nums">
-													{labels.time(entry.occurrence)}
-												</span>
-											)}
-											<span className="truncate">
-												{entry.caption === null
+											title={
+												entry.caption === null
 													? entry.occurrence.subject.name
 													: t(
 															kernelMessage("renderer.calendar.entry-caption", {
 																caption: entry.caption,
 																name: entry.occurrence.subject.name,
 															}),
-														)}
+														)
+											}
+										>
+											<SourceDot size="size-1.5" color={entry.color} />
+											{/* Details that don't fit wrap onto a second line, which is cut off. */}
+											<span className="flex h-lh min-w-0 flex-1 flex-wrap gap-x-1.5 overflow-hidden">
+												<span className="max-w-full truncate">{entry.occurrence.subject.name}</span>
+												{entry.occurrence.precision === "instant" && (
+													<span className="whitespace-nowrap text-text-muted tabular-nums">
+														{labels.time(entry.occurrence)}
+													</span>
+												)}
+												{entry.caption !== null && (
+													<span className="whitespace-nowrap text-text-muted">{entry.caption}</span>
+												)}
 											</span>
 										</PluginLink>
 									))}
@@ -739,8 +802,10 @@ function Calendar({
 	};
 	const [view, setView] = useState(requested);
 	useValueChange(`${requested.month}|${requested.layout}`, () => setView(requested));
-	const [focusDay, setFocusDay] = useState<string>();
-	const clearFocusDay = useCallback(() => setFocusDay(undefined), []);
+	const [arrival, setArrival] = useState<Arrival | undefined>(() =>
+		requested.month === currentMonth ? { day: today, focus: false } : undefined,
+	);
+	const clearArrival = useCallback(() => setArrival(undefined), []);
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const sheetTrigger = useRef<HTMLButtonElement>(null);
 	const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
@@ -798,6 +863,8 @@ function Calendar({
 					day,
 					source,
 					occurrence,
+					done: occurrence.done,
+					opensId: occurrence.opensId,
 					color: colors.get(source.sourceKey) ?? "blue",
 					key: JSON.stringify([source.sourceKey, occurrence.key, repeat]),
 					caption: occurrence.caption === null ? null : t(occurrence.caption),
@@ -810,14 +877,19 @@ function Calendar({
 			compareCodeUnits(left.day, right.day) || compareEntries(formatters.compareText)(left, right),
 	);
 	const byDay = new Map<string, Entry[]>();
-	for (const entry of entries) {
+	for (const entry of joinSubjects(entries, t)) {
 		byDay.set(entry.day, [...(byDay.get(entry.day) ?? []), entry]);
 	}
-	const counts = new Map<string, number>();
+	const visibleFeeds = visible.map((source) => ({ source, feed: feeds.get(source.sourceKey) }));
+	/** A source gets a count only once its month has loaded. */
+	const counts = new Map(
+		visibleFeeds.flatMap(({ feed, source }): [string, number][] =>
+			feed?.windowKey === windowKey && !feed.pending && !feed.failed ? [[source.sourceKey, 0]] : [],
+		),
+	);
 	for (const entry of entries) {
 		counts.set(entry.source.sourceKey, (counts.get(entry.source.sourceKey) ?? 0) + 1);
 	}
-	const visibleFeeds = visible.map((source) => ({ source, feed: feeds.get(source.sourceKey) }));
 	const loading =
 		sourcesResult.isPending ||
 		visibleFeeds.some(
@@ -835,7 +907,7 @@ function Calendar({
 	const navigate = (next: { readonly month?: string; readonly layout?: Layout }) => {
 		const target = { ...view, ...next };
 		if (target.month !== view.month) {
-			setFocusDay(undefined);
+			setArrival(undefined);
 		}
 		setView(target);
 		ryot.navigation.pageSearch.replace({
@@ -844,7 +916,7 @@ function Calendar({
 		});
 	};
 	const showDay = (day: string) => {
-		setFocusDay(day);
+		setArrival({ day, focus: true });
 		navigate({ layout: "agenda" });
 	};
 	const toggle = (source: Source) => {
@@ -883,7 +955,7 @@ function Calendar({
 		/>
 	);
 	const monthNavigation = (
-		<div className={clsx("flex items-center gap-0.5", compact && "w-full")}>
+		<div className="flex items-center gap-0.5">
 			<IconButton
 				tone="ghost"
 				label={t(kernelMessage("renderer.calendar.previous-month"))}
@@ -915,7 +987,7 @@ function Calendar({
 			variant="outline"
 			onClick={() => {
 				navigate({ month: currentMonth });
-				setFocusDay(today);
+				setArrival({ day: today, focus: true });
 			}}
 		>
 			{t(kernelMessage("renderer.calendar.today"))}
@@ -965,13 +1037,12 @@ function Calendar({
 				labels={labels}
 				compact={compact}
 				days={[...byDay]}
-				focusDay={focusDay}
-				onFocused={clearFocusDay}
-				emptyLabel={
-					loading
-						? t(kernelMessage("common.status.loading"))
-						: t(kernelMessage("renderer.calendar.empty-month", { month: labels.month(view.month) }))
-				}
+				arrival={arrival}
+				settled={!loading}
+				onArrived={clearArrival}
+				emptyLabel={t(
+					kernelMessage("renderer.calendar.empty-month", { month: labels.month(view.month) }),
+				)}
 			/>
 		);
 	}
@@ -997,6 +1068,7 @@ function Calendar({
 				/>
 			))}
 			<PluginScreenFrame
+				width="wide"
 				title={name}
 				titleIcon={icon}
 				actions={
@@ -1008,9 +1080,9 @@ function Calendar({
 				}
 				meta={
 					compact ? (
-						<div className="flex items-center justify-between gap-3">
+						<div className="grid gap-2">
 							{monthNavigation}
-							{layoutSwitch}
+							<div className="flex justify-center">{layoutSwitch}</div>
 						</div>
 					) : undefined
 				}
@@ -1036,10 +1108,7 @@ function Calendar({
 					</>
 				}
 			>
-				<div
-					className="mx-auto grid w-full max-w-5xl"
-					style={{ paddingBottom: safeAreaBottom + 48 }}
-				>
+				<div className="grid w-full" style={{ paddingBottom: safeAreaBottom + 48 }}>
 					{!compact && sources.length > 0 && (
 						<SourceChips
 							counts={counts}

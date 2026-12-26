@@ -252,7 +252,7 @@ const connect = Effect.fnUntraced(function* (
 		viewport: { safeAreaTop: 0, safeAreaBottom: 0 },
 		onDiagnostic: options.onDiagnostic ?? (() => {}),
 		onScreenState: (state) => screenStates.push(state),
-		onOverlayState: (count) => overlayStates.push(count),
+		onOverlayState: ({ count }) => overlayStates.push(count),
 		onPageShortcuts: (registered) => pageShortcuts.push(registered),
 		scheduleOverlayDismissTimeout: options.scheduleOverlayDismissTimeout,
 		onDevice: options.onDevice ?? (() => Effect.succeed(invalidDeviceRequest)),
@@ -566,7 +566,6 @@ describe("bridge page screens", () => {
 					view: null,
 					settings: {},
 					contributors: [],
-					dataSources: null,
 					route: { params: {} },
 					renderer: { name: "fixture", kind: "kernel" as const },
 					target: {
@@ -616,14 +615,13 @@ describe("bridge page screens", () => {
 					requestId: "old-query",
 					request: { source: { document, kind: "inline" } },
 				});
-				pluginPort.postMessage({ count: 1, type: "overlay-state" });
+				pluginPort.postMessage({ count: 1, covering: 1, type: "overlay-state" });
 				pluginPort.postMessage({ shortcuts: ["A"], type: "page-shortcuts" });
 				yield* Effect.promise(() => waitFor(() => expect(pageShortcuts).toContainEqual(["A"])));
 				const page = {
 					view: null,
 					settings: {},
 					contributors: [],
-					dataSources: null,
 					route: { params: {} },
 					renderer: { name: "fixture", kind: "kernel" as const },
 					target: {
@@ -674,7 +672,7 @@ describe("bridge page screens", () => {
 					requestId: "pick-entity-screen-1",
 					schema: { slug: "record", owner: { kind: "plugin", pluginId: "fixture-installation" } },
 					library: {
-						entryEvent: null,
+						entryActions: [],
 						librarySchemaSlug: "fixture-library",
 						relationshipSlug: "in-fixture-library",
 					},
@@ -831,7 +829,6 @@ describe("bridge page screens", () => {
 					view: null,
 					settings: {},
 					contributors: [],
-					dataSources: null,
 					route: { params: {} },
 					renderer: { name: "fixture", kind: "kernel" as const },
 					target: {
@@ -1027,7 +1024,7 @@ describe("plugin bridge", () => {
 				const { init, session, received, pluginPort, overlayStates } = yield* connect();
 				pluginPort.postMessage(readyFor(init));
 				yield* Effect.promise(() => waitFor(() => expect(received).toHaveLength(1)));
-				pluginPort.postMessage({ count: 2, type: "overlay-state" });
+				pluginPort.postMessage({ count: 2, covering: 2, type: "overlay-state" });
 				yield* Effect.promise(() => waitFor(() => expect(overlayStates).toContain(2)));
 
 				expect(session.requestOverlayDismiss()).toBe(true);
@@ -1042,7 +1039,7 @@ describe("plugin bridge", () => {
 					),
 				);
 				pluginPort.postMessage({ requestId: "overlay-1", type: "dismiss-overlay-result" });
-				pluginPort.postMessage({ count: 1, type: "overlay-state" });
+				pluginPort.postMessage({ count: 1, covering: 1, type: "overlay-state" });
 				yield* Effect.promise(() => waitFor(() => expect(overlayStates.at(-1)).toBe(1)));
 
 				expect(session.requestOverlayDismiss()).toBe(true);
@@ -1069,7 +1066,7 @@ describe("plugin bridge", () => {
 					},
 				});
 				pluginPort.postMessage(readyFor(init));
-				pluginPort.postMessage({ count: 1, type: "overlay-state" });
+				pluginPort.postMessage({ count: 1, covering: 1, type: "overlay-state" });
 				yield* Effect.promise(() =>
 					waitFor(() => expect(session.requestOverlayDismiss()).toBe(true)),
 				);
@@ -1088,7 +1085,7 @@ describe("plugin bridge", () => {
 			Effect.gen(function* () {
 				const { init, backs, received, pluginPort } = yield* connect();
 				pluginPort.postMessage(readyFor(init));
-				pluginPort.postMessage({ count: 1, type: "overlay-state" });
+				pluginPort.postMessage({ count: 1, covering: 1, type: "overlay-state" });
 				pluginPort.postMessage({ type: "navigate-back" });
 
 				yield* Effect.promise(() =>
@@ -2281,7 +2278,6 @@ describe("bridge background submissions", () => {
 		view: null,
 		settings: {},
 		contributors: [],
-		dataSources: null,
 		route: { params: {} },
 		renderer: { name: "fixture", kind: "kernel" as const },
 		target: {
@@ -2456,7 +2452,6 @@ describe("plugin draft frames", () => {
 	const draftPage: ClientPageContext = {
 		view: null,
 		settings: {},
-		dataSources: null,
 		route: { params: {} },
 		target: { ...draft, path: "/", kind: "plugin-draft" },
 		renderer: { kind: "plugin", exportName: "home", pluginId: draft.pluginId },

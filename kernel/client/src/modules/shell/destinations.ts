@@ -14,7 +14,32 @@ export const HOME_HREF = "/home";
 
 export const TRACKERS_HREF = "/trackers";
 
-export type NavigationItem = Pick<ApplicationDestination, "key" | "href" | "icon" | "name">;
+export type NavigationItem = Pick<
+	ApplicationDestination,
+	"key" | "href" | "icon" | "name" | "plugin" | "packageId"
+>;
+
+type NavigationGroup = {
+	/** The plugin the pages belong to, or null for pages of no plugin. */
+	readonly key: null | string;
+	readonly more: readonly NavigationItem[];
+	readonly items: readonly NavigationItem[];
+	readonly name: null | NavigationItem["name"];
+};
+
+/** The pages under the plugin they come from, in the order each first appears. */
+export const navigationGroups = (items: readonly NavigationItem[]): readonly NavigationGroup[] =>
+	[...new Set(items.map(({ plugin, packageId }) => (plugin ? packageId : null)))].map((key) => {
+		const members = items.filter(({ plugin, packageId }) => (plugin ? packageId : null) === key);
+		const more = members.filter(({ plugin }) => plugin?.secondary === true);
+		const folds = more.length > 1 && more.length < members.length;
+		return {
+			key,
+			more: folds ? more : [],
+			name: members[0]?.plugin?.name ?? null,
+			items: folds ? members.filter((item) => !more.includes(item)) : members,
+		};
+	});
 
 export const arrangedDestinations = (
 	arrangement: Pick<Arrangement, "active" | "catalog">,

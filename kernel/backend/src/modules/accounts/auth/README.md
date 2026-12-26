@@ -31,6 +31,22 @@ required, and limited to 100 characters. The protected application endpoint uses
 adapter and demo/lifecycle guards; web and native clients refresh UserInfo after saving. External
 OIDC does not enable profile overrides on subsequent sign-ins, so local name edits persist.
 
+Email sign-up is open while `USERS_ALLOW_REGISTRATION` is true. An invitation admits one more account
+whatever that setting says: `POST /instance-admin/invitations` returns a link to `/invite`, and only
+the token's hash is stored, as a `verification` row that expires after 7 days. A sign-up that
+carries a token is turned away before any other check when the token is not live, and the row is
+deleted in the transaction that creates the account, so a failed sign-up keeps the link and two
+sign-ups cannot share it.
+
+`POST /account/password` changes the password of an account that has one, given the current password.
+Only a first-party session may call it: API keys, approved apps, demo sessions and impersonation get
+`denied`, as does every account while local sign-in is disabled. Five wrong passwords within 15
+minutes block further tries. The new password, the end of every other session, the removal of other
+first-party grants and the removal of reset links commit together, so the session that made the
+change stays signed in. Passkeys, API keys and approved apps keep working; each is revoked from its
+own list. Other devices' tokens are deleted, not marked revoked, because Better Auth answers a
+revoked refresh token by ending every grant of that client.
+
 `reportingTimeZone` is a required, validated IANA zone. The database default is UTC. Hosted email
 sign-up sends the browser zone in the `x-ryot-reporting-time-zone` header, and hosted OIDC sign-in
 carries it as OAuth `additionalData`; after Better Auth creates the user, a valid requested zone

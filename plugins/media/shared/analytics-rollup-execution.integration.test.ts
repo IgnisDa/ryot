@@ -5,6 +5,7 @@ import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { DatabaseSession } from "@ryot-io/kernel-backend/platform/db/session";
 import * as tables from "@ryot-io/kernel-backend/schema/tables/combined";
 import {
+	add,
 	and,
 	castBoolean,
 	castDate,
@@ -62,7 +63,7 @@ import {
 	mediaAnalyticsSummaryRecipe,
 	mediaAnalyticsTrendRecipe,
 } from "./analytics-recipes";
-import { consumptionMeasureUnits } from "./consumption-allocation";
+import { consumptionAmountUnits } from "./consumption-allocation";
 import { ConsumptionContribution } from "./consumption-projection";
 import {
 	consumptionActiveDay,
@@ -92,13 +93,21 @@ const summed = (event: Table, ...path: string[]) =>
 	sumOf(coalesce(consumptionNumber(event, ...path), literal(0)));
 const completions = (event: Table) => ({
 	titleCompletions: summed(event, "titleCompletions"),
-	episodeCompletions: summed(event, "episodeCompletions"),
 	activeObservations: countIf(flag(event, "activeObservation")),
+	episodeCompletions: sumOf(
+		add(
+			coalesce(consumptionNumber(event, "episodeCompletions"), literal(0)),
+			add(
+				coalesce(consumptionNumber(event, "episodes", "recorded"), literal(0)),
+				coalesce(consumptionNumber(event, "episodes", "estimated"), literal(0)),
+			),
+		),
+	),
 });
 const measures = (event: Table) => ({
 	...completions(event),
 	...Object.fromEntries(
-		consumptionMeasureUnits.flatMap((unit) => [
+		consumptionAmountUnits.flatMap((unit) => [
 			[`${unit}Recorded`, summed(event, unit, "recorded")],
 			[`${unit}Estimated`, summed(event, unit, "estimated")],
 			[`${unit}Missing`, countIf(flag(event, unit, "missing"))],

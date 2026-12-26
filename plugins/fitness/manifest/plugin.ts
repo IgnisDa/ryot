@@ -1,10 +1,13 @@
 import { definePlugin, publishingFields } from "@ryot-io/plugin-kit/manifest";
 
 import {
+	exercisePresentationSource,
 	fitnessEntityPresentationSource,
 	fitnessPresentationSource,
 } from "../shared/entity-presentations";
 import { fitnessLibraryMembership } from "../shared/library-recipes";
+import { measurementMetricUnit } from "../shared/measurement-metrics";
+import { measurementMetricProperties } from "../shared/measurement-properties";
 import { catalogMessage } from "../shared/messages.generated";
 import { measurementReadingLogContract } from "../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -20,7 +23,6 @@ import { fitnessSignalSchemas } from "./schemas/signal";
 import { fitnessUserSettingsSchema } from "./schemas/user-settings";
 
 export const fitnessPlugin = definePlugin({
-	crons: [],
 	httpRateLimits: [],
 	savedViews: fitnessSavedViews(),
 	queries: fitnessDeclaredQueries,
@@ -37,11 +39,12 @@ export const fitnessPlugin = definePlugin({
 		name: catalogMessage("plugin.name"),
 		description: catalogMessage("plugin.description"),
 	},
-	userBootstrap: [
+	crons: [
 		{
-			slug: "initialize-workspace",
-			description: "Initialize the user's fitness workspace",
-			entities: [{ properties: {}, name: "Fitness Library", entitySchemaSlug: "fitness-library" }],
+			slug: "exercise-library",
+			scriptSlug: "exercise-library",
+			schedule: { cron: "0 3 * * 1" },
+			description: "Keep the free exercise library on the server",
 		},
 	],
 	startingPoints: {
@@ -68,11 +71,25 @@ export const fitnessPlugin = definePlugin({
 			targetEntitySchemaSlug: "fitness-library",
 			relationshipSchemaSlug: "in-fitness-library",
 			join: {
-				events: false,
+				events: true,
 				providerImport: true,
 				entityCreate: ["exercise"],
 				kernelCollectionAdd: false,
 			},
+		},
+	],
+	userBootstrap: [
+		{
+			slug: "initialize-workspace",
+			description: "Initialize the user's fitness workspace",
+			entities: [
+				{ properties: {}, name: "Fitness Library", entitySchemaSlug: "fitness-library" },
+				{
+					name: "Weight",
+					entitySchemaSlug: "measurement-metric",
+					properties: measurementMetricProperties("weight", measurementMetricUnit("weight")),
+				},
+			],
 		},
 	],
 	client: {
@@ -83,6 +100,15 @@ export const fitnessPlugin = definePlugin({
 			catalogMessage("assistant-starter.strongest-lift-progress"),
 			catalogMessage("assistant-starter.log-bodyweight"),
 		],
+		gettingStarted: {
+			workout: {
+				sortOrder: 30,
+				opens: { kind: "route", path: "/workouts/new" },
+				title: catalogMessage("getting-started.workout.title"),
+				completedBy: { kind: "entity", schemaSlug: "workout" },
+				action: catalogMessage("getting-started.workout.action"),
+			},
+		},
 		trackers: {
 			"all-workout-templates": { search: ["workout-template"] },
 			"all-exercises": {
@@ -105,6 +131,7 @@ export const fitnessPlugin = definePlugin({
 		},
 		entities: {
 			"measurement-metric": {
+				detailPage: "measurements",
 				listPresentation: "entity-row",
 				gridPresentation: "entity-card",
 				presentation: {
@@ -139,7 +166,8 @@ export const fitnessPlugin = definePlugin({
 				listPresentation: "entity-row",
 				gridPresentation: "entity-card",
 				presentation: {
-					owner: fitnessPresentationSource("exercise").fields,
+					owner: exercisePresentationSource().fields,
+					ownerIncludes: exercisePresentationSource().include,
 					...publishingFields(fitnessEntityPresentationSource("exercise"), {
 						image: "presentationImage",
 					}),
@@ -223,15 +251,15 @@ export const fitnessPlugin = definePlugin({
 					},
 				},
 			},
-			"fitness-home-next-workout": {
+			"fitness-home-start-workout": {
 				kind: "home-section",
 				automaticEntityPresentations: false,
-				entry: "client/entries/home-sections/next-workout.tsx",
+				entry: "client/entries/home-sections/start-workout.tsx",
 				sections: {
-					"next-workout": {
+					"start-workout": {
 						sortOrder: 15,
 						icon: "dumbbell",
-						name: catalogMessage("home-section.next-workout.name"),
+						name: catalogMessage("home-section.start-workout.name"),
 					},
 				},
 			},

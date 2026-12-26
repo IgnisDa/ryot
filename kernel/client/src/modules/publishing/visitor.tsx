@@ -29,9 +29,6 @@ export function loadVisitor(
 	const [token = "", initial] = location.hash.split(".");
 	const embed = location.pathname.startsWith("/embed/");
 	const path = embed ? location.pathname.slice(6) : location.pathname;
-	if (location.hash) {
-		window.history.replaceState(window.history.state, "", window.location.pathname);
-	}
 	return context.runtime.runPromise(
 		openVisitorPage(
 			id ? { token, page: id } : { path, embed },

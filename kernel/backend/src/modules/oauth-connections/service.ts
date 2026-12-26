@@ -7,7 +7,7 @@ import {
 	OAuthConnectionNotFoundError,
 	OAuthConnectionRequestError,
 } from "@ryot-io/contract/modules/oauth-connections/schemas";
-import { PluginOAuthProvider } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginOAuthProvider } from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import {
 	type ImportRunId,
 	type IntegrationId,

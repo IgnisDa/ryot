@@ -25,6 +25,7 @@ const summary: MeasurementSummary = {
 	key: "custom",
 	unit: "mg/dL",
 	name: "Custom",
+	readingCount: 5,
 	latestValue: 74,
 	firstAt: "2026-01-01T00:00:00.000Z",
 	latestAt: "2026-01-05T00:00:00.000Z",
@@ -41,7 +42,6 @@ function Overview() {
 				points: [{ value: 74, at: "2026-01-05T00:00:00.000Z" }],
 			},
 		],
-		{ bucket: "day", timeZone: TimeZone.make("UTC") },
 	);
 	const selected = rows[0];
 	assert(selected !== undefined);
@@ -80,7 +80,6 @@ describe("measurement overview source labels", () => {
 					location: routeLocation("/v/all-measurements"),
 					page: fitnessSavedViewPage({
 						settings: {},
-						dataSources: { queries: {} },
 						rendererName: "measurements",
 						savedViewId: "all-measurements",
 						view: { icon: "ruler", name: "Measurements" },
@@ -95,7 +94,7 @@ describe("measurement overview source labels", () => {
 				);
 				const chart = body.getByRole("region", { name: "Metric chart" });
 				expect(chart.textContent).toContain("The line is smoothed");
-				expect(chart.textContent).toContain("Dots and the band show averages");
+				expect(chart.textContent).toContain("Dots show averages");
 				expect(chart.textContent).not.toContain("dots are readings");
 				expect(chart.textContent).toContain("mg/dL");
 			}),

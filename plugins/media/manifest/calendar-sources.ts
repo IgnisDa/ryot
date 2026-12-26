@@ -93,10 +93,13 @@ export const episodeSource = (
 	};
 };
 
+const episodesTogether = catalogRowText("podcast.episode-count", { count: "count" });
+
 const episodeFields = (source: ReturnType<typeof episodeSource>) => [
 	field("startAt", source.time.date),
 	field("instantAt", source.time.instant),
 	field("episode", source.episodeNumber),
+	field("episodeId", column(source.episode, "id")),
 	...(source.seasonNumber ? [field("season", source.seasonNumber)] : []),
 	field(
 		"art",
@@ -115,9 +118,11 @@ const showEpisodes = () => {
 		done: "done",
 		precision: "date",
 		startAt: "startAt",
+		opens: "episodeId",
 		icon: "monitor-play",
 		slug: "show-episodes",
 		instantAt: "instantAt",
+		together: episodesTogether,
 		subject: subjectOf("show", ["show"]),
 		name: catalogMessage("calendar-source.show-episodes.name"),
 		query: { ...source.query, output: { type: "rows", fields: episodeFields(source) } },
@@ -136,8 +141,10 @@ const podcastEpisodes = () => {
 		icon: "podcast",
 		precision: "date",
 		startAt: "startAt",
+		opens: "episodeId",
 		instantAt: "instantAt",
 		slug: "podcast-episodes",
+		together: episodesTogether,
 		subject: subjectOf("podcast", ["podcast"]),
 		name: catalogMessage("calendar-source.podcast-episodes.name"),
 		query: { ...source.query, output: { type: "rows", fields: episodeFields(source) } },
@@ -173,6 +180,7 @@ const animeAirings = () => {
 		startAt: "startAt",
 		precision: "instant",
 		slug: "anime-airings",
+		together: episodesTogether,
 		subject: subjectOf("anime", ["anime"]),
 		name: catalogMessage("calendar-source.anime-airings.name"),
 		caption: catalogRowText("calendar-source.anime-airings.caption", { episode: "episode" }),

@@ -1,7 +1,9 @@
 import {
+	PluginLink,
 	useEntitledRange,
 	useEntitlementRecheck,
 	usePageContext,
+	usePluginLocation,
 	useRyotViewport,
 } from "@ryot-io/plugin-client-sdk/plugin";
 import {
@@ -14,7 +16,13 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import type { TimeZone } from "@ryot-io/plugin-kit/schema";
-import { Button, EmptyState, SegmentedControl, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	buttonClassName,
+	EmptyState,
+	SegmentedControl,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
 
@@ -24,11 +32,14 @@ import {
 	sortMetricRows,
 } from "../../../shared/measurement-metrics";
 import type { MeasurementSeries, MeasurementSummary } from "../../../shared/measurement-recipes";
+import { importPage } from "../../home/first-run";
+import { LogMeasurementButton } from "../../home/measurements-card";
 import {
 	MeasurementDialogs,
 	type MeasurementDialogState,
+	useMeasurementLogger,
 } from "../../measurements/measurement-logger";
-import { MetricsTable } from "../../measurements/metrics-table";
+import { MetricMenu, MetricsTable } from "../../measurements/metrics-table";
 import {
 	measurementSelection,
 	type RangeKey,
@@ -43,9 +54,13 @@ import { ReadingLog } from "../../measurements/reading-log";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../../messages";
 
 export default function MeasurementsPage() {
+	const location = usePluginLocation();
+	const metricId = location.kind === "entity" ? location.entityId : null;
 	return (
 		<PreferencesGate>
-			{({ timeZone }) => <MeasurementsPageBody timeZone={timeZone} />}
+			{({ timeZone }) => (
+				<MeasurementsPageBody timeZone={timeZone} metricId={metricId} key={metricId ?? ""} />
+			)}
 		</PreferencesGate>
 	);
 }
@@ -55,6 +70,7 @@ function MeasurementsBody(props: {
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
+	readonly metricId: null | string;
 	readonly result: RyotQueryResult<readonly MeasurementSummary[]>;
 }) {
 	const text = useFitnessMessages();
@@ -71,15 +87,48 @@ function MeasurementsBody(props: {
 			<StatusMessage tone="pending">{text("client.measurements.loading")}</StatusMessage>
 		);
 	}
-	if (result.data.length === 0) {
-		return (
-			<EmptyState
-				title={text("client.measurements.empty-title")}
-				description={text("client.measurements.empty-description")}
-			/>
-		);
+	if (result.data.every(({ readingCount }) => readingCount === 0)) {
+		return <NothingLogged metrics={result.data} />;
 	}
 	return <MeasurementsContent {...props} summaries={result.data} />;
+}
+
+/** Until the first reading there is nothing to chart: only the metrics to log a value for. */
+function NothingLogged(props: { readonly metrics: readonly MeasurementSummary[] }) {
+	const text = useFitnessMessages();
+	const logger = useMeasurementLogger();
+	const { metrics } = props;
+	return (
+		<div className="grid justify-items-center">
+			<EmptyState
+				title={text("client.measurements.empty-title")}
+				action={
+					<>
+						<LogMeasurementButton
+							variant="primary"
+							measurement={logger}
+							label={text(
+								metrics.length === 0 ? "client.measurements.add-metric" : "client.measurements.log",
+							)}
+						/>
+						{metrics.length === 0 ? (
+							<PluginLink to={importPage} className={buttonClassName("secondary")}>
+								{text("client.home.import-history")}
+							</PluginLink>
+						) : null}
+					</>
+				}
+			/>
+			<ul className="flex flex-wrap justify-center gap-x-3 text-body text-text-muted">
+				{metrics.map((metric) => (
+					<li key={metric.id} className="flex items-center">
+						{metric.name}
+						<MetricMenu metric={metric} metrics={metrics} />
+					</li>
+				))}
+			</ul>
+		</div>
+	);
 }
 
 function MeasurementsContent(props: {
@@ -87,10 +136,11 @@ function MeasurementsContent(props: {
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
+	readonly metricId: null | string;
 	readonly summaries: readonly MeasurementSummary[];
 }) {
 	const text = useFitnessMessages();
-	const { now, range, compact, timeZone, summaries } = props;
+	const { now, range, compact, timeZone, metricId, summaries } = props;
 	const metricIds = useMemo(() => summaries.map(({ id }) => id), [summaries]);
 	const result = useRyotQuery(seriesQuery, {
 		range,
@@ -109,6 +159,7 @@ function MeasurementsContent(props: {
 				range={range}
 				compact={compact}
 				timeZone={timeZone}
+				metricId={metricId}
 				summaries={summaries}
 				series={result.data.series}
 				window={result.data.window}
@@ -128,6 +179,7 @@ function MeasurementsContent(props: {
 		<div className="flex min-w-0 flex-col gap-6">
 			{trends}
 			<ReadingLog
+				compact={compact}
 				metrics={summaries}
 				timeZone={timeZone}
 				columns={selectPinnedMetrics(summaries)}
@@ -136,7 +188,12 @@ function MeasurementsContent(props: {
 	);
 }
 
-function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
+function MeasurementsPageBody(props: {
+	readonly timeZone: TimeZone;
+	/** The metric this page was opened for. */
+	readonly metricId: null | string;
+}) {
+	const { metricId, timeZone } = props;
 	const text = useFitnessMessages();
 	const message = useFitnessMessageBuilder();
 	const { view } = usePageContext();
@@ -158,32 +215,38 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 			setDialog({ kind, metrics: result.data });
 		}
 	};
-	const controls = (
-		<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
-			<SegmentedControl
-				value={range}
-				onChange={select}
-				options={options}
-				label={text("client.measurements.time-range")}
-			/>
-			<Button
-				ref={logTrigger}
-				onClick={() => openDialog("log")}
-				disabled={result.data === undefined || result.data.length === 0}
-			>
-				{text("client.measurements.log")}
-			</Button>
-			<Button
-				variant="secondary"
-				ref={addMetricTrigger}
-				aria-disabled={result.isFetching}
-				onClick={() => openDialog("add-metric")}
-				disabled={result.data === undefined || result.isError}
-			>
-				{text("client.measurements.add-metric")}
-			</Button>
-		</div>
-	);
+	const unlogged = result.data?.every(({ readingCount }) => readingCount === 0) ?? false;
+	const controls =
+		result.data?.length === 0 ? null : (
+			<div className={clsx("flex flex-wrap items-center gap-2.5", compact && "pb-4")}>
+				{unlogged ? null : (
+					<>
+						<SegmentedControl
+							value={range}
+							onChange={select}
+							options={options}
+							label={text("client.measurements.time-range")}
+						/>
+						<Button
+							ref={logTrigger}
+							onClick={() => openDialog("log")}
+							disabled={result.data === undefined}
+						>
+							{text("client.measurements.log")}
+						</Button>
+					</>
+				)}
+				<Button
+					variant="secondary"
+					ref={addMetricTrigger}
+					aria-disabled={result.isFetching}
+					onClick={() => openDialog("add-metric")}
+					disabled={result.data === undefined || result.isError}
+				>
+					{text("client.measurements.add-metric")}
+				</Button>
+			</div>
+		);
 	return (
 		<PluginScreenFrame
 			titleIcon={view?.icon ?? "ruler"}
@@ -197,6 +260,7 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 				result={result}
 				compact={compact}
 				timeZone={timeZone}
+				metricId={metricId}
 			/>
 			<MeasurementDialogs
 				dialog={dialog}
@@ -212,6 +276,7 @@ function MeasurementsView(props: {
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
+	readonly metricId: null | string;
 	readonly series: readonly MeasurementSeries[];
 	readonly window: ReturnType<typeof seriesWindow>;
 	readonly summaries: readonly MeasurementSummary[];
@@ -220,13 +285,10 @@ function MeasurementsView(props: {
 	const formatters = useFormatters();
 	const { now, range, series, window, compact, timeZone, summaries } = props;
 	const [sort, setSort] = useState<MetricSort>("recent");
-	const [selectedChoice, setSelectedChoice] = useState<null | string>(null);
+	const [selectedChoice, setSelectedChoice] = useState(props.metricId);
 	const [compareChoice, setCompareChoice] = useState("");
 	const pin = useRyotMutation(pinMetricMutation);
-	const rows = useMemo(
-		() => buildMetricRows(summaries, series, { timeZone, bucket: window.bucket }),
-		[summaries, series, window.bucket, timeZone],
-	);
+	const rows = useMemo(() => buildMetricRows(summaries, series), [summaries, series]);
 	const tiles = useMemo(
 		() =>
 			selectPinnedMetrics(summaries).flatMap(({ id }) =>
@@ -276,6 +338,7 @@ function MeasurementsView(props: {
 			<MetricsTable
 				sort={sort}
 				range={range}
+				compact={compact}
 				rows={sortedRows}
 				onSelect={select}
 				timeZone={timeZone}

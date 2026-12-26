@@ -1,48 +1,55 @@
+import { createUuid } from "@ryot-io/plugin-client-sdk/plugin";
+import { useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import { Button, Card, EmptyState, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import { useFitnessMessages } from "../messages";
-import type { WorkoutEditorContext, WorkoutEditorControllerSnapshot } from "./controller-types";
+import { defaultWorkoutName, emptyWorkoutDraft } from "./actions";
+import { toIso } from "./clock";
+import type { EditorModel } from "./use-editor-model";
 
-export function EditorStates(props: {
-	readonly saved: boolean;
-	readonly preparing: boolean;
-	readonly requested: boolean;
-	readonly onStart: (template: boolean) => void;
-	readonly snapshot: WorkoutEditorControllerSnapshot;
-	readonly context: undefined | WorkoutEditorContext;
-}) {
+export function EditorStates(props: { readonly editor: EditorModel }) {
 	const text = useFitnessMessages();
-	const { context, snapshot } = props;
+	const schedule = useRyotSchedule();
+	const { actions, context, request } = props.editor;
+	const { saved, snapshot, controller } = props.editor.session;
+	const start = (template: boolean) => {
+		if (context !== undefined) {
+			const now = toIso(schedule.now());
+			actions.run(
+				controller.start(
+					emptyWorkoutDraft({
+						now,
+						template,
+						id: createUuid(),
+						settings: context.settings,
+						name: defaultWorkoutName(text, { now, template, timeZone: context.timeZone }),
+					}),
+				),
+			);
+		}
+	};
 	return (
 		<>
 			{snapshot.status === "loading" ? (
 				<EditorSkeleton label={text("client.editor.recovering")} />
 			) : null}
-			{props.preparing ? <EditorSkeleton label={text("client.editor.preparing")} /> : null}
+			{request.preparing ? <EditorSkeleton label={text("client.editor.preparing")} /> : null}
 			{context === undefined &&
 			snapshot.contextError === undefined &&
 			snapshot.status !== "loading" ? (
 				<EditorSkeleton label={text("client.editor.loading-settings")} />
 			) : null}
-			{snapshot.status === "empty" && !props.saved && !props.requested ? (
+			{snapshot.status === "empty" && saved === undefined && !request.requested ? (
 				<EmptyState
 					title={text("client.editor.empty-title")}
 					icon={<AppIcon size="lg" name="dumbbell" />}
 					action={
 						<div className="grid w-72 max-w-full gap-2">
-							<Button
-								size="lg"
-								disabled={context === undefined}
-								onClick={() => props.onStart(false)}
-							>
+							<Button size="lg" onClick={() => start(false)} disabled={context === undefined}>
 								{text("client.home.start-empty")}
 							</Button>
-							<Button
-								variant="secondary"
-								disabled={!context?.pro}
-								onClick={() => props.onStart(true)}
-							>
+							<Button variant="secondary" disabled={!context?.pro} onClick={() => start(true)}>
 								<AppIcon name="layers-3" />
 								{text("client.home.setup.template-action")}
 							</Button>

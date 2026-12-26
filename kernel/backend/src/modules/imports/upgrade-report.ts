@@ -37,18 +37,22 @@ const labels = {
 	session: (name: string) => kernelMessage("upgrade.label.session", { name }),
 	activity: (name: string) => kernelMessage("upgrade.label.activity", { name }),
 	template: (name: string) => kernelMessage("upgrade.label.template", { name }),
-	measurement: (name: string) => kernelMessage("upgrade.label.measurement", { name }),
 	integration: (name: string) => kernelMessage("upgrade.label.integration", { name }),
+	entry: (name: string) => kernelMessage("upgrade.label.entry", { date: new Date(name) }),
 };
+const importFixable: ReadonlySet<keyof typeof reasons> = new Set([
+	"setup",
+	"waiting",
+	"stopped",
+	"unavailable",
+]);
 const remedyFor = (
-	row: Pick<typeof outcome.$inferSelect, "reason" | "category" | "entityId">,
+	row: Pick<typeof outcome.$inferSelect, "reason" | "category">,
 ): UpgradeRow["remedy"] => {
 	if (row.category === "preferences") {
 		return "preferences";
 	}
-	return row.reason && row.reason !== "unsupported" && row.reason !== "invalid-url" && !row.entityId
-		? "imports"
-		: null;
+	return row.reason && importFixable.has(row.reason) ? "imports" : null;
 };
 export const makeUpgradeReportService = Effect.gen(function* () {
 	const session = yield* DatabaseSession;

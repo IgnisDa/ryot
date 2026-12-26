@@ -19,6 +19,7 @@ import type {
 	ManageRemindersRequest,
 	PickEntityRequest,
 	PluginBackgroundOperationRequest,
+	PluginBridgeOverlayState,
 	PluginCalendarSourceVisibilityRequest,
 	PluginCollectionRequest,
 	PluginDeviceRequest,
@@ -166,13 +167,13 @@ export type RyotClientAdapter = {
 		interest: EntityWatch,
 		onUpdate: (update: EntityUpdate) => void,
 	) => EntityWatchSubscription;
-	readonly overlays?: {
-		readonly setCount: (count: number) => void;
-		readonly setDismissHandler: (handler: () => boolean) => void;
-	};
 	readonly setCalendarSourceVisibility?: (
 		request: PluginCalendarSourceVisibilityRequest,
 	) => Effect.Effect<unknown, RyotClientError>;
+	readonly overlays?: {
+		readonly setDismissHandler: (handler: () => boolean) => void;
+		readonly setOpen: (overlays: Omit<PluginBridgeOverlayState, "type">) => void;
+	};
 };
 
 type OperationRequest = Schema.Codec.Encoded<typeof PluginOperationRequest>;

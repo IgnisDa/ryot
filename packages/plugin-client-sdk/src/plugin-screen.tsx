@@ -45,17 +45,19 @@ type PluginScreenFrameProps = {
 	/** A message from the document's own catalogs or user-authored text; the host shows it too. */
 	readonly title: null | DisplayText;
 	readonly primaryAction?: ReactNode;
-	readonly viewOptions?: ViewOptions;
 	readonly floatingAction?: ReactNode;
 	readonly hideTitle?: boolean | undefined;
+	readonly viewOptions?: undefined | ViewOptions;
 	readonly menuActions?: ReadonlyArray<MenuItem>;
 	readonly hero?: ComponentProps<typeof ScreenFrame>["hero"];
+	readonly width?: ComponentProps<typeof ScreenFrame>["width"];
 };
 
 export function PluginScreenFrame({
 	meta,
 	hero,
 	title,
+	width,
 	actions,
 	children,
 	backLabel,
@@ -111,7 +113,7 @@ export function PluginScreenFrame({
 		viewOptions === undefined &&
 		moreActions === undefined &&
 		primaryAction === undefined ? undefined : (
-			<div className="flex flex-wrap items-center justify-end gap-2">
+			<div className="flex grow flex-wrap items-center justify-end gap-2">
 				{actions}
 				{viewOptions && (
 					<ViewFiltersButton
@@ -120,8 +122,8 @@ export function PluginScreenFrame({
 						activeCount={viewOptions.activeCount}
 					/>
 				)}
-				{moreActions?.("toolbar")}
 				{primaryAction}
+				{moreActions?.("toolbar")}
 			</div>
 		);
 
@@ -130,6 +132,7 @@ export function PluginScreenFrame({
 			<ScreenFrame
 				meta={meta}
 				hero={hero}
+				width={width}
 				leading={leading}
 				actions={toolbar}
 				hideTitle={hideTitle}
@@ -201,6 +204,16 @@ export const viewLayoutOptions = [
 	readonly value: EntityBrowserLayout;
 }[];
 
+/** The layout the page's address asks for, when the view offers it. */
+export const chosenViewLayout = (
+	pageSearch: string,
+	layouts: readonly EntityBrowserLayout[],
+	defaultLayout: EntityBrowserLayout,
+) => {
+	const requested = new URLSearchParams(pageSearch).get("layout");
+	return layouts.find((layout) => layout === requested) ?? defaultLayout;
+};
+
 export const normalizeViewSearch = (search: string) =>
 	search
 		.trim()
@@ -208,37 +221,30 @@ export const normalizeViewSearch = (search: string) =>
 		.filter(Boolean)
 		.join(" ");
 
-/** `noun` names the results for a count, such as a plural-aware catalog message. */
+/** `noun` names the items for a count, such as a plural-aware catalog message. */
 export const viewResultLabel = (
 	t: (message: Message) => Text,
 	formatters: Formatters,
 	input: {
 		readonly loaded: number;
 		readonly hasMore: boolean;
+		/** Whether a search or filter chose these items. */
+		readonly narrowed: boolean;
 		readonly total: number | undefined;
 		readonly noun?: undefined | ((count: number) => string);
 	},
 ) => {
+	const kind = input.narrowed ? "results" : "items";
 	const noun =
-		input.noun ?? ((count: number) => t(kernelMessage("sdk.browser.result-noun", { count })));
+		input.noun ?? ((count: number) => t(kernelMessage("sdk.browser.result-noun", { kind, count })));
 	const number = formatters.number();
-	const loaded = number.format(input.loaded);
-	if (input.hasMore && input.total !== undefined) {
-		return t(
-			kernelMessage("sdk.browser.result-count", {
-				loaded,
-				state: "partial",
-				noun: noun(input.total),
-				total: number.format(input.total),
-			}),
-		);
-	}
+	const counting = input.hasMore && input.total === undefined;
+	const count = input.hasMore ? (input.total ?? input.loaded) : input.loaded;
 	return t(
 		kernelMessage("sdk.browser.result-count", {
-			loaded,
-			total: loaded,
-			state: input.hasMore ? "more" : "complete",
-			noun: noun(input.loaded + (input.hasMore ? 1 : 0)),
+			count: number.format(count),
+			state: counting ? "more" : "exact",
+			noun: noun(count + (counting ? 1 : 0)),
 		}),
 	);
 };

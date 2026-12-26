@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { decodeShowSummary } from "../../tests/client/show/summary-fixture";
-import { mediaGalleryPreview } from "./summary-state";
+import { awaitsGenres, mediaGalleryPreview } from "./summary-state";
 
 describe("media summary state", () => {
 	it("uses the bounded preview and deduplicates a repeated backdrop", () => {
@@ -34,5 +34,21 @@ describe("media summary state", () => {
 				translationStatus: { state: "succeeded", availability: "complete" },
 			}),
 		).toMatchObject([{ purpose: "backdrop" }, localized]);
+	});
+
+	it("holds the genre line only while genres can still arrive", () => {
+		const waiting = {
+			restriction: null,
+			genres: { ...decodeShowSummary().genres, items: [] },
+			relatedPopulationStatus: { state: "running", availability: "missing" },
+		} as const;
+		expect(awaitsGenres(waiting)).toBe(true);
+		for (const relatedPopulationStatus of [
+			{ state: "failed", availability: "missing" },
+			{ state: "succeeded", availability: "complete" },
+			{ state: "idle", availability: "none" },
+		] as const) {
+			expect(awaitsGenres({ ...waiting, relatedPopulationStatus })).toBe(false);
+		}
 	});
 });

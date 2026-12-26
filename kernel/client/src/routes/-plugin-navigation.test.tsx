@@ -5,7 +5,11 @@ import type {
 	ImportEntityRunResult,
 	SearchProviderEntitiesResponse,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
-import type { ClientPageTarget, PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import {
+	ClientPagePreparationError,
+	type ClientPageTarget,
+	type PreparedClientPage,
+} from "@ryot-io/contract/modules/pages/schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,
@@ -40,6 +44,7 @@ import { Deferred, Effect, Fiber, Layer, Schema } from "effect";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import type { AuthenticatedApiOverrides } from "#/api/ports.test-layer";
 import { BackgroundSubmissionService } from "#/modules/background-submissions/service";
+import { type FileDownloadRequest, FileDownloads } from "#/modules/downloads/file";
 import { testMessage, testMessageCatalog } from "#/modules/i18n/provider.test-support";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { PluginOperationsService } from "#/modules/pages/bridge/operations";
@@ -72,7 +77,7 @@ const preparedFor = (
 			contentHash: `source-${pluginId}`,
 			pluginId: PluginId.make(pluginId),
 			revisionId: `revision-${pluginId}`,
-			installationId: `installation-${pluginId}`,
+			installationId: pluginId.replace("plugin", "installation"),
 		},
 	];
 	const entityTarget =
@@ -88,7 +93,6 @@ const preparedFor = (
 			view: null,
 			contributors,
 			settings: {},
-			dataSources: null,
 			target: entityTarget,
 			route: { params: {} },
 			renderer: { pluginId, kind: "plugin", exportName: "page" },
@@ -107,15 +111,15 @@ const preparedFor = (
 			exportName: "page",
 			kind: "plugin-page",
 			contentHash: `source-${pluginId}`,
-			installationId: `installation-${pluginId}`,
 			compositionHash: `composition-${pluginId}`,
 			compositionKey: `composition-key-${pluginId}`,
+			installationId: pluginId.replace("plugin", "installation"),
 			operationTargets: [
 				{
 					packageId,
 					contentHash: `source-${pluginId}`,
 					pluginId: PluginId.make(pluginId),
-					installationId: `installation-${pluginId}`,
+					installationId: pluginId.replace("plugin", "installation"),
 				},
 				{
 					contentHash: "operations-only-source",
@@ -186,7 +190,7 @@ const preparedEntityBrowser = (
 				icon: "box",
 				name: "Fixture View",
 				library: {
-					entryEvent: null,
+					entryActions: [],
 					librarySchemaSlug: "fixture-library",
 					relationshipSlug: "in-fixture-library",
 				},
@@ -245,6 +249,8 @@ function mount(options: {
 			),
 		);
 	};
+	const dataAccess: unknown[] = [];
+	const downloads: FileDownloadRequest[] = [];
 	const operations: Parameters<PluginOperationsService["Service"]["invoke"]>[0][] = [];
 	let catalogLoads = 0;
 	const entries = options.entries ?? catalog;
@@ -276,8 +282,8 @@ function mount(options: {
 		},
 	});
 	const view = mountRoute(options.entry, {
+		storage: makeStorageStub(),
 		pendingMs: options.pendingMs,
-		storage: makeStorageStub(entries),
 		overrides: Layer.mergeAll(
 			makeProviderAddStub({
 				...options.providerAdd,
@@ -296,10 +302,6 @@ function mount(options: {
 				collections: options.collections,
 				ryotql: { execute: options.ryotql },
 				pages: { prepare, document: loadDocument },
-				plugins: pluginMessages(
-					testMessageCatalog("Provider 1", "Unit", "Other"),
-					...(options.catalogs ?? []),
-				),
 				applications: {
 					arrangement: () =>
 						Effect.sync(() => {
@@ -308,14 +310,32 @@ function mount(options: {
 						}),
 					...options.applications,
 				},
+				plugins: {
+					...pluginMessages(
+						testMessageCatalog("Provider 1", "Unit", "Other"),
+						...(options.catalogs ?? []),
+					),
+					setDataAccess: (_scope, { payload }) =>
+						Effect.sync(() => {
+							dataAccess.push(payload);
+						}),
+				},
 			}),
 			operationsLayer,
+			Layer.succeed(FileDownloads, {
+				download: (request) =>
+					Effect.sync(() => {
+						downloads.push(request);
+					}),
+			}),
 			BackgroundSubmissionService.layer.pipe(Layer.provide(operationsLayer)),
 		),
 	});
 	return {
 		...view,
 		targets,
+		downloads,
+		dataAccess,
 		operations,
 		getCatalogLoads: () => catalogLoads,
 		getDocumentLoads: () => documentLoads,
@@ -367,6 +387,112 @@ const numberedPluginCatalogs = (count: number) =>
 	);
 
 describe("client page routes", () => {
+	it.live(
+		"asks before a plugin page loads for an account that has not allowed the plugin",
+		() =>
+			Effect.gen(function* () {
+				const [plugin] = catalog;
+				const view = mount({
+					entry: "/p/test/plugin-1",
+					entries: [{ ...plugin, dataAllowed: false }],
+				});
+				yield* Effect.promise(() => screen.findByTestId("allow-plugin-data"));
+				expect(document.querySelector("iframe")).toBeNull();
+				expect(view.getDocumentLoads()).toBe(0);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"asks only about the plugins of a page that are still off",
+		() =>
+			Effect.gen(function* () {
+				const [allowed] = catalog;
+				const other = {
+					...allowed,
+					dataAllowed: false,
+					name: testMessage("Other"),
+					activationId: "activation-2",
+					installationId: "installation-2",
+					pluginId: PluginId.make("plugin-2"),
+				};
+				const prepared = preparedSavedView("fixture-view");
+				const [first] = prepared.identity.contributors;
+				assert(first.kind === "plugin");
+				const contributors: typeof prepared.identity.contributors = [
+					first,
+					{ ...first, pluginId: other.pluginId, installationId: other.installationId },
+				];
+				const view = mount({
+					entries: [allowed, other],
+					entry: "/v/k/fixture-view",
+					prepare: () =>
+						Effect.succeed({ ...prepared, identity: { ...prepared.identity, contributors } }),
+				});
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Turn on Other?" }));
+				fireEvent.click(screen.getByTestId("allow-plugin-data"));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(view.dataAccess).toEqual([
+							{
+								allowed: true,
+								installations: [{ activationId: "activation-2", installationId: "installation-2" }],
+							},
+						]),
+					),
+				);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows a kernel page's picture and saves it only when the person chooses to",
+		() =>
+			Effect.gen(function* () {
+				const view = mount({ entry: "/v/k/fixture-view" });
+				const bridge = yield* connectFixture("Fixture View plugin");
+				const offer = (requestId: string, type: string) =>
+					bridge.port.postMessage({
+						requestId,
+						fileName: "Page.png",
+						action: "export-file",
+						type: "device-request",
+						source: new Blob(["image"], { type }),
+					});
+				const answered = (requestId: string, status: string) =>
+					Effect.promise(() =>
+						waitFor(() =>
+							expect(bridge.messages).toContainEqual({
+								requestId,
+								value: { status },
+								outcome: "success",
+								type: "device-result",
+							}),
+						),
+					);
+
+				offer("document", "text/html");
+				yield* answered("document", "denied");
+				expect(screen.queryByRole("dialog")).toBeNull();
+
+				offer("dismissed", "image/png");
+				const dismissed = yield* Effect.promise(() => screen.findByRole("dialog"));
+				fireEvent.click(within(dismissed).getByRole("button", { name: "Close" }));
+				yield* answered("dismissed", "denied");
+				expect(view.downloads).toEqual([]);
+
+				offer("saved", "image/png");
+				const dialog = yield* Effect.promise(() => screen.findByRole("dialog"));
+				fireEvent.click(within(dialog).getByRole("button", { name: "Save image" }));
+				yield* answered("saved", "done");
+				expect(view.downloads.map(({ fileName }) => fileName)).toEqual(["Page.png"]);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
 	it.live.each([
 		{
 			title: "Opening Fixture",
@@ -412,6 +538,29 @@ describe("client page routes", () => {
 				yield* Effect.promise(() => screen.findByRole("heading", { name: title }));
 				expect(screen.getAllByRole("main")).toHaveLength(1);
 				expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"leads home from an address whose view doesn't exist",
+		() =>
+			Effect.gen(function* () {
+				const view = mount({
+					entry: "/v/k/colections",
+					prepare: () =>
+						Effect.fail(
+							new AuthenticatedApiError({
+								cause: new ClientPagePreparationError({
+									reason: { code: "saved-view-unavailable" },
+								}),
+							}),
+						),
+				});
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "Saved view not found" }));
+				expect(screen.getByRole("link", { name: "Go to Home" }).getAttribute("href")).toBe("/home");
+				expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 				view.unmount();
 			}),
 		testTimeout,
@@ -473,12 +622,12 @@ describe("client page routes", () => {
 					return Effect.promise(() => waitFor(() => expect(view.search()).toEqual(search)));
 				};
 				yield* replace(
-					{ filters: null, search: "dune", sort: "name-desc" },
-					{ keep: "1", layout: "grid", search: "dune", sort: "name-desc" },
+					{ filters: null, search: "fern", sort: "name-desc" },
+					{ keep: "1", layout: "grid", search: "fern", sort: "name-desc" },
 				);
 				yield* replace(
 					{ layout: "list" },
-					{ keep: "1", layout: "list", search: "dune", sort: "name-desc" },
+					{ keep: "1", layout: "list", search: "fern", sort: "name-desc" },
 				);
 				yield* replace({ sort: null, search: null, filters: null }, { keep: "1", layout: "list" });
 				yield* Effect.promise(() =>
@@ -505,11 +654,11 @@ describe("client page routes", () => {
 				bridge.port.postMessage({
 					mode: "replace",
 					type: "page-search",
-					update: { filters: null, search: "dune", sort: "name-asc" },
+					update: { filters: null, search: "fern", sort: "name-asc" },
 				});
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(view.search()).toEqual({ layout: "grid", search: "dune", sort: "name-asc" }),
+						expect(view.search()).toEqual({ layout: "grid", search: "fern", sort: "name-asc" }),
 					),
 				);
 				expect(view.updates).toEqual([]);
@@ -567,7 +716,7 @@ describe("client page routes", () => {
 	const libraryPick = {
 		...pickRequest,
 		library: {
-			entryEvent: null,
+			entryActions: [],
 			librarySchemaSlug: "fixture-library",
 			relationshipSlug: "in-fixture-library",
 		},
@@ -734,7 +883,7 @@ describe("client page routes", () => {
 				const view = mount({
 					loadProviders: noProviders,
 					entry: "/p/test/plugin-1?tab=home",
-					entries: [{ ...catalog[0], clientEntities: { unit: { createRoute: "/units/new" } } }],
+					entries: [{ ...catalog[0], createRoutes: { unit: "/units/new" } }],
 				});
 				const bridge = yield* openProviderSearch(libraryPick, "sample part two");
 
@@ -921,7 +1070,7 @@ describe("client page routes", () => {
 				const entityId = EntityId.make("entity-created");
 				const view = mount({
 					entry: "/p/test/plugin-1?tab=home",
-					entries: [{ ...catalog[0], clientEntities: { unit: { createRoute: "/units/new" } } }],
+					entries: [{ ...catalog[0], createRoutes: { unit: "/units/new" } }],
 					providerAdd: {
 						loadProviders: noProviders,
 						createEntity: () => Effect.succeed({ entityId, kind: "saved" as const }),
@@ -1042,10 +1191,7 @@ describe("client page routes", () => {
 					yield* Deferred.make<
 						Effect.Success<ReturnType<PluginOperationsService["Service"]["invoke"]>>
 					>();
-				const entries = catalog.map((entry) => ({
-					...entry,
-					installationId: "installation-plugin-1",
-				}));
+				const entries = catalog.map((entry) => ({ ...entry, installationId: "installation-1" }));
 				const view = mount({
 					entries,
 					invoke: () => Deferred.await(reply),
@@ -1303,7 +1449,9 @@ describe("client page routes", () => {
 				expect(view.getDocumentLoads()).toBe(1);
 
 				yield* Deferred.fail(preparation, new AuthenticatedApiError({ cause: "unavailable" }));
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Page unavailable" }));
+				yield* Effect.promise(() =>
+					screen.findByRole("heading", { name: "Couldn't load this page" }),
+				);
 				expect(frame.isConnected).toBe(true);
 				expect(frame.closest("main")).not.toBe(screen.getByRole("main"));
 
@@ -1963,10 +2111,6 @@ describe("collection host screens", () => {
 					"Units",
 				);
 				fireEvent.click(within(editor).getByRole("button", { name: "Create collection" }));
-				const membership = yield* Effect.promise(() =>
-					screen.findByRole("dialog", { name: "Add to Units" }),
-				);
-				fireEvent.click(within(membership).getByRole("button", { name: "Add to collection" }));
 				fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: "Done" })));
 
 				yield* screenResult(bridge, "add-to-collection-screen-result", { kind: "saved" });

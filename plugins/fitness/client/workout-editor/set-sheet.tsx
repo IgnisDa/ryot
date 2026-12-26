@@ -4,6 +4,7 @@ import {
 	ChipRadioGroup,
 	clockFormat,
 	DestructiveConfirmation,
+	Dialog,
 	Disclosure,
 	DisclosurePanel,
 	DisclosureTrigger,
@@ -23,8 +24,7 @@ import type {
 } from "../../shared/workout-editor-draft";
 import { workoutSetLots } from "../../shared/workout-set";
 import { useFitnessMessages } from "../messages";
-import { setLotLabel } from "../set-lots";
-import { EditorSheet } from "./editor-sheet";
+import { setLotLabel, setTitles } from "../set-lots";
 import { previousSummary } from "./set-grid";
 
 const rpeValues = Array.from({ length: 11 }, (_, value) => value);
@@ -54,18 +54,23 @@ export function SetSheet(props: {
 	}));
 	const [deleteConfirmationSetId, setDeleteConfirmationSetId] = useState<string>();
 	const index = props.occurrence.sets.findIndex(({ clientId }) => clientId === set.clientId);
+	const title = setTitles(
+		text,
+		props.occurrence.sets.map(({ setLot }) => setLot),
+	)[index];
 	const summary = previousSummary(t, formatters, text, props.previous, props.occurrence);
 	const explicit = set.restChoice.kind === "explicit" ? set.restChoice.seconds : undefined;
 	const explicitSeconds =
 		explicit === undefined || !/^\d+$/.test(explicit.trim()) ? undefined : Number(explicit);
+	const customRest = explicit !== undefined && explicitSeconds !== props.inheritedRestSeconds;
 	const confirmDeleteDisabled =
 		props.disabled || !set.included || set.clientId !== deleteConfirmationSetId;
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			description={props.exerciseName}
 			closeLabel={text("client.sheet.close")}
-			title={text("client.bulk.set", { index: index + 1 })}
+			title={title ?? text("client.sheet.set-type")}
 			footer={
 				<>
 					<Button
@@ -110,13 +115,13 @@ export function SetSheet(props: {
 						label={text("client.sheet.rest-label")}
 						hint={
 							<>
-								{explicit === undefined
-									? text("client.sheet.rest-default", {
+								{customRest
+									? text("client.sheet.rest-custom")
+									: text("client.sheet.rest-default", {
 											lot: set.setLot,
 											time: formatClock(props.inheritedRestSeconds),
-										})
-									: text("client.sheet.rest-custom")}
-								{explicit === undefined ? null : (
+										})}
+								{customRest ? (
 									<>
 										{" "}
 										<Button
@@ -128,7 +133,7 @@ export function SetSheet(props: {
 											{text("client.sheet.use-default")}
 										</Button>
 									</>
-								)}
+								) : null}
 							</>
 						}
 					>
@@ -145,7 +150,7 @@ export function SetSheet(props: {
 									onChange((item) => ({
 										...item,
 										restChoice:
-											seconds === undefined
+											seconds === undefined || seconds === props.inheritedRestSeconds
 												? { kind: "inherited" }
 												: { kind: "explicit", seconds: String(seconds) },
 									}))
@@ -173,7 +178,7 @@ export function SetSheet(props: {
 						)}
 						<DisclosureTrigger
 							variant="inline"
-							className="text-label font-semibold text-accent-text"
+							className="touch-target relative text-label font-semibold text-accent-text"
 						>
 							{text("client.sheet.what-is-rpe")}
 						</DisclosureTrigger>
@@ -235,6 +240,6 @@ export function SetSheet(props: {
 					}}
 				/>
 			) : null}
-		</EditorSheet>
+		</Dialog>
 	);
 }

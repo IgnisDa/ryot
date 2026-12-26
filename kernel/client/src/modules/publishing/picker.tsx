@@ -162,7 +162,7 @@ export function SectionPicker({
 			<EntityPickerModal
 				schema={itemSchema(view.item)}
 				onClose={() => setView({ kind: "all" })}
-				onCreate={(href) => void navigate({ href })}
+				onOpen={(href) => void navigate({ href })}
 				onComplete={(outcome) => {
 					const entityId = outcome.kind === "selected" ? outcome.entityIds.at(0) : undefined;
 					setView({ kind: "all" });

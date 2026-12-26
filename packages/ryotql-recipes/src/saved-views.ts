@@ -1,19 +1,13 @@
 import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import {
-	ENTITY_PRESENTATION_FIELD,
-	EntityPresentationPayload,
-} from "@ryot-io/contract/modules/entities/presentation";
+import { EntityPresentationPayload } from "@ryot-io/contract/modules/entities/presentation";
 import { EntitySyncState } from "@ryot-io/contract/modules/entities/schemas";
+import type { BrowseSortValueType } from "@ryot-io/contract/modules/filters/sort";
 import {
 	PreparedClientPageViewIdentity,
 	SavedViewClientPageTarget,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { ownerIdentityReference } from "@ryot-io/contract/modules/plugins/references";
-import {
-	type FieldSelection,
-	RyotQLDocument,
-	type TableReference,
-} from "@ryot-io/contract/modules/ryotql/authored";
+import type { FieldSelection, TableReference } from "@ryot-io/contract/modules/ryotql/authored";
 import { rowsResultSchema } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	entityBrowserFields,
@@ -27,12 +21,15 @@ import {
 	type SavedViewDisplayKind,
 	SavedViewDisplayValue,
 	type SavedViewSubject,
+	type SavedViewTableColumn,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { isJsonObject, JsonValue } from "@ryot-io/contract/schema/json";
 import { DisplayText, Message } from "@ryot-io/i18n/message";
 import { entitySchemaPredicate, or } from "@ryot-io/ryotql";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { DateTime, Option, Result, Schema } from "effect";
+
+import { decodeRowPresentations } from "./presentations";
 
 type SavedViewResult<Item> = {
 	readonly items: readonly Item[];
@@ -69,7 +66,10 @@ const displayValue = (
 		return Result.succeed({ value, displayKind });
 	}
 	if (
-		(displayKind === "number" || displayKind === "year" || displayKind === "rating") &&
+		(displayKind === "number" ||
+			displayKind === "duration" ||
+			displayKind === "year" ||
+			displayKind === "rating") &&
 		typeof value === "number"
 	) {
 		return Result.succeed({ value, displayKind });
@@ -89,6 +89,33 @@ const rawField = (row: SavedViewRawRow, fieldName: string): Result.Result<JsonVa
 		: Result.succeed(value);
 };
 
+/** A sort value as its choice displays it; null when it has nothing to show. */
+export const sortDisplayValue = (
+	type: null | BrowseSortValueType,
+	value: JsonValue,
+): null | SavedViewDisplayValue =>
+	type === null || value === null
+		? null
+		: Result.getOrElse(displayValue(value, type, "sort"), () => null);
+
+const columnCell = (
+	row: SavedViewRawRow,
+	{ label, choices, field: key, displayKind }: SavedViewTableColumn,
+): Result.Result<EntityBrowserResultItem["cells"][number], Error> =>
+	Result.flatMap(rawField(row, key), (raw) =>
+		Result.map(displayValue(raw, displayKind, key), (decoded) => {
+			const choice =
+				decoded.displayKind === "text"
+					? choices?.find(({ value }) => value === decoded.value)
+					: undefined;
+			return {
+				key,
+				label,
+				value: choice === undefined ? decoded : { displayKind: "text", value: choice.label },
+			};
+		}),
+	);
+
 const textField = (row: SavedViewRawRow, fieldName: string) =>
 	Result.flatMap(rawField(row, fieldName), (value) =>
 		typeof value === "string"
@@ -100,6 +127,8 @@ const savedViewRows = rowsResultSchema(Schema.Record(Schema.String, JsonValue));
 
 export const EntityBrowserResultItem = Schema.Struct({
 	name: Schema.String,
+	/** What the chosen sort orders this row by; null in the default order. */
+	sortValue: JsonValue,
 	sync: EntitySyncState,
 	entityId: Schema.String,
 	entitySchemaSlug: Schema.String,
@@ -115,7 +144,6 @@ export type EntityBrowserResultItem = typeof EntityBrowserResultItem.Type;
 export type EntityBrowserResult = SavedViewResult<EntityBrowserResultItem>;
 
 export const EntityBrowserPageInput = Schema.Struct({
-	dataSources: RyotQLDocument,
 	target: SavedViewClientPageTarget,
 	settings: EntityBrowserSavedViewSettings,
 	view: Schema.NullOr(PreparedClientPageViewIdentity),
@@ -150,7 +178,6 @@ export type LibrarySearchResult = {
 };
 
 export const ResultsTablePageInput = Schema.Struct({
-	dataSources: RyotQLDocument,
 	target: SavedViewClientPageTarget,
 	settings: ResultsTableSavedViewSettings,
 	view: Schema.NullOr(PreparedClientPageViewIdentity),
@@ -197,15 +224,7 @@ const resultsTableItem = (row: SavedViewRawRow, settings: ResultsTableSavedViewS
 			),
 		);
 		const cells = yield* Result.all(
-			settings.columns.map(({ label, displayKind, field: fieldName }) =>
-				Result.flatMap(rawField(row, fieldName), (value) =>
-					Result.map(displayValue(value, displayKind, fieldName), (decoded) => ({
-						label,
-						key: fieldName,
-						value: decoded,
-					})),
-				),
-			),
+			settings.columns.map((tableColumn) => columnCell(row, tableColumn)),
 		);
 		const entityId = settings.entityLink
 			? yield* textField(row, settings.entityLink.entityIdField)
@@ -226,31 +245,23 @@ export const decodeEntityBrowserResult = (
 		if (page === undefined) {
 			return yield* Result.fail(new Error(`Missing saved query '${query}'`));
 		}
+		const presentations = yield* decodeRowPresentations(page);
 		const items = yield* Result.all(
-			page.items.map((row) =>
+			page.items.map((row, index) =>
 				Result.gen(function* () {
 					const values = yield* Schema.decodeUnknownResult(EntityBrowserRowFields)(row);
 					const cells = yield* Result.all(
-						(settings.tableColumns ?? []).map(({ label, field: key, displayKind }) =>
-							Result.flatMap(rawField(row, key), (value) =>
-								Result.map(displayValue(value, displayKind, key), (decoded) => ({
-									key,
-									label,
-									value: decoded,
-								})),
-							),
-						),
+						(settings.tableColumns ?? []).map((tableColumn) => columnCell(row, tableColumn)),
 					);
 					return {
 						cells,
 						name: values[entityBrowserFields.name],
 						entityId: values[entityBrowserFields.id],
 						ownerPluginId: values[entityBrowserFields.owner],
+						sortValue: presentations[index]?.sortValue ?? null,
 						restriction: values[entityBrowserFields.restriction],
 						entitySchemaSlug: values[entityBrowserFields.schema],
-						presentation: yield* Schema.decodeUnknownResult(
-							Schema.NullOr(EntityPresentationPayload),
-						)(row[ENTITY_PRESENTATION_FIELD]),
+						presentation: presentations[index]?.presentation ?? null,
 						sync: {
 							populationStatus: values[entityBrowserFields.population],
 							translationStatus: values[entityBrowserFields.translation],

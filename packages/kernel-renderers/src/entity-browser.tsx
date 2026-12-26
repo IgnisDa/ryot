@@ -7,8 +7,9 @@ import {
 	type BrowserResultsInput,
 	EntityBrowserController,
 	EntityBrowserResults,
+	libraryBulkAction,
 } from "@ryot-io/plugin-client-sdk/browser";
-import { usePageContext } from "@ryot-io/plugin-client-sdk/plugin";
+import { usePageContext, usePluginLocation } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	createRyotQuery,
 	useDisplayText,
@@ -17,10 +18,10 @@ import {
 	useRyotSchedule,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import { chosenViewLayout, PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import type { DescribeResponse, PluginExecutionSource } from "@ryot-io/plugin-kit/ryotql";
-import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { ResultsSkeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { queryFilterFields } from "@ryot-io/ryotql-recipes/filters";
 import {
 	decodeEntityBrowserResult,
@@ -53,14 +54,19 @@ const controlsQuery = createRyotQuery<
 type EntityBrowserPageProps = {
 	readonly add?: AddAction | undefined;
 	readonly shareable?: boolean | undefined;
+	readonly emptyTitle?: ControllerProps["emptyTitle"];
 	readonly renderResults?: undefined | EntityBrowserResultsRenderer;
 };
+
+const defaultViewLayout = ({ layouts, defaultLayout }: BrowserViewInput["settings"]) =>
+	layouts.includes(defaultLayout) ? defaultLayout : layouts[0];
 
 const EntityBrowserView = ({
 	add,
 	input,
 	controls,
 	shareable,
+	emptyTitle,
 	errorTitle,
 	selectable,
 	viewContext,
@@ -123,6 +129,17 @@ const EntityBrowserView = ({
 	const subject = input.settings.subject.schemas[0];
 	const schema =
 		subject.owner.kind === "plugin" ? { slug: subject.slug, owner: subject.owner } : undefined;
+	const { contributors } = usePageContext();
+	const { slug: entitySchemaSlug } = subject;
+	const libraryActions = contributors.flatMap((plugin) =>
+		plugin.kind === "plugin" &&
+		subject.owner.kind === "plugin" &&
+		plugin.pluginId === subject.owner.pluginId
+			? (library?.bulkActions ?? []).map((action) =>
+					libraryBulkAction(ryot, { entitySchemaSlug, packageId: plugin.packageId }, action),
+				)
+			: [],
+	);
 	const browserAdd = (): AddAction | undefined => {
 		if (add) {
 			return add;
@@ -155,6 +172,7 @@ const EntityBrowserView = ({
 			query={query}
 			name={viewName}
 			add={browserAdd()}
+			emptyTitle={emptyTitle}
 			errorTitle={errorTitle}
 			menuActions={menuActions}
 			renderSummary={renderSummary}
@@ -163,13 +181,9 @@ const EntityBrowserView = ({
 			icon={input.view?.icon ?? "library"}
 			filterFields={controls.filterFields}
 			identityKey={JSON.stringify(viewContext)}
+			defaultLayout={defaultViewLayout(input.settings)}
 			canSearch={input.settings.controls?.search !== undefined}
 			share={shareable ? { kind: "view", reference: input.target.reference } : undefined}
-			defaultLayout={
-				input.settings.layouts.includes(input.settings.defaultLayout)
-					? input.settings.defaultLayout
-					: input.settings.layouts[0]
-			}
 			count={(client, { filter, searchText }) =>
 				client.data.execute(
 					{
@@ -186,6 +200,7 @@ const EntityBrowserView = ({
 						items={results.items}
 						layout={results.layout}
 						settled={results.settled}
+						sorting={results.sorting}
 						viewContext={viewContext}
 						selection={results.selection}
 						columns={input.settings.tableColumns}
@@ -195,7 +210,7 @@ const EntityBrowserView = ({
 			selection={
 				selectable
 					? {
-							actions: [addToCollectionAction(ryot)],
+							actions: [...libraryActions, addToCollectionAction(ryot)],
 							readIds: (client, { after, filter, searchText }) =>
 								client.data.execute(
 									{
@@ -217,19 +232,31 @@ const BrowseDefinitions = ({
 	add,
 	input,
 	shareable,
+	emptyTitle,
 	renderResults,
 }: EntityBrowserPageProps & { readonly input: typeof EntityBrowserPageInput.Type }) => {
 	const t = useT();
+	const { search } = usePluginLocation();
 	const controls = useRyotQuery(controlsQuery, { target: input.target, settings: input.settings });
 	const errorTitle = t(kernelMessage("renderer.entity-browser.load-failed"));
 	if (controls.data === undefined) {
 		return (
 			<PluginScreenFrame
+				meta={<div className="h-10" />}
 				title={input.view ? input.view.name : kernelMessage("renderer.entity-browser.title")}
 			>
 				{controls.isError ? (
 					<BrowserInlineError title={errorTitle} onRetry={controls.refetch} />
-				) : null}
+				) : (
+					<ResultsSkeleton
+						label={t(kernelMessage("common.status.loading"))}
+						layout={chosenViewLayout(
+							search,
+							input.settings.layouts,
+							defaultViewLayout(input.settings),
+						)}
+					/>
+				)}
 			</PluginScreenFrame>
 		);
 	}
@@ -239,6 +266,7 @@ const BrowseDefinitions = ({
 			selectable
 			input={input}
 			shareable={shareable}
+			emptyTitle={emptyTitle}
 			errorTitle={errorTitle}
 			renderResults={renderResults}
 			key={JSON.stringify(controls.data)}
@@ -253,6 +281,7 @@ const BrowseDefinitions = ({
 
 export default function EntityBrowserPage({
 	add,
+	emptyTitle,
 	renderResults,
 	shareable = true,
 }: EntityBrowserPageProps = {}) {
@@ -267,6 +296,7 @@ export default function EntityBrowserPage({
 			add={add}
 			input={page.success}
 			shareable={shareable}
+			emptyTitle={emptyTitle}
 			renderResults={renderResults}
 		/>
 	);

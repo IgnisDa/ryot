@@ -1,11 +1,10 @@
 import {
-	localDay,
 	useBackgroundSubmission,
 	useRyotQuery,
 	useRyotSchedule,
-	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { localDateOf, type TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	Dialog,
@@ -20,34 +19,30 @@ import { type RefObject, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
 import { mediaActivityPatchableKeys } from "../../../shared/media-activity-fields";
+import type { MediaActivityProfile } from "../../../shared/media-activity-profiles";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { useMediaMessages } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
 import { EpisodeChoice } from "../episode-picker";
+import { useTitleArguments } from "../title-name";
+import { ActivityContextDialog } from "./context-dialog";
 import { ActivityDetailFields } from "./details";
+import type { ActivityDraft } from "./draft";
 import {
-	activityLogContextQuery,
-	showEpisodeSeasonQuery,
-	updateActivitySubmission,
-} from "./queries";
-import { FlatProgress, PositionProgress, WhenField } from "./sheet";
-import {
-	type ActivityDraft,
-	type ActivityDraftErrors,
-	activityDraftErrors,
 	activityEditDraft,
 	type ActivityEditIntent,
 	activityEditPatch,
 	eventPrecondition,
-	hasActivityErrors,
-	type MediaActivityLogger,
-} from "./state";
+} from "./draft-edit";
+import { type ActivityDraftErrors, activityDraftErrors, hasActivityErrors } from "./draft-errors";
+import { FlatProgress, PositionProgress } from "./progress-fields";
+import { showEpisodeSeasonQuery, updateActivitySubmission } from "./queries";
+import { WhenField } from "./when-field";
 
 type EditSheetProps = {
-	readonly compact: boolean;
 	readonly onClose: () => void;
 	readonly intent: ActivityEditIntent;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly record: MediaActivityEventRef;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 };
@@ -55,44 +50,18 @@ type EditSheetProps = {
 /** Edits one stored completion or progress update with the Log activity fields. */
 export function MediaActivityEditSheet(props: EditSheetProps & { readonly entityId: string }) {
 	const text = useMediaMessages();
-	const result = useRyotQuery(activityLogContextQuery, { entityId: props.entityId });
-	const preferences = useUserPreferences();
-	const failed = result.isError || preferences.isError;
-	if (result.data === undefined || result.data === null || preferences.data === undefined) {
-		let message = text("common.status.loading");
-		if (result.data === null) {
-			message = text("log.edit.not-editable");
-		} else if (failed) {
-			message = text("log.load.failed");
-		}
-		return (
-			<Dialog
-				onClose={props.onClose}
-				triggerRef={props.triggerRef}
-				title={text("log.edit.title")}
-				closeLabel={text("log.edit.close")}
-				placement={props.compact ? "sheet" : "center"}
-			>
-				<StatusMessage
-					tone={failed ? "error" : "pending"}
-					action={
-						failed
-							? {
-									label: text("common.action.try-again"),
-									onClick: () => {
-										result.refetch();
-										preferences.refetch();
-									},
-								}
-							: undefined
-					}
-				>
-					{message}
-				</StatusMessage>
-			</Dialog>
-		);
-	}
-	return <EditForm {...props} context={result.data} timeZone={preferences.data.timeZone} />;
+	return (
+		<ActivityContextDialog
+			onClose={props.onClose}
+			entityId={props.entityId}
+			triggerRef={props.triggerRef}
+			title={text("log.edit.title")}
+			closeLabel={text("log.edit.close")}
+			unavailable={text("log.edit.not-editable")}
+		>
+			{(loaded) => <EditForm {...props} {...loaded} />}
+		</ActivityContextDialog>
+	);
 }
 
 function EpisodeField(props: {
@@ -146,20 +115,25 @@ function EpisodePicker(props: {
 }
 
 function EditForm(
-	props: EditSheetProps & { readonly timeZone: string; readonly context: MediaActivityLogContext },
+	props: EditSheetProps & {
+		readonly timeZone: TimeZone;
+		readonly context: MediaActivityLogContext;
+	},
 ) {
-	const { logger, record, context } = props;
+	const { logger, record, context, timeZone } = props;
 	const text = useMediaMessages();
+	const title = useTitleArguments();
 	const schedule = useRyotSchedule();
+	const today = () => localDateOf(schedule.now(), timeZone);
 	const update = useBackgroundSubmission(updateActivitySubmission);
 	const [defaultValues] = useState(() => ({
 		draft: activityEditDraft({
 			logger,
 			context,
+			timeZone,
 			ref: record,
+			today: today(),
 			intent: props.intent,
-			timeZone: props.timeZone,
-			today: localDay(schedule.now()),
 		}),
 	}));
 	const patchOf = (draft: ActivityDraft) =>
@@ -172,7 +146,7 @@ function EditForm(
 			submittedAt: new Date(schedule.now()).toISOString(),
 		});
 	const errorsOf = (draft: ActivityDraft) =>
-		activityDraftErrors({ text, draft, logger, context, today: localDay(schedule.now()) });
+		activityDraftErrors({ text, draft, logger, context, today: today() });
 	const form = useAppForm({
 		defaultValues,
 		onSubmit: ({ value }) => {
@@ -185,7 +159,7 @@ function EditForm(
 								{
 									patch,
 									eventId: record.id,
-									label: catalogMessage("log.edit.title"),
+									label: catalogMessage("log.edit.saved", title),
 									expected: eventPrecondition(record, mediaActivityPatchableKeys),
 								},
 								{
@@ -212,7 +186,6 @@ function EditForm(
 							title={text("log.edit.title")}
 							dismissible={!update.isSending}
 							closeLabel={text("log.edit.close")}
-							placement={props.compact ? "sheet" : "center"}
 							footer={
 								<>
 									<Button variant="secondary" onClick={props.onClose} disabled={update.isSending}>
@@ -232,8 +205,9 @@ function EditForm(
 										draft={draft}
 										errors={errors}
 										logger={logger}
+										today={today()}
 										context={context}
-										today={localDay(schedule.now())}
+										timeZone={timeZone}
 										ownProgress={record.entityId === context.id}
 										onChange={(next) =>
 											form.setFieldValue("draft", (current) => ({ ...current, ...next }))
@@ -254,10 +228,11 @@ function EditForm(
 
 function EditFields(props: {
 	readonly today: string;
+	readonly timeZone: TimeZone;
 	readonly draft: ActivityDraft;
 	readonly ownProgress: boolean;
 	readonly errors: ActivityDraftErrors;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
 }) {
@@ -361,6 +336,7 @@ function EditFields(props: {
 				draft={draft}
 				logger={logger}
 				error={errors.when}
+				timeZone={props.timeZone}
 				onChange={props.onChange}
 				kinds={["date", "unknown"]}
 			/>

@@ -16,7 +16,7 @@ const makeHost = makeProviderTestHost(provider.manifest, {
 });
 
 describe("movie-group.tmdb sandbox script", () => {
-	it("normalizes collection names and keeps ordered movie relationships", () => {
+	it("normalizes collection names and numbers movies by release", () => {
 		const host = makeHost((_method, url) =>
 			url.includes("/images")
 				? httpSuccess({ posters: [], backdrops: [] })
@@ -26,8 +26,9 @@ describe("movie-group.tmdb sandbox script", () => {
 						overview: "Three films",
 						name: "Example Collection",
 						parts: [
-							{ id: 2, title: "First" },
-							{ id: 3, title: "Second" },
+							{ id: 4, release_date: "", title: "Announced" },
+							{ id: 3, title: "Vol. II", release_date: "2013-12-25" },
+							{ id: 2, title: "Vol. I", release_date: "2013-12-25" },
 						],
 					}),
 		);
@@ -37,7 +38,7 @@ describe("movie-group.tmdb sandbox script", () => {
 				Effect.map((result) => {
 					expect(result).toMatchObject({
 						name: "Example",
-						properties: { parts: 2, description: "Three films" },
+						properties: { parts: 3, description: "Three films" },
 						relatedEntityGroups: [
 							{
 								direction: "outgoing",
@@ -46,16 +47,22 @@ describe("movie-group.tmdb sandbox script", () => {
 								relationshipSchemaSlug: "movie-group-to-movie",
 								entities: [
 									{
-										name: "First",
+										name: "Vol. I",
 										externalId: "2",
 										providerSlug: "movie.tmdb",
 										relationshipProperties: { order: 1 },
 									},
 									{
-										name: "Second",
+										name: "Vol. II",
 										externalId: "3",
 										providerSlug: "movie.tmdb",
 										relationshipProperties: { order: 2 },
+									},
+									{
+										externalId: "4",
+										name: "Announced",
+										providerSlug: "movie.tmdb",
+										relationshipProperties: { order: 3 },
 									},
 								],
 							},

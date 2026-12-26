@@ -1,4 +1,4 @@
-import { PluginEntityEditor } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import {
 	type EntitySchemaReference,
 	ownerIdentityReference,
@@ -43,8 +43,11 @@ export const entityPickerSchemaRecipe = (input: { readonly schema: EntitySchemaR
 				),
 				selection: {
 					name: selectedField(column(definition, "name"), Message),
-					editor: selectedField(column(definition, "editor"), Schema.NullOr(PluginEntityEditor)),
 					propertiesSchema: selectedField(column(definition, "propertiesSchema"), PropertySchema),
+					editor: selectedField(
+						column(definition, "editor"),
+						Schema.NullOr(EntityEditorDeclaration),
+					),
 				},
 			}),
 		},

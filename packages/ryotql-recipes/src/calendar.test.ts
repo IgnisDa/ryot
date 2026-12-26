@@ -33,7 +33,9 @@ const startsAt = castDate(jsonPath(column(entity, "properties"), "startsAt"));
 const source: CalendarSource = {
 	art: "art",
 	icon: "box",
+	opens: null,
 	done: "done",
+	together: null,
 	isHidden: false,
 	pluginId: owner,
 	instantAt: null,
@@ -175,6 +177,7 @@ describe("calendar recipes", () => {
 			{
 				done: true,
 				precision: "date",
+				opensId: "record-1",
 				startAt: row.startsAt,
 				sourceKey: source.sourceKey,
 				art: { type: "local", key: "records/one.webp" },
@@ -191,6 +194,7 @@ describe("calendar recipes", () => {
 				done: false,
 				caption: null,
 				precision: "date",
+				opensId: "record-1",
 				startAt: row.startsAt,
 				sourceKey: source.sourceKey,
 				key: JSON.stringify(["record-1", row.startsAt, null]),

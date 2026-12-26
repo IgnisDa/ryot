@@ -10,6 +10,7 @@ import {
 	makeDeepLinkClaims,
 	type NativeAppSource,
 	resolveDeepLinkHref,
+	takeLaunchUrl,
 } from "#/modules/navigation/deep-link";
 
 const RETURN_PATH = "/settings/oauth-return";
@@ -93,6 +94,27 @@ describe("resolveDeepLinkHref", () => {
 	it("uses the path of an http or https link", () => {
 		expect(resolveDeepLinkHref("https://ryot.io/other/records/123")).toBe("/other/records/123");
 	});
+});
+
+describe("takeLaunchUrl", () => {
+	it.live(
+		"opens the launch URL once however often the page reloads",
+		() =>
+			Effect.gen(function* () {
+				const stored = new Map<string, string>();
+				const storage = {
+					getItem: (key: string) => stored.get(key) ?? null,
+					setItem: (key: string, value: string) => void stored.set(key, value),
+				};
+				const launchUrl = Effect.succeed("io.ryot.app:/auth/callback?code=code-1&state=state-1");
+
+				expect(yield* takeLaunchUrl(storage, launchUrl)).toBe(
+					"io.ryot.app:/auth/callback?code=code-1&state=state-1",
+				);
+				expect(yield* takeLaunchUrl(storage, launchUrl)).toBeNull();
+			}),
+		testTimeout,
+	);
 });
 
 describe("createDeepLinkBridge", () => {

@@ -6,14 +6,21 @@ import {
 	ManagedAssetProvider,
 	paginationItems,
 	type Text,
-	type useRyot,
+	useRyot,
 	useRyotInfiniteQuery,
 	useRyotQuery,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { nextPageCursor, PaginationError, readAllPages } from "@ryot-io/plugin-kit/ryotql";
-import { Button, EmptyState, LoadMoreButton, Notice, Skeleton } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	Dialog,
+	EmptyState,
+	LoadMoreButton,
+	Notice,
+	Skeleton,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
@@ -21,13 +28,13 @@ import { useDeferredValue, useMemo, useRef, useState } from "react";
 import type { ExerciseKind } from "../../shared/exercise-kinds";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { equipmentListRecipe, targetListRecipe } from "../../shared/taxonomy-recipes";
+import { fitnessRoute } from "../../shared/workout-editor-routes";
 import {
 	workoutExerciseCollectionOptionsRecipe,
 	workoutExercisePickerRecipe,
 } from "../../shared/workout-exercise-recipes";
 import { useExerciseLabels, useFitnessMessages } from "../messages";
 import { joinMeta } from "../workout/format";
-import { EditorSheet } from "./editor-sheet";
 import {
 	emptyFilters,
 	type PickerExercise,
@@ -45,6 +52,8 @@ type ExercisePickerProps = {
 	readonly replacement?: {
 		readonly name: string;
 		readonly title?: Text;
+		/** Offers only exercises the person has, without the rest of the free library. */
+		readonly ownOnly?: true;
 		readonly kind: ExerciseKind;
 		readonly description?: Text;
 		readonly applyLabel?: string;
@@ -92,6 +101,7 @@ const pickerExercisesQuery = createRyotQuery(
 			readonly search: string;
 			readonly sort: PickerSort;
 			readonly filters: PickerFilters;
+			readonly ownOnly: true | undefined;
 			readonly after: string | undefined;
 		};
 	}) =>
@@ -99,6 +109,7 @@ const pickerExercisesQuery = createRyotQuery(
 			workoutExercisePickerRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
 			{
 				sort: input.sort,
+				ownOnly: input.ownOnly,
 				search: input.search.trim(),
 				kinds: input.filters.kinds.length ? input.filters.kinds : undefined,
 				forces: input.filters.forces.length ? input.filters.forces : undefined,
@@ -113,6 +124,7 @@ const pickerExercisesQuery = createRyotQuery(
 );
 
 export function ExercisePicker(props: ExercisePickerProps) {
+	const client = useRyot();
 	const text = useFitnessMessages();
 	const labels = useExerciseLabels();
 	const replacement = props.replacement;
@@ -135,7 +147,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 	);
 	const exercises = useRyotInfiniteQuery(
 		pickerExercisesQuery,
-		{ sort, search: deferredSearch, filters: effectiveFilters },
+		{ sort, search: deferredSearch, filters: effectiveFilters, ownOnly: replacement?.ownOnly },
 		{
 			initialPageParam: undefined,
 			getNextPageParam: nextPageCursor,
@@ -223,10 +235,28 @@ export function ExercisePicker(props: ExercisePickerProps) {
 	};
 
 	const visibleExercises = exerciseItems.filter(({ id }) => !replacement?.excludeIds?.includes(id));
+	const query = search.trim();
+	const filtering = Object.values(filters).some((values) => values.length > 0);
+	let emptyTitle = text("client.picker.empty");
+	let emptyHint: Text | undefined = text("client.picker.empty-hint");
+	if (query !== "") {
+		emptyTitle = text("client.picker.no-match-search", { search: query });
+		emptyHint = filtering ? text("client.picker.no-match-hint") : undefined;
+	} else if (filtering) {
+		emptyTitle = text("client.picker.no-match-filters");
+		emptyHint = text("client.picker.no-match-hint");
+	}
+	const create = () => {
+		props.onClose();
+		client.navigation.push({
+			...fitnessRoute("/exercises/new"),
+			search: { for: "workout", ...(query === "" ? {} : { name: query }) },
+		});
+	};
 	const noMatches =
 		!exercises.isPending && !exercises.isError && !invalidCursor && visibleExercises.length === 0;
 	return (
-		<EditorSheet
+		<Dialog
 			size="lg"
 			onClose={props.onClose}
 			initialFocusRef={searchRef}
@@ -379,12 +409,18 @@ export function ExercisePicker(props: ExercisePickerProps) {
 						) : null}
 						{noMatches ? (
 							<EmptyState
+								title={emptyTitle}
+								description={emptyHint}
 								icon={<AppIcon size="lg" name="search-x" />}
-								description={text("client.picker.no-match-hint")}
-								title={
-									search.trim() === ""
-										? text("client.picker.no-match-filters")
-										: text("client.picker.no-match-search", { search: search.trim() })
+								action={
+									replacing ? undefined : (
+										<Button onClick={create} disabled={providerSearch.pending}>
+											<AppIcon name="plus" />
+											{query === ""
+												? text("client.picker.create")
+												: text("client.picker.create-named", { name: query })}
+										</Button>
+									)
 								}
 							/>
 						) : null}
@@ -412,11 +448,9 @@ export function ExercisePicker(props: ExercisePickerProps) {
 								/>
 							) : null}
 							<Button
+								variant="outline"
 								onClick={providerSearch.open}
 								disabled={providerSearch.pending}
-								variant={
-									visibleExercises.length === 0 && !exercises.isPending ? "primary" : "outline"
-								}
 							>
 								{providerSearch.pending ? (
 									text("client.picker.searching")
@@ -431,7 +465,7 @@ export function ExercisePicker(props: ExercisePickerProps) {
 					</div>
 				</ManagedAssetProvider>
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 

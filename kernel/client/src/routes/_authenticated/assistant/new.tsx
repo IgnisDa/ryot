@@ -10,6 +10,7 @@ function NewChat() {
 	const { server, runtime } = Route.useRouteContext();
 	return (
 		<AssistantStartScreen
+			backFallbackHref="/assistant"
 			disabled={useIsDemoSession(runtime.runSync(AuthService).session(server))}
 		/>
 	);

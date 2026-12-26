@@ -1,5 +1,5 @@
 import type { InternalError } from "@ryot-io/contract/errors";
-import type { PluginUserBootstrapEntity } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginUserBootstrapEntity } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { Context, type Effect } from "effect";
 

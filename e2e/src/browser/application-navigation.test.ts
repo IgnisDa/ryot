@@ -57,7 +57,7 @@ it.live("starts from a small choice of pages or keeps the suggestions", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/" });
-		yield* page.getByRole("heading", { name: "What would you like to track?" }).waitFor();
+		yield* page.getByRole("heading", { name: "Get started" }).waitFor();
 		const sidebar = page.getByTestId("desktop-sidebar");
 		for (const name of ["Books", "Movies", "Workouts", "Measurements", "Calendar"]) {
 			yield* sidebar.getByRole("link", { name, exact: true }).waitFor();
@@ -164,7 +164,7 @@ it.live("remembers page controls across devices without saving a shared link's o
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
-it.live("continues a title from Home and respects a hidden tracker", () =>
+it.live("continues a title from Home and remembers it without a tracker in the navigation", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
 		const name = `Continued ${yield* randomUuid}`;
@@ -183,7 +183,7 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 1280, height: 480 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
-		yield* page.getByRole("list", { name: "Recently" }).getByText("40%", { exact: true }).waitFor();
+		yield* page.getByRole("list", { name: "Recently" }).getByText("Watched 40%").waitFor();
 		const sections = page.locator('iframe[title="Home plugin"]').contentFrame();
 		yield* sections.locator('[role="progressbar"][aria-valuenow="40"]').waitFor();
 		const home = page.locator("main");
@@ -205,7 +205,7 @@ it.live("continues a title from Home and respects a hidden tracker", () =>
 				expectedRevision: current.revision,
 			},
 		});
-		expect(yield* apps.journal()).toEqual({ recent: [] });
+		expect((yield* apps.journal()).recent).toMatchObject([{ title: name }]);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
 
@@ -215,13 +215,47 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(page, email, password, { entryPath: "/home" });
-		yield* page.getByRole("textbox", { name: "Today’s note" }).fill("First light");
+		yield* page.getByRole("textbox", { name: "Today's note" }).fill("First light");
 		yield* page.reload();
-		expect(yield* page.getByRole("textbox", { name: "Today’s note" }).inputValue()).toBe(
+		expect(yield* page.getByRole("textbox", { name: "Today's note" }).inputValue()).toBe(
 			"First light",
 		);
 		yield* page.getByRole("button", { name: "Save note" }).click();
 		yield* page.getByRole("link", { exact: true, name: "First light" }).waitFor();
 		yield* page.getByRole("heading", { name: "Recently" }).waitFor();
+
+		const home = page.url();
+		yield* page.goto("about:blank");
+		yield* page.goto(home);
+		const bar = page.getByRole("navigation", { name: "Quick navigation" });
+		yield* bar.getByRole("button", { name: "More" }).click();
+		const drawer = page.getByRole("dialog", { name: "Navigation" });
+		yield* drawer.waitFor();
+		yield* page.goBack();
+		yield* drawer.waitFor({ state: "hidden" });
+		expect(page.url()).toBe(home);
+
+		yield* bar.getByRole("button", { name: "Search" }).click();
+		const search = page.getByRole("dialog", { name: "Command center" });
+		yield* search.waitFor();
+		yield* page.goBack();
+		yield* search.waitFor({ state: "hidden" });
+		expect(page.url()).toBe(home);
+
+		yield* page.getByRole("link", { exact: true, name: "First light" }).click();
+		yield* page.waitForURL((url) => url.pathname === "/trackers/personal-journal");
+		yield* page.goBack();
+		yield* page.waitForURL(home);
+		yield* bar.getByRole("button", { name: "More" }).click();
+		yield* drawer.waitFor();
+		yield* page.goBack();
+		yield* drawer.waitFor({ state: "hidden" });
+		yield* page.goForward();
+		yield* page.waitForURL((url) => url.pathname === "/trackers/personal-journal");
+		yield* page.goBack();
+		yield* page.waitForURL(home);
+
+		yield* page.goBack();
+		yield* page.waitForURL("about:blank");
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

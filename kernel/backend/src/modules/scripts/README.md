@@ -297,7 +297,8 @@ All application HTTP, including notifications/OAuth, passes the
 hostname connects to its first permitted resolved address; it is denied only when none is permitted. `SERVER_EGRESS_ALLOWED_NETWORKS` may permit private ranges, never unspecified,
 link-local, metadata, multicast, 6to4, or Teredo destinations. Connections use a checked address with
 the original Host/TLS name, ignore proxy environment, and return redirects for rechecking. Denial is
-certain failure with `data.code: "destination-denied"`.
+certain failure with `data.code: "destination-denied"`, or `"destination-unresolved"` when the hostname
+has no address.
 
 Logs include only bounded
 execution/request/hop/origin/stage/timing/status fields, never full URLs, queries, headers, bodies,

@@ -100,8 +100,8 @@ const amounts = (rows: readonly ConsumptionAllocation[], unit = "pages") =>
 describe("canonical consumption allocation", () => {
 	it("counts exact pages followed by a frozen completion remainder", () => {
 		const result = allocate([
-			observation("40", { progressPages: 40 }),
-			observation("70", { progressPages: 70 }),
+			observation("40", { position: { position: 40, unit: "pages" } }),
+			observation("70", { position: { position: 70, unit: "pages" } }),
 			observation("done", {}, { eventSchemaSlug: "complete" }),
 		]);
 		expect(amounts(result)).toEqual([40, 30, 30]);
@@ -115,34 +115,36 @@ describe("canonical consumption allocation", () => {
 		expect(result.map((row) => row.titleCompletions)).toEqual([0, 0, 1]);
 	});
 	it("duplicates and lower readings add nothing; edit and delete replay later differences", () => {
-		const first = observation("first", { progressPages: 40 });
-		const next = observation("next", { progressPages: 70 });
+		const first = observation("first", { position: { position: 40, unit: "pages" } });
+		const next = observation("next", { position: { position: 70, unit: "pages" } });
 		const done = observation("done", {}, { eventSchemaSlug: "complete" });
 		expect(
 			amounts(
 				allocate([
 					first,
 					next,
-					observation("duplicate", { progressPages: 70 }),
-					observation("lower", { progressPages: 20 }),
+					observation("duplicate", { position: { position: 70, unit: "pages" } }),
+					observation("lower", { position: { position: 20, unit: "pages" } }),
 					done,
 				]),
 			),
 		).toEqual([40, 30, 0, 0, 30]);
-		expect(amounts(allocate([observation("first", { progressPages: 90 }), next, done]))).toEqual([
-			90, 0, 10,
-		]);
+		expect(
+			amounts(
+				allocate([observation("first", { position: { position: 90, unit: "pages" } }), next, done]),
+			),
+		).toEqual([90, 0, 10]);
 		expect(amounts(allocate([next, done]))).toEqual([70, 30]);
 	});
 	it("a metadata change alone does not make a duplicate or lower position active", () => {
 		const result = allocate([
-			observation("first", { progressPages: 40 }),
+			observation("first", { position: { position: 40, unit: "pages" } }),
 			observation("duplicate", {
-				progressPages: 40,
+				position: { position: 40, unit: "pages" },
 				consumptionBasis: { total: 50, unit: "pages", property: "pages" },
 			}),
 			observation("lower", {
-				progressPages: 20,
+				position: { position: 20, unit: "pages" },
 				consumptionBasis: { total: 10, unit: "pages", property: "pages" },
 			}),
 		]);
@@ -183,7 +185,10 @@ describe("canonical consumption allocation", () => {
 	it("a later exact reading replaces earlier estimated allocation without inventing dates", () => {
 		const result = allocate([
 			observation("estimated", { progressPercent: 40 }),
-			observation("recorded", { progressPages: 70, calendarDate: "2026-01-04" }),
+			observation("recorded", {
+				calendarDate: "2026-01-04",
+				position: { position: 70, unit: "pages" },
+			}),
 			observation("done", {}, { eventSchemaSlug: "complete" }),
 		]);
 		expect(amounts(result)).toEqual([0, 70, 30]);
@@ -225,7 +230,7 @@ describe("canonical consumption allocation", () => {
 			amounts(
 				allocate([
 					observation("40", {
-						progressPages: 40,
+						position: { position: 40, unit: "pages" },
 						consumptionBasis: { unit: "pages", property: "pages" },
 					}),
 					observation("done", {}, { eventSchemaSlug: "complete" }),
@@ -253,7 +258,7 @@ describe("canonical consumption allocation", () => {
 	});
 	it("counts full progress plus automatic completion once, then an independent repeat", () => {
 		const result = allocate([
-			observation("full", { progressPages: 100 }, { closesRun: true }),
+			observation("full", { position: { unit: "pages", position: 100 } }, { closesRun: true }),
 			observation(
 				"auto",
 				{},
@@ -267,8 +272,12 @@ describe("canonical consumption allocation", () => {
 	});
 	it("retains a suppressed boundary without counting a deleted completion", () => {
 		const result = allocate([
-			observation("suppressed", { progressPages: 100 }, { closesRun: true }),
-			observation("repeat-start", { progressPages: 20 }),
+			observation(
+				"suppressed",
+				{ position: { unit: "pages", position: 100 } },
+				{ closesRun: true },
+			),
+			observation("repeat-start", { position: { position: 20, unit: "pages" } }),
 			observation("repeat-done", {}, { eventSchemaSlug: "complete" }),
 		]);
 		expect(amounts(result)).toEqual([100, 20, 80]);
@@ -276,7 +285,7 @@ describe("canonical consumption allocation", () => {
 	});
 	it("an explicit override closes its source run without a second quantity", () => {
 		const result = allocate([
-			observation("full", { progressPages: 100 }),
+			observation("full", { position: { unit: "pages", position: 100 } }),
 			observation("override", { calendarDate: "2026-01-05" }, { eventSchemaSlug: "complete" }),
 		]);
 		expect(amounts(result)).toEqual([100, 0]);
@@ -483,7 +492,12 @@ describe("canonical consumption allocation", () => {
 	it("keeps thousands of interleaved source runs on one title independent", () => {
 		const history: ConsumptionObservation[] = [];
 		for (let index = 0; index < 1500; index += 1) {
-			history.push(observation(`start:${index}`, { progressPages: 40, sourceRun: `run:${index}` }));
+			history.push(
+				observation(`start:${index}`, {
+					sourceRun: `run:${index}`,
+					position: { position: 40, unit: "pages" },
+				}),
+			);
 		}
 		for (let index = 0; index < 1500; index += 1) {
 			history.push(

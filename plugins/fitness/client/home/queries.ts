@@ -11,6 +11,7 @@ import {
 	type MuscleActivity,
 	muscleActivityRecipe,
 	recentPersonalBestsRecipe,
+	startChoicesRecipe,
 } from "../../shared/home-recipes";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
@@ -53,6 +54,13 @@ export const recentPersonalBestsQuery = createRyotQuery<
 			range: { kind: "rolling", days: RECENT_DAYS },
 		}),
 		{ pages: { recent: { limit: PERSONAL_BEST_LIMIT } } },
+	),
+);
+
+export const startChoicesQuery = createRyotQuery(({ client }) =>
+	client.data.query(
+		startChoicesRecipe({ reference: client.pluginIdentity(PLUGIN_PACKAGE_ID) }),
+		{},
 	),
 );
 

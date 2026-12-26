@@ -10,7 +10,8 @@ import {
 	DEFAULT_AUTOMATION_RETRY_POLICY,
 } from "@ryot-io/contract/modules/automations/lifecycle";
 import type { CommittedChanges } from "@ryot-io/contract/modules/changes/change-set";
-import { type PluginHookTarget, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginHookTarget } from "@ryot-io/contract/modules/plugins/manifest/hooks";
 import {
 	AutomationHookSlug,
 	type AutomationRunId,

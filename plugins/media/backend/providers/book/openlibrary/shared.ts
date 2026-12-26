@@ -7,9 +7,11 @@ import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { isNotFound } from "../../../lib/host";
 import { mediaGenreGroups } from "../../../lib/media-genres";
-import type { UnknownRecord } from "../../../lib/records";
+import { positiveInt, type UnknownRecord } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
+import { searchItem, searchNames, searchPages } from "../../../lib/search-item";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	getKeySegment,
 	loadOpenLibraryJson,
@@ -17,8 +19,8 @@ import {
 	parseDescription,
 } from "../../../lib/vendors/openlibrary";
 
-const coverImageUrl = (coverId: number) =>
-	`https://covers.openlibrary.org/b/id/${coverId}-M.jpg?default=false`;
+const coverImageUrl = (coverId: number, size: "L" | "M") =>
+	`https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg?default=false`;
 
 const parseFlexibleDate = (value: unknown) => {
 	if (typeof value !== "string") {
@@ -38,46 +40,52 @@ const parseFlexibleDate = (value: unknown) => {
 	return null;
 };
 
-export const search = defineProviderOperation("search", (input, host) => {
-	const params = new URLSearchParams({
-		type: "work",
-		q: input.query,
-		limit: String(input.pageSize),
-		offset: String((input.page - 1) * input.pageSize),
-		fields: "key,title,author_name,cover_i,first_publish_year",
-	});
-	return loadOpenLibraryJson(
-		host,
-		`https://openlibrary.org/search.json?${params.toString()}`,
-		"OpenLibrary search",
-	).pipe(
-		Effect.map((payloadValue) => {
-			const payload = asRecord(payloadValue);
-			const totalItems = numberValue(payload?.["num_found"]) ?? 0;
-			const docs = payload?.["docs"];
-			const items = asArray(docs).flatMap((doc) => {
-				const record = asRecord(doc);
-				const externalId = getKeySegment(record?.["key"]);
-				const title = stringValue(record?.["title"]);
-				if (!externalId || !title) {
-					return [];
-				}
-				const publishYearValue = numberValue(record?.["first_publish_year"]);
-				const publishYear = publishYearValue === null ? null : Math.trunc(publishYearValue);
-				const coverId = numberValue(record?.["cover_i"]);
-				return [
-					{
-						title,
-						externalId,
-						...(coverId === null ? {} : { imageUrl: coverImageUrl(coverId) }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
-				];
-			});
-			return { items, details: searchPageDetails(input, totalItems) };
-		}),
-	);
-});
+export const search = defineProviderOperation("search", (input, host) =>
+	searchWithYear(input, ({ page, year, query, pageSize }) => {
+		const params = new URLSearchParams({
+			type: "work",
+			limit: String(pageSize),
+			offset: String((page - 1) * pageSize),
+			q: year === null ? query : `${query} first_publish_year:${year}`,
+			fields: "key,title,author_name,cover_i,first_publish_year,number_of_pages_median",
+		});
+		return loadOpenLibraryJson(
+			host,
+			`https://openlibrary.org/search.json?${params.toString()}`,
+			"OpenLibrary search",
+		).pipe(
+			Effect.map((payloadValue) => {
+				const payload = asRecord(payloadValue);
+				const totalItems = numberValue(payload?.["num_found"]) ?? 0;
+				const docs = payload?.["docs"];
+				const items = asArray(docs).flatMap((doc) => {
+					const record = asRecord(doc);
+					const externalId = getKeySegment(record?.["key"]);
+					const title = stringValue(record?.["title"]);
+					if (!externalId || !title) {
+						return [];
+					}
+					const publishYearValue = numberValue(record?.["first_publish_year"]);
+					const publishYear = publishYearValue === null ? null : Math.trunc(publishYearValue);
+					const coverId = numberValue(record?.["cover_i"]);
+					return [
+						searchItem({
+							title,
+							externalId,
+							imageUrl: coverId === null ? null : coverImageUrl(coverId, "M"),
+							metadata: [
+								...searchNames(asArray(record?.["author_name"]).map((entry) => stringValue(entry))),
+								publishYear,
+								searchPages(numberValue(record?.["number_of_pages_median"])),
+							],
+						}),
+					];
+				});
+				return { items, details: searchPageDetails({ page, pageSize }, totalItems) };
+			}),
+		);
+	}),
+);
 
 const loadAuthorName = (host: OpenLibraryHost, cache: Map<string, string>, authorKey: unknown) => {
 	const authorIdentifier = getKeySegment(authorKey);
@@ -189,12 +197,9 @@ export const details = defineProviderOperation("details", (input, host) => {
 
 		for (const entry of editions) {
 			const record = asRecord(entry);
-			const numberOfPages = numberValue(record?.["number_of_pages"]);
-			if (numberOfPages !== null) {
-				const truncated = Math.trunc(numberOfPages);
-				if (truncated >= 0 && (pages === null || truncated > pages)) {
-					pages = truncated;
-				}
+			const editionPages = positiveInt(record?.["number_of_pages"]);
+			if (editionPages !== null && (pages === null || editionPages > pages)) {
+				pages = editionPages;
 			}
 			const parsedDate = parseFlexibleDate(record?.["publish_date"]);
 			if (parsedDate && (earliestDate === null || parsedDate < earliestDate)) {
@@ -246,7 +251,8 @@ export const details = defineProviderOperation("details", (input, host) => {
 				images: [...coverIdSet].map((coverId) => ({
 					type: "remote" as const,
 					purpose: "cover" as const,
-					url: coverImageUrl(coverId),
+					url: coverImageUrl(coverId, "L"),
+					thumbnailUrl: coverImageUrl(coverId, "M"),
 				})),
 			},
 		};

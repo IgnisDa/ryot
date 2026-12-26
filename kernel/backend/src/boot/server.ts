@@ -20,6 +20,7 @@ import {
 	AuthService,
 	BrowserAccessLive,
 } from "#modules/accounts/auth/service";
+import { AvatarsRoutesLive } from "#modules/accounts/auth/user-avatar";
 import {
 	AccountDeletionRoutesLive,
 	UserSettingsRoutesLive,
@@ -61,36 +62,9 @@ import { RemindersRoutesLive } from "#modules/reminders/routes";
 import { AdminRyotQLRoutesLive, RyotQLRoutesLive } from "#modules/ryotql/routes";
 import { SystemRoutesLive } from "#modules/system/routes";
 import { AppConfig } from "#platform/config/service";
+import { makeClientFiles } from "#platform/http/client-files";
 import { resolveRequestLogUrl } from "#platform/http/request-log-url";
 import { logHttpResponse } from "#platform/http/response-logger";
-
-const mimeTypes: Record<string, string> = {
-	ttf: "font/ttf",
-	otf: "font/otf",
-	png: "image/png",
-	gif: "image/gif",
-	jpg: "image/jpeg",
-	woff: "font/woff",
-	jpeg: "image/jpeg",
-	webp: "image/webp",
-	avif: "image/avif",
-	ico: "image/x-icon",
-	woff2: "font/woff2",
-	svg: "image/svg+xml",
-	wasm: "application/wasm",
-	css: "text/css; charset=utf-8",
-	txt: "text/plain; charset=utf-8",
-	map: "application/json; charset=utf-8",
-	json: "application/json; charset=utf-8",
-	webmanifest: "application/manifest+json",
-	js: "application/javascript; charset=utf-8",
-	mjs: "application/javascript; charset=utf-8",
-};
-
-const mimeType = (path: string) => {
-	const extension = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
-	return mimeTypes[extension] ?? "text/html; charset=utf-8";
-};
 
 export const mapRouterError = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 	self.pipe(
@@ -141,7 +115,12 @@ const ApiLive = HttpApiBuilder.layer(RyotHttpApi).pipe(
 	Layer.provide(EntitiesRoutesLive),
 	Layer.provide(EntityProvidersRoutesLive),
 	Layer.provide(
-		Layer.mergeAll(AccountDeletionRoutesLive, UserSettingsRoutesLive, ReleaseNotesRoutesLive),
+		Layer.mergeAll(
+			AvatarsRoutesLive,
+			AccountDeletionRoutesLive,
+			UserSettingsRoutesLive,
+			ReleaseNotesRoutesLive,
+		),
 	),
 	Layer.provide(EventsRoutesLive),
 	Layer.provide(UploadsRoutesLive),
@@ -258,6 +237,25 @@ const requestLogger = HttpMiddleware.make((httpApp) =>
 	}),
 );
 
+const compression = HttpMiddleware.compression({
+	algorithms: ["br", "gzip"],
+	// Compression holds back an event stream's events until its buffer fills.
+	compressible: (contentType) =>
+		/^(text\/(?!event-stream)|application\/(json|javascript)\b|image\/svg\+xml)|\+json\b/.test(
+			contentType,
+		),
+});
+
+/**
+ * Compresses replies except the sign-in ones. Those are authorized by a cookie and carry secrets, so
+ * another site could guess at them from their compressed size. Everything else needs a token.
+ */
+export const compressReplies = HttpMiddleware.make((httpApp) =>
+	Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+		request.url.startsWith("/api/auth/") ? httpApp : compression(httpApp),
+	),
+);
+
 // eslint-disable-next-line react-hooks/rules-of-hooks -- Effect router registration, not React.
 const RootRoutesLive = HttpRouter.use((router) =>
 	Effect.gen(function* () {
@@ -268,6 +266,7 @@ const RootRoutesLive = HttpRouter.use((router) =>
 		const api = yield* HttpRouter.toHttpEffect(ApiWithScalarLive).pipe(mapRouterError);
 
 		const publishing = yield* PublishingService;
+		const clientFiles = yield* makeClientFiles(config.server.clientDir);
 		const serveStatic = Effect.fn("serveStatic")(function* (pathname: string) {
 			if (pathname.startsWith("/@") || pathname.startsWith("/embed/")) {
 				const embed = pathname.startsWith("/embed/");
@@ -295,14 +294,7 @@ const RootRoutesLive = HttpRouter.use((router) =>
 					{ headers, contentType: "text/html; charset=utf-8" },
 				);
 			}
-			const path =
-				pathname === "/"
-					? `${config.server.clientDir}/index.html`
-					: `${config.server.clientDir}${pathname}`;
-			const exists = yield* fs.exists(path);
-			const target = exists ? path : `${config.server.clientDir}/index.html`;
-			const bytes = yield* fs.readFile(target);
-			return HttpServerResponse.uint8Array(bytes, { contentType: mimeType(target) });
+			return yield* clientFiles(pathname);
 		});
 
 		yield* router.add("*", "/api/mcp", mcp.handle.pipe(mapRouterError));
@@ -341,7 +333,7 @@ export const serverLayer = <E, R>(routes: Layer.Layer<never, E, R>) =>
 		HttpRouter.serve(Layer.merge(RootRoutesLive, routes), {
 			disableLogger: true,
 			disableListenLog: true,
-			middleware: requestLogger,
+			middleware: (httpApp) => requestLogger(compressReplies(httpApp)),
 		}),
 		ListeningLive,
 	).pipe(

@@ -6,7 +6,7 @@ import { KERNEL_SHORTCUTS } from "@ryot-io/plugin-client-contract";
 import { Button, ShortcutHint, Skeleton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import {
@@ -15,7 +15,7 @@ import {
 	AssistantSprite,
 } from "#/modules/assistant/sprite";
 import { activateLink } from "#/modules/navigation/link-activation";
-import { HOME_HREF, type NavigationItem } from "#/modules/shell/destinations";
+import { HOME_HREF, navigationGroups, type NavigationItem } from "#/modules/shell/destinations";
 
 export type SidebarAssistant = {
 	readonly attention: number;
@@ -37,6 +37,12 @@ export type SidebarNavProps = {
 	readonly assistant: SidebarAssistant;
 	readonly showSearchShortcut: boolean;
 	readonly destinations: SidebarDestinations;
+	readonly onNavigate: (href: string) => void;
+};
+
+type NavigationLinksProps = {
+	readonly activeKey: null | string;
+	readonly items: readonly NavigationItem[];
 	readonly onNavigate: (href: string) => void;
 };
 
@@ -112,14 +118,7 @@ export function SidebarNav(props: SidebarNavProps) {
 	);
 }
 
-function NavigationLinks(props: {
-	readonly activeKey: null | string;
-	readonly items: readonly NavigationItem[];
-	readonly onNavigate: (href: string) => void;
-}) {
-	if (props.items.length === 0) {
-		return null;
-	}
+function NavigationLinks(props: NavigationLinksProps) {
 	return (
 		<div className="flex flex-col gap-0.5">
 			{props.items.map((item) => (
@@ -192,10 +191,83 @@ function DestinationList(props: SidebarNavProps) {
 		);
 	}
 	return (
-		<NavigationLinks
+		<NavigationGroups
 			items={destinations.items}
 			activeKey={props.activeKey}
 			onNavigate={props.onNavigate}
 		/>
+	);
+}
+
+/** The pages of a plugin people rarely open, folded until asked for or while one is open. */
+function MoreLinks(props: { readonly active: boolean; readonly children: ReactNode }) {
+	const t = useT();
+	const contentId = useId();
+	const [expanded, setExpanded] = useState(false);
+	const open = expanded || props.active;
+	return (
+		<>
+			<button
+				type="button"
+				aria-expanded={open}
+				disabled={props.active}
+				aria-controls={contentId}
+				onClick={() => setExpanded(!expanded)}
+				className="flex min-h-8 items-center gap-2.5 rounded-md px-2.5 text-left transition-colors duration-100 enabled:hover:bg-hover motion-reduce:transition-none"
+			>
+				<AppIcon
+					name="chevron-right"
+					className={clsx(
+						"text-text-muted transition-transform duration-100 motion-reduce:transition-none",
+						open && "rotate-90",
+					)}
+				/>
+				<span className="min-w-0 flex-1 truncate text-body font-medium text-text-muted">
+					{t(kernelMessage("client.shell.sidebar.more"))}
+				</span>
+			</button>
+			<div id={contentId} hidden={!open}>
+				{open ? props.children : null}
+			</div>
+		</>
+	);
+}
+
+function NavigationGroups(props: NavigationLinksProps) {
+	const t = useT();
+	const id = useId();
+	const groups = navigationGroups(props.items);
+	if (groups.length === 0) {
+		return null;
+	}
+	const links = (items: readonly NavigationItem[]) => (
+		<NavigationLinks items={items} activeKey={props.activeKey} onNavigate={props.onNavigate} />
+	);
+	return (
+		<div className="flex flex-col gap-4 pb-2">
+			{groups.map((group) => {
+				const headingId = `${id}-${group.key ?? "general"}`;
+				return (
+					<div
+						role="group"
+						key={group.key}
+						className="flex flex-col gap-0.5"
+						aria-labelledby={groups.length > 1 ? headingId : undefined}
+					>
+						{groups.length > 1 ? (
+							<h2 id={headingId} className="px-2.5 pb-1 text-label font-semibold text-text-muted">
+								{formatDisplayText(t, group.name ?? kernelMessage("client.shell.sidebar.general"))}
+							</h2>
+						) : null}
+						{links(group.items)}
+						{group.more.length === 0 ? null : (
+							<MoreLinks active={group.more.some(({ key }) => key === props.activeKey)}>
+								{links(group.more)}
+							</MoreLinks>
+						)}
+					</div>
+				);
+			})}
+		</div>
 	);
 }

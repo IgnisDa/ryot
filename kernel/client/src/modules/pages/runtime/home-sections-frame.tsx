@@ -7,6 +7,7 @@ import { useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 
 import { defineKernelQuery, runHostGroup } from "#/host-services";
+import { HomeSectionsSkeleton } from "#/modules/home/sections-skeleton";
 import { historyEntry } from "#/modules/navigation/history-entry";
 import { PageDocumentHost } from "#/modules/pages/runtime/page-document-host";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
@@ -47,9 +48,9 @@ export function HomeSectionsFrame(props: { readonly compact: boolean }) {
 				{t(kernelMessage("client.pages.host.inline-failed"))}
 			</StatusMessage>
 		) : (
-			<StatusMessage tone="pending">
-				{t(kernelMessage("client.pages.host.inline-loading"))}
-			</StatusMessage>
+			<div role="status" aria-label={t(kernelMessage("client.pages.host.inline-loading"))}>
+				<HomeSectionsSkeleton />
+			</div>
 		);
 	}
 	return (

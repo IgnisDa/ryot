@@ -189,4 +189,6 @@ before the kernel serves them.
 | `languageCodeForIso6393`   | Converts a code to its ISO 639-3 three-letter form for APIs |
 
 It is an independent neutral import and a shared sandbox runtime dependency, so unrelated schema
-consumers do not bundle the catalog into each script. Provider-specific codes stay plugin-owned.
+consumers do not bundle the catalog into each script. The catalog lists every language there is, so
+keep it out of client code: `useFormatters().displayNames({ type: "language" })` names a code in the
+reader's own language and loads nothing. Provider-specific codes stay plugin-owned.

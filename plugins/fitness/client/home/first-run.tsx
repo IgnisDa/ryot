@@ -15,7 +15,7 @@ import { goalPreferencesTarget, HomeCard, SavedViewLink } from "./section";
 
 const importSources = ["hevy", "strong", "openscale"] as const;
 
-const importPage = { kind: "kernel-page", page: "import-data" } as const;
+export const importPage = { kind: "kernel-page", page: "import-data" } as const;
 
 export function FirstRun(props: { readonly goalSet: boolean }) {
 	return (
@@ -86,8 +86,8 @@ function SetupChecklist(props: { readonly goalSet: boolean }) {
 	const metrics = useRyotQuery(summaryQuery);
 	const steps = setupSteps(text, {
 		goalSet: props.goalSet,
-		hasMetric: (metrics.data?.length ?? 0) > 0,
 		hasTemplate: (templates.data?.templates.length ?? 0) > 0,
+		hasReading: metrics.data?.some(({ readingCount }) => readingCount > 0) ?? false,
 	});
 	const done = steps.filter((step) => step.done).length;
 	const action = (key: string, label: Text) => {

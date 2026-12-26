@@ -1,13 +1,14 @@
 import { expect } from "bun:test";
 
-import { queryByRole } from "@testing-library/dom";
+import { fireEvent, getByRole, queryByRole } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
+import { act } from "react";
 
 import {
 	decodeFlatSummary,
 	fixtureSummaryRecipe,
 } from "../../tests/client/flat-media/summary-fixture";
-import { mountRyotClient } from "../../tests/client/test-support";
+import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
 import { MediaSummaryHeader } from "../media/summary-header";
 import type { MediaEntitySummaryValue } from "../media/summary-state";
 
@@ -15,7 +16,6 @@ const header = (media: MediaEntitySummaryValue) => (
 	<MediaSummaryHeader
 		media={media}
 		compact={false}
-		settled={undefined}
 		artwork={{ aspect: "portrait" }}
 		detail={{
 			tags: [],
@@ -27,20 +27,30 @@ const header = (media: MediaEntitySummaryValue) => (
 	/>
 );
 
-it("hides edit for provider-backed entities and unsupported custom schemas", () => {
-	const mounted = mountRyotClient(
-		{},
-		header(decodeFlatSummary(fixtureSummaryRecipe, { isCustom: false, schemaSlug: "movie" })),
-	);
-	try {
-		expect(queryByRole(mounted.container, "button", { name: "Edit" })).toBeNull();
-		mounted.rerender(
-			header(
-				decodeFlatSummary(fixtureSummaryRecipe, { isCustom: true, schemaSlug: "media-library" }),
-			),
+const editItem = (container: HTMLElement) => {
+	clickRyotElement(getByRole(container, "button", { name: "More actions" }));
+	const item = queryByRole(document.body, "menuitem", { name: "Edit" });
+	act(() => {
+		fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+	});
+	return item;
+};
+
+it.each([
+	{ offered: true, isCustom: true, schemaSlug: "movie" },
+	{ offered: false, isCustom: false, schemaSlug: "movie" },
+	{ offered: false, isCustom: true, schemaSlug: "media-library" },
+])(
+	"offers editing only for entries the person created: $schemaSlug, custom $isCustom",
+	({ offered, isCustom, schemaSlug }) => {
+		const mounted = mountRyotClient(
+			{},
+			header(decodeFlatSummary(fixtureSummaryRecipe, { isCustom, schemaSlug })),
 		);
-		expect(queryByRole(mounted.container, "button", { name: "Edit" })).toBeNull();
-	} finally {
-		mounted.unmount();
-	}
-});
+		try {
+			expect(editItem(mounted.container) !== null).toBe(offered);
+		} finally {
+			mounted.unmount();
+		}
+	},
+);

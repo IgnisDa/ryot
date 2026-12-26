@@ -221,6 +221,12 @@ const CollectionBrowser = ({
 			defaultSortLabel={t(kernelMessage("renderer.collection-order.label"))}
 			errorTitle={t(kernelMessage("renderer.collection-detail.load-failed"))}
 			name={header?.name ?? t(kernelMessage("definition.entity-schema.collection"))}
+			add={{
+				searchesOnline: false,
+				label: t(kernelMessage("renderer.collection-detail.add-items")),
+				open: () =>
+					openScreen(ryot.screens.changeCollectionMembers({ collectionId, kind: "fill" })),
+			}}
 			count={(client, { filter, searchText }) =>
 				client.data.query(
 					collectionMembersCountRecipe({ fields }),
@@ -298,22 +304,10 @@ const CollectionBrowser = ({
 				<EntityBrowserResults
 					layout={results.layout}
 					settled={results.settled}
+					sorting={results.sorting}
 					selection={results.selection}
 					viewContext={{ collectionId }}
 					columns={collectionMemberTableColumns(membershipPropertiesSchema)}
-					renderItemActions={(item) => (
-						<IconButton
-							size="sm"
-							onClick={() => memberDetails(item.entityId)}
-							label={t(
-								kernelMessage("renderer.collection-detail.member-details", {
-									name: item.restriction ?? item.name ?? "",
-								}),
-							)}
-						>
-							<AppIcon name="more-horizontal" />
-						</IconButton>
-					)}
 					items={results.items.map((item) =>
 						Object.assign({}, item, {
 							cells: item.cells.map((cell) =>
@@ -327,6 +321,20 @@ const CollectionBrowser = ({
 									: cell,
 							),
 						}),
+					)}
+					renderItemActions={(item) => (
+						<IconButton
+							size="sm"
+							onClick={() => memberDetails(item.entityId)}
+							tone={results.layout === "grid" ? "glass" : "ghost"}
+							label={t(
+								kernelMessage("renderer.collection-detail.member-details", {
+									name: item.restriction ?? item.name ?? "",
+								}),
+							)}
+						>
+							<AppIcon size="sm" name="library" />
+						</IconButton>
 					)}
 				/>
 			)}

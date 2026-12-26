@@ -16,7 +16,6 @@ export const documentOwner = ({ context, identity }: PreparedClientPage) => {
 		view: context.view,
 		settings: context.settings,
 		renderer: context.renderer,
-		dataSources: context.dataSources,
 		route: pluginRoute ? undefined : context.route,
 		target: { ...context.target, ...(pluginRoute ? { path: undefined, search: undefined } : {}) },
 	});

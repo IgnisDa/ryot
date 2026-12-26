@@ -10,6 +10,7 @@ import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-bac
 import type { Schema } from "@ryot-io/plugin-kit/effect";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -44,6 +45,12 @@ const expected = {
 	absentProperties: ["startedOn", "dateUnknown", "timeSpent"],
 };
 
+const storedEventDefaults = {
+	entityId: "movie-1",
+	sessionEntityId: null,
+	occurredAt: "2026-03-01T12:00:00.000Z",
+};
+
 const page = (items: readonly unknown[]) => ({
 	items,
 	type: "rows",
@@ -63,6 +70,7 @@ const requestedIds = (document: ImportedRyotQLDocument) =>
  */
 const recordingHost = (input: {
 	readonly scopeRevision?: number;
+	readonly backlog?: readonly string[];
 	readonly events: readonly StoredEvent[];
 	readonly disallowed?: readonly string[];
 	readonly namingReviews?: readonly string[];
@@ -70,6 +78,8 @@ const recordingHost = (input: {
 }) => {
 	const documents: RyotQLDocument[] = [];
 	const host = defineSandboxTestHost(updateManifest, {
+		getUserPreferences: () =>
+			Effect.succeed({ disableIntegrations: false, timeZone: TimeZone.make("America/New_York") }),
 		executeRyotql: (document) =>
 			Effect.sync(() => {
 				documents.push(bindTestRequest(document));
@@ -95,11 +105,25 @@ const recordingHost = (input: {
 						},
 					};
 				}
+				if (bindTestRequest(document).queries["progress"] !== undefined) {
+					return { data: { progress: page([]) } };
+				}
+				if (bindTestRequest(document).queries["backlog"] !== undefined) {
+					return {
+						data: {
+							backlog: page(
+								(input.backlog ?? []).map((id) => ({ id, occurredAt: "2026-03-07T12:00:00.000Z" })),
+							),
+						},
+					};
+				}
 				if (bindTestRequest(document).queries["reviews"] !== undefined) {
 					return { data: { reviews: page((input.namingReviews ?? []).map((id) => ({ id }))) } };
 				}
 				const ids = requestedIds(bindTestRequest(document));
-				const known = input.events.filter(({ id }) => ids.includes(id));
+				const known = input.events
+					.filter(({ id }) => ids.includes(id))
+					.map((event) => Object.assign({}, storedEventDefaults, event));
 				return {
 					data:
 						bindTestRequest(document).queries["visible"] === undefined
@@ -143,7 +167,11 @@ const update = (
 	);
 
 const remove = (
-	input: { readonly submissionId?: string; readonly eventIds: readonly string[] },
+	input: {
+		readonly withReviews?: boolean;
+		readonly submissionId?: string;
+		readonly eventIds: readonly string[];
+	},
 	host: ReturnType<typeof recordingHost>["host"],
 ) =>
 	runSandboxTestScript(
@@ -266,7 +294,7 @@ describe("media activity update", () => {
 					).patch,
 				).toEqual<unknown>({
 					entityId: "special-1",
-					properties: { remove: [], set: { progressPercent: 40 } },
+					properties: { remove: ["position"], set: { progressPercent: 40 } },
 				});
 			}),
 		testTimeout,
@@ -356,7 +384,7 @@ describe("media activity update", () => {
 						{
 							details: { timeSpent: 95, consumedOn: null },
 							when: {
-								kind: "date",
+								kind: "time",
 								startedOn: "2026-03-04T12:00:00.000Z",
 								finishedOn: "2026-03-05T12:00:00.000Z",
 							},
@@ -386,6 +414,45 @@ describe("media activity update", () => {
 							],
 						},
 					},
+				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"moves a backlog entry to the finish it now comes after",
+		() =>
+			Effect.gen(function* () {
+				const { host } = recordingHost({ backlog: ["backlog-1"], events: [movieCompletion] });
+				const finishedOn = "2026-03-05T12:00:00.000Z";
+				expect(
+					updateItem(yield* update({ when: { finishedOn, kind: "time" } }, host), 1),
+				).toMatchObject({ eventId: "backlog-1", patch: { occurredAt: finishedOn } });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"places a finish at the end of a new day and leaves its place in a day it already has",
+		() =>
+			Effect.gen(function* () {
+				const startedOn = "2026-02-28T09:30:00.000Z";
+				const { host } = recordingHost({
+					events: [{ ...movieCompletion, properties: { startedOn, calendarDate: "2026-03-01" } }],
+				});
+				const patchOf = (finishedOn: string, start: string) =>
+					update({ when: { finishedOn, kind: "day", startedOn: start } }, host).pipe(
+						Effect.map((result) => updateItem(result).patch),
+					);
+				expect(yield* patchOf("2026-03-05", "2026-03-04")).toEqual({
+					occurredAt: "2026-03-06T04:59:59.999Z",
+					properties: {
+						remove: ["dateUnknown"],
+						set: { calendarDate: "2026-03-05", startedOn: "2026-03-04T05:00:00.000Z" },
+					},
+				});
+				expect(yield* patchOf("2026-03-01", "2026-02-28")).toEqual({
+					properties: { remove: ["dateUnknown"], set: { startedOn, calendarDate: "2026-03-01" } },
 				});
 			}),
 		testTimeout,
@@ -484,7 +551,7 @@ describe("media activity update", () => {
 			name: "a position on percent media",
 			patch: { position: { position: 3, unit: "episodes" } },
 			reason: catalogMessage("rejection.progress.percent-only"),
-			event: { entitySchemaSlug: "book", eventSchemaSlug: "progress" },
+			event: { eventSchemaSlug: "progress", entitySchemaSlug: "video-game" },
 		},
 		{
 			name: "an episode position on manga progress",
@@ -568,10 +635,59 @@ describe("media activity delete", () => {
 			Effect.gen(function* () {
 				const { host } = recordingHost({ events: [movieCompletion] });
 				const result = yield* remove({ eventIds: ["event-1", "gone"] }, host);
-				expect(result.output).toEqual({ count: 1 });
+				expect(result.output).toEqual<unknown>({
+					count: 1,
+					followUps: {
+						undo: true,
+						operationSlug: "media-activity-follow-up",
+						context: {
+							kind: "deleted",
+							events: [
+								{
+									entityId: "movie-1",
+									eventSchemaSlug: "complete",
+									occurredAt: "2026-03-01T12:00:00.000Z",
+									properties: { consumedOn: ["Netflix"] },
+								},
+							],
+						},
+					},
+				});
 				expect(deletedIds(result)).toEqual<unknown>(["event-1"]);
 				const nothing = yield* remove({ eventIds: ["gone"] }, host);
 				expect(nothing).toEqual({ output: { count: 0 } });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"takes the reviews of deleted records along when asked, and brings them back without the link",
+		() =>
+			Effect.gen(function* () {
+				const { host } = recordingHost({
+					namingReviews: ["review-1"],
+					events: [
+						movieCompletion,
+						{
+							id: "review-1",
+							eventSchemaSlug: "review",
+							entitySchemaSlug: "movie",
+							properties: { rating: 80, consumptionEventId: "event-1" },
+						},
+					],
+				});
+				expect(deletedIds(yield* remove({ eventIds: ["event-1"] }, host))).toEqual<unknown>([
+					"event-1",
+				]);
+				const result = yield* remove({ withReviews: true, eventIds: ["event-1"] }, host);
+				expect(deletedIds(result)).toEqual<unknown>(["event-1", "review-1"]);
+				expect(result.output).toHaveProperty("count", 1);
+				expect(result.output).toHaveProperty("followUps.context.events.1", {
+					entityId: "movie-1",
+					eventSchemaSlug: "review",
+					properties: { rating: 80 },
+					occurredAt: storedEventDefaults.occurredAt,
+				});
 			}),
 		testTimeout,
 	);

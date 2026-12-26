@@ -126,13 +126,13 @@ const setupStepMessage = (
 	}
 	return paired === undefined
 		? kernelMessage("client.imports.block.setting-required", {
-				key: reason.key,
 				scope: scope ?? "none",
+				key: reason.label ?? reason.key,
 			})
 		: kernelMessage("client.imports.block.settings-required", {
-				first: reason.key,
-				second: paired.key,
 				scope: scope ?? "none",
+				first: reason.label ?? reason.key,
+				second: paired.label ?? paired.key,
 			});
 };
 
@@ -176,6 +176,10 @@ export const ingestionBlockReasonsMessage = (
 				remaining: steps.length - 1,
 			});
 };
+
+/** What went wrong in the words of the plugin that ran, when it said. */
+export const importRunFailureDetail = (reason: null | ImportRunFailureReason) =>
+	reason !== null && "detail" in reason ? reason.detail : undefined;
 
 export const importRunFailureNotice = (
 	reason: null | ImportRunFailureReason,
@@ -243,7 +247,9 @@ export const importRunOutcomeLabel = (
 		return t(
 			kernelMessage("client.imports.outcome.failed", {
 				counts: importRunCountsLabel(t, formatters, run),
-				label: importRunFailureNotice(run.failureReason).label,
+				label:
+					importRunFailureDetail(run.failureReason) ??
+					importRunFailureNotice(run.failureReason).label,
 			}),
 		);
 	}

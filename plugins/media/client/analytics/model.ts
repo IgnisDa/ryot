@@ -21,9 +21,9 @@ import type {
 	mediaAnalyticsSummaryRecipe,
 	mediaAnalyticsTrendRecipe,
 } from "../../shared/analytics-recipes";
-import type { ConsumptionMeasureUnit } from "../../shared/consumption-allocation";
+import type { ConsumptionAmountUnit } from "../../shared/consumption-allocation";
 import { mediaPositionLabel } from "../media/activity-copy";
-import { type MediaText, useMediaMessages } from "../messages";
+import { type MediaCopy, type MediaText, useMediaMessages } from "../messages";
 
 export type SummaryChartsProps = RankingsRecordsProps;
 export type MediaAnalyticsRecord = MediaAnalyticsRecords["items"][number];
@@ -33,7 +33,7 @@ export type MediaAnalyticsRanking = Recipe.Success<ReturnType<typeof mediaAnalyt
 export type MediaAnalyticsRecords = Recipe.Success<ReturnType<typeof mediaAnalyticsRecordsRecipe>>;
 export type MediaAnalyticsSummary = Recipe.Success<ReturnType<typeof mediaAnalyticsSummaryRecipe>>;
 export type MediaAnalyticsMetric =
-	"titleCompletions" | "episodeCompletions" | "activeObservations" | ConsumptionMeasureUnit;
+	"titleCompletions" | "episodeCompletions" | "activeObservations" | ConsumptionAmountUnit;
 export type AnalyticsInput = Omit<MediaAnalyticsInput, "reporting"> & {
 	readonly timeZone: TimeZone;
 	readonly selection: ReportingSelection;
@@ -72,20 +72,19 @@ export const useAnalyticsUnits = () => {
 			titleUnit: countUnit((count) => text("analytics.unit.title", { count })),
 			entryUnit: countUnit((count) => text("analytics.unit.entry", { count })),
 			episodeUnit: countUnit((count) => text("analytics.unit.episode", { count })),
-			uniqueTitleUnit: countUnit((count) => text("analytics.unit.unique-title", { count })),
+			completionUnit: countUnit((count) => text("analytics.unit.completion", { count })),
 			measureUnits: {
 				minutes: durationUnit("minutes"),
 				pages: countUnit((count) => text("analytics.unit.page", { count })),
 				volumes: countUnit((count) => text("analytics.unit.volume", { count })),
 				chapters: countUnit((count) => text("analytics.unit.chapter", { count })),
-				episodes: countUnit((count) => text("analytics.unit.episode", { count })),
-			} satisfies Record<ConsumptionMeasureUnit, MetricUnit>,
+			} satisfies Record<ConsumptionAmountUnit, MetricUnit>,
 		}),
 		[text],
 	);
 };
 
-export const measureLabel = (text: MediaText, unit: ConsumptionMeasureUnit) =>
+export const measureLabel = (text: MediaText, unit: ConsumptionAmountUnit) =>
 	text("analytics.measure-label", { unit });
 
 type MeasureRow = Omit<MediaAnalyticsTrend["current"]["items"][number], "at">;
@@ -93,7 +92,7 @@ type MeasureRow = Omit<MediaAnalyticsTrend["current"]["items"][number], "at">;
 const total = <Row>(rows: readonly Row[], value: (row: Row) => null | number | undefined) =>
 	rows.reduce((sum, row) => sum + (value(row) ?? 0), 0);
 
-export const quantityValue = (rows: readonly MeasureRow[], unit: ConsumptionMeasureUnit) => {
+export const quantityValue = (rows: readonly MeasureRow[], unit: ConsumptionAmountUnit) => {
 	const known = total(rows, (row) => row[`${unit}Known`]);
 	const missing = total(rows, (row) => row[`${unit}Missing`]);
 	const recorded = total(rows, (row) => row[`${unit}Recorded`]);
@@ -113,7 +112,6 @@ const quantities = (rows: readonly MeasureRow[]) => ({
 	pages: quantityValue(rows, "pages"),
 	minutes: quantityValue(rows, "minutes"),
 	volumes: quantityValue(rows, "volumes"),
-	episodes: quantityValue(rows, "episodes"),
 	chapters: quantityValue(rows, "chapters"),
 });
 
@@ -201,15 +199,18 @@ export const hourlyModel = (hours: MediaAnalyticsHours, metric: MediaAnalyticsMe
 		),
 	}));
 
-export const recordModel = (text: MediaText, row: MediaAnalyticsRecord) => ({
+export const recordModel = (
+	copy: Pick<MediaCopy, "text" | "formatters">,
+	row: MediaAnalyticsRecord,
+) => ({
 	source: row,
 	manualMinutes: row.facts.timeSpent ?? null,
-	position: row.facts.position === undefined ? null : mediaPositionLabel(text, row.facts.position),
+	position: row.facts.position === undefined ? null : mediaPositionLabel(copy, row.facts.position),
 	sourceProgress:
 		row.facts.sourceProgress === undefined
 			? null
-			: text("analytics.record.source-progress", {
+			: copy.text("analytics.record.source-progress", {
 					percent: row.facts.sourceProgress.percent / 100,
-					position: mediaPositionLabel(text, row.facts.sourceProgress),
+					position: mediaPositionLabel(copy, row.facts.sourceProgress),
 				}),
 });

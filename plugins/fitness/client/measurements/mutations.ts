@@ -5,6 +5,8 @@ import {
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 
 import type {
+	MeasurementMetricDeleteInput,
+	MeasurementMetricDeleteOutput,
 	MeasurementMetricPinInput,
 	MeasurementMetricPinOutput,
 } from "../../shared/measurement-metric-operations";
@@ -15,6 +17,7 @@ import type {
 } from "../../shared/measurement-reading-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 import {
+	measurementMetricDeleteContract,
 	measurementMetricPinContract,
 	measurementReadingDeleteContract,
 	measurementReadingLogContract,
@@ -41,6 +44,13 @@ export const deleteReadingsSubmission = createRyotBackgroundSubmission({
 	label: (_input: { readonly remove: typeof MeasurementReadingDeleteInput.Type }) =>
 		catalogMessage("client.measurements.deleted"),
 });
+
+export const deleteMetricMutation = createRyotMutation<
+	typeof MeasurementMetricDeleteInput.Type,
+	typeof MeasurementMetricDeleteOutput.Type
+>(({ input, client }) =>
+	client.operations.invoke({ input, contract: measurementMetricDeleteContract }),
+);
 
 export const pinMetricMutation = createRyotMutation<
 	MeasurementMetricPinInput,

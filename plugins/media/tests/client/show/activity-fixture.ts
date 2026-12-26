@@ -118,9 +118,9 @@ export const firstWatchDayRow = {
 	runtime: 55,
 	seasonNumber: 1,
 	episodeNumber: 1,
+	day: "2025-11-04",
 	episodeId: "episode-1",
 	consumedOn: ["Jellyfin"],
-	day: "2025-11-04T00:00:00.000Z",
 	episodeName: "Episode 1: The Arrest",
 	lastWatchedAt: "2025-11-04T21:00:00.000Z",
 };
@@ -131,9 +131,9 @@ const secondWatchDayRow = {
 	minutes: null,
 	seasonNumber: 1,
 	episodeNumber: 2,
+	day: "2025-11-05",
 	episodeId: "episode-2",
 	consumedOn: ["Jellyfin"],
-	day: "2025-11-05T00:00:00.000Z",
 	episodeName: "Episode 2: The Interview",
 	lastWatchedAt: "2025-11-05T21:00:00.000Z",
 };

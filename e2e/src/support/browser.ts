@@ -111,3 +111,16 @@ export const chooseFile = (
 		const picked = Option.getOrThrow(yield* Fiber.join(chooser));
 		yield* picked.setFiles(file);
 	});
+
+/** Opens a plugin's own preferences from its entry in Settings → Plugins. */
+export const openPluginPreferences = Effect.fn(function* (
+	page: Playwright.Page,
+	name: string,
+	frontendUrl = getFrontendUrl(),
+) {
+	yield* page.goto(`${frontendUrl}/settings/plugins`);
+	const plugin = page.locator(`details:has(summary :text-is("${name}"))`).first();
+	yield* plugin.locator("summary").first().click();
+	yield* plugin.getByRole("link", { exact: true, name: "Preferences" }).click();
+	yield* page.waitForURL((url) => /^\/settings\/plugin-preferences\/[^/]+$/.test(url.pathname));
+});

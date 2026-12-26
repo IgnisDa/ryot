@@ -43,6 +43,7 @@ describe("sort compilation", () => {
 			nameSortTarget(entity),
 			{
 				key: "rating",
+				type: "number",
 				label: text("rating"),
 				defaultDirection: "desc",
 				ascending: text("lowest-first"),
@@ -50,15 +51,38 @@ describe("sort compilation", () => {
 				branches: [{ when: journal, value: property(entity, "score") }],
 			} as const,
 		];
-		expect(Result.getOrThrow(compileSort(sorts, "name-asc", id))).toEqual([
+		expect(Result.getOrThrow(compileSort(sorts, "name-asc", id)).orderBy).toEqual([
 			ascending(column(entity, "name")),
 			ascending(id),
 		]);
-		expect(Result.getOrThrow(compileSort(sorts, "rating-desc", id))).toEqual([
+		expect(Result.getOrThrow(compileSort(sorts, "rating-desc", id)).orderBy).toEqual([
 			descending(conditional(journal, property(entity, "score"), literal(null))),
 			ascending(id),
 		]);
 		expect(Result.isFailure(compileSort(sorts, "rating", id))).toBe(true);
+	});
+
+	it("shows the field's own value for a sort ordered by another one", () => {
+		const shown = property(entity, "releasedOn");
+		const ordered = property(entity, "releasedInOrFrom");
+		const sort = Result.getOrThrow(
+			compileSort(
+				[
+					{
+						type: "date",
+						key: "released",
+						label: text("released"),
+						defaultDirection: "desc",
+						ascending: text("oldest-first"),
+						descending: text("newest-first"),
+						branches: [{ shown, value: ordered }],
+					},
+				],
+				"released-desc",
+				id,
+			),
+		);
+		expect(sort).toEqual({ shown, orderBy: [descending(ordered), ascending(id)] });
 	});
 });
 

@@ -24,7 +24,8 @@ export const makePluginRevisionClients = Effect.gen(function* () {
 		}
 		return {
 			...(revision.capabilities === null ? {} : { capabilities: revision.capabilities }),
-			clientEntities: revision.clientEntities,
+			createRoutes: revision.createRoutes,
+			gettingStarted: revision.gettingStarted,
 			assistantStarters: revision.assistantStarters,
 			hasRootRoute: registeredPluginRoute(revision.routes ?? {}, "/") !== null,
 		} satisfies PluginRevisionClient;

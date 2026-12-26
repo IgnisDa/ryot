@@ -9,7 +9,7 @@ import { CalendarDate } from "../analytics/reporting";
 import { AssetLocator, ManagedAssetLocator } from "../assets/schemas";
 import { RatingScale } from "../events/rating-scale";
 import { Filter, FilterField } from "../filters/schemas";
-import { BrowseSort } from "../filters/sort";
+import { BrowseSortOption } from "../filters/sort";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 
 export const MAX_PAGE_SECTIONS = 15;
@@ -285,10 +285,10 @@ export const SectionPreview = strictStruct({
 	name: Schema.NullOr(DisplayText),
 	fields: Schema.Array(ShareField),
 	filters: Schema.Array(FilterField),
+	sorts: Schema.Array(BrowseSortOption),
 	arguments: Schema.Array(ShareArgument),
 	/** `pro` when the section's own filter or period needs Pro to read. */
 	state: Schema.Literals(["pro", "ready", "empty", "missing"]),
-	sorts: Schema.Array(strictStruct({ key: Schema.NonEmptyString, ...BrowseSort.fields })),
 });
 export type SectionPreview = typeof SectionPreview.Type;
 

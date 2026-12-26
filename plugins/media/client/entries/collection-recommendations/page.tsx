@@ -220,7 +220,7 @@ function CollectionRecommendationsScreen(props: { readonly collectionId: string 
 				collection ? (
 					<PluginLink
 						to={{ kind: "entity", entityId: collection.id }}
-						className="text-label text-text-muted hover:text-text"
+						className="touch-target relative text-label text-text-muted hover:text-text"
 					>
 						{text("recommendations.from", { name: collection.name })}
 					</PluginLink>

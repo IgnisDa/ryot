@@ -24,7 +24,7 @@ import { Effect } from "effect";
 import { useEffect, useRef, useState } from "react";
 
 import { CollectionLoadDialog } from "#/modules/collections/collection-load-dialog";
-import { CollectionPicker } from "#/modules/collections/collection-picker";
+import { type ChosenCollection, CollectionPicker } from "#/modules/collections/collection-picker";
 import {
 	hasMembershipFields,
 	MembershipFields,
@@ -86,7 +86,28 @@ export function AddToCollection(props: {
 	const target = useRyotQuery(membershipTarget, { entityId: props.entityId });
 	const outcome = useRef<AddToCollectionOutcome["kind"]>("cancelled");
 	const [collectionId, setCollectionId] = useState(props.collectionId);
+	const add = useRyotMutation(upsertMembership);
+	const [addingTo, setAddingTo] = useState<EntityId>();
+	const added = add.data;
+	useEffect(() => {
+		if (added) {
+			outcome.current = "saved";
+		}
+	}, [added]);
 	const returnToCollections = () => setCollectionId(undefined);
+	const choose = (collection: ChosenCollection) => {
+		if (collection.added || collection.hasFields) {
+			setCollectionId(collection.id);
+			return;
+		}
+		setAddingTo(collection.id);
+		add.mutate({
+			properties: {},
+			mode: "add-if-absent",
+			entityId: props.entityId,
+			collectionId: collection.id,
+		});
+	};
 	const close = () => {
 		if (outcome.current === "saved") {
 			props.onSaved();
@@ -106,6 +127,10 @@ export function AddToCollection(props: {
 					returnToCollections();
 				}}
 				onRemoved={() => {
+					if (collectionId === props.collectionId) {
+						props.onRemoved();
+						return;
+					}
 					outcome.current = "removed";
 					returnToCollections();
 				}}
@@ -115,10 +140,16 @@ export function AddToCollection(props: {
 	return (
 		<CollectionPicker
 			onClose={close}
+			onChosen={choose}
 			entityId={props.entityId}
-			onChosen={setCollectionId}
+			pendingId={add.isPending ? addingTo : undefined}
 			closeLabel={t(kernelMessage("client.collections.picker.close"))}
-			footer={<Button onClick={close}>{t(kernelMessage("common.action.done"))}</Button>}
+			error={add.error ? t(kernelMessage("client.collections.membership.add-failed")) : undefined}
+			footer={
+				<Button onClick={close} disabled={add.isPending}>
+					{t(kernelMessage("common.action.done"))}
+				</Button>
+			}
 			title={t(
 				target.data
 					? kernelMessage("client.collections.picker.title-for", {

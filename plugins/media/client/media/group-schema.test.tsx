@@ -23,7 +23,6 @@ const renderBody = (summary = decodeGroupSummary()) =>
 		<groupFixtureSchema.ScreenBody
 			compact
 			safeAreaTop={0}
-			settled={undefined}
 			refresh={() => undefined}
 			refreshOverview={() => undefined}
 			state={{ summary, status: "ready" }}
@@ -72,6 +71,20 @@ describe("group detail screen", () => {
 		expect(container.textContent).toContain("2 of 5 watched");
 		expect(container.querySelector('[style="width: 40%;"]')).not.toBeNull();
 		expect(container.textContent).toContain("5 books");
+		unmount();
+	});
+
+	it("leaves out progress while the number of parts is still being fetched", () => {
+		const { unmount, container } = renderBody(
+			decodeGroupSummary({
+				parts: null,
+				memberCount: 1,
+				completedMemberCount: 1,
+				populationStatus: { state: "queued", availability: "none" },
+			}),
+		);
+
+		expect(container.textContent).not.toContain("1 of 1 watched");
 		unmount();
 	});
 });

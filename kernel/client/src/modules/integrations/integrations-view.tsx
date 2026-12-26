@@ -17,6 +17,7 @@ import clsx from "clsx";
 
 import { DemoProtectionMessage } from "#/modules/demo-protection";
 import {
+	integrationProblem,
 	type IntegrationProviderNames,
 	integrationSyncLabel,
 	integrationTitle,
@@ -218,6 +219,8 @@ function IntegrationRow(props: {
 	const t = useT();
 	const formatters = useFormatters();
 	const title = integrationTitle(props.integration, props.providerNames);
+	const problem = integrationProblem(props.integration);
+	const synced = integrationSyncLabel(formatters, t, props.integration, props.nowMs);
 	return (
 		<Link
 			to="/settings/integrations/$integrationId"
@@ -230,11 +233,17 @@ function IntegrationRow(props: {
 		>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span className="truncate text-body font-medium text-text">{title}</span>
-				<span className="truncate text-label text-text-muted">
-					{t(integrationSyncLabel(formatters, t, props.integration, props.nowMs))}
-				</span>
+				{problem === undefined ? null : (
+					<>
+						<span className="text-label font-medium text-warning">{t(problem.title)}</span>
+						<span className="line-clamp-3 text-label text-text-muted">{t(problem.reason)}</span>
+					</>
+				)}
+				{problem !== undefined || synced === undefined ? null : (
+					<span className="truncate text-label text-text-muted">{t(synced)}</span>
+				)}
 			</span>
-			{props.integration.isDisabled ? (
+			{props.integration.isDisabled && !props.integration.health.pausedItself ? (
 				<Badge size="sm" variant="warning" className="shrink-0">
 					{t(kernelMessage("client.integrations.paused"))}
 				</Badge>

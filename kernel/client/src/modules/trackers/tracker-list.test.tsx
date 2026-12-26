@@ -19,7 +19,7 @@ import { TrackerList } from "./tracker-list";
 
 type Arrangement = typeof ApplicationArrangement.Type;
 
-const packageId = PluginPackageId.make("test/media");
+const packageId = PluginPackageId.make("test/garden");
 
 const shipped = (key: string, name: string): ApplicationDestination => ({
 	key,
@@ -28,10 +28,10 @@ const shipped = (key: string, name: string): ApplicationDestination => ({
 	slug: key,
 	search: [],
 	kind: "view",
-	icon: "film",
-	href: `/v/p/test/media/${key}`,
-	installationId: "installation-media",
-	tracker: { actionHref: `/p/test/media/${key}/log` },
+	icon: "list",
+	href: `/v/p/test/garden/${key}`,
+	installationId: "installation-garden",
+	tracker: { actionHref: `/p/test/garden/${key}/log` },
 });
 
 const personal = (id: string, name: string): ApplicationDestination => ({
@@ -64,10 +64,10 @@ const initial: Arrangement = {
 	selection: null,
 	pinnedActions: [],
 	applicationId: "application-1",
-	active: ["t:dining", "c:notes", "movies"],
+	active: ["t:dining", "c:notes", "plants"],
 	catalog: [
-		shipped("movies", "Movies"),
-		shipped("books", "Books"),
+		shipped("plants", "Plants"),
+		shipped("beds", "Beds"),
 		personal("dining", "Dining diary"),
 		{
 			search: [],
@@ -87,8 +87,8 @@ const routes = Object.fromEntries(
 	[
 		"/trackers/$trackerId",
 		"/trackers/$trackerId/edit",
-		"/v/p/test/media/$slug",
-		"/p/test/media/$slug/log",
+		"/v/p/test/garden/$slug",
+		"/p/test/garden/$slug/log",
 	].map((path) => [path, <p key={path}>{path}</p>]),
 );
 
@@ -168,14 +168,14 @@ it.live("lists shown trackers in order and keeps hidden and archived trackers re
 			within(shown)
 				.getAllByRole("listitem")
 				.map((row) => row.textContent),
-		).toEqual(["Dining diaryLog", "MoviesLog"]);
+		).toEqual(["Dining diaryLog", "PlantsLog"]);
 		const hidden = screen.getByRole("region", { name: "Hidden" });
-		expect(within(hidden).getByText("Books")).toBeTruthy();
+		expect(within(hidden).getByText("Beds")).toBeTruthy();
 		const archived = screen.getByRole("region", { name: "Archived" });
 		expect(within(archived).getByRole("link", { name: /Old log/ })).toBeTruthy();
 
 		fireEvent.change(screen.getByRole("searchbox", { name: "Search trackers" }), {
-			target: { value: "MOV" },
+			target: { value: "PLA" },
 		});
 		expect(within(shown).getAllByRole("listitem")).toHaveLength(1);
 		expect(screen.queryByRole("region", { name: "Hidden" })).toBeNull();
@@ -188,9 +188,9 @@ it.live("lists shown trackers in order and keeps hidden and archived trackers re
 			target: { value: "" },
 		});
 
-		fireEvent.click(screen.getByRole("link", { name: "Log to Movies" }));
-		yield* Effect.promise(() => screen.findByText("/p/test/media/$slug/log"));
-		expect(list.view.router.state.location.pathname).toBe("/p/test/media/movies/log");
+		fireEvent.click(screen.getByRole("link", { name: "Log to Plants" }));
+		yield* Effect.promise(() => screen.findByText("/p/test/garden/$slug/log"));
+		expect(list.view.router.state.location.pathname).toBe("/p/test/garden/plants/log");
 	}),
 );
 
@@ -202,15 +202,15 @@ it.live("hides and shows trackers without touching other pages", () =>
 		yield* chooseMenuItem("Hide");
 		const hidden = yield* Effect.promise(() => screen.findByRole("region", { name: "Hidden" }));
 		yield* Effect.promise(() => waitFor(() => within(hidden).getByText("Dining diary")));
-		fireEvent.click(within(hidden).getByRole("button", { name: "Show Books" }));
+		fireEvent.click(within(hidden).getByRole("button", { name: "Show Beds" }));
 		yield* Effect.promise(() =>
-			waitFor(() => expect(within(hidden).queryByText("Books")).toBeNull()),
+			waitFor(() => expect(within(hidden).queryByText("Beds")).toBeNull()),
 		);
 		expect(
 			list.selected.map(({ payload }) => [payload.expectedRevision, payload.selection]),
 		).toEqual([
-			[4, ["c:notes", "movies"]],
-			[5, ["c:notes", "movies", "books"]],
+			[4, ["c:notes", "plants"]],
+			[5, ["c:notes", "plants", "beds"]],
 		]);
 	}),
 );
@@ -219,18 +219,18 @@ it.live("pins and removes a tracker's action from Home", () =>
 	Effect.gen(function* () {
 		const list = mountList();
 		yield* Effect.addFinalizer(() => Effect.promise(list.view.dispose));
-		yield* openMenu("Movies");
+		yield* openMenu("Plants");
 		yield* chooseMenuItem("Pin to Home");
 		const shown = screen.getByRole("region", { name: "Shown trackers" });
 		yield* Effect.promise(() => within(shown).findByText("Pinned to Home"));
-		yield* openMenu("Movies");
+		yield* openMenu("Plants");
 		yield* chooseMenuItem("Remove from Home");
 		yield* Effect.promise(() =>
 			waitFor(() => expect(within(shown).queryByText("Pinned to Home")).toBeNull()),
 		);
 		expect(list.pinned.map(({ payload }) => [payload.key, payload.pinned])).toEqual([
-			["movies", true],
-			["movies", false],
+			["plants", true],
+			["plants", false],
 		]);
 	}),
 );

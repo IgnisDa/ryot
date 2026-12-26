@@ -1,20 +1,19 @@
 import { afterEach, describe, expect } from "bun:test";
 
 import { testText } from "@ryot-io/kernel-messages/testing";
-import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { findByRole, getByRole, queryByRole, waitFor } from "@testing-library/dom";
+import { findByRole, getAllByRole, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { Deferred } from "effect";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import {
 	activityLogQuery,
 	contextTarget,
 	podcastRow,
+	unplayed,
 } from "../../tests/client/activity-log/fixtures";
 import {
 	EPISODIC_FIXTURE_CREDITS,
@@ -26,6 +25,11 @@ import {
 	episodicEpisodePageData,
 	episodicFixtureEpisodesQuery,
 } from "../../tests/client/episodic/episodes-fixture";
+import {
+	WATCH_RECORDS,
+	watchRecordRow,
+	watchRecordsData,
+} from "../../tests/client/episodic/watch-records-fixture";
 import { galleryPageData } from "../../tests/client/gallery-fixture";
 import {
 	clickRyotElement,
@@ -98,6 +102,7 @@ describe("episode details", () => {
 					);
 					clickRyotElement(trigger);
 					const dialog = getByRole(document.body, "dialog", { name: "The Arrival" });
+					clickRyotElement(getByRole(dialog, "button", { name: "More" }));
 					expect(dialog.querySelector("strong")?.textContent).toBe("whole story");
 					expect(dialog.textContent).toContain("An unabridged second paragraph.");
 					clickRyotElement(getByRole(dialog, "button", { name: "Close episode details" }));
@@ -311,10 +316,11 @@ describe("episode details", () => {
 					);
 					clickRyotElement(getByRole(view.container, "button", { name: "Open Pilot" }));
 					const dialog = getByRole(document.body, "dialog", { name: "Pilot" });
-					const edit = queryByRole(dialog, "button", { name: "Edit episode" });
+					clickRyotElement(getByRole(dialog, "button", { name: "More episode actions" }));
+					const edit = queryByRole(document.body, "menuitem", { name: "Edit episode" });
 					if (editable) {
 						expect(edit).not.toBeNull();
-						clickRyotElement(getByRole(dialog, "button", { name: "Edit episode" }));
+						clickRyotElement(getByRole(document.body, "menuitem", { name: "Edit episode" }));
 						expect(navigations).toEqual([
 							{
 								search: {},
@@ -338,15 +344,12 @@ const NOW = DateTime.toEpochMillis(localDateTime({ day: 20, hour: 9, month: 10, 
 const mountDetails = (options: {
 	readonly state?: string;
 	readonly publishDate?: null | string;
+	readonly watches?: readonly Record<string, unknown>[];
 	readonly podcast?: Parameters<typeof activityLogQuery>[0]["podcast"];
-	readonly refresh?: (
-		answer: Effect.Effect<unknown, RyotClientError>,
-	) => Effect.Effect<unknown, RyotClientError>;
 }) => {
 	const background = createTestBackgroundSubmissions(() =>
 		Effect.succeed(`submission-${background.requests.length}`),
 	);
-	const contexts: number[] = [];
 	const logQuery = activityLogQuery({
 		podcast: options.podcast ?? [],
 		target: contextTarget({
@@ -354,7 +357,7 @@ const mountDetails = (options: {
 			schemaSlug: "podcast",
 			podcastNextUp: {
 				pageInfo: { limit: 1, hasMore: false },
-				items: [{ id: "p5", name: "Five", episodeNumber: 5, seasonNumber: null }],
+				items: [{ ...unplayed, id: "p5", name: "Five", episodeNumber: 5, seasonNumber: null }],
 			},
 		}),
 	});
@@ -378,10 +381,14 @@ const mountDetails = (options: {
 						}),
 					);
 				}
-				contexts.push(contexts.length);
-				return contexts.length > 1 && options.refresh !== undefined
-					? options.refresh(logQuery(request))
-					: logQuery(request);
+				if (readsTableAlias(request, WATCH_RECORDS)) {
+					return Effect.succeed(
+						watchRecordsData(
+							(options.watches ?? []).map((watch) => watchRecordRow({ entityId: "p1", ...watch })),
+						),
+					);
+				}
+				return logQuery(request);
 			},
 		},
 		<MediaEpisodePages
@@ -397,13 +404,7 @@ const mountDetails = (options: {
 			query={episodicFixtureEpisodesQuery}
 		/>,
 	);
-	return {
-		view,
-		contexts,
-		requests: background.requests,
-		saved: () =>
-			background.settle(`submission-${background.requests.length}`, { status: "succeeded" }),
-	};
+	return { view, requests: background.requests };
 };
 
 const openDetails = (mounted: ReturnType<typeof mountDetails>) =>
@@ -417,6 +418,17 @@ const openDetails = (mounted: ReturnType<typeof mountDetails>) =>
 		return getByRole(document.body, "dialog", { name: "The Arrival" });
 	});
 
+const clickUnmark = (dialog: HTMLElement) =>
+	clickRyotElement(getByRole(dialog, "button", { name: "Mark not listened" }));
+
+const openMenu = (dialog: HTMLElement) => {
+	clickRyotElement(getByRole(dialog, "button", { name: "More episode actions" }));
+	return getAllByRole(document.body, "menuitem").map((item) => ({
+		name: item.textContent,
+		disabled: item.getAttribute("aria-disabled") === "true",
+	}));
+};
+
 describe("episode details actions", () => {
 	it.live(
 		"marks the episode with a single episodes entry",
@@ -428,7 +440,7 @@ describe("episode details actions", () => {
 				yield* Effect.promise(() => waitFor(() => expect(mounted.requests).toHaveLength(1)));
 				expect(mounted.requests[0]).toMatchObject({
 					slug: "media-activity-log",
-					label: { key: "episode.marked", params: { verb: "listen", name: "The Arrival" } },
+					label: { params: { verb: "listen" }, key: "log.quick.episode-text" },
 					input: {
 						entry: {
 							kind: "episodes",
@@ -444,30 +456,106 @@ describe("episode details actions", () => {
 	);
 
 	it.live(
-		"keeps Mark disabled for an already complete episode while its context refresh is pending",
+		"keeps the menu in place from the moment the episode is marked until it is saved",
 		() =>
 			Effect.gen(function* () {
-				const release = yield* Deferred.make<void>();
+				const saving = mountDetails({});
+				const dialog = yield* openDetails(saving);
+				clickRyotElement(getByRole(dialog, "button", { name: "Mark listened" }));
+				yield* Effect.promise(() => waitFor(() => expect(saving.requests).toHaveLength(1)));
+				const whileSaving = openMenu(dialog);
+				expect(whileSaving.filter(({ disabled }) => disabled).map(({ name }) => name)).toEqual([
+					"Edit date and details",
+					"Listened again",
+				]);
+				saving.view.unmount();
+				document.body.innerHTML = "";
+				const saved = mountDetails({ state: "complete" });
+				expect(openMenu(yield* openDetails(saved))).toEqual(
+					whileSaving.map(({ name }) => ({ name, disabled: false })),
+				);
+				saved.view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"removes one stored listen at once but asks before removing several",
+		() =>
+			Effect.gen(function* () {
+				const once = mountDetails({ state: "complete", watches: [{ id: "listen-1" }] });
+				clickUnmark(yield* openDetails(once));
+				yield* Effect.promise(() => waitFor(() => expect(once.requests).toHaveLength(1)));
+				expect(once.requests[0]).toMatchObject({
+					slug: "media-activity-delete",
+					input: { eventIds: ["listen-1"] },
+					label: { key: "episode.unmarked" },
+				});
+				once.view.unmount();
+				document.body.innerHTML = "";
+				const twice = mountDetails({
+					state: "complete",
+					watches: [{ id: "listen-2" }, { id: "listen-1" }],
+				});
+				clickUnmark(yield* openDetails(twice));
+				const confirmation = yield* Effect.promise(() =>
+					findByRole(document.body, "alertdialog", { name: "Delete 2 entries?" }),
+				);
+				expect(twice.requests).toEqual([]);
+				clickRyotElement(getByRole(confirmation, "button", { name: "Delete 2 entries" }));
+				yield* Effect.promise(() => waitFor(() => expect(twice.requests).toHaveLength(1)));
+				expect(twice.requests[0]).toMatchObject({
+					label: { key: "episode.unmarked" },
+					input: { eventIds: ["listen-2", "listen-1"] },
+				});
+				twice.view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"keeps how far a listen got when it unmarks the episode",
+		() =>
+			Effect.gen(function* () {
 				const mounted = mountDetails({
 					state: "complete",
-					refresh: (answer) => Effect.andThen(Deferred.await(release), answer),
+					watches: [
+						{ id: "finish" },
+						{ id: "end", eventSchemaSlug: "progress", properties: { progressPercent: 100 } },
+						{ id: "half", eventSchemaSlug: "progress", properties: { progressPercent: 50 } },
+					],
 				});
-				const dialog = yield* openDetails(mounted);
-				const mark = () => getByRole(dialog, "button", { name: "Mark listened" });
-				clickRyotElement(mark());
+				clickUnmark(yield* openDetails(mounted));
 				yield* Effect.promise(() => waitFor(() => expect(mounted.requests).toHaveLength(1)));
-				expect(mark().hasAttribute("disabled")).toBe(true);
-				mounted.saved();
-				yield* Effect.promise(() => mounted.view.advance(250));
-				yield* Effect.promise(() => waitFor(() => expect(mounted.contexts).toHaveLength(2)));
-				clickRyotElement(mark());
-				expect(mounted.requests).toHaveLength(1);
-				expect(mark().hasAttribute("disabled")).toBe(true);
-				yield* Deferred.succeed(release, undefined);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(mark().hasAttribute("disabled")).toBe(false)),
-				);
+				expect(mounted.requests[0]).toMatchObject({ input: { eventIds: ["finish", "end"] } });
 				mounted.view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"marks from the list and opens the stored listen of a marked episode",
+		() =>
+			Effect.gen(function* () {
+				const rowCheck = (mounted: ReturnType<typeof mountDetails>, name: string) =>
+					Effect.promise(() => findByRole(mounted.view.container, "button", { name }));
+				const untracked = mountDetails({ publishDate: "1969-10-01" });
+				clickRyotElement(yield* rowCheck(untracked, "Mark E1 listened"));
+				yield* Effect.promise(() => waitFor(() => expect(untracked.requests).toHaveLength(1)));
+				expect(untracked.requests[0]).toMatchObject({
+					input: { entry: { kind: "episodes", episodeEntityIds: ["p1"] } },
+				});
+				untracked.view.unmount();
+				document.body.innerHTML = "";
+				const complete = mountDetails({ state: "complete", watches: [{ id: "listen-1" }] });
+				clickRyotElement(yield* rowCheck(complete, "E1 listened, change or unmark"));
+				clickRyotElement(getByRole(document.body, "menuitem", { name: "Edit date and details" }));
+				const sheet = yield* Effect.promise(() =>
+					findByRole(document.body, "dialog", { name: "Edit activity" }),
+				);
+				expect(sheet).toBeDefined();
+				expect(complete.requests).toEqual([]);
+				complete.view.unmount();
 			}),
 		testTimeout,
 	);

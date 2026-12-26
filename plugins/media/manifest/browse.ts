@@ -104,7 +104,7 @@ const sourceField = (): AuthoredBrowseField => {
 		key: "source",
 		kind: "value",
 		providerChoices: true,
-		label: catalogMessage("property.source"),
+		label: catalogMessage("browse.field.source"),
 		choices: [{ value: "custom", label: catalogMessage("browse.source.custom") }],
 		expression: conditional(
 			isNull(column(subject, "providerId")),
@@ -153,7 +153,7 @@ const reviewField = (): AuthoredBrowseField => ({
 
 type Choice = { readonly value: string; readonly label: ManifestText };
 
-const statusChoices = (slug: string): readonly [Choice, ...Choice[]] => [
+export const statusChoices = (slug: string): readonly [Choice, ...Choice[]] => [
 	{ value: "untracked", label: catalogMessage("browse.status.untracked") },
 	{ value: "backlog", label: catalogMessage("browse.status.backlog") },
 	{ value: "in_progress", label: catalogMessage("browse.status.in-progress") },
@@ -174,6 +174,7 @@ const propertyFields = (
 			? [
 					{
 						kind: "value",
+						filter: false,
 						type: "number",
 						key: "publishYear",
 						label: catalogMessage("property.publish-year"),
@@ -189,11 +190,11 @@ const propertyFields = (
 						type: "number",
 						key: "providerRating",
 						sharing: { about: "item" },
-						label: catalogMessage("property.provider-rating"),
+						label: catalogMessage("browse.field.public-rating"),
 						expression: propertyNumber(subject, "providerRating"),
 						sort: {
 							defaultDirection: "desc",
-							label: catalogMessage("property.provider-rating"),
+							label: catalogMessage("browse.field.public-rating"),
 							ascending: catalogMessage("browse.sort.lowest-first"),
 							descending: catalogMessage("browse.sort.highest-first"),
 						},
@@ -298,8 +299,9 @@ const titleFields = (
 		kind: "value",
 		key: "releaseDate",
 		sharing: { about: "item" },
-		expression: summary.releaseDate,
+		sortExpression: summary.releaseDate,
 		label: catalogMessage("property.release-date"),
+		expression: propertyDate(subject, "publishDate"),
 		sort: {
 			defaultDirection: "desc",
 			label: catalogMessage("property.release-date"),
@@ -386,6 +388,7 @@ const creatorFields = (slug: "person" | "company"): readonly AuthoredBrowseField
 			},
 	{
 		kind: "sort",
+		type: "number",
 		key: "credits",
 		expression: creditCount(subject, slug),
 		sort: {

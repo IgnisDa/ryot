@@ -1,6 +1,6 @@
 import { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { EntityEditorSaveSubmission } from "@ryot-io/contract/modules/entities/editor";
-import type { PluginEntityEditorRelationship } from "@ryot-io/contract/modules/plugins/manifest";
+import type { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import type { EntitySchemaReference } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId } from "@ryot-io/contract/schema/brands";
 import type {
@@ -32,9 +32,11 @@ export type EditorRelationshipTarget = {
 export type EditorRelationshipDefinition = {
 	readonly slug: string;
 	readonly name: Message;
+	/** Shown right after the name, before the fields. */
+	readonly leading: boolean;
 	readonly relatedEntitySchemaSlug: string;
 	readonly propertiesSchema: PropertySchema;
-	readonly direction: PluginEntityEditorRelationship["direction"];
+	readonly direction: EntityEditorDeclaration["relationships"][number]["direction"];
 };
 
 const isManagedAsset = Schema.is(ManagedAssetLocator);

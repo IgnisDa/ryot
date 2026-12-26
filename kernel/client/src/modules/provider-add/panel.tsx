@@ -1,5 +1,5 @@
 import type {
-	ProviderLibraryEntryEvent,
+	ProviderLibraryEntryAction,
 	SearchProviderEntitiesBody,
 	SearchProviderEntitiesResponse,
 	SearchProviderOptionsResponse,
@@ -13,6 +13,7 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
+	ManagedAssetProvider,
 	paginationItems,
 	type RyotQuery,
 	usePagination,
@@ -45,6 +46,9 @@ import clsx from "clsx";
 import { Effect, Match } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { managedImages } from "#/modules/library-search/library-art";
+import { LibraryItemContent } from "#/modules/library-search/library-picker";
+import type { LibraryItem } from "#/modules/library-search/use-library-search";
 import {
 	createProviderEntityImportState,
 	type ProviderEntityImportEntry,
@@ -52,8 +56,12 @@ import {
 	setProviderEntityImportEntry,
 } from "#/modules/provider-add/import-controller";
 import { selectPreferredProvider } from "#/modules/provider-add/preferred-provider";
+import { ProviderSearchResultPreview } from "#/modules/provider-add/result-preview";
 import { ProviderSearchResultRow } from "#/modules/provider-add/result-row";
-import { buildSearchPayload } from "#/modules/provider-add/search-controller";
+import {
+	buildSearchPayload,
+	type ProviderSearchResultItem,
+} from "#/modules/provider-add/search-controller";
 import { describeSearchFailure, transportFailure } from "#/modules/provider-add/search-failure";
 import type { ProviderAddLoadError, ProviderSearchSummary } from "#/modules/provider-add/service";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
@@ -109,7 +117,8 @@ type LibrarySearchScope = {
 };
 
 type LibrarySearchResults = {
-	readonly entryEvent: null | ProviderLibraryEntryEvent;
+	readonly onOpenItem: (entityId: EntityId) => void;
+	readonly entryActions: readonly ProviderLibraryEntryAction[];
 	readonly loadEntityLinks: (
 		input: LibrarySearchScope & ProviderExternalIds,
 	) => Effect.Effect<ProviderEntityLinks, ProviderAddLoadError>;
@@ -136,6 +145,9 @@ type ProviderSearchPanelProps = ProviderPickerProps &
 		readonly uploadFile: SchemaFileUpload;
 		readonly uploadAsset: SchemaAssetUpload;
 		readonly renderAsset: SchemaAssetRenderer;
+		/** What the person already has that matches the query, best first. */
+		readonly ownItems: readonly LibraryItem[];
+		readonly onQuery: (query: string) => void;
 		readonly onImported: (entityId: EntityId) => void;
 		readonly onCreateCustom?: undefined | ((query: string) => void);
 		readonly searchOptionsQuery: RyotQuery<SandboxProviderId, SearchProviderOptionsResponse, Error>;
@@ -234,7 +246,10 @@ export function ProviderSearchPanel(props: ProviderSearchPanelProps) {
 		importItem,
 		importState,
 		savedOptions,
-		onQueryChange: setQuery,
+		onQueryChange: (next: string) => {
+			setQuery(next);
+			props.onQuery(next);
+		},
 	};
 	if (selected === undefined) {
 		return <ProviderSearchLayout {...session} />;
@@ -271,7 +286,9 @@ export function useProviderEntityImports(input: {
 							if (entry.status === "imported") {
 								input.onImported(entry.entityId);
 							}
-							if (input.showImported || entry.status !== "imported") {
+							if (entry.status === "failed") {
+								setEntry({ ...entry, entryEventSchemaSlug });
+							} else if (input.showImported || entry.status !== "imported") {
 								setEntry(entry);
 							}
 						}),
@@ -349,11 +366,14 @@ export function ProviderSearchResults(
 			| (LibrarySearchResults & { readonly library: LibrarySearchScope })
 		) & {
 			readonly query: string;
+			/** Items listed elsewhere in the dialog, left out of the results. */
+			readonly ownIds?: ReadonlySet<string>;
 			readonly provider: ProviderSearchSummary;
 			readonly pagination: ReturnType<typeof useProviderSearch>;
 		},
 ) {
 	const t = useT();
+	const [previewedId, setPreviewedId] = useState<string>();
 	const { query, pagination } = props;
 	const { providerId } = props.provider;
 	const providerName = t(props.provider.providerName);
@@ -364,10 +384,10 @@ export function ProviderSearchResults(
 		(item) => item.externalId,
 	);
 	const externalIds = items.map((item) => item.externalId);
-	const resolved = useExternalIdLookup<undefined | ReadonlySet<string> | ProviderEntityLinks>({
+	const resolved = useExternalIdLookup<ReadonlySet<string> | ProviderEntityLinks>({
 		externalIds,
 		key: JSON.stringify([providerId, library, externalIds]),
-		fallback: library === undefined ? new Set<string>() : undefined,
+		fallback: library === undefined ? new Set<string>() : new Map<string, EntityId>(),
 		load: (ids) =>
 			"loadMaterialized" in props
 				? props.loadMaterialized({ providerId, externalIds: ids })
@@ -388,9 +408,32 @@ export function ProviderSearchResults(
 		);
 	}
 	const links = resolved && "get" in resolved ? resolved : undefined;
-	const visible =
-		library === undefined ? items.filter((item) => !resolved?.has(item.externalId)) : items;
-	const entryEvent = links !== undefined && "entryEvent" in props ? props.entryEvent : undefined;
+	const entryActions = "entryActions" in props ? props.entryActions : [];
+	const visible = items.filter(({ externalId }) =>
+		links === undefined
+			? library !== undefined || !resolved?.has(externalId)
+			: !props.ownIds?.has(links.get(externalId) ?? ""),
+	);
+	const rowProps = (item: ProviderSearchResultItem) => ({
+		item,
+		actions: entryActions,
+		artworkShape: props.provider.artworkShape,
+		linkedEntityId: links?.get(item.externalId),
+		ready: links !== undefined || entryActions.length === 0,
+		onOpenItem: "onOpenItem" in props ? props.onOpenItem : undefined,
+		entry: providerEntityImportEntry(props.importState, providerId, item.externalId),
+		onAdd: (eventSchemaSlug?: string) =>
+			props.importItem(providerId, item.externalId, eventSchemaSlug),
+	});
+	const previewed = visible.find(({ externalId }) => externalId === previewedId);
+	if (previewed !== undefined) {
+		return (
+			<ProviderSearchResultPreview
+				{...rowProps(previewed)}
+				onBack={() => setPreviewedId(undefined)}
+			/>
+		);
+	}
 	const error = pagination.errorOperation;
 	const retry = library !== undefined && error !== null;
 	return (
@@ -407,19 +450,9 @@ export function ProviderSearchResults(
 				<div className="grid gap-1">
 					{visible.map((item) => (
 						<ProviderSearchResultRow
-							item={item}
+							{...rowProps(item)}
 							key={item.externalId}
-							entryEventLabel={entryEvent?.label}
-							artworkShape={props.provider.artworkShape}
-							linkedEntityId={links?.get(item.externalId)}
-							entry={providerEntityImportEntry(props.importState, providerId, item.externalId)}
-							onAdd={(withEntryEvent) =>
-								props.importItem(
-									providerId,
-									item.externalId,
-									withEntryEvent ? entryEvent?.eventSchemaSlug : undefined,
-								)
-							}
+							onPreview={() => setPreviewedId(item.externalId)}
 						/>
 					))}
 				</div>
@@ -684,6 +717,42 @@ function ProviderSearchLayout(
 	);
 }
 
+const OWN_MATCH_LIMIT = 4;
+
+/** What the person already has under this name, before anything new to add. */
+function ownMatches(
+	t: ReturnType<typeof useT>,
+	props: Pick<ProviderSearchSessionProps, "query" | "ownItems" | "onOpenItem">,
+) {
+	const items = props.query.trim() === "" ? [] : props.ownItems.slice(0, OWN_MATCH_LIMIT);
+	const heading = "text-label font-semibold text-text-muted";
+	return {
+		ids: new Set<string>(items.map(({ entityId }) => entityId)),
+		section:
+			items.length === 0 ? null : (
+				<>
+					<section className="grid gap-1" aria-label={t(kernelMessage("client.provider-add.own"))}>
+						<h3 className={heading}>{t(kernelMessage("client.provider-add.own"))}</h3>
+						<ManagedAssetProvider assets={managedImages(items.map(({ image }) => image))}>
+							{items.map((item) => (
+								<button
+									type="button"
+									key={item.entityId}
+									onClick={() => props.onOpenItem(item.entityId)}
+									className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors duration-100 hover:bg-hover motion-reduce:transition-none"
+								>
+									<LibraryItemContent item={item} showType={false} />
+									<AppIcon name="chevron-right" className="shrink-0 text-text-muted" />
+								</button>
+							))}
+						</ManagedAssetProvider>
+					</section>
+					<h3 className={heading}>{t(kernelMessage("client.provider-add.new"))}</h3>
+				</>
+			),
+	};
+}
+
 function ProviderSearchForm(
 	props: ProviderSearchSessionProps & {
 		readonly optionsSchema?: undefined | SearchProviderOptionsResponse["schema"];
@@ -742,6 +811,7 @@ function ProviderSearchForm(
 		);
 	};
 	const pagination = useProviderSearch(props.search, submitted);
+	const own = ownMatches(t, props);
 
 	return (
 		<optionsForm.Subscribe selector={(state) => state.values.fields}>
@@ -826,6 +896,7 @@ function ProviderSearchForm(
 							)
 						}
 					>
+						{own.section}
 						{submitted === undefined ? (
 							<EmptyState
 								className="py-16"
@@ -837,6 +908,7 @@ function ProviderSearchForm(
 						) : (
 							<ProviderSearchResults
 								{...props}
+								ownIds={own.ids}
 								pagination={pagination}
 								query={submitted.query}
 								library={{

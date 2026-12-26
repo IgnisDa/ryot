@@ -28,8 +28,8 @@ function Tray(props: { readonly changes: SetupChanges["Service"] }) {
 		<ActivityTray
 			compact={false}
 			announcement=""
-			safeAreaBottom={0}
 			label={testText("Activity")}
+			edge={{ inset: 0, side: "bottom" }}
 			entries={useSetupChangeEntries(props.changes)}
 		/>
 	);

@@ -284,6 +284,7 @@ describe("catalog validation", () => {
 				"form.unit.label": "Unit",
 				"form.name.hint": "Enter your name.",
 				"about.intro": "Works out of the box",
+				"about.limits": "You cannot rename it",
 				"list.empty-description": "Try again.",
 				"list.empty-title": "Couldn't load items",
 				"form.unit.hint": "Shown after each value.",
@@ -292,6 +293,7 @@ describe("catalog validation", () => {
 		]);
 		expect(codes(result.diagnostics)).toEqual([
 			["error", "copy-rule", "about.intro"],
+			["error", "copy-rule", "about.limits"],
 			["warning", "copy-rule", "form.name.hint"],
 		]);
 	});

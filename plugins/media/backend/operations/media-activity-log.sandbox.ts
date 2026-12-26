@@ -16,6 +16,7 @@ import {
 	inArray,
 	or,
 	parameters,
+	readAllPages,
 	selectedField,
 	selectedOptionalRow,
 	selectedRows,
@@ -28,23 +29,36 @@ import {
 	mediaActivityDetailKeysFor,
 	type MediaActivityDetails,
 } from "../../shared/activity-details";
+import {
+	episodicEarlierUnwatchedRecipe,
+	episodicLastEpisodeRecipe,
+	seasonUnwatchedRecipe,
+} from "../../shared/activity-log-recipes";
 import { mediaPositionError } from "../../shared/consumption";
 import { entityId } from "../../shared/entity-selections";
-import { episodicEpisodeMembership } from "../../shared/episodic-recipes";
+import { episodicEpisodeMembership } from "../../shared/episodic-selections";
 import {
 	type EpisodicKindConfig,
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "../../shared/lifecycle-expressions";
 import { mediaProgressRuleError } from "../../shared/media-activity-fields";
-import type {
-	MediaActivityLogInput,
-	MediaActivityWhen,
+import {
+	MAX_ACTIVITY_EPISODES,
+	MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
+	type MediaActivityFollowUpContext,
+	type MediaActivityLogInput,
+	type MovedActivity,
 } from "../../shared/media-activity-operations";
+import { mediaProgressUnits } from "../../shared/media-activity-profiles";
 import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityLogContract } from "../../shared/operation-contracts";
 import { rememberedDetails, rememberedListSettingKey } from "../../shared/remembered-lists";
+import { type ActivityDate, resolveWhen } from "./activity-when";
+import { loadLaterBacklog } from "./later-backlog";
+import { loadLaterProgress } from "./later-progress";
+import { placeActivity } from "./moved-activity";
 
 const EPISODE_MEMBERSHIP_PAGE_SIZE = 100;
 
@@ -145,33 +159,25 @@ const activityEvent = (
 
 const completeEvent = (
 	id: string,
-	when: MediaActivityWhen,
-	submittedAt: string,
+	{ occurredAt, properties }: ActivityDate,
 	details: MediaActivityDetails,
 ): ActivityEvent =>
 	activityEvent(id, {
+		occurredAt,
 		eventSchemaSlug: "complete",
-		occurredAt: when.kind === "date" ? when.finishedOn : submittedAt,
-		properties: {
-			...details,
-			...(when.kind === "date" && when.startedOn !== undefined
-				? { startedOn: when.startedOn }
-				: {}),
-			...(when.kind === "unknown" ? { dateUnknown: true } : {}),
-			...(when.kind === "date" && when.calendarDate !== undefined
-				? { calendarDate: when.calendarDate }
-				: {}),
-		},
+		properties: { ...details, ...properties },
 	});
 
-type ActivityHost = Pick<ScriptHost, "executeRyotql">;
-
 type SettingsHost = Pick<ScriptHost, "log" | "getUserSettings">;
+
+type ActivityHost = Pick<ScriptHost, "executeRyotql" | "getUserPreferences">;
 
 type BuiltEvents = {
 	readonly schemaSlug: string;
 	readonly details: MediaActivityDetails;
 	readonly events: readonly ActivityEvent[];
+	/** Later progress of the run that this activity ends. */
+	readonly progress?: readonly MovedActivity[];
 };
 
 /** The details, refusing any the event does not declare. */
@@ -200,8 +206,85 @@ const findTarget = (host: ActivityHost, id: string) =>
 		return target;
 	});
 
+type LoggedEntry = Exclude<MediaActivityLogInput["entry"], { readonly kind: "season" }>;
+
+const isDated = (entry: LoggedEntry) =>
+	entry.kind !== "status" && (entry.when?.kind === "time" || entry.when?.kind === "day");
+
+/** The entry to log, with a season spelled out as its episodes that are still unwatched. */
+const resolveEntry = (entry: MediaActivityLogInput["entry"], host: ActivityHost) =>
+	Effect.gen(function* () {
+		if (entry.kind !== "season") {
+			return entry;
+		}
+		const { when, parentEntityId, seasonEntityId } = entry;
+		const unwatched = yield* readAllPages((after) =>
+			executeRyotqlRecipe(
+				host.executeRyotql,
+				seasonUnwatchedRecipe({ reference: { kind: "self" } }),
+				{ parentEntityId, seasonEntityId },
+				{ pages: { episodes: { after } } },
+			),
+		);
+		if (unwatched.items.length === 0) {
+			return yield* reject(catalogMessage("rejection.activity.nothing-to-change"));
+		}
+		if (unwatched.items.length > MAX_ACTIVITY_EPISODES) {
+			return yield* reject(
+				catalogMessage("rejection.activity.season-too-long", { count: MAX_ACTIVITY_EPISODES }),
+			);
+		}
+		return {
+			when,
+			parentEntityId,
+			kind: "episodes" as const,
+			episodeEntityIds: unwatched.items.map(({ id }) => id),
+		};
+	});
+
+const requireEpisodes = (
+	host: ActivityHost,
+	config: EpisodicKindConfig,
+	parentEntityId: string,
+	episodeEntityIds: readonly string[],
+) =>
+	Effect.gen(function* () {
+		let members = 0;
+		for (let start = 0; start < episodeEntityIds.length; start += EPISODE_MEMBERSHIP_PAGE_SIZE) {
+			members += yield* executeRyotqlRecipe(host.executeRyotql, episodeMembersRecipe({ config }), {
+				parentEntityId,
+				episodeEntityIds: episodeEntityIds.slice(start, start + EPISODE_MEMBERSHIP_PAGE_SIZE),
+			});
+		}
+		if (members !== episodeEntityIds.length) {
+			return yield* reject(catalogMessage("rejection.activity.episode-parent-mismatch"));
+		}
+		return undefined;
+	});
+
+/** The backlog entries this activity takes its title out of, when it is dated before them. */
+const backlogBefore = (
+	host: ActivityHost,
+	entry: LoggedEntry,
+	loggedAt: string,
+	submittedAt: string,
+) => {
+	if (entry.kind === "status" || !isDated(entry)) {
+		return Effect.succeed([]);
+	}
+	const later = (titleId: string, entityIds: readonly string[]) =>
+		loadLaterBacklog(host, { titleId, loggedAt, entityIds, until: submittedAt });
+	if (entry.kind === "episodes") {
+		return later(entry.parentEntityId, entry.episodeEntityIds);
+	}
+	const parentEntityId = entry.kind === "progress" ? entry.parentEntityId : undefined;
+	return later(parentEntityId ?? entry.entityId, [entry.entityId]);
+};
+
 const buildEvents = (
-	{ entry, submittedAt }: MediaActivityLogInput,
+	entry: LoggedEntry,
+	date: ActivityDate,
+	submittedAt: string,
 	host: ActivityHost,
 ): Effect.Effect<BuiltEvents, unknown> =>
 	Effect.gen(function* () {
@@ -222,25 +305,32 @@ const buildEvents = (
 				return yield* reject(catalogMessage("rejection.activity.cannot-complete-directly"));
 			}
 			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, "complete");
+			const progress =
+				entry.endsRun === true && isDated(entry)
+					? yield* loadLaterProgress(host, {
+							until: submittedAt,
+							entityIds: [entry.entityId],
+							finishedOn: date.occurredAt,
+						})
+					: [];
 			return {
 				details,
+				progress,
 				schemaSlug,
-				events: [completeEvent(entry.entityId, entry.when, submittedAt, details)],
+				events: [completeEvent(entry.entityId, date, details)],
 			};
 		}
 		if (entry.kind === "progress") {
-			const { schemaSlug } = yield* findTarget(host, entry.entityId);
-			if (!lifecycleSchemaSlugs.has(schemaSlug)) {
+			const { parentEntityId } = entry;
+			const target = yield* findTarget(host, parentEntityId ?? entry.entityId);
+			const config = episodicConfigs[target.schemaSlug];
+			if ((config === undefined) !== (parentEntityId === undefined)) {
 				return yield* reject(catalogMessage("rejection.activity.no-progress"));
 			}
-			if (
-				entry.progressPages !== undefined &&
-				(!["book", "comic-book"].includes(schemaSlug) ||
-					entry.progressPercent !== undefined ||
-					entry.position !== undefined)
-			) {
-				return yield* reject(catalogMessage("rejection.activity.pages-conflict"));
+			if (config !== undefined && parentEntityId !== undefined) {
+				yield* requireEpisodes(host, config, parentEntityId, [entry.entityId]);
 			}
+			const schemaSlug = config?.episodeSchemaSlug ?? target.schemaSlug;
 			const progressError = mediaProgressRuleError(
 				schemaSlug,
 				{ position: entry.position !== undefined, percent: entry.progressPercent !== undefined },
@@ -250,28 +340,23 @@ const buildEvents = (
 				return yield* reject(progressError);
 			}
 			const positionError =
-				entry.position === undefined ? undefined : mediaPositionError(schemaSlug, entry.position);
+				entry.position === undefined
+					? undefined
+					: mediaPositionError(mediaProgressUnits(schemaSlug), entry.position);
 			if (positionError !== undefined) {
 				return yield* reject(positionError);
 			}
 			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, "progress");
 			return {
 				details,
-				schemaSlug,
+				schemaSlug: target.schemaSlug,
 				events: [
 					activityEvent(entry.entityId, {
 						eventSchemaSlug: "progress",
-						occurredAt: entry.when?.kind === "date" ? entry.when.finishedOn : submittedAt,
+						occurredAt: date.occurredAt,
 						properties: {
-							...(entry.when?.kind === "unknown" ? { dateUnknown: true } : {}),
-							...(entry.when?.kind === "date" && entry.when.calendarDate !== undefined
-								? { calendarDate: entry.when.calendarDate }
-								: {}),
-							...(entry.when?.kind === "date" && entry.when.startedOn !== undefined
-								? { startedOn: entry.when.startedOn }
-								: {}),
+							...date.properties,
 							...details,
-							...(entry.progressPages === undefined ? {} : { progressPages: entry.progressPages }),
 							...(entry.progressPercent === undefined
 								? {}
 								: { progressPercent: entry.progressPercent }),
@@ -286,33 +371,11 @@ const buildEvents = (
 		if (config === undefined) {
 			return yield* reject(catalogMessage("rejection.activity.episodes-unsupported"));
 		}
-		let members = 0;
-		for (
-			let start = 0;
-			start < entry.episodeEntityIds.length;
-			start += EPISODE_MEMBERSHIP_PAGE_SIZE
-		) {
-			members += yield* executeRyotqlRecipe(
-				host.executeRyotql,
-				episodeMembersRecipe({ config: config }),
-				{
-					parentEntityId: entry.parentEntityId,
-					episodeEntityIds: entry.episodeEntityIds.slice(
-						start,
-						start + EPISODE_MEMBERSHIP_PAGE_SIZE,
-					),
-				},
-			);
-		}
-		if (members !== entry.episodeEntityIds.length) {
-			return yield* reject(catalogMessage("rejection.activity.episode-parent-mismatch"));
-		}
+		yield* requireEpisodes(host, config, entry.parentEntityId, entry.episodeEntityIds);
 		return {
 			schemaSlug,
 			details: entry.details ?? {},
-			events: entry.episodeEntityIds.map((id) =>
-				completeEvent(id, entry.when, submittedAt, entry.details ?? {}),
-			),
+			events: entry.episodeEntityIds.map((id) => completeEvent(id, date, entry.details ?? {})),
 		};
 	});
 
@@ -365,6 +428,114 @@ const rememberedLists = (host: SettingsHost, schemaSlug: string, details: MediaA
 		),
 	);
 
+/** The title or season that logging these episodes finished, when their last one is its last. */
+const finishedByEpisodes = (
+	host: ActivityHost,
+	config: EpisodicKindConfig,
+	entry: Extract<LoggedEntry, { readonly kind: "episodes" }>,
+	wholeSeason: boolean,
+) =>
+	Effect.gen(function* () {
+		const last = yield* executeRyotqlRecipe(
+			host.executeRyotql,
+			episodicLastEpisodeRecipe({ config, reference: { kind: "self" } }),
+			{ parentEntityId: entry.parentEntityId, episodeEntityIds: entry.episodeEntityIds },
+		);
+		if (last.endsTitle) {
+			return entry.parentEntityId;
+		}
+		return wholeSeason || entry.episodeEntityIds.length > 1 ? last.seasonId : null;
+	});
+
+/** Whether dating this activity again, with all the progress that could move with it, is one save. */
+const canDateAgain = (host: ActivityHost, entry: LoggedEntry, submittedAt: string) =>
+	Effect.gen(function* () {
+		if (!("when" in entry) || entry.when?.kind !== "now" || entry.kind === "progress") {
+			return false;
+		}
+		if (entry.kind === "complete" || entry.episodeEntityIds.length === 1) {
+			return true;
+		}
+		const progress = yield* loadLaterProgress(host, {
+			until: submittedAt,
+			entityIds: entry.episodeEntityIds,
+			finishedOn: "1970-01-01T00:00:00.000Z",
+		});
+		return entry.episodeEntityIds.length + progress.length <= MAX_ACTIVITY_EPISODES;
+	});
+
+type LoggedContext = Extract<MediaActivityFollowUpContext, { readonly kind: "logged" }>;
+
+/** What the client offers beside the saved message; nothing for one part of a larger choice. */
+const followUps = (
+	host: ActivityHost,
+	entry: LoggedEntry,
+	schemaSlug: string,
+	wholeSeason: boolean,
+	moved: LoggedContext["moved"],
+	submittedAt: string,
+) =>
+	Effect.gen(function* () {
+		if (entry.kind === "episodes" && entry.partial === true) {
+			return undefined;
+		}
+		const context: LoggedContext = { kind: "logged", ...(moved === undefined ? {} : { moved }) };
+		const offered = {
+			context,
+			undo: true as const,
+			operationSlug: MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
+			...((yield* canDateAgain(host, entry, submittedAt)) ? { date: true as const } : {}),
+		};
+		if (entry.kind === "complete") {
+			return {
+				...offered,
+				rate: true as const,
+				context: { ...context, rateEntityId: EntityId.make(entry.entityId) },
+			};
+		}
+		const config = episodicConfigs[schemaSlug];
+		if (entry.kind !== "episodes" || config === undefined) {
+			return offered;
+		}
+		const finished = yield* finishedByEpisodes(host, config, entry, wholeSeason);
+		const rating =
+			finished === null
+				? {}
+				: { rate: true as const, context: { ...context, rateEntityId: EntityId.make(finished) } };
+		const [only, ...others] = entry.episodeEntityIds;
+		if (only === undefined || others.length > 0 || wholeSeason) {
+			return { ...offered, ...rating };
+		}
+		const earlier = yield* executeRyotqlRecipe(
+			host.executeRyotql,
+			episodicEarlierUnwatchedRecipe({ config, reference: { kind: "self" } }),
+			{ episodeEntityId: only, parentEntityId: entry.parentEntityId },
+		);
+		if (earlier.hasMore || earlier.items.length === 0) {
+			return { ...offered, ...rating };
+		}
+		const count = earlier.items.length;
+		return {
+			...offered,
+			...rating,
+			more: {
+				label: catalogMessage("log.follow-up.mark-earlier", { count }),
+				done: catalogMessage("log.follow-up.earlier-marked", { count }),
+			},
+			context: {
+				...context,
+				...rating.context,
+				earlier: {
+					when: entry.when,
+					kind: config.kind,
+					episodeEntityId: EntityId.make(only),
+					parentEntityId: EntityId.make(entry.parentEntityId),
+					...(entry.details === undefined ? {} : { details: entry.details }),
+				},
+			},
+		};
+	});
+
 export default defineOperation({
 	name: "Log media activity",
 	contract: mediaActivityLogContract,
@@ -377,11 +548,39 @@ export default defineOperation({
 	},
 	run: (input, host) =>
 		Effect.gen(function* () {
-			const { events, details, schemaSlug } = yield* buildEvents(input, host);
+			const entry = yield* resolveEntry(input.entry, host);
+			const date = yield* resolveWhen(
+				host,
+				(entry.kind === "status" ? undefined : entry.when) ?? { kind: "now" },
+				entry.kind === "progress" ? "progress" : "complete",
+				input.submittedAt,
+			);
+			const {
+				events,
+				details,
+				schemaSlug,
+				progress = [],
+			} = yield* buildEvents(entry, date, input.submittedAt, host);
+			const backlog = yield* backlogBefore(host, entry, date.occurredAt, input.submittedAt);
+			const moved = [...progress, ...backlog];
+			const { calendarDate = null } = date.properties;
+			const to = { calendarDate, occurredAt: date.occurredAt };
 			const settings = yield* rememberedLists(host, schemaSlug, details);
+			const offered = yield* followUps(
+				host,
+				entry,
+				schemaSlug,
+				input.entry.kind === "season",
+				moved.length === 0 ? undefined : { to, activity: moved },
+				input.submittedAt,
+			);
+			const placed = moved.map((activity) => placeActivity(activity, to));
 			return {
-				output: { count: events.length },
-				changes: { ...(settings === undefined ? {} : { settings }), events: { changes: events } },
+				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
+				changes: {
+					...(settings === undefined ? {} : { settings }),
+					events: { changes: [...events, ...placed] },
+				},
 			};
 		}),
 });

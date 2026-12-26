@@ -141,7 +141,29 @@ export const makeIgdbRequest = (host: IgdbHost, path: string, body: string) =>
 		),
 	);
 
-export const buildIgdbImageUrl = (base: string, imageId: string) => `${base}/${imageId}.jpg`;
+const igdbImageSizes = {
+	artwork: { large: "t_1080p", display: "t_720p", thumbnail: "t_screenshot_med" },
+	cover: { large: "t_1080p", thumbnail: "t_cover_big", display: "t_cover_big_2x" },
+	screenshot: { large: "t_1080p", display: "t_720p", thumbnail: "t_screenshot_med" },
+	logo: { large: "t_logo_med_2x", thumbnail: "t_logo_med", display: "t_logo_med_2x" },
+} as const;
+
+const igdbImageUrl = (size: string, imageId: string) =>
+	`https://images.igdb.com/igdb/image/upload/${size}/${imageId}.jpg`;
+
+export const igdbThumbnailUrl = (imageId: string, purpose: keyof typeof igdbImageSizes) =>
+	igdbImageUrl(igdbImageSizes[purpose].thumbnail, imageId);
+
+export const igdbImage = <Purpose extends keyof typeof igdbImageSizes>(
+	imageId: string,
+	purpose: Purpose,
+) => ({
+	purpose,
+	type: "remote" as const,
+	thumbnailUrl: igdbThumbnailUrl(imageId, purpose),
+	url: igdbImageUrl(igdbImageSizes[purpose].display, imageId),
+	largeUrl: igdbImageUrl(igdbImageSizes[purpose].large, imageId),
+});
 
 export const readTotalItems = (
 	headers: Readonly<Record<string, string>>,

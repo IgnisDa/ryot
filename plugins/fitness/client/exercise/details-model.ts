@@ -13,7 +13,7 @@ import {
 	type FitnessT,
 	formatNumber,
 	formatUnitValue,
-	formatWeightedVolume,
+	formatVolume,
 	joinMeta,
 	parseDate,
 } from "../workout/format";
@@ -92,7 +92,7 @@ export type Metric = {
 	readonly unit: MetricUnit;
 	readonly value: (month: Month) => null | number;
 };
-type MetricUnit = "kmh" | "reps" | "weight" | "kg-reps" | "distance" | "duration" | "sessions";
+type MetricUnit = "kmh" | "reps" | "weight" | "volume" | "distance" | "duration" | "sessions";
 
 type MetricKey =
 	| "pace"
@@ -111,7 +111,7 @@ const secondsPerHour = 3600;
 const metricDefinitions: Readonly<Record<MetricKey, Metric>> = {
 	reps: { key: "reps", unit: "reps", value: (month) => month.reps },
 	oneRm: { key: "oneRm", unit: "weight", value: (month) => month.maxOneRm },
-	volume: { key: "volume", unit: "kg-reps", value: (month) => month.volume },
+	volume: { key: "volume", unit: "volume", value: (month) => month.volume },
 	maxReps: { unit: "reps", key: "maxReps", value: (month) => month.maxReps },
 	distance: { key: "distance", unit: "distance", value: (month) => month.distance },
 	duration: { key: "duration", unit: "duration", value: (month) => month.duration },
@@ -250,6 +250,11 @@ export const buildStatTiles = (
 			label: label("longestSet"),
 			value: formatClock(maxMonth(months, (month) => month.maxDuration)),
 		},
+		volume: {
+			detail: null,
+			label: label("volume"),
+			value: totals.volume === null ? "—" : formatVolume(formatters, totals.volume, false),
+		},
 		bestReps: {
 			detail: null,
 			label: label("bestReps"),
@@ -257,12 +262,6 @@ export const buildStatTiles = (
 				formatters,
 				maxMonth(months, (month) => month.maxReps),
 			),
-		},
-		volume: {
-			detail: null,
-			label: label("volume"),
-			value:
-				totals.volume === null ? "—" : formatWeightedVolume(formatters, text, totals.volume, false),
 		},
 		reps: {
 			label: label("reps"),

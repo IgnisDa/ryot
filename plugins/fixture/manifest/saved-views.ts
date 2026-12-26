@@ -53,11 +53,8 @@ const buildDefinition = (
 		orderBy: [orderBy],
 		where: entitySchemaPredicate(entity, entitySchemaSlug, { kind: "self" }),
 		fields: [
-			field("entityId", column(entity, "id")),
 			...(image === null ? [] : [field("image", image)]),
 			...columns.map((tableColumn) => field(tableColumn.field, tableColumn.expression)),
-			field("ownerPluginId", column(entity, "entitySchemaPluginId")),
-			field("entitySchemaSlug", column(entity, "entitySchemaSlug")),
 		],
 	});
 	const subtitleField = subtitle;

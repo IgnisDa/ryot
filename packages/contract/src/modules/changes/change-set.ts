@@ -261,7 +261,13 @@ export type ChangeSetSummary = typeof ChangeSetSummary.Type;
 
 export const CommittedChanges = strictStruct({
 	entityId: Schema.optional(EntityId),
-	events: Schema.Array(strictStruct({ eventId: EventId, itemIdentity: Schema.NonEmptyString })),
+	events: Schema.Array(
+		strictStruct({
+			eventId: EventId,
+			itemIdentity: Schema.NonEmptyString,
+			kind: Schema.Literals(["create", "update", "delete"]),
+		}),
+	),
 });
 export type CommittedChanges = typeof CommittedChanges.Type;
 

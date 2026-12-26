@@ -15,25 +15,53 @@ const ProviderEntityReference = strictStruct({
 });
 type ProviderEntityReference = typeof ProviderEntityReference.Type;
 
-const providerLibraryEntryEvent = <Text extends Schema.Top>(label: Text) =>
-	strictStruct({ label, eventSchemaSlug: Schema.NonEmptyString });
-export const ProviderLibraryEntryEvent = providerLibraryEntryEvent(Message);
-export type ProviderLibraryEntryEvent = typeof ProviderLibraryEntryEvent.Type;
+const providerLibraryEntryAction = <Text extends Schema.Top>(label: Text) =>
+	strictStruct({
+		label,
+		icon: Schema.NonEmptyString,
+		eventSchemaSlug: Schema.NullOr(Schema.NonEmptyString),
+	});
+
+/** The most entities one call of a bulk action's operation receives. */
+export const LIBRARY_BULK_ACTION_BATCH = 20;
+
+/** What a bulk action's operation is called with: the action's `key` and some of the picked entities. */
+export const LibraryBulkActionInput = Schema.Struct({
+	action: Schema.NonEmptyString,
+	entitySchemaSlug: Schema.NonEmptyString,
+	entityIds: Schema.NonEmptyArray(Schema.NonEmptyString).check(
+		Schema.isMaxLength(LIBRARY_BULK_ACTION_BATCH),
+	),
+});
+
+/** A button over several picked entities, which calls one of the plugin's operations for them. */
+const libraryBulkAction = <Text extends Schema.Top>(text: Text) =>
+	strictStruct({
+		label: text,
+		key: Schema.NonEmptyString,
+		icon: Schema.NonEmptyString,
+		/** What is lost, for an action that destroys something; the person confirms it first. */
+		warning: Schema.optionalKey(text),
+		operationSlug: Schema.NonEmptyString,
+	});
 
 const providerLibraryMembership = <Text extends Schema.Top>(label: Text) =>
 	strictStruct({
 		relationshipSlug: Schema.NonEmptyString,
 		librarySchemaSlug: Schema.NonEmptyString,
-		entryEvent: Schema.NullOr(providerLibraryEntryEvent(label)),
+		entryActions: Schema.Array(providerLibraryEntryAction(label)),
+		bulkActions: Schema.optionalKey(Schema.Array(libraryBulkAction(label))),
 	});
 export const ProviderLibraryMembership = providerLibraryMembership(Message);
 export type ProviderLibraryMembership = typeof ProviderLibraryMembership.Type;
+export type ProviderLibraryEntryAction = ProviderLibraryMembership["entryActions"][number];
+export type LibraryBulkAction = NonNullable<ProviderLibraryMembership["bulkActions"]>[number];
 export const AuthoredProviderLibraryMembership = providerLibraryMembership(ManifestText);
 
 export const ImportEntityBody = strictStruct({
 	externalId: Schema.String,
 	providerId: SandboxProviderId,
-	entryEventSchemaSlug: Schema.optional(ProviderLibraryEntryEvent.fields.eventSchemaSlug),
+	entryEventSchemaSlug: Schema.optional(Schema.NonEmptyString),
 });
 export type ImportEntityBody = typeof ImportEntityBody.Type;
 
@@ -109,10 +137,15 @@ const trimmedNonEmptyString = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1
 const providerSearchResultMetadataValueSchema = Schema.Union([
 	Schema.Finite,
 	trimmedNonEmptyString,
+	/** A length, shown the way the person's language writes durations. */
+	strictStruct({ minutes: Schema.Finite }),
+	Message,
 ]);
 export const ProviderSearchResultItem = strictStruct({
 	title: trimmedNonEmptyString,
 	imageUrl: Schema.optional(trimmedNonEmptyString),
+	/** What the item is about, in plain text, shown when a person looks closer before adding it. */
+	description: Schema.optional(trimmedNonEmptyString),
 	externalId: ProviderEntityReference.fields.externalId,
 	metadata: Schema.optional(Schema.NonEmptyArray(providerSearchResultMetadataValueSchema)),
 });

@@ -1,6 +1,9 @@
 import { Schema } from "effect";
 
-import { PluginOperationHints, PluginOperationJsonSchema } from "../modules/plugins/manifest";
+import {
+	PluginOperationHints,
+	PluginOperationJsonSchema,
+} from "../modules/plugins/manifest/scripts";
 import { PluginPackageId } from "./brands";
 import { strictStruct } from "./utils";
 

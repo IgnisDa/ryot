@@ -49,8 +49,14 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Ryot uses your camera only when you choose to take a photo or video to attach.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ryot uses your location only when you choose “Use my location” for an entry.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ryot uses your microphone only when you record a video to attach.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Ryot adds to your photo library only when you choose to save an image.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

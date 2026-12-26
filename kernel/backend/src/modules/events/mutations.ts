@@ -935,7 +935,7 @@ export class EventMutations extends Context.Service<EventMutations>()(
 							};
 						}
 					}
-					results.push({ eventId, itemIdentity: row.change.itemIdentity });
+					results.push({ eventId, kind: change.operation, itemIdentity: row.change.itemIdentity });
 					if (preparedBatch === null) {
 						continue;
 					}

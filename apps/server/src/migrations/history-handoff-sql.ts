@@ -66,7 +66,7 @@ export const historyOutcomeSql = (kind: "seen" | "review") => {
 	return `
 INSERT INTO "upgrade_outcome" (user_id,source_kind,source_id,category,name,status,reason,entity_id,event_id)
 SELECT s.user_id,'${kind}',s.id,'${seen ? "activity" : "review"}',
-concat_ws(' · ',parent.name,nullif(concat_ws('.',s.show_extra_information->>'season',coalesce(s.show_extra_information->>'episode',s.podcast_extra_information->>'episode')),'')),
+concat_ws(' · ',parent.name,'S'||(s.show_extra_information->>'season'),'E'||coalesce(s.show_extra_information->>'episode',s.podcast_extra_information->>'episode')),
 CASE WHEN h.legacy_record_id IS NOT NULL THEN 'pending'
 WHEN destination.id IS NULL THEN 'omitted'
 ${seen ? "WHEN unresolved.legacy_record_id IS NOT NULL THEN 'attention'" : ""}
@@ -74,7 +74,7 @@ ELSE 'transferred' END,
 CASE WHEN h.legacy_record_id IS NOT NULL THEN 'waiting'
 WHEN destination.id IS NULL THEN 'missing'
 ${seen ? "WHEN unresolved.legacy_record_id IS NOT NULL THEN 'partial'" : ""} END,
-destination.entity_id,destination.id
+coalesce(destination.entity_id,parent.id),destination.id
 FROM "${kind}" s JOIN "user" account ON account.id=s.user_id
 LEFT JOIN "entity" parent ON parent.id=s.${seen ? "metadata_id" : "entity_id"} AND (parent.user_id IS NULL OR parent.user_id=s.user_id)
 LEFT JOIN "legacy_history_handoff" h ON h.legacy_kind='${kind}' AND h.legacy_record_id=s.id AND h.user_id=s.user_id

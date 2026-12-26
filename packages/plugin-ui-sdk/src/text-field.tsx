@@ -2,7 +2,11 @@ import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
-import { type ComponentProps, type ReactNode, useId } from "react";
+import { type ChangeEvent, type ComponentProps, type ReactNode, useId, useState } from "react";
+
+import { IconButton } from "./button";
+import { acceptDecimalComma } from "./decimal-input";
+import { AppIcon } from "./icon";
 
 export const fieldHeight = { compact: "h-8", default: "h-9 pointer-coarse:h-11" } as const;
 
@@ -64,26 +68,18 @@ export function TextArea({
 	);
 }
 
-export function TextField({
-	invalid,
-	density,
-	className,
-	...props
-}: FieldProps & ComponentProps<"input">) {
-	return (
-		<input
-			{...props}
-			aria-invalid={invalid}
-			className={fieldClassName(
-				{ invalid, density },
-				{
-					default: clsx(fieldHeight.default, "px-3"),
-					compact: clsx(fieldHeight.compact, "px-2.5"),
-				},
-				className,
-			)}
-		/>
-	);
+/** An input's handler, which reads a decimal comma as a point where the input takes a decimal. */
+const inputChange = ({ onChange, inputMode }: ComponentProps<"input">) =>
+	inputMode !== "decimal" || onChange === undefined
+		? onChange
+		: (event: ChangeEvent<HTMLInputElement>) => {
+				acceptDecimalComma(event);
+				onChange(event);
+			};
+
+/** Hidden text can be shown, so a typo in it can be found. */
+export function TextField(props: FieldProps & ComponentProps<"input">) {
+	return props.type === "password" ? <HiddenTextField {...props} /> : <TextInput {...props} />;
 }
 
 export function CellInput({
@@ -95,6 +91,7 @@ export function CellInput({
 		<input
 			{...props}
 			aria-invalid={invalid}
+			onChange={inputChange(props)}
 			className={clsx(
 				"h-9 w-full min-w-0 rounded-sm border px-1 text-center text-body font-medium text-text tabular-nums transition-[background-color,border-color,box-shadow] duration-100 placeholder:font-normal placeholder:text-text-muted hover:border-border-emphasis focus-visible:bg-surface disabled:opacity-50 motion-reduce:transition-none pointer-coarse:h-11",
 				focusRing,
@@ -142,6 +139,53 @@ export function Field(props: {
 				</p>
 			)}
 		</div>
+	);
+}
+
+function TextInput({
+	invalid,
+	density,
+	className,
+	...props
+}: FieldProps & ComponentProps<"input">) {
+	return (
+		<input
+			{...props}
+			aria-invalid={invalid}
+			onChange={inputChange(props)}
+			className={fieldClassName(
+				{ invalid, density },
+				{
+					default: clsx(fieldHeight.default, "px-3"),
+					compact: clsx(fieldHeight.compact, "px-2.5"),
+				},
+				className,
+			)}
+		/>
+	);
+}
+
+function HiddenTextField({ className, ...props }: FieldProps & ComponentProps<"input">) {
+	const t = useT();
+	const [shown, setShown] = useState(false);
+	return (
+		<span className={clsx("relative flex min-w-0", className)}>
+			<TextInput
+				{...props}
+				type={shown ? "text" : "password"}
+				className="w-full pr-10 pointer-coarse:pr-12"
+			/>
+			<IconButton
+				size="sm"
+				aria-pressed={shown}
+				disabled={props.disabled}
+				onClick={() => setShown(!shown)}
+				label={t(kernelMessage("ui.text-field.show"))}
+				className="absolute inset-y-0 right-0.5 my-auto"
+			>
+				<AppIcon size="sm" name={shown ? "eye-off" : "eye"} />
+			</IconButton>
+		</span>
 	);
 }
 

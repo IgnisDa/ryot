@@ -175,8 +175,10 @@ function PrepareConsumer() {
 		controller,
 		isActive: true,
 		onStarted: undefined,
+		editingId: undefined,
 		requiresPro: undefined,
 		context: snapshot.context,
+		onPrepared: () => undefined,
 		snapshotStatus: snapshot.status,
 		draft: snapshot.status === "ready" ? snapshot.draft : undefined,
 		prepareDraft: () => Effect.succeed(liveDraft({ name: "Next edit", draftId: "next-edit" })),
@@ -235,7 +237,6 @@ const saveProbeHarness = Effect.fnUntraced(function* (
 		page: {
 			view: null,
 			settings: {},
-			dataSources: null,
 			route: { params: {} },
 			target: saveProbeTarget,
 			renderer: { pluginId, kind: "plugin", exportName: "probe" },

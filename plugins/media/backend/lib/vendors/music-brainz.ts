@@ -2,7 +2,7 @@ import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { httpCallJson } from "@ryot-io/plugin-backend-sdk/http";
 import { decodeOffsetContinuation } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
-import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
+import { Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../failures";
 import { fetchVendorJson } from "./http";
@@ -150,19 +150,6 @@ export const findCoverArtFromReleases = (
 		);
 	};
 	return tryReleases(0);
-};
-
-export const getPublishYear = (dateValue: unknown) => {
-	const value = stringValue(dateValue);
-	if (!value) {
-		return null;
-	}
-	const parsed = DateTime.make(value);
-	if (Option.isNone(parsed)) {
-		return null;
-	}
-	const year = DateTime.getPartUtc(parsed.value, "year");
-	return year > 0 ? year : null;
 };
 
 export const buildLuceneQuery = (query: string, fields: readonly string[]) => {

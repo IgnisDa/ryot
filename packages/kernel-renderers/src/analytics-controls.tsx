@@ -1,21 +1,18 @@
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import type { PluginUserPreferences } from "@ryot-io/plugin-client-sdk";
-import {
-	PluginLink,
-	reportingRangeOptions,
-	usePeriodCaption,
-} from "@ryot-io/plugin-client-sdk/plugin";
-import { useEntitlement, useRyotSchedule, useT } from "@ryot-io/plugin-client-sdk/react";
+import { PluginLink, reportingRangeOptions } from "@ryot-io/plugin-client-sdk/plugin";
+import { useEntitlement, useT } from "@ryot-io/plugin-client-sdk/react";
 import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	ReportingGrouping,
 	reportingRangeValue,
 	ReportingSelection,
-	resolveReportingSelection,
 	type TimeZone,
 } from "@ryot-io/plugin-kit/schema";
 import { Button, entitlementActionLabel, Select, TextField } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useId, useState } from "react";
+
+import { useReportedPeriod } from "./analytics-period";
 
 const groupings = ["auto", "day", "week", "month", "year"] as const;
 
@@ -32,6 +29,7 @@ type CustomDateDraft = {
 
 /** Remount with a key derived from `selection` so an unapplied custom-date draft resets on navigation. */
 export function AnalyticsControls({
+	action,
 	leading,
 	compact,
 	timeZone,
@@ -41,21 +39,20 @@ export function AnalyticsControls({
 }: {
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
+	/** Sits at the end of the menus. */
+	readonly action?: ReactNode;
 	readonly leading?: ReactNode;
 	readonly selection: ReportingSelection;
 	readonly weekStart: PluginUserPreferences["weekStart"];
 	readonly onSelectionChange: (selection: ReportingSelection) => void;
 }) {
 	const t = useT();
-	const periodCaption = usePeriodCaption();
-	const schedule = useRyotSchedule();
 	const pro = useEntitlement("pro");
 	const id = useId();
 	const [customDraft, setCustomDraft] = useState<null | CustomDateDraft>(null);
-	const resolved = resolveReportingSelection(selection, {
+	const { zone, period, resolved, comparison } = useReportedPeriod(selection, {
 		timeZone,
 		weekStart,
-		now: schedule.now(),
 	});
 	const allTime = selection.range.kind === "all-time";
 	const draft: CustomDateDraft = customDraft ?? {
@@ -122,7 +119,10 @@ export function AnalyticsControls({
 		>
 			<div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
 				{leading}
-				<div className={`flex min-w-0 flex-wrap items-center gap-2 ${compact ? "" : "ml-auto"}`}>
+				{compact ? action : null}
+				<div
+					className={`flex min-w-0 flex-wrap items-center gap-2 ${compact ? "" : "ml-auto justify-end"}`}
+				>
 					<Select
 						variant="compact"
 						value={selectedRange}
@@ -150,6 +150,7 @@ export function AnalyticsControls({
 							}
 						}}
 					/>
+					{compact ? null : action}
 				</div>
 			</div>
 			{selectedRange === "custom" && (
@@ -196,29 +197,24 @@ export function AnalyticsControls({
 					)}
 				</div>
 			)}
-			<p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-text-muted">
-				<span className="font-medium text-text">{periodCaption(resolved.current)}</span>
-				{resolved.previous === null ? null : (
-					<span>
-						{t(
-							kernelMessage("renderer.analytics.compared-with", {
-								period: periodCaption(resolved.previous),
-							}),
-						)}
-					</span>
-				)}
+			<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-text-muted">
+				<span className="font-medium text-text">{period}</span>
+				{comparison === null ? null : <span>{comparison}</span>}
 				{selection.grouping !== "auto" && !allTime && selection.grouping !== resolved.grouping && (
 					<span>
 						{t(kernelMessage("renderer.analytics.coarsened", { grouping: resolved.grouping }))}
 					</span>
 				)}
-				<span>{t(kernelMessage("renderer.analytics.times-in", { zone: resolved.timeZone }))}</span>
-				<PluginLink
-					to={{ kind: "kernel-page", page: "preferences" }}
-					className="font-medium text-accent-text underline-offset-4 hover:underline"
-				>
-					{t(kernelMessage("renderer.analytics.change-preferences"))}
-				</PluginLink>
+				<span className="flex gap-1.5">
+					{zone}
+					<PluginLink
+						data-capture-omit
+						to={{ kind: "kernel-page", page: "preferences" }}
+						className="font-medium text-accent-text underline-offset-4 hover:underline"
+					>
+						{t(kernelMessage("renderer.analytics.change-preferences"))}
+					</PluginLink>
+				</span>
 			</p>
 		</section>
 	);

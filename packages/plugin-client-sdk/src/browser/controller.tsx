@@ -8,57 +8,50 @@ import {
 	Button,
 	type ItemSelection,
 	type MenuItem,
+	ResultsSkeleton,
 	ScreenBarButton,
 	SearchField,
 	SegmentedControl,
-	Select,
 	useValueChange,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { isEnrichmentActive, SyncCountLine } from "@ryot-io/plugin-ui-sdk/sync";
 import type { BrowseSortChoice } from "@ryot-io/ryotql-recipes/browse";
-import {
-	activeRuleCount,
-	decodeFilterParam,
-	encodeFilterParam,
-} from "@ryot-io/ryotql-recipes/filters";
+import { activeRuleCount } from "@ryot-io/ryotql-recipes/filters";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import type { Effect } from "effect";
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import type { RyotShareRequest } from "../client/adapter";
 import type { RyotClient } from "../client/client";
-import { FilterChips, FilterRules, type ViewFilter, type ViewFilterField } from "../filters";
+import { FilterChips, type ViewFilterField } from "../filters";
 import { useDisplayText } from "../i18n/messages";
-import { usePageShortcut, usePluginLocation, useRyotViewport } from "../navigation/routing";
-import {
-	normalizeViewSearch,
-	PluginScreenFrame,
-	viewLayoutOptions,
-	viewResultLabel,
-} from "../plugin-screen";
+import { usePageShortcut, useRyotViewport } from "../navigation/routing";
+import { PluginScreenFrame, viewLayoutOptions, viewResultLabel } from "../plugin-screen";
 import { createRyotQuery, type RyotQuery } from "../queries/definitions";
 import { useRyotQuery } from "../queries/hooks";
 import { useShare } from "../queries/host-screen";
 import { paginationItems } from "../queries/pagination";
 import { useRyotInfiniteQuery } from "../queries/pagination-hook";
-import { useRyot, useRyotSchedule } from "../queries/provider";
 import { useEntityRefresh } from "../refresh/entity-hooks";
 import type { EntitySettle } from "../refresh/settle";
-import { useEntitySelection } from "./selection";
+import { useBulkRun } from "./bulk-run";
+import { useBrowserControls } from "./controls";
+import { emptySelection, useEntitySelection } from "./selection";
 import {
 	BrowserSelectionBar,
 	type BrowserSelectionInput,
 	type BrowserSelectionSource,
 } from "./selection-bar";
+import { type BrowserSorting, selectedSorting, useBrowserSorting } from "./sorting";
 import {
 	type AddAction,
 	BrowserEmpty,
 	BrowserInlineError,
 	BrowserNoMatches,
 	BrowserPagination,
-	BrowserSearching,
 } from "./states";
+import { BrowserViewOptions } from "./view-options";
 
 export type BrowserCountSource = (
 	client: RyotClient,
@@ -73,6 +66,7 @@ export type BrowserQueryInput = BrowserSelectionInput & {
 export type BrowserResultsInput<Page extends BrowserPage> = {
 	readonly settled: EntitySettle;
 	readonly pages: readonly Page[];
+	readonly sorting: BrowserSorting;
 	readonly layout: EntityBrowserLayout;
 	readonly controls: BrowserSelectionInput;
 	readonly selection: undefined | ItemSelection;
@@ -87,13 +81,6 @@ type BrowserItem = {
 	readonly sync?: undefined | EntitySyncState;
 };
 
-type BrowserControls = {
-	readonly sort: string;
-	readonly search: string;
-	readonly layout: EntityBrowserLayout;
-	readonly filter: undefined | ViewFilter;
-};
-
 type BrowserPage = {
 	readonly items: readonly BrowserItem[];
 	readonly pageInfo: Partial<typeof RowsPageInfo.Type> &
@@ -105,9 +92,12 @@ type EntityBrowserControllerProps<Page extends BrowserPage, Failure extends Erro
 	readonly name: string;
 	readonly errorTitle: Text;
 	readonly identityKey: string;
+	/** Another way to fill an empty list, beside `add`. */
+	readonly emptyAction?: ReactNode;
 	readonly add?: AddAction | undefined;
 	/** What the list shows now, as something to share. */
 	readonly share?: undefined | ShareList;
+	readonly emptyTitle?: Text | undefined;
 	readonly canSearch?: boolean | undefined;
 	readonly knownTotal?: number | undefined;
 	readonly emptyMessage?: Text | undefined;
@@ -121,8 +111,9 @@ type EntityBrowserControllerProps<Page extends BrowserPage, Failure extends Erro
 	readonly noun?: undefined | ((count: number) => string);
 	readonly menuActions?: undefined | ReadonlyArray<MenuItem>;
 	readonly query: RyotQuery<BrowserQueryInput, Page, Failure>;
-	readonly renderSummary?: undefined | ((loaded: number) => ReactNode);
 	readonly renderResults: (input: BrowserResultsInput<Page>) => ReactNode;
+	/** Shown above the results; `state` tells an empty list from one that is still loading. */
+	readonly renderSummary?: undefined | ((state: "empty" | "filled" | "loading") => ReactNode);
 };
 
 const MAX_TABLE_INTEREST = 500;
@@ -132,21 +123,6 @@ const syncSummary = (items: readonly BrowserItem[]) => ({
 	translating: items.filter(({ sync }) => sync && isEnrichmentActive(sync.translationStatus))
 		.length,
 });
-
-const browserIdentity = (
-	key: string,
-	search: string,
-	sort: string,
-	filter: undefined | ViewFilter,
-) => JSON.stringify([key, search, sort, encodeFilterParam(filter)]);
-
-const controlsKey = (controls: BrowserControls) =>
-	JSON.stringify([
-		controls.layout,
-		controls.search,
-		controls.sort,
-		encodeFilterParam(controls.filter),
-	]);
 
 export function EntityBrowserController<Page extends BrowserPage, Failure extends Error>({
 	add,
@@ -159,9 +135,11 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	selection,
 	errorTitle,
 	knownTotal,
+	emptyTitle,
 	sortChoices,
 	identityKey,
 	menuActions,
+	emptyAction,
 	emptyMessage,
 	filterFields,
 	renderResults,
@@ -174,55 +152,33 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	const t = useT();
 	const displayText = useDisplayText();
 	const formatters = useFormatters();
-	const ryot = useRyot();
-	const schedule = useRyotSchedule();
-	const location = usePluginLocation();
 	const { compact, safeAreaBottom } = useRyotViewport();
-	const params = new URLSearchParams(location.search);
-	const requestedLayout = params.get("layout");
-	const requestedSort = params.get("sort") ?? "";
-	const requestedSearch = params.get("search") ?? "";
-	const requestedControls: BrowserControls = {
-		search: canSearch ? requestedSearch : "",
-		filter: decodeFilterParam(params.get("filters"), filterFields),
-		layout: availableLayouts.find((candidate) => candidate === requestedLayout) ?? defaultLayout,
-		sort: sortChoices.some(
-			({ key }) => requestedSort === `${key}-asc` || requestedSort === `${key}-desc`,
-		)
-			? requestedSort
-			: "",
-	};
-	const [controls, setControls] = useState(requestedControls);
-	const [draftSearch, setDraftSearch] = useState(requestedControls.search);
-	const controlsRef = useRef(controls);
-	const publishedControls = useRef<BrowserControls[]>([]);
-	const pendingSearch = useRef<
-		| undefined
-		| {
-				readonly identity: string;
-				readonly controls: BrowserControls;
-				readonly update: Record<string, null | string>;
-		  }
-	>(undefined);
+	const {
+		setSort,
+		controls,
+		identity,
+		setFilter,
+		setLayout,
+		draftSearch,
+		commitSearch,
+		setDraftSearch,
+		publishPending,
+	} = useBrowserControls({
+		canSearch,
+		identityKey,
+		sortChoices,
+		filterFields,
+		defaultLayout,
+		layouts: availableLayouts,
+	});
 	const { layout, filter, sort: sortChoice, search: searchText } = controls;
-	const selectedSort = sortChoices.find(
-		({ key }) => sortChoice === `${key}-asc` || sortChoice === `${key}-desc`,
-	);
-	const ascending = selectedSort !== undefined && sortChoice === `${selectedSort.key}-asc`;
-	const direction = ascending ? selectedSort.ascending : selectedSort?.descending;
-	const directionLabel =
-		direction === undefined
-			? t(kernelMessage("sdk.browser.sort-default-direction"))
-			: displayText(direction);
-	const directionIcon = ascending ? "arrow-up" : "arrow-down";
+	const currentSort = selectedSorting(sortChoices, sortChoice);
 	const filterCount = activeRuleCount(filter);
-	const [showCount, setShowCount] = useState(false);
 	const [total, setTotal] = useState<number>();
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [optionsOpen, setOptionsOpen] = useState(false);
 	const searchInput = useRef<HTMLInputElement>(null);
 	const searchTrigger = useRef<HTMLButtonElement>(null);
-	const identity = browserIdentity(identityKey, searchText, sortChoice, filter);
 	const result = useRyotInfiniteQuery(
 		query,
 		{ searchText, sortChoice, identityKey, filter: filter ?? null },
@@ -240,6 +196,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	const selecting = useEntitySelection(
 		JSON.stringify([identity, result.pages[0]?.pageInfo.sourceRevisions]),
 	);
+	const bulkRun = useBulkRun(selecting);
 	const staleCollection = result.stale;
 	useValueChange(staleCollection, () => {
 		if (staleCollection) {
@@ -251,7 +208,6 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			result.data === undefined
 				? undefined
 				: {
-						identity,
 						pages: result.pages,
 						pageInfo: result.data.pageInfo,
 						items: paginationItems(
@@ -260,60 +216,21 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 							(item) => item.entityId,
 						),
 					},
-		[identity, result.pages, result.data],
+		[result.pages, result.data],
 	);
-	const requestedKey = controlsKey(requestedControls);
-	useValueChange(requestedKey, () => {
-		const acknowledged = publishedControls.current.findIndex(
-			(published) => controlsKey(published) === requestedKey,
-		);
-		if (acknowledged !== -1) {
-			publishedControls.current.splice(0, acknowledged + 1);
-			return;
-		}
-		publishedControls.current = [];
-		pendingSearch.current = undefined;
-		controlsRef.current = requestedControls;
-		setControls(requestedControls);
-		setDraftSearch(requestedControls.search);
-	});
-	useEffect(() => {
-		controlsRef.current = controls;
-	}, [controls]);
-
 	useValueChange(identity, () => {
-		setShowCount(false);
 		setTotal(undefined);
 	});
-	const replacePageSearch = (
-		update: Record<string, null | string>,
-		next: Partial<BrowserControls>,
-	) => {
-		const previous = publishedControls.current.at(-1) ?? requestedControls;
-		const published = { ...previous, ...next };
-		if (controlsKey(published) === controlsKey(previous)) {
-			return;
-		}
-		publishedControls.current.push(published);
-		ryot.navigation.pageSearch.replace(update);
-	};
-	const publishSearch = useEffectEvent(replacePageSearch);
+	const publishLoaded = useEffectEvent(publishPending);
 	useEffect(() => {
-		const pending = pendingSearch.current;
-		if (!pending || pending.identity !== identity || state?.identity !== identity) {
-			return;
+		if (state !== undefined) {
+			publishLoaded(identity);
 		}
-		pendingSearch.current = undefined;
-		publishSearch(pending.update, {
-			sort: pending.controls.sort,
-			search: pending.controls.search,
-			filter: pending.controls.filter,
-		});
 	}, [identity, state]);
 
-	const unfiltered = searchText === "" && filter === undefined && knownTotal !== undefined;
-	const transitioning = state?.identity !== identity;
-	const current = transitioning ? { items: [], pages: [], pageInfo: null } : state;
+	const narrowed = searchText !== "" || filter !== undefined;
+	const unfiltered = !narrowed && knownTotal !== undefined;
+	const current = state ?? { items: [], pages: [], pageInfo: null };
 	const initial = current.pageInfo === null;
 	const hasMore = current.pageInfo?.hasMore ?? false;
 	const hasItems = current.items.length > 0;
@@ -337,57 +254,13 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 		interest: tableInterest,
 		onRefresh: result.refresh,
 		identity: `${identity}:${layout}`,
-		blocked: transitioning || result.isFetching,
+		blocked: initial || result.isFetching,
 	});
 
-	const setQueryControls = (
-		update: Partial<Pick<BrowserControls, "sort" | "search" | "filter">>,
-	) => {
-		const next = { ...controlsRef.current, ...update };
-		const nextIdentity = browserIdentity(identityKey, next.search, next.sort, next.filter);
-		if (
-			nextIdentity ===
-			browserIdentity(
-				identityKey,
-				controlsRef.current.search,
-				controlsRef.current.sort,
-				controlsRef.current.filter,
-			)
-		) {
-			return;
-		}
-		controlsRef.current = next;
-		pendingSearch.current = {
-			controls: next,
-			identity: nextIdentity,
-			update: {
-				sort: next.sort || null,
-				search: next.search || null,
-				filters: encodeFilterParam(next.filter),
-			},
-		};
-		setControls(next);
-	};
-	const setFilter = (next: undefined | ViewFilter) => setQueryControls({ filter: next });
-	const commitSearch = (value: string) => setQueryControls({ search: normalizeViewSearch(value) });
-	const commitDraftSearch = useEffectEvent((value: string) => commitSearch(value));
-	const setLayout = (value: string) => {
-		if (value !== "grid" && value !== "list" && value !== "table") {
-			return;
-		}
-		const next: BrowserControls = { ...controlsRef.current, layout: value };
-		controlsRef.current = next;
-		setControls(next);
-		replacePageSearch({ layout: value }, { layout: value });
-	};
 	const closeSearch = () => {
 		setSearchOpen(false);
 		searchTrigger.current?.focus();
 	};
-	useEffect(
-		() => schedule.after(300, () => commitDraftSearch(draftSearch)),
-		[draftSearch, schedule],
-	);
 	const selectionActive = !staleCollection && selecting.selection !== null;
 	usePageShortcut("A", () => add?.open(), { enabled: add !== undefined && !selectionActive });
 	usePageShortcut("/", () => (compact ? setSearchOpen(true) : searchInput.current?.focus()), {
@@ -395,10 +268,18 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	});
 
 	const itemSelection: undefined | ItemSelection = selectionActive
-		? { toggle: selecting.toggle, isSelected: selecting.isSelected }
+		? {
+				isSelected: selecting.isSelected,
+				toggle: (id) => bulkRun.reselect(() => selecting.toggle(id)),
+			}
 		: undefined;
 	const openShare = useShare();
-	const shareLabel = t(kernelMessage("common.action.share"));
+	const empty =
+		!initial && !hasItems && searchText === "" && draftSearch === "" && filter === undefined;
+	let listState: "empty" | "filled" | "loading" = empty ? "empty" : "filled";
+	if (initial) {
+		listState = "loading";
+	}
 	const shareList = () =>
 		share &&
 		openShare({
@@ -408,17 +289,24 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			...(sortChoice === "" ? {} : { sort: sortChoice }),
 		});
 	const actions: ReadonlyArray<MenuItem> = [
-		...(share && compact
-			? [{ key: "share", icon: "share", label: shareLabel, onSelect: shareList }]
-			: []),
 		...(menuActions ?? []),
 		...(selection !== undefined && hasItems && !selectionActive && !staleCollection
 			? [
 					{
 						key: "select",
 						icon: "circle-check",
-						onSelect: selecting.start,
 						label: t(kernelMessage("sdk.browser.select")),
+						onSelect: () => bulkRun.reselect(selecting.start),
+					},
+				]
+			: []),
+		...(share && !empty
+			? [
+					{
+						key: "share",
+						icon: "share",
+						onSelect: shareList,
+						label: t(kernelMessage("common.action.share")),
 					},
 				]
 			: []),
@@ -431,17 +319,30 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			className={className}
 			autoFocus={autoFocus}
 			inputRef={searchInput}
+			onSubmit={commitSearch}
 			onChange={setDraftSearch}
-			onSubmit={() => commitSearch(draftSearch)}
 			label={t(kernelMessage("sdk.browser.search-view", { name }))}
 		/>
 	);
+	const sorting = useBrowserSorting({
+		onSort: setSort,
+		sort: sortChoice,
+		current: currentSort,
+		choices: sortChoices,
+	});
 	let content: ReactNode;
 	if (initial && result.isError) {
 		content = <BrowserInlineError title={errorTitle} onRetry={result.refetch} />;
 	} else if (initial && result.isPending) {
-		content = searchText === "" ? null : <BrowserSearching />;
-	} else if (!hasItems && (searchText !== "" || filter !== undefined)) {
+		content = (
+			<ResultsSkeleton
+				layout={layout}
+				label={t(
+					kernelMessage(searchText === "" ? "common.status.loading" : "sdk.browser.searching"),
+				)}
+			/>
+		);
+	} else if (!hasItems && narrowed) {
 		content = (
 			<BrowserNoMatches
 				add={add}
@@ -452,10 +353,13 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			/>
 		);
 	} else if (!hasItems) {
-		content = <BrowserEmpty add={add} name={name} message={emptyMessage} />;
+		content = (
+			<BrowserEmpty add={add} title={emptyTitle} action={emptyAction} message={emptyMessage} />
+		);
 	} else {
 		content = renderResults({
 			layout,
+			sorting,
 			settled,
 			items: current.items,
 			pages: current.pages,
@@ -465,22 +369,22 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	}
 
 	let floatingAction: ReactNode;
-	if (!staleCollection && selecting.selection !== null && selection !== undefined) {
+	if (selection !== undefined && (selectionActive || bulkRun.status !== undefined)) {
 		floatingAction = (
 			<BrowserSelectionBar
 				key={identity}
 				hasMore={hasMore}
+				bulkRun={bulkRun}
 				source={selection}
 				selecting={selecting}
 				knownMatching={knownMatching}
-				selection={selecting.selection}
 				safeAreaBottom={safeAreaBottom}
-				onSelectMatching={() => setShowCount(true)}
+				selection={selecting.selection ?? emptySelection}
 				controls={{ searchText, filter: filter ?? null }}
 				loadedIds={current.items.map(({ entityId }) => entityId)}
 			/>
 		);
-	} else if (compact && add) {
+	} else if (compact && add && !empty) {
 		floatingAction = (
 			<button
 				type="button"
@@ -502,7 +406,8 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 			menuActions={actions}
 			floatingAction={floatingAction}
 			primaryAction={
-				add && (
+				add &&
+				!empty && (
 					<Button shortcut="A" onClick={() => add.open()}>
 						<AppIcon name="plus" />
 						{add.label}
@@ -510,7 +415,8 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 				)
 			}
 			barActions={
-				canSearch && (
+				canSearch &&
+				!empty && (
 					<ScreenBarButton
 						ref={searchTrigger}
 						onClick={() => setSearchOpen(true)}
@@ -518,6 +424,19 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					>
 						<AppIcon size="lg" name="search" />
 					</ScreenBarButton>
+				)
+			}
+			actions={
+				empty ? undefined : (
+					<>
+						{canSearch && searchField("w-full @2xl:w-60")}
+						<SegmentedControl
+							value={layout}
+							options={layouts}
+							onChange={setLayout}
+							label={t(kernelMessage("sdk.browser.layout", { name }))}
+						/>
+					</>
 				)
 			}
 			searchRow={
@@ -533,143 +452,83 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					</>
 				) : undefined
 			}
-			actions={
-				<>
-					{canSearch && searchField("w-60")}
-					<SegmentedControl
-						value={layout}
-						options={layouts}
-						onChange={setLayout}
-						label={t(kernelMessage("sdk.browser.layout", { name }))}
-					/>
-					{share && (
-						<Button variant="secondary" onClick={shareList}>
-							<AppIcon name="share" className="text-text-muted" />
-							{shareLabel}
-						</Button>
-					)}
-				</>
-			}
-			meta={
-				<>
-					<div
-						role="status"
-						className="flex h-10 items-center gap-2 text-label text-text-muted @2xl:text-body"
-					>
-						<span>
-							{viewResultLabel(t, formatters, {
-								noun,
-								hasMore,
-								total: knownMatching,
-								loaded: current.items.length,
-							})}
-						</span>
-						{hasMore && !unfiltered && !showCount && count && (
-							<Button variant="link" onClick={() => setShowCount(true)}>
-								{t(kernelMessage("sdk.browser.count-all"))}
-							</Button>
-						)}
-						{hasMore && !unfiltered && showCount && count && (
-							<BrowserCount
-								count={count}
-								key={identity}
-								onTotal={setTotal}
-								input={{ searchText, filter: filter ?? null }}
-							/>
-						)}
-						<SyncCountLine populating={summary.populating} translating={summary.translating} />
-						{transitioning && <span>{t(kernelMessage("sdk.browser.updating"))}</span>}
-					</div>
-					<FilterChips
-						filter={filter}
-						onChange={setFilter}
-						fields={filterFields}
-						onOpen={() => setOptionsOpen(true)}
-					/>
-				</>
-			}
-			viewOptions={{
-				open: optionsOpen,
-				activeCount: filterCount,
-				onOpenChange: setOptionsOpen,
-				compactTitle: t(kernelMessage("sdk.browser.view-options")),
-				content: (
-					<>
-						{compact && (
-							<div className="mt-4 flex items-center justify-between gap-3">
-								<span className="text-body text-text">
-									{t(kernelMessage("sdk.browser.view-as"))}
-								</span>
-								<SegmentedControl
-									value={layout}
-									options={layouts}
-									label={t(kernelMessage("sdk.browser.layout", { name }))}
-									onChange={(next) => {
+			viewOptions={
+				empty
+					? undefined
+					: {
+							open: optionsOpen,
+							activeCount: filterCount,
+							onOpenChange: setOptionsOpen,
+							compactTitle: t(kernelMessage("sdk.browser.view-options")),
+							content: (
+								<BrowserViewOptions
+									name={name}
+									layout={layout}
+									filter={filter}
+									onSort={setSort}
+									compact={compact}
+									layouts={layouts}
+									onFilter={setFilter}
+									current={currentSort}
+									sortChoices={sortChoices}
+									filterFields={filterFields}
+									defaultSortLabel={defaultSortLabel}
+									onLayout={(next) => {
 										setLayout(next);
 										setOptionsOpen(false);
 									}}
 								/>
-							</div>
-						)}
-						{sortChoices.length > 0 && (
-							<div className="mt-4 flex flex-wrap items-center gap-2">
-								<div className="min-w-0 flex-1 basis-48">
-									<Select
-										value={selectedSort?.key ?? ""}
-										label={t(kernelMessage("sdk.browser.sort-by"))}
-										choices={[
-											{
-												value: "",
-												label: defaultSortLabel ?? t(kernelMessage("sdk.browser.default-order")),
-											},
-											...sortChoices.map(({ key, label }) => ({
-												value: key,
-												label: displayText(label),
-											})),
-										]}
-										onChange={(key) => {
-											if (key === (selectedSort?.key ?? "")) {
-												return;
-											}
-											const choice = sortChoices.find((candidate) => candidate.key === key);
-											setQueryControls({
-												sort: choice ? `${choice.key}-${choice.defaultDirection}` : "",
-											});
-										}}
-									/>
-								</div>
-								<Button
-									type="button"
-									variant="outline"
-									disabled={selectedSort === undefined}
-									aria-label={t(
-										kernelMessage("sdk.browser.sort-direction", { direction: directionLabel }),
-									)}
-									onClick={() => {
-										if (selectedSort) {
-											setQueryControls({
-												sort: `${selectedSort.key}-${ascending ? "desc" : "asc"}`,
-											});
-										}
-									}}
-								>
-									<AppIcon name={selectedSort ? directionIcon : "arrow-up-down"} />
-									{directionLabel}
-								</Button>
-							</div>
-						)}
-						<FilterRules
-							filter={filter}
-							compact={compact}
-							onChange={setFilter}
-							fields={filterFields}
+							),
+						}
+			}
+			meta={
+				<div
+					role="status"
+					className="flex h-10 items-center gap-2 text-label text-text-muted @2xl:text-body"
+				>
+					{initial || empty ? null : (
+						<span>
+							{viewResultLabel(t, formatters, {
+								noun,
+								hasMore,
+								narrowed,
+								total: knownMatching,
+								loaded: current.items.length,
+							})}
+						</span>
+					)}
+					{currentSort && !empty && (
+						<span>
+							{t(
+								kernelMessage("sdk.browser.sorted-by", {
+									sort: displayText(currentSort.choice.label),
+								}),
+							)}
+						</span>
+					)}
+					{hasMore && !unfiltered && count && (
+						<BrowserCount
+							count={count}
+							key={identity}
+							onTotal={setTotal}
+							input={{ searchText, filter: filter ?? null }}
 						/>
-					</>
-				),
-			}}
+					)}
+					<SyncCountLine populating={summary.populating} translating={summary.translating} />
+				</div>
+			}
 		>
-			<section aria-busy={result.isFetching} className="@container grid w-full content-start gap-5">
-				{renderSummary?.(current.items.length)}
+			<section
+				aria-busy={result.isFetching}
+				className={`@container grid w-full grid-cols-1 content-start gap-5 ${floatingAction === undefined ? "" : "pb-28"}`}
+			>
+				<FilterChips
+					filter={filter}
+					onChange={setFilter}
+					fields={filterFields}
+					onOpen={() => setOptionsOpen(true)}
+				/>
+				{renderSummary?.(listState)}
 				{content}
 				{!initial && result.isError && (
 					<div
@@ -692,13 +551,10 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 						</Button>
 					</div>
 				)}
-				{hasItems && !result.isError && (
+				{hasItems && result.hasNextPage && !result.isError && (
 					<div className="flex w-full flex-col items-center gap-2.5 py-2 @2xl:py-7">
 						<BrowserPagination
-							name={name}
 							disabled={result.isFetching}
-							hasMore={result.hasNextPage}
-							loaded={current.items.length}
 							onLoadMore={result.fetchNextPage}
 							isFetchingNextPage={result.isFetchingNextPage}
 						/>
@@ -723,23 +579,8 @@ function BrowserCount({
 			count(client, selection),
 		),
 	);
-	const t = useT();
 	const result = useRyotQuery(query, input);
 	const report = useEffectEvent((total: number | undefined) => onTotal(total));
 	useEffect(() => report(result.data), [result.data]);
-	if (result.isPending) {
-		return (
-			<Button disabled variant="link">
-				{t(kernelMessage("sdk.browser.counting"))}
-			</Button>
-		);
-	}
-	if (result.isError) {
-		return (
-			<Button variant="link" onClick={result.refetch}>
-				{t(kernelMessage("sdk.browser.retry-count"))}
-			</Button>
-		);
-	}
 	return null;
 }

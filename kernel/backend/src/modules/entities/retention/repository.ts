@@ -1,4 +1,4 @@
-import type { PluginRelationshipRetention } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginRelationshipRetention } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import { EntityId } from "@ryot-io/contract/schema/brands";
 import type {
 	AppPropertyDefinition,

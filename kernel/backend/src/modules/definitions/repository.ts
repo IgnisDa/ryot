@@ -1,11 +1,11 @@
 import { DbError } from "@ryot-io/contract/errors";
 import { sourceRequirements } from "@ryot-io/contract/modules/plugins/execution";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	integrationProviderEntitlement,
 	type PluginBrowserSource,
-	type PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
-import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+} from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import {
 	type DeclarationReference,
 	definitionKey,
@@ -92,9 +92,11 @@ type CalendarSourceRow = Pick<
 	| "name"
 	| "slug"
 	| "query"
+	| "opens"
 	| "caption"
 	| "startAt"
 	| "subject"
+	| "together"
 	| "pluginId"
 	| "instantAt"
 	| "precision"
@@ -196,8 +198,10 @@ const toCalendarSource = (row: CalendarSourceRow): CalendarSourceDefinition => (
 	icon: row.icon,
 	slug: row.slug,
 	query: row.query,
+	opens: row.opens,
 	caption: row.caption,
 	startAt: row.startAt,
+	together: row.together,
 	...(row.instantAt === null ? {} : { instantAt: row.instantAt }),
 	subject: row.subject,
 	pluginId: row.pluginId,
@@ -443,10 +447,12 @@ export class DefinitionRepository extends Context.Service<DefinitionRepository>(
 										icon: definition.icon,
 										slug: definition.slug,
 										query: definition.query,
+										opens: definition.opens,
 										name: text(definition.name),
 										caption: definition.caption,
 										startAt: definition.startAt,
 										subject: definition.subject,
+										together: definition.together,
 										instantAt: definition.instantAt,
 										precision: definition.precision,
 									})),

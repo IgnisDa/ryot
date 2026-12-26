@@ -1,7 +1,7 @@
 import "#/styles/app.css";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { OverlayBackProvider } from "@ryot-io/plugin-ui-sdk";
+import { OverlayBackProvider, ViewportProvider } from "@ryot-io/plugin-ui-sdk";
 import { createRootRouteWithContext, Outlet, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
 
@@ -15,9 +15,14 @@ import { MainViewProvider } from "#/modules/navigation/main-view";
 import { isNativePlatform } from "#/modules/navigation/native-navigation";
 import { PageTitleProvider, usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps, SkipToContentLink } from "#/modules/navigation/skip-link";
+import { BackClosesOverlays } from "#/modules/navigation/step-back";
 import { ServerService } from "#/modules/server/service";
+import { useIsDesktop } from "#/modules/shell/breakpoint";
+import { useSafeAreaInsets } from "#/modules/shell/safe-area";
+import { bottomBar } from "#/modules/theme/bottom-bar";
 import { ThemeController } from "#/modules/theme/controller";
 import type { ThemeStore } from "#/modules/theme/store";
+import { paintSystemBars } from "#/modules/theme/system-bars";
 import type { ClientRuntime } from "#/runtime";
 
 export type RouterContext = {
@@ -95,18 +100,28 @@ function CheckingServerStatus() {
 
 function RootComponent() {
 	const { i18n, theme, runtime, backInterceptors } = Route.useRouteContext();
+	const compact = !useIsDesktop();
+	const { safeAreaBottom } = useSafeAreaInsets();
 	useRemoteDeletionCleanup(runtime);
 	return (
 		<KernelI18nProvider store={i18n}>
 			<OverlayBackProvider adapter={backInterceptors}>
-				<PageTitleProvider>
-					<DeviceLifecycle runtime={runtime} />
-					<SkipToContentLink />
-					<ThemeController theme={theme} runtime={runtime} />
-					<MainViewProvider>
-						<Outlet />
-					</MainViewProvider>
-				</PageTitleProvider>
+				<ViewportProvider compact={compact} safeAreaBottom={safeAreaBottom}>
+					<BackClosesOverlays />
+					<PageTitleProvider>
+						<DeviceLifecycle runtime={runtime} />
+						<SkipToContentLink />
+						<ThemeController
+							theme={theme}
+							runtime={runtime}
+							bottomBar={bottomBar}
+							paintSystemBars={paintSystemBars}
+						/>
+						<MainViewProvider>
+							<Outlet />
+						</MainViewProvider>
+					</PageTitleProvider>
+				</ViewportProvider>
 			</OverlayBackProvider>
 		</KernelI18nProvider>
 	);

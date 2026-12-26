@@ -13,7 +13,7 @@ import type { IntegrationList } from "@ryot-io/ryotql-recipes/integrations";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
 import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { AuthService } from "#/modules/auth/service";
 import { useIsDemoSession } from "#/modules/demo-protection";
@@ -137,11 +137,20 @@ function IntegrationsRoute() {
 		);
 	};
 
+	// Setting up often goes on in the other app, with the address the new integration's page shows.
+	const created = useRef<string>(undefined);
 	const wizard = useSearchParamModal({
 		isOpen: create === true,
-		onCompleted: () => undefined,
 		open: () => void navigate({ search: { create: true } }),
 		close: () => void navigate({ replace: true, search: { create: undefined } }),
+		onCompleted: () => {
+			if (created.current !== undefined) {
+				void navigate({
+					params: { integrationId: created.current },
+					to: "/settings/integrations/$integrationId",
+				});
+			}
+		},
 	});
 
 	return (
@@ -179,8 +188,11 @@ function IntegrationsRoute() {
 				<IntegrationCreateWizard
 					providers={providers}
 					onClose={wizard.close}
-					onCreated={wizard.markCompleted}
 					onRetryProviders={providerQuery.refetch}
+					onCreated={(id) => {
+						created.current = id;
+						wizard.markCompleted();
+					}}
 				/>
 			)}
 		</SettingsFrame>

@@ -1,6 +1,7 @@
 import { reviewRatingField, staticChoices } from "@ryot-io/plugin-kit/schema";
 
-import { catalogMessage } from "../../shared/messages.generated";
+import { exerciseTargetKindLabels } from "../../shared/exercise-labels";
+import { catalogMessage, catalogRowText } from "../../shared/messages.generated";
 import { exerciseTargetKinds } from "../../shared/taxonomy";
 import {
 	exercisePropertiesSchema,
@@ -42,6 +43,8 @@ export const fitnessEntitySchemas = [
 		propertiesSchema: exercisePropertiesSchema,
 		name: catalogMessage("entity-schema.exercise.name"),
 		editor: {
+			leadingFields: ["kind", "images", "instructions"],
+			createTitle: catalogMessage("editor.create.exercise"),
 			relationships: [
 				{ slug: "exercise-targets", direction: "outgoing" as const },
 				{ direction: "outgoing" as const, slug: "exercise-uses-equipment" },
@@ -63,10 +66,10 @@ export const fitnessEntitySchemas = [
 			},
 			{
 				slug: "workout-set",
+				history: { component: true },
 				propertiesSchema: workoutSetPropertiesSchema,
 				name: catalogMessage("event-schema.exercise.workout-set.name"),
 				projection: { propertiesSchema: workoutRecordPropertiesSchema },
-				history: { component: true, details: ["reps", "weight", "duration"] },
 			},
 			{
 				slug: "review",
@@ -93,7 +96,7 @@ export const fitnessEntitySchemas = [
 					validation: { required: true },
 					label: catalogMessage("property.kind"),
 					description: "Type of anatomical target",
-					choices: staticChoices(exerciseTargetKinds),
+					choices: staticChoices(exerciseTargetKinds, (value) => exerciseTargetKindLabels[value]),
 				},
 			},
 		},
@@ -123,7 +126,6 @@ export const fitnessEntitySchemas = [
 			{
 				slug: "workout-completed",
 				name: catalogMessage("event-schema.workout.workout-completed.name"),
-				history: { role: "session", sessionStart: "startedAt", durationProperty: "activeDuration" },
 				propertiesSchema: {
 					unknownKeys: "strict",
 					fields: {
@@ -134,6 +136,16 @@ export const fitnessEntitySchemas = [
 							label: catalogMessage("property.workout-name"),
 						},
 					},
+				},
+				history: {
+					role: "session",
+					sessionStart: "startedAt",
+					sentences: [
+						catalogRowText("event-schema.workout.workout-completed.sentence", {
+							hours: { entity: "activeDuration", amount: "hours-of-seconds" },
+							minutes: { entity: "activeDuration", amount: "minutes-of-seconds" },
+						}),
+					],
 				},
 			},
 		],
@@ -162,8 +174,19 @@ export const fitnessEntitySchemas = [
 			{
 				slug: "measurement-reading",
 				propertiesSchema: measurementReadingPropertiesSchema,
-				history: { details: ["value"], unitProperty: "unit" },
 				name: catalogMessage("event-schema.measurement-metric.measurement-reading.name"),
+				history: {
+					countedBy: "session",
+					sentences: [
+						catalogRowText("event-schema.measurement-metric.measurement-reading.sentence", {
+							unit: { entity: "unit" },
+							value: { event: "value" },
+						}),
+						catalogRowText("event-schema.measurement-metric.measurement-reading.sentence-plain", {
+							value: { event: "value" },
+						}),
+					],
+				},
 			},
 		],
 	},

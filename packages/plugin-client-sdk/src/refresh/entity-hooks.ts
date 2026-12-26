@@ -18,10 +18,10 @@ const useSettleTracker = () => {
 	return { settled, tracker };
 };
 
-export const useEntitySettle = (interest: EntityWatch) => {
+/** Tells the server which entities this screen shows, so missing details load and the page refreshes with them. */
+export const useEntityInterest = (interest: EntityWatch) => {
 	const client = useRyot();
 	const active = useContext(ActiveScreenContext);
-	const { settled, tracker } = useSettleTracker();
 	const latestInterest = useRef(interest);
 	const subscription = useRef<undefined | EntityWatchSubscription>(undefined);
 	useEffect(() => {
@@ -32,18 +32,17 @@ export const useEntitySettle = (interest: EntityWatch) => {
 			return undefined;
 		}
 		const watch = entityTransport(() =>
-			client.entities.watch(latestInterest.current, tracker.stage),
+			client.entities.watch(latestInterest.current, () => undefined),
 		);
 		subscription.current = watch;
 		return () => {
 			subscription.current = undefined;
 			entityTransport(() => watch?.dispose());
 		};
-	}, [client, active, tracker]);
+	}, [client, active]);
 	useEffect(() => {
 		entityTransport(() => subscription.current?.update(interest));
 	}, [interest]);
-	return { settled, commit: tracker.commit };
 };
 
 export const useEntityRefresh = (options: {

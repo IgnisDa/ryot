@@ -18,9 +18,11 @@ in-flight fetches, and keeps for the session; the response is immutable for the 
 reloads reuse the browser or WebView HTTP cache. A plugin whose client data fails to load lists
 without entity routes, presentations, or assistant starters until the next catalog load. Mutations
 do not refresh the catalog; its event stream does, and the shared event-stream reader reconnects
-after about two missed server heartbeats. `catalog-invalidated` refetches it, and `connected`
-refetches only when its version differs from the loaded catalog's. Each refetch advances the
-invalidation revision that ingestion consumers and page freshness checks follow.
+after about two missed server heartbeats. The provider closes the stream while the document is
+hidden, so background tabs leave the browser's few HTTP/1.1 connections free. `catalog-invalidated`
+refetches it, and `connected` refetches only when its version differs from the loaded catalog's.
+Each refetch advances the invalidation revision that ingestion consumers and page freshness checks
+follow.
 
 `modules/pages` owns how a prepared page executes: `preparation` resolves targets and freshness,
 `documents` selects route data and constructs `srcdoc`, `runtime` holds the document host that
@@ -161,12 +163,21 @@ offers Reload; its copy says the write may have been saved if an earlier attempt
 `transport`. Retry is offered for `transport` and `malformed-result` entries while the captured
 installation is still in the catalog, and resends the identical input, idempotency key, and content
 hash. `operation-failed`, `changes-conflict` (with its conflict
-code, shown as changed elsewhere), and `operation-rejected` (with its message) are final. Successful results run `mutationCompleted.refresh`, refreshing pages, and auto-dismiss
-after six seconds; failures stay until dismissed. `background-operation-settled` reaches the
+code, shown as changed elsewhere), and `operation-rejected` (with its message) are final. Successful
+results run `mutationCompleted.refresh`, refreshing pages, and auto-dismiss after six seconds, or
+twelve with follow-ups; failures stay until dismissed. `background-operation-settled` reaches the
 accepting document only while its bridge session is active and the document has not been replaced.
 
+A successful result may carry `followUps` (`OperationFollowUps` in `@ryot-io/contract`): what a person
+can still do about the activity just saved. The tray keeps the entry open while a person hovers,
+focuses it or picks a date, and offers Undo, Change date, a star rating and one plugin-worded action. Choosing one
+invokes the operation `followUps` names, in the same entry and under a new idempotency key, with its opaque
+`context`, the action and the ID of every event the entry has created so far; a result with a
+`followUpContext` replaces that context for the next action. The tray knows nothing else
+about the activity; a result whose `followUps` does not decode offers none.
+
 The shell renders the tray through the UI SDK `ActivityTray`: a bottom-right stack on desktop and a
-bottom sheet above the safe area on compact screens. Labels are text nodes; status words, Retry,
+bottom sheet above the phone tab bar and safe area on compact screens. Labels are text nodes; status words, Retry,
 Reload, Dismiss, and the attribution format are kernel-owned. One polite live region announces changes,
 throttled to one announcement per two seconds with bursts coalesced.
 
@@ -262,7 +273,8 @@ is open, and departing the document cancels the request. Saved-view provider sea
 own history entry until that entry closes.
 The collection membership screen stays open after adds, detail edits, and removals, returning to its
 searchable collection list. Closing it reports the last membership change, or cancellation if none
-was made. Collection-specific requests open that membership first; Back returns to the list.
+was made. Collection-specific requests open that membership first; Back returns to the list, and
+removing the item from that collection closes the screen.
 The bulk collection-member screen shares that collection list and membership-field form. Adds pick
 a collection, collect its membership fields once for every item, and add only absent members;
 removals confirm first. Both write each membership through the ordinary collection commands with
@@ -277,22 +289,26 @@ inline form for a server-declared `editor` saved through the kernel editor endpo
 
 The command center (`modules/command-center`, opened by Mod+K, the sidebar Search row, or the
 forwarded iframe shortcut) is a combobox dialog over the shell's overlay arbitration; Escape and
-hardware Back close it through the shell back interceptor. Groups:
+Back close it through the shell back interceptor. Before anything is typed it lists the last
+destinations opened from it, stored per server/user scope on a best-effort basis, what the person
+logged last, and the trackers to log in; a new account sees its pages instead. While searching:
 
-- **Go to** shows active destinations in order and fixed kernel pages.
-- **Library** searches the selected views and the entity schemas contributed by selected
-  trackers. Everywhere widens the search to all authorized views that declare search
-  fields. The view list comes from `savedViewRecordsRecipe`; each view is queried with its own
-  `dataSources` and settings through `entityBrowserRecipe` (`searchText`, `pageSize` capped at 5), and
-  up to three rows are shown. Searches run on the SDK schedule: a 250ms debounce, interruption of
-  every superseded search, and a pending or error-with-retry row per group.
-- **Actions** opens Add to library with the current query. The destination list comes from
-  `libraryDestinationsRecipe`, grouped by plugin. Only an explicit single-type filter or a single
-  available destination skips the chooser. Source options stay with their source for the session.
-- **Recent**: with an empty input, the last eight destinations opened from the command center,
-  stored per server/user scope. Storage access is best-effort and the dialog renders without it.
-- **Ask**: while searching, a final row asks the assistant the typed text. It never takes the default
-  selection, so Enter still opens the top result.
+- **Top results** ranks the hits of every view searched: the pages in the sidebar, or every view
+  that declares a `librarySearch` query once Everywhere is chosen. The views come from
+  `librarySearchViewsRecipe`. When nothing matches, their `librarySimilar` queries look for names
+  spelled much like the text.
+- **Trackers** lists matching items and entries of personal trackers.
+- **Pages** matches destinations, collections and settings by name.
+- **Actions** opens Add to library with the current query, and widens the search to Everywhere. The
+  destination list comes from `libraryDestinationsRecipe`, grouped by plugin. Only an explicit
+  single-type filter or a single available destination skips the chooser. Source options stay with
+  their source for the session.
+- **Ask** asks the assistant the typed text. It never takes the default selection, so Enter still
+  opens the top result.
+
+Searches are debounced and a new one interrupts the last. Rows never belong to an older text than the
+one typed: results show together once all have answered or a short budget has passed, and later
+answers join them. A failed source is named above the rest.
 
 Home, the sidebar, the drawer and the phone bar consume the account arrangement. Navigation is the
 active destinations in order, with no grouping; the client never interprets destination keys. The
@@ -302,42 +318,62 @@ trackers, shortcuts, the last 7 days and recent moments stay outside it because 
 in a page document shares one JavaScript realm. The Personal app reads its journal for those
 moments. The root URL redirects to Home.
 
+Home lists the first steps plugins declare in `client.gettingStarted`, then importing history, until
+all are done or the account dismisses them (`user.gettingStartedDismissed`). Whether a step is done
+is read from the account's records, never stored. An account that took the server's time zone during
+an upgrade (`user.timeZoneAssumed`) is asked once whether to use the device's; saving a time zone
+settles it. An upgraded account starts with the steps dismissed.
+
 ## Overlays And Back
 
 Overlay dismissal follows ownership:
 
-- React-state overlays register a `BackInterceptor`; Android hardware Back and the kernel's
-  overlay edge-swipe close them before history is popped, including at a destination root.
+- Every overlay registers a back interceptor: dialogs, sheets, drawers, menus and selects.
+  Android hardware Back, the overlay edge-swipe and the browser's Back close the topmost one before
+  history is popped, including at a destination root. `BackClosesOverlays` is the root route's
+  blocker for the browser's Back.
+- A browser reports Back only between steps of one document, so `createVisitHistory` keeps a copy
+  of a visit's first page one step below it. Reaching the copy closes the topmost overlay and returns
+  to the page, or carries on out of the app. The copy is added when something opens on the first page
+  or the page is left for another, so it never discards steps ahead. It carries the router's own
+  state unread, under the `ryotVisitStep` mark; the router sees neither the copy nor the mark, so
+  `canGoBack`, entry keys, scroll and focus ignore it.
 - URL-state overlays push a history entry and close by popping it, with replace only for direct
-  entry. They do not register an interceptor.
+  entry. Closing one from the browser's Back lets that same step through.
+- The app's own steps back go through `useStepBack`, which closes nothing on the way.
 
 The UI SDK owns document-local focus, Escape, outside dismissal and shortcut scope. The kernel
 selects which document receives semantic Back, giving open shell overlays priority over the active
-iframe. The frame reports its open overlay count. A dismissal acknowledgment completes the request,
-and subsequent overlay state comes from the frame's registration lifecycle. Browser history Back
-uses its own navigation path.
+iframe. The frame reports how many overlays are open and how many of them cover the screen; only
+covering ones change the shell's chrome, so a menu leaves it alone. A dismissal acknowledgment
+completes the request, and subsequent overlay state comes from the frame's registration lifecycle.
 
 Every route has one `<main>`, one `<h1>`, and one `usePageTitle` owner, including pending, error,
 not-found, and plugin-ready branches. The root owns the skip link and route announcer.
 
 ## Plugin permissions
 
-Before loading a document, the shell asks for consent to the set of plugin installations
+Before loading a document, the shell checks that the account allows every plugin installation
 sharing its JavaScript environment. Each contributor can see the page context, account preferences,
-query results, files and other contributors’ data in that environment. An approval covers any subset
-of its installations, so allowing the plugins on Home also covers their own pages, while a set with
-a new installation asks again. Home shows one row that opens the review; other pages show it in
-place. **Not now** stores nothing. Draft consent is bound to the preview code.
+query results, files and other contributors’ data in that environment. The answer is stored on the
+installation (`dataAllowed` in the plugin catalog), so it covers every page the plugin appears on
+and every device the person signs in on; uninstalling the plugin clears it. An answer names the
+activation it was given to, so one that arrives after a reinstall changes nothing. A page with a
+plugin that has no answer asks for that plugin.
+
+Home opens the question by itself once, while the account allows no plugin yet. After **Not now** it
+keeps one row that opens the review; other pages show the question in place. Draft consent is bound
+to the preview code and never stored.
 
 Each plugin's page under **Settings → Plugin preferences** changes its data access and its answered
 device requests. Turning off data access unloads affected frames and keeps the other plugins'
 access.
 
 Device requests require a current, active, single-plugin page, a declaration in the installed
-revision and a separate local decision for the server, account and installation. Home, Analytics
-and previews cannot request device access. The platform and OS may still decline. All five device
-features are disabled for plugins on iOS pending Apple approval, including Live Activities.
-The native implementation below describes the platform support behind that gate.
+revision and a separate local decision for the server, account and installation. Home, Analytics and
+previews cannot request device access. A kernel saved view such as Analytics can only offer a PNG of
+itself: the host shows the picture and saves it once the person chooses to. The platform and OS may
+still decline. Live Activities exist only on iOS.
 
 ## Native Builds
 
@@ -378,10 +414,16 @@ also requires a physical iOS device with the debugger detached.
 
 Android scheduling first creates an inexact alert, then upgrades through the non-prompting update
 API when exact-alarm access is available. This avoids an automatic Settings redirect if permission
-changes during scheduling. Revocation and Doze can still delay or remove alerts. Audible alerts use
-the system sound. `res/raw/silent.wav` supplies silence on Android 7, where notification channels do
-not exist. Web alerts require notification permission and a running host; closed-browser delivery is
-unsupported. No alert availability result replaces a plugin's persisted deadline.
+changes during scheduling. An alert left inexact for want of that access reports `canAllowExact`,
+and `allow-exact-alerts` opens the system setting, outside the device service's lock so other
+requests carry on; the plugin then schedules its running alerts again. The app keeps
+`SCHEDULE_EXACT_ALARM`, which the person grants, instead of `USE_EXACT_ALARM`, which Google Play
+limits to alarm and calendar apps. Notifications use the white `ic_stat_ryot` mark. Revocation and
+Doze can still delay or remove alerts. Audible alerts use the system sound. `res/raw/silent.wav`
+supplies silence on Android 7, where notification channels do not exist. Web alerts require
+notification permission and a running host; closed-browser delivery is unsupported. A tap on a web
+alert goes back to the window that showed it, or opens the alert's target when no window is left. No
+alert availability result replaces a plugin's persisted deadline.
 
 Tracker location fields read the WebView's Geolocation API only when the person chooses "Use my
 location". iOS declares when-in-use access and Android declares coarse and fine location, which
@@ -389,6 +431,13 @@ Capacitor's WebView requests at that moment; the app never requests background l
 
 Capacitor has no variant system, so platform build configuration owns app identity.
 `capacitor.config.ts` always records production identity and must not branch on environment.
+It sets no `backgroundColor`: until the page paints, `RyotBridgeViewController` on iOS and the
+`window_background` colour resource on Android follow the phone's light or dark setting.
+
+`ThemeController` sets the system bar icon style from the theme in use. Android WebViews before 140
+cannot draw behind the system bars, so Capacitor pads the window there; the `WindowColors` native
+plugin colours it with the page colour at the top and, while the phone tab bar is shown, the tab
+bar's colour at the bottom.
 
 |            | Debug             | Release       |
 | ---------- | ----------------- | ------------- |
@@ -406,7 +455,9 @@ other schemes are ignored. Native launch URLs replace the current entry. Android
 the global router history and exits only when no entry remains.
 
 On iOS, the bridge controller sizes the WebView with UIKit's keyboard layout guide. The shell and
-its iframes receive the same reduced layout height when the docked keyboard opens.
+its iframes receive the same reduced layout height when the docked keyboard opens. In a browser the
+keyboard covers the page instead, so `useKeyboardInset` publishes its height and the shell, expanded
+frames and modals shrink by it; the phone bar hides meanwhile.
 
 OAuth connection returns are the routing exception: the live attempt's `DeepLinkClaims` claim
 receives them instead of the router. `/oauth/login`, its signed `oauth_query`, and its independence
@@ -464,9 +515,9 @@ until a new authorization commits, even if storage deletion fails.
 
 ### Server Compatibility
 
-Native clients connect only to HTTPS servers. Onboarding rejects any other address, and a saved
-selection that isn't HTTPS is ignored, so the app returns to onboarding. The web client uses the
-origin that served it.
+Native clients connect only to HTTPS servers. Onboarding adds `https://` to an address typed without
+a scheme and rejects any other scheme, and a saved selection that isn't HTTPS is ignored, so the app
+returns to onboarding. The web client uses the origin that served it.
 
 App-store builds and self-hosted servers update independently, so native clients check the selected
 server before any route runs. The root route's `beforeLoad` asks `ServerService.compatibility`, which
@@ -500,7 +551,8 @@ interface locale.
   strings use `String(localized:)`, and the brand uses `Text(verbatim:)`. Both catalogs cover the
   authored interface locales; non-English entries are marked `needs_review` until native
   speakers check them.
-- The App target's only native text is the English location usage description in `App/Info.plist`.
+- The App target's only native text is the English camera, location, microphone and photo library
+  usage descriptions in `App/Info.plist`.
   Its display name is a per-configuration build setting, so it has no `InfoPlist.xcstrings`; a
   localized `CFBundleDisplayName` would override the Debug and Release names. `CFBundleLocalizations` in `App/Info.plist` lists the interface languages, so iOS can
   show system UI for the app, such as permission prompts and WebView form controls, in them.
@@ -522,8 +574,8 @@ gaps; neither is part of `bun run check`.
 
 ## Assets
 
-`assets/icon-only.png` drives app and web icons, `assets/logo.png` drives adaptive foregrounds and
-splash screens, and `assets/dev/logo.png` drives the iOS debug icon. Keep `logo.png` in RGBA format;
+`assets/icon-only.png` drives app and web icons, `assets/logo.png` drives adaptive foregrounds,
+splash screens and the Android notification icon, and `assets/dev/logo.png` drives the iOS debug icon. Keep `logo.png` in RGBA format;
 `capacitor-assets` otherwise composites its background incorrectly.
 
 Run `bun run generate-assets` after changing source art. `tooling/generate-assets.ts` owns generation

@@ -4,9 +4,11 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { positiveInt } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator, creditRoleProperties } from "../../../lib/role-accumulator";
+import { searchItem, searchNames, searchPages } from "../../../lib/search-item";
 import { toTitleCase } from "../../../lib/title-case";
 import { hardcoverQueries, hardcoverQuery, searchHardcover } from "../../../lib/vendors/hardcover";
 
@@ -14,12 +16,17 @@ export const search = defineProviderOperation("search", (input, host) =>
 	searchHardcover(host, input, hardcoverQueries.bookSearch, (document) =>
 		document.title.trim()
 			? [
-					{
+					searchItem({
 						title: document.title,
 						externalId: document.id,
-						...(document.image?.url ? { imageUrl: document.image.url } : {}),
-						...(document.release_year ? { metadata: [document.release_year] as const } : {}),
-					},
+						imageUrl: document.image?.url,
+						description: document.description,
+						metadata: [
+							...searchNames(document.author_names ?? []),
+							document.release_year,
+							searchPages(document.pages),
+						],
+					}),
 				]
 			: [],
 	),
@@ -66,7 +73,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 				unlinkedCreators: [],
 				publishYear: book.release_year,
 				publishDate: book.release_date,
-				pages: book.pages === null ? null : Math.max(0, book.pages),
+				pages: positiveInt(book.pages),
 				sourceUrl: `https://hardcover.app/books/${book.slug ?? book.id}`,
 				description: yield* normalizeRichDescription(book.description, "https://hardcover.app"),
 				images: remoteImages(

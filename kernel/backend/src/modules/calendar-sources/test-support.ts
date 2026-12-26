@@ -1,5 +1,5 @@
-import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest";
 import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest/queries";
 import { EntitySchemaSlug, type PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";
 import { column, eq, field, pluginId, table } from "@ryot-io/ryotql";

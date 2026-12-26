@@ -1,4 +1,4 @@
-import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type { EntityId, UserId } from "@ryot-io/contract/schema/brands";
 import type {

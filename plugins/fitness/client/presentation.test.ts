@@ -14,12 +14,13 @@ const reference = (entityId: string, entitySchemaSlug: string) => ({
 	translationStatus: { state: "succeeded", availability: "complete" } as const,
 });
 const metric = {
+	presentationKind: null,
+	presentationUnit: "kg",
 	presentationImage: null,
 	presentationId: "metric",
-	presentationCallout: null,
-	presentationPrimary: "kg",
+	presentationComment: null,
 	presentationName: "Weight",
-	presentationSecondary: null,
+	presentationCreatedAt: null,
 };
 
 it("renders public measurement cards without requiring private readings", () => {
@@ -28,7 +29,7 @@ it("renders public measurement cards without requiring private readings", () => 
 	const data = Result.getOrThrow(
 		fitnessEntityCardPresentation.prepare({ sources, references, formatters: testFormatters }),
 	);
-	expect(data["metric"]).toMatchObject({ primary: "kg", name: "Weight" });
+	expect(data["metric"]).toMatchObject({ unit: "kg", name: "Weight" });
 	expect(
 		Result.isFailure(
 			prepareFitnessPresentations({ sources, references, formatters: testFormatters }),
@@ -50,5 +51,5 @@ it("renders public measurement cards without requiring private readings", () => 
 			]),
 		}),
 	);
-	expect(owner["metric"]).toMatchObject({ primary: "kg", latest: { value: 73.6, day: "Oct 8" } });
+	expect(owner["metric"]).toMatchObject({ unit: "kg", latest: { value: 73.6, day: "Oct 8" } });
 });

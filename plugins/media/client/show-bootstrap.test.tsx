@@ -5,6 +5,7 @@ import {
 	CLIENT_ARTIFACT_FORMAT,
 	CLIENT_BRIDGE_PROTOCOL_VERSION,
 	CLIENT_COMPILER_VERSION,
+	PluginBridgeDeviceStorageRequest,
 	type PluginBridgeInit,
 	PluginBridgeRyotQLRequest,
 } from "@ryot-io/plugin-client-contract";
@@ -19,13 +20,16 @@ import { bindTestRequest, requireInlineDocument } from "@ryot-io/ryotql-recipes/
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
+import type { ComponentType } from "react";
 
 import type { MediaImage } from "../shared/media-image";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
 import { servedProviderName } from "../tests/client/served-names";
+import { showEpisodeRow, showSeasonRow } from "../tests/client/show/episodes-fixture";
 import { artworkSummaryFixture } from "../tests/client/summary-fixture";
 import { mediaMessages } from "../tests/client/test-support";
 import { ryotqlDocumentNodes } from "../tests/ryotql-test-utils";
+import ShowEpisodePage from "./entries/show-episode/screen";
 import ShowDetailPage from "./entries/show/screen";
 
 const metadata = {
@@ -68,10 +72,11 @@ const readyResponse = {
 			{
 				owned: false,
 				id: "show-1",
-				ownedEpisodes: 0,
-
+				trailers: null,
 				totalSeasons: 2,
 				isCustom: false,
+				ownedEpisodes: 0,
+				userRating: null,
 				totalEpisodes: 12,
 				publishYear: 2025,
 				state: "complete",
@@ -145,44 +150,57 @@ const openTestClock = () => {
 	return clock;
 };
 
-const openShow = (clock?: ReturnType<typeof createTestRyotClock>) => {
+const openShow = (
+	clock?: ReturnType<typeof createTestRyotClock>,
+	opened: {
+		readonly entityId: string;
+		readonly Page: ComponentType;
+		readonly entitySchemaSlug: string;
+	} = { entityId: "show-1", Page: ShowDetailPage, entitySchemaSlug: "show" },
+) => {
+	const { Page, entityId, entitySchemaSlug } = opened;
 	document.body.innerHTML = '<div id="app"></div>';
 	const bootstrap = startTestPluginBridge(
-		(offer) => (clock ?? openTestClock()).bootstrap.bootstrapClientPage(ShowDetailPage, {}, offer),
+		(offer) => (clock ?? openTestClock()).bootstrap.bootstrapClientPage(Page, {}, offer),
 		metadata,
 	);
 	bootstraps.push(bootstrap);
 	const { port } = bootstrap;
 	const messages: unknown[] = [];
-	port.addEventListener("message", ({ data }) => messages.push(data));
+	port.addEventListener("message", ({ data }) => {
+		messages.push(data);
+		const storage = Schema.decodeUnknownResult(PluginBridgeDeviceStorageRequest)(data);
+		if (Result.isSuccess(storage)) {
+			port.postMessage({
+				value: null,
+				outcome: "success",
+				type: "device-storage-result",
+				requestId: storage.success.requestId,
+			});
+		}
+	});
 	port.start();
 	port.postMessage({
 		...init,
 		page: {
 			view: null,
 			settings: {},
-			dataSources: null,
 			route: { params: {} },
 			renderer: { kind: "plugin", pluginId: "media-owner", exportName: "show-detail" },
+			target: { entityId, kind: "entity", entitySchemaSlug, entitySchemaPluginId: "media-owner" },
 			contributors: [
 				pluginContributor({ name: "media", pluginId: "media-owner", packageId: PLUGIN_PACKAGE_ID }),
 			],
-			target: {
-				kind: "entity",
-				entityId: "show-1",
-				entitySchemaSlug: "show",
-				entitySchemaPluginId: "media-owner",
-			},
 		},
 	});
 	port.postMessage({
 		index: 0,
-		key: "show-1",
+		key: entityId,
 		compact: false,
 		edgeBack: false,
 		type: "location",
 		leading: "drawer",
-		location: { search: "", kind: "entity", entityId: "show-1", entitySchemaSlug: "show" },
+		location: { entityId, search: "", kind: "entity", entitySchemaSlug },
 	});
 	return { port, messages, container: document.getElementById("app") };
 };
@@ -288,6 +306,88 @@ afterEach(() => {
 });
 
 describe("ShowScreen", () => {
+	it.live(
+		"opens an episode's show at its season with the episode's sheet on top",
+		() =>
+			Effect.gen(function* () {
+				const { port, messages, container } = openShow(undefined, {
+					Page: ShowEpisodePage,
+					entityId: "episode-7",
+					entitySchemaSlug: "show-episode",
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(queryRequestsFor(messages, "opened")).toHaveLength(1)),
+				);
+				reply(port, queryRequestFor(messages, "opened").requestId, {
+					outcome: "success",
+					response: {
+						data: {
+							opened: rows([
+								{
+									...showEpisodeRow,
+									isCustom: false,
+									seasonNumber: 2,
+									id: "episode-7",
+									episodeNumber: 7,
+									name: "The Return",
+									parentId: "show-1",
+									containerId: "season-2",
+								},
+							]),
+						},
+					},
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(queryRequestsFor(messages, "summary")).toHaveLength(1)),
+				);
+				expect(
+					ryotqlDocumentNodes(bindTestRequest(queryRequestsFor(messages, "summary")[0]?.request)),
+				).toContain("show-1");
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(document.querySelector('[role="dialog"]')?.textContent).toContain("The Return"),
+					),
+				);
+				reply(port, queryRequestFor(messages, "summary").requestId, {
+					outcome: "success",
+					response: readyResponse,
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(queryRequestsFor(messages, "seasons")).toHaveLength(1)),
+				);
+				reply(port, queryRequestFor(messages, "seasons").requestId, {
+					outcome: "success",
+					response: {
+						data: {
+							seasons: rows([showSeasonRow, { ...showSeasonRow, id: "season-2", seasonNumber: 2 }]),
+							show: rows([
+								{
+									id: "show-1",
+									seasonTotal: 2,
+									restriction: null,
+									schemaSlug: "show",
+									name: "Tracer Show",
+									episodeOrders: null,
+									lastSeasonNumber: 2,
+									translationStatus: { state: "idle", availability: "none" },
+									populationStatus: { state: "succeeded", availability: "complete" },
+									relatedPopulationStatus: { state: "succeeded", availability: "complete" },
+								},
+							]),
+						},
+					},
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(queryRequestsFor(messages, "episodes")).toHaveLength(1)),
+				);
+				expect(
+					ryotqlDocumentNodes(bindTestRequest(queryRequestsFor(messages, "episodes")[0]?.request)),
+				).toContain("season-2");
+				expect(container?.textContent).toContain("Tracer Show");
+			}),
+		testTimeout,
+	);
+
 	it.live(
 		"queries the live entity after same-document entity navigation",
 		() =>

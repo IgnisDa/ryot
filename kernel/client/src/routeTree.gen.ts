@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as InstanceAdminRouteRouteImport } from './routes/instance-admin/route'
+import { Route as InviteRouteImport } from './routes/invite'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as UpdateRequiredRouteImport } from './routes/update-required'
@@ -50,7 +51,7 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsAdministrationRouteImport } from './routes/_authenticated/settings/administration'
 import { Route as AuthenticatedSettingsAssistantRouteImport } from './routes/_authenticated/settings/assistant'
 import { Route as AuthenticatedSettingsBackupsRouteImport } from './routes/_authenticated/settings/backups'
-import { Route as AuthenticatedSettingsHiddenTitlesRouteImport } from './routes/_authenticated/settings/hidden-titles'
+import { Route as AuthenticatedSettingsHiddenItemsRouteImport } from './routes/_authenticated/settings/hidden-items'
 import { Route as AuthenticatedSettingsNotificationChannelsRouteImport } from './routes/_authenticated/settings/notification-channels'
 import { Route as AuthenticatedSettingsOauthReturnRouteImport } from './routes/_authenticated/settings/oauth-return'
 import { Route as AuthenticatedSettingsPluginsRouteImport } from './routes/_authenticated/settings/plugins'
@@ -68,7 +69,6 @@ import { Route as AuthenticatedSettingsImportDataIndexRouteImport } from './rout
 import { Route as AuthenticatedSettingsImportDataRunIdRouteImport } from './routes/_authenticated/settings/import-data/$runId'
 import { Route as AuthenticatedSettingsIntegrationsIndexRouteImport } from './routes/_authenticated/settings/integrations/index'
 import { Route as AuthenticatedSettingsIntegrationsIntegrationIdRouteImport } from './routes/_authenticated/settings/integrations/$integrationId'
-import { Route as AuthenticatedSettingsPluginPreferencesIndexRouteImport } from './routes/_authenticated/settings/plugin-preferences/index'
 import { Route as AuthenticatedSettingsPluginPreferencesInstallationIdRouteImport } from './routes/_authenticated/settings/plugin-preferences/$installationId'
 import { Route as AuthenticatedTrackersTrackerIdIndexRouteImport } from './routes/_authenticated/trackers/$trackerId/index'
 import { Route as AuthenticatedTrackersTrackerIdEditRouteImport } from './routes/_authenticated/trackers/$trackerId/edit'
@@ -99,6 +99,11 @@ const DemoRoute = DemoRouteImport.update({
 const InstanceAdminRouteRoute = InstanceAdminRouteRouteImport.update({
   id: '/instance-admin',
   path: '/instance-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteRoute = InviteRouteImport.update({
+  id: '/invite',
+  path: '/invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -297,10 +302,10 @@ const AuthenticatedSettingsBackupsRoute =
     path: '/backups',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsHiddenTitlesRoute =
-  AuthenticatedSettingsHiddenTitlesRouteImport.update({
-    id: '/hidden-titles',
-    path: '/hidden-titles',
+const AuthenticatedSettingsHiddenItemsRoute =
+  AuthenticatedSettingsHiddenItemsRouteImport.update({
+    id: '/hidden-items',
+    path: '/hidden-items',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsNotificationChannelsRoute =
@@ -404,12 +409,6 @@ const AuthenticatedSettingsIntegrationsIntegrationIdRoute =
     path: '/integrations/$integrationId',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsPluginPreferencesIndexRoute =
-  AuthenticatedSettingsPluginPreferencesIndexRouteImport.update({
-    id: '/plugin-preferences/',
-    path: '/plugin-preferences/',
-    getParentRoute: () => AuthenticatedSettingsRouteRoute,
-  } as any)
 const AuthenticatedSettingsPluginPreferencesInstallationIdRoute =
   AuthenticatedSettingsPluginPreferencesInstallationIdRouteImport.update({
     id: '/plugin-preferences/$installationId',
@@ -458,6 +457,7 @@ export interface FileRoutesByFullPath {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/invite': typeof InviteRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
@@ -491,7 +491,7 @@ export interface FileRoutesByFullPath {
   '/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/settings/backups': typeof AuthenticatedSettingsBackupsRoute
-  '/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
+  '/settings/hidden-items': typeof AuthenticatedSettingsHiddenItemsRoute
   '/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -514,7 +514,6 @@ export interface FileRoutesByFullPath {
   '/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/settings/import-data/': typeof AuthenticatedSettingsImportDataIndexRoute
   '/settings/integrations/': typeof AuthenticatedSettingsIntegrationsIndexRoute
-  '/settings/plugin-preferences/': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
   '/trackers/$trackerId/': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/p/$publisher/$name/': typeof AuthenticatedPPublisherNameIndexRoute
@@ -524,6 +523,7 @@ export interface FileRoutesByTo {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/invite': typeof InviteRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
@@ -556,7 +556,7 @@ export interface FileRoutesByTo {
   '/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/settings/backups': typeof AuthenticatedSettingsBackupsRoute
-  '/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
+  '/settings/hidden-items': typeof AuthenticatedSettingsHiddenItemsRoute
   '/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -578,7 +578,6 @@ export interface FileRoutesByTo {
   '/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/settings/import-data': typeof AuthenticatedSettingsImportDataIndexRoute
   '/settings/integrations': typeof AuthenticatedSettingsIntegrationsIndexRoute
-  '/settings/plugin-preferences': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
   '/trackers/$trackerId': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/p/$publisher/$name': typeof AuthenticatedPPublisherNameIndexRoute
@@ -591,6 +590,7 @@ export interface FileRoutesById {
   '/@{$handle}': typeof AtChar123handleChar125Route
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
+  '/invite': typeof InviteRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/update-required': typeof UpdateRequiredRoute
@@ -625,7 +625,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/_authenticated/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/_authenticated/settings/backups': typeof AuthenticatedSettingsBackupsRoute
-  '/_authenticated/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
+  '/_authenticated/settings/hidden-items': typeof AuthenticatedSettingsHiddenItemsRoute
   '/_authenticated/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/_authenticated/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/_authenticated/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -648,7 +648,6 @@ export interface FileRoutesById {
   '/_authenticated/v/k/$slug': typeof AuthenticatedVKSlugRoute
   '/_authenticated/settings/import-data/': typeof AuthenticatedSettingsImportDataIndexRoute
   '/_authenticated/settings/integrations/': typeof AuthenticatedSettingsIntegrationsIndexRoute
-  '/_authenticated/settings/plugin-preferences/': typeof AuthenticatedSettingsPluginPreferencesIndexRoute
   '/_authenticated/trackers/$trackerId/': typeof AuthenticatedTrackersTrackerIdIndexRoute
   '/_authenticated/p/$publisher/$name/$': typeof AuthenticatedPPublisherNameSplatRoute
   '/_authenticated/p/$publisher/$name/': typeof AuthenticatedPPublisherNameIndexRoute
@@ -662,6 +661,7 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/auth'
     | '/demo'
+    | '/invite'
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
@@ -695,7 +695,7 @@ export interface FileRouteTypes {
     | '/settings/administration'
     | '/settings/assistant'
     | '/settings/backups'
-    | '/settings/hidden-titles'
+    | '/settings/hidden-items'
     | '/settings/notification-channels'
     | '/settings/oauth-return'
     | '/settings/plugins'
@@ -718,7 +718,6 @@ export interface FileRouteTypes {
     | '/v/k/$slug'
     | '/settings/import-data/'
     | '/settings/integrations/'
-    | '/settings/plugin-preferences/'
     | '/trackers/$trackerId/'
     | '/p/$publisher/$name/$'
     | '/p/$publisher/$name/'
@@ -728,6 +727,7 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/auth'
     | '/demo'
+    | '/invite'
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
@@ -760,7 +760,7 @@ export interface FileRouteTypes {
     | '/settings/administration'
     | '/settings/assistant'
     | '/settings/backups'
-    | '/settings/hidden-titles'
+    | '/settings/hidden-items'
     | '/settings/notification-channels'
     | '/settings/oauth-return'
     | '/settings/plugins'
@@ -782,7 +782,6 @@ export interface FileRouteTypes {
     | '/v/k/$slug'
     | '/settings/import-data'
     | '/settings/integrations'
-    | '/settings/plugin-preferences'
     | '/trackers/$trackerId'
     | '/p/$publisher/$name/$'
     | '/p/$publisher/$name'
@@ -794,6 +793,7 @@ export interface FileRouteTypes {
     | '/@{$handle}'
     | '/auth'
     | '/demo'
+    | '/invite'
     | '/onboarding'
     | '/reset-password'
     | '/update-required'
@@ -828,7 +828,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/administration'
     | '/_authenticated/settings/assistant'
     | '/_authenticated/settings/backups'
-    | '/_authenticated/settings/hidden-titles'
+    | '/_authenticated/settings/hidden-items'
     | '/_authenticated/settings/notification-channels'
     | '/_authenticated/settings/oauth-return'
     | '/_authenticated/settings/plugins'
@@ -851,7 +851,6 @@ export interface FileRouteTypes {
     | '/_authenticated/v/k/$slug'
     | '/_authenticated/settings/import-data/'
     | '/_authenticated/settings/integrations/'
-    | '/_authenticated/settings/plugin-preferences/'
     | '/_authenticated/trackers/$trackerId/'
     | '/_authenticated/p/$publisher/$name/$'
     | '/_authenticated/p/$publisher/$name/'
@@ -864,6 +863,7 @@ export interface RootRouteChildren {
   AtChar123handleChar125Route: typeof AtChar123handleChar125Route
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
+  InviteRoute: typeof InviteRoute
   OnboardingRoute: typeof OnboardingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   UpdateRequiredRoute: typeof UpdateRequiredRoute
@@ -915,6 +915,13 @@ declare module '@tanstack/react-router' {
       path: '/instance-admin'
       fullPath: '/instance-admin'
       preLoaderRoute: typeof InstanceAdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invite': {
+      id: '/invite'
+      path: '/invite'
+      fullPath: '/invite'
+      preLoaderRoute: typeof InviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -1169,11 +1176,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsBackupsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/settings/hidden-titles': {
-      id: '/_authenticated/settings/hidden-titles'
-      path: '/hidden-titles'
-      fullPath: '/settings/hidden-titles'
-      preLoaderRoute: typeof AuthenticatedSettingsHiddenTitlesRouteImport
+    '/_authenticated/settings/hidden-items': {
+      id: '/_authenticated/settings/hidden-items'
+      path: '/hidden-items'
+      fullPath: '/settings/hidden-items'
+      preLoaderRoute: typeof AuthenticatedSettingsHiddenItemsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/notification-channels': {
@@ -1295,13 +1302,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsIntegrationsIntegrationIdRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/settings/plugin-preferences/': {
-      id: '/_authenticated/settings/plugin-preferences/'
-      path: '/plugin-preferences'
-      fullPath: '/settings/plugin-preferences/'
-      preLoaderRoute: typeof AuthenticatedSettingsPluginPreferencesIndexRouteImport
-      parentRoute: typeof AuthenticatedSettingsRouteRoute
-    }
     '/_authenticated/settings/plugin-preferences/$installationId': {
       id: '/_authenticated/settings/plugin-preferences/$installationId'
       path: '/plugin-preferences/$installationId'
@@ -1380,7 +1380,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAdministrationRoute: typeof AuthenticatedSettingsAdministrationRoute
   AuthenticatedSettingsAssistantRoute: typeof AuthenticatedSettingsAssistantRoute
   AuthenticatedSettingsBackupsRoute: typeof AuthenticatedSettingsBackupsRoute
-  AuthenticatedSettingsHiddenTitlesRoute: typeof AuthenticatedSettingsHiddenTitlesRoute
+  AuthenticatedSettingsHiddenItemsRoute: typeof AuthenticatedSettingsHiddenItemsRoute
   AuthenticatedSettingsNotificationChannelsRoute: typeof AuthenticatedSettingsNotificationChannelsRoute
   AuthenticatedSettingsOauthReturnRoute: typeof AuthenticatedSettingsOauthReturnRoute
   AuthenticatedSettingsPluginsRoute: typeof AuthenticatedSettingsPluginsRoute
@@ -1394,7 +1394,6 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsPluginPreferencesInstallationIdRoute: typeof AuthenticatedSettingsPluginPreferencesInstallationIdRoute
   AuthenticatedSettingsImportDataIndexRoute: typeof AuthenticatedSettingsImportDataIndexRoute
   AuthenticatedSettingsIntegrationsIndexRoute: typeof AuthenticatedSettingsIntegrationsIndexRoute
-  AuthenticatedSettingsPluginPreferencesIndexRoute: typeof AuthenticatedSettingsPluginPreferencesIndexRoute
 }
 
 const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteChildren =
@@ -1406,8 +1405,8 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
       AuthenticatedSettingsAdministrationRoute,
     AuthenticatedSettingsAssistantRoute: AuthenticatedSettingsAssistantRoute,
     AuthenticatedSettingsBackupsRoute: AuthenticatedSettingsBackupsRoute,
-    AuthenticatedSettingsHiddenTitlesRoute:
-      AuthenticatedSettingsHiddenTitlesRoute,
+    AuthenticatedSettingsHiddenItemsRoute:
+      AuthenticatedSettingsHiddenItemsRoute,
     AuthenticatedSettingsNotificationChannelsRoute:
       AuthenticatedSettingsNotificationChannelsRoute,
     AuthenticatedSettingsOauthReturnRoute:
@@ -1430,8 +1429,6 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
       AuthenticatedSettingsImportDataIndexRoute,
     AuthenticatedSettingsIntegrationsIndexRoute:
       AuthenticatedSettingsIntegrationsIndexRoute,
-    AuthenticatedSettingsPluginPreferencesIndexRoute:
-      AuthenticatedSettingsPluginPreferencesIndexRoute,
   }
 
 const AuthenticatedSettingsRouteRouteWithChildren =
@@ -1530,6 +1527,7 @@ const rootRouteChildren: RootRouteChildren = {
   AtChar123handleChar125Route: AtChar123handleChar125Route,
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
+  InviteRoute: InviteRoute,
   OnboardingRoute: OnboardingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   UpdateRequiredRoute: UpdateRequiredRoute,

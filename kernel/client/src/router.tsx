@@ -1,11 +1,9 @@
-import {
-	createBrowserHistory,
-	createRouter as createTanStackRouter,
-	type RouterHistory,
-} from "@tanstack/react-router";
+import { createRouter as createTanStackRouter, type RouterHistory } from "@tanstack/react-router";
 
 import { clientLoginFor } from "#/api/login";
 import { mainViewRouterOptions } from "#/modules/navigation/main-view";
+import { PageNotFound } from "#/modules/navigation/not-found";
+import { createVisitHistory } from "#/modules/navigation/visit-history";
 import type { RouterContext } from "#/routes/__root";
 import { routeTree } from "#/routeTree.gen";
 
@@ -13,7 +11,7 @@ type RouterApplicationContext = Omit<RouterContext, "getLogin" | "hostedOAuthQue
 
 export function getRouter(
 	context: RouterApplicationContext,
-	history: RouterHistory = createBrowserHistory(),
+	history: RouterHistory = createVisitHistory(context.backInterceptors),
 ) {
 	const reload: { current?: () => void } = {};
 	const router = createTanStackRouter({
@@ -22,6 +20,7 @@ export function getRouter(
 		...mainViewRouterOptions,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 30_000,
+		defaultNotFoundComponent: PageNotFound,
 		context: {
 			...context,
 			// Parsed router locations reserialize search parameters; OAuth signatures require the raw query.

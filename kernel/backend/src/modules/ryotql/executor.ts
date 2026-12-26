@@ -501,6 +501,9 @@ const compileExpression = (expr: ScalarExpression, ctx: Context): SqlFragment =>
 	if (expr.type === "conditional") {
 		return compileConditional(expr, ctx);
 	}
+	if (expr.type === "resemblance") {
+		return sql`word_similarity(${compileExpression(expr.right, ctx)}, ${compileExpression(expr.left, ctx)})::double precision`;
+	}
 	if (expr.type === "transform") {
 		return compileTextTransform(expr, ctx);
 	}
@@ -627,6 +630,9 @@ const expressionNullable = (expr: ScalarExpression, ctx: Context): boolean => {
 	return true;
 };
 
+/** Shared three-letter groups, as pg_trgm counts them, that still read as a misspelling. */
+const RESEMBLANCE = "0.5";
+
 const likePattern = (
 	operand: ScalarExpression,
 	ctx: Context,
@@ -736,6 +742,10 @@ const compilePredicate = (predicate: Predicate, ctx: Context, total = false): Sq
 			return total ? sql`COALESCE(${containment}, false)` : containment;
 		}
 		const match = sql`${compileExpression(predicate.left, ctx)} COLLATE "C" ILIKE ${likePattern(predicate.right, ctx, "contains")}`;
+		return total ? sql`COALESCE(${match}, false)` : match;
+	}
+	if (predicate.type === "resembles") {
+		const match = sql`word_similarity(${compileExpression(predicate.right, ctx)}, ${compileExpression(predicate.left, ctx)}) >= ${sql.raw(RESEMBLANCE)}`;
 		return total ? sql`COALESCE(${match}, false)` : match;
 	}
 	if (predicate.type === "startsWith") {

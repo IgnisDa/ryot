@@ -140,7 +140,11 @@ export const collectMediaTracker = Effect.fn(function* (input: MediaSourceInput,
 		if (descriptor.list) {
 			const lifecycle = normalizeLifecycleStatus(descriptor.list);
 			const event = lifecycle
-				? lifecycleEvent(lifecycle, fallbackDate(details, input.importedAt))
+				? lifecycleEvent(
+						lifecycle,
+						// Any other status is how things stand now, which is after the last day it was seen.
+						lifecycle === "complete" ? fallbackDate(details, input.importedAt) : input.importedAt,
+					)
 				: null;
 			if (event) {
 				events.push(event);

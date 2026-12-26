@@ -1,9 +1,7 @@
 import { DbError } from "@ryot-io/contract/errors";
-import {
-	type PluginConfigSchema,
-	PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest/config-schema";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type DeclarationReference,

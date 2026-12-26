@@ -152,9 +152,22 @@ export const scheduleNativeAlert = Effect.fn("scheduleNativeAlert")(function* (
 			catch: platformError,
 			try: () => platform.checkExactNotificationSetting(),
 		});
-		return {
-			status: current.exact_alarm === "granted" && !result.warning ? "scheduled" : "inexact",
-		} as const;
+		if (current.exact_alarm !== "granted") {
+			return { status: "inexact", canAllowExact: true } as const;
+		}
+		return { status: result.warning ? "inexact" : "scheduled" } as const;
 	}
-	return { status: exact ? "scheduled" : "inexact" } as const;
+	return exact
+		? ({ status: "scheduled" } as const)
+		: ({ status: "inexact", canAllowExact: true } as const);
+});
+
+export const allowExactNativeAlerts = Effect.fn("allowExactNativeAlerts")(function* (
+	platform: Pick<LocalNotificationsPlugin, "changeExactNotificationSetting">,
+) {
+	const setting = yield* Effect.tryPromise({
+		catch: platformError,
+		try: () => platform.changeExactNotificationSetting(),
+	});
+	return { status: setting.exact_alarm === "granted" ? "done" : "denied" } as const;
 });

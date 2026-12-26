@@ -287,11 +287,11 @@ layer(
 					db
 						.insert(tables.integration)
 						.values([
-							serverIntegration("radarr", "radarr", "server-installation"),
-							serverIntegration("sonarr", "sonarr", "server-installation"),
-							serverIntegration("komga", "komga", "server-installation", { isDisabled: true }),
-							serverIntegration("other-plugin", "radarr", "other-plugin-installation"),
-							serverIntegration("other-user", "radarr", "other-user-installation", {
+							serverIntegration("greenhouse", "greenhouse", "server-installation"),
+							serverIntegration("nursery", "nursery", "server-installation"),
+							serverIntegration("orchard", "orchard", "server-installation", { isDisabled: true }),
+							serverIntegration("other-plugin", "greenhouse", "other-plugin-installation"),
+							serverIntegration("other-user", "greenhouse", "other-user-installation", {
 								userId: otherUserId,
 							}),
 						]),
@@ -301,9 +301,11 @@ layer(
 					yield* repository.listPluginProviderSettings({
 						userId,
 						pluginId,
-						providers: ["radarr", "komga"],
+						providers: ["greenhouse", "orchard"],
 					}),
-				).toEqual([{ provider: "radarr", providerSpecifics: { baseUrl: "https://radarr.lan" } }]);
+				).toEqual([
+					{ provider: "greenhouse", providerSpecifics: { baseUrl: "https://greenhouse.lan" } },
+				]);
 				expect(
 					yield* repository.listPluginProviderSettings({ userId, pluginId, providers: [] }),
 				).toEqual([]);

@@ -35,7 +35,6 @@ const mountProcessing = (children: ReactNode) => {
 				settings: {},
 				rendererName: "workouts",
 				savedViewId: "all-workouts",
-				dataSources: { queries: {} },
 			}),
 			contributors: [
 				pluginContributor({
@@ -129,12 +128,12 @@ describe("calculated display readiness", () => {
 					const { page, settle } = mountProcessing(<Workout />);
 					const body = within(document.body);
 					yield* settle("ready", () => {
-						expect(document.body.textContent).toContain("1,000 kg × reps");
+						expect(document.body.textContent).toContain("1,000 kg");
 					});
 					page.send({ type: "page-refresh" });
 					yield* settle(status, () => {
-						expect(document.body.textContent).toContain("1,000 kg × reps");
-						expect(document.body.textContent).toContain("+500 kg × reps");
+						expect(document.body.textContent).toContain("1,000 kg");
+						expect(document.body.textContent).toContain("+500 kg");
 						expect(body.getByRole("heading", { name: "Muscles worked" })).toBeTruthy();
 						expect(body.getByRole("columnheader", { name: "Est. 1RM" })).toBeTruthy();
 					});

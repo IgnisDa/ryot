@@ -62,23 +62,22 @@ it.live("accepts Media summary and exact charts on desktop and compact viewports
 		expect(yield* frame.getByRole("heading", { level: 1 }).count).toBe(1);
 		expect(yield* summary.getByRole("heading", { level: 1 }).count).toBe(0);
 		expect(yield* page.getByRole("heading", { level: 1, name: "Analytics" }).count).toBe(0);
-		yield* frame.getByText("Times in UTC.", { exact: true }).waitFor();
+		yield* frame.getByText("Time zone: Coordinated Universal Time").waitFor();
 
 		for (const [label, value] of [
-			["Titles completed", /^3\s*titles$/],
-			["Episodes finished", /^0\s*episodes$/],
+			["Titles completed", /^2\s*titles$/],
+			["Episodes finished", /^1\s*episode$/],
 			["Time spent", /^≥\s*0s$/],
 			["Active days", /^3\s*days$/],
 		] satisfies ReadonlyArray<readonly [string, RegExp]>) {
 			expect(yield* termDefinition(summary, label).innerText()).toMatch(value);
 		}
 		expect(yield* termDefinition(summary, "Titles completed", 2).innerText()).toBe(
-			"2 unique titles",
+			"3 times completed",
 		);
 		expect(yield* termDefinition(summary, "Active days", 2).innerText()).toBe("5 entries");
 		for (const name of [
 			"Pages sources: Recorded 40 pages and Estimated 60 pages",
-			"Episodes sources: Recorded 1 episode and Estimated 0 episodes",
 			"Time spent sources: Recorded 0s and Estimated 0s",
 		]) {
 			expect(yield* summary.getByRole("img", { name, exact: true }).count).toBe(1);
@@ -243,14 +242,11 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 		const { page, frame, summary, fixture, section } = yield* openMediaAnalytics();
 		const rankingsTab = frame.getByRole("tab", { exact: true, name: "Rankings" });
 		yield* rankingsTab.click();
-		const rankingTable = frame.getByRole("table", { exact: true, name: "Title rankings" });
-		yield* rankingTable.waitForFunction((table) => table.querySelectorAll("tbody tr").length === 3);
-		const initialRankings = yield* rankingTable.innerText();
+		const rankingList = frame.getByRole("list", { exact: true, name: "Title rankings" });
+		yield* rankingList.waitForFunction((list) => list.childElementCount === 3);
+		const initialRankings = yield* rankingList.innerText();
 
-		const bookDrill = rankingTable.getByRole("button", {
-			exact: true,
-			name: `View records contributing to ${fixture.entities.book.name}`,
-		});
+		const bookDrill = rankingList.getByRole("button", { name: fixture.entities.book.name });
 		yield* bookDrill.click();
 		const dialog = frame.getByRole("dialog");
 		yield* dialog.getByText("2 records", { exact: true }).waitFor();
@@ -261,7 +257,7 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 		const bookRecords = dialog.getByRole("table", { exact: true, name: "Media analytics records" });
 		expect(yield* bookRecords.locator("tbody tr").count).toBe(2);
 		for (const [date, dateLabel, details, amount] of [
-			["2026-09-02", "Sep 2, 2026", "Pages: 40 pages", "Pages: 40 recorded"],
+			["2026-09-02", "Sep 2, 2026", "Position: Page 40", "Pages: 40 recorded"],
 			["2026-09-04", "Sep 4, 2026", "Estimated from: 100 pages", "Pages: 60 estimated"],
 		] satisfies ReadonlyArray<readonly [string, string, string, string]>) {
 			const row = bookRecords.locator(`tbody tr:has(time[datetime="${date}"])`);
@@ -273,7 +269,7 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 			expect((yield* row.getByRole("cell").nth(4).innerText()).split("\n")).toContain(details);
 			expect((yield* row.getByRole("cell").nth(5).innerText()).split("\n")).toContain(amount);
 		}
-		expect(yield* bookRecords.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(1);
+		expect(yield* bookRecords.getByRole("row", { name: "Position: Page 40" }).count).toBe(1);
 		yield* page.keyboard.press("Escape");
 		yield* dialog.waitFor({ state: "hidden" });
 
@@ -284,7 +280,7 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 		yield* fixture.account.client.call((client) =>
 			client.events.update({
 				params: { eventId: progressId },
-				payload: { properties: { remove: [], set: { progressPages: 50 } } },
+				payload: { properties: { remove: [], set: { position: { position: 50, unit: "pages" } } } },
 			}),
 		);
 		yield* waitForEventProjections(fixture.account.client);
@@ -305,8 +301,8 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 			})
 			.waitFor();
 		yield* rankingsTab.click();
-		yield* rankingTable.waitForFunction((table) => table.querySelectorAll("tbody tr").length === 3);
-		expect(yield* rankingTable.innerText()).toBe(initialRankings);
+		yield* rankingList.waitForFunction((list) => list.childElementCount === 3);
+		expect(yield* rankingList.innerText()).toBe(initialRankings);
 		yield* bookDrill.click();
 		yield* dialog.getByText("2 records", { exact: true }).waitFor();
 		for (const [date, amount] of [
@@ -317,7 +313,7 @@ it.live("shows corrected Media sources in the summary and ranking records after 
 			expect(yield* row.count).toBe(1);
 			expect((yield* row.getByRole("cell").nth(5).innerText()).split("\n")).toContain(amount);
 		}
-		expect(yield* bookRecords.getByRole("row", { name: "Pages: 50 pages" }).count).toBe(1);
-		expect(yield* bookRecords.getByRole("row", { name: "Pages: 40 pages" }).count).toBe(0);
+		expect(yield* bookRecords.getByRole("row", { name: "Position: Page 50" }).count).toBe(1);
+		expect(yield* bookRecords.getByRole("row", { name: "Position: Page 40" }).count).toBe(0);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

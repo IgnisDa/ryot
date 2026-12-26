@@ -39,6 +39,11 @@ const tidy = ({ title, sections, introduction, ...draft }: PageDraft): PageDraft
 export const isSaved = ({ draft, saved }: Pick<DraftState, "draft" | "saved">) =>
 	draft === saved || stableStringify(tidy(draft)) === stableStringify(tidy(saved));
 
+/** Stands in a page's address until its first change is saved. */
+export const NEW_PAGE = "new";
+
+export const blankPage: PageDraft = { title: "", sections: [], byline: true, accent: "default" };
+
 type DraftState = {
 	readonly saving: boolean;
 	/** Saved since the page was opened or last published. */
@@ -50,12 +55,16 @@ type DraftState = {
 	/** What the preview shows and what is saved. */
 	readonly settled: PageDraft;
 	readonly error: null | Error;
+	/** Missing until the first change of a new page is saved. */
+	readonly page: string | undefined;
 };
 
 const opened = (
+	page: string | undefined,
 	{ draft, revision }: Pick<OwnedPage, "draft" | "revision">,
 	edited: boolean,
 ): DraftState => ({
+	page,
 	draft,
 	edited,
 	revision,
@@ -72,10 +81,10 @@ export const createDraftSession = ({
 	schedule,
 }: {
 	readonly schedule: Pick<ReturnType<typeof useRyotSchedule>, "run" | "after">;
-	readonly page: { readonly id: string } & Pick<OwnedPage, "draft" | "revision">;
+	readonly page: { readonly id: string | undefined } & Pick<OwnedPage, "draft" | "revision">;
 	readonly save: (input: typeof SavePage.Type) => Effect.Effect<typeof SavedPage.Type, Error>;
 }) => {
-	let state = opened(page, false);
+	let state = opened(page.id, page, false);
 	let cancelPause: undefined | (() => void);
 	const listeners = new Set<() => void>();
 	const update = (next: Partial<DraftState>) => {
@@ -85,13 +94,13 @@ export const createDraftSession = ({
 		}
 	};
 	const send = () => {
-		const { saved, saving, settled, revision } = state;
+		const { saved, saving, settled, page: id, revision } = state;
 		if (saving || saved === settled || sharingCode(state.error) === "stale") {
 			return;
 		}
 		update({ saving: true });
 		schedule.run(
-			save({ draft: settled, page: { revision, id: page.id } }).pipe(
+			save({ draft: settled, ...(id === undefined ? {} : { page: { id, revision } }) }).pipe(
 				Effect.match({
 					onFailure: (error) => update({ error, saving: false }),
 					onSuccess: (result) =>
@@ -100,6 +109,7 @@ export const createDraftSession = ({
 							edited: true,
 							saving: false,
 							saved: settled,
+							page: result.page,
 							revision: result.revision,
 						}),
 				}),
@@ -125,13 +135,13 @@ export const createDraftSession = ({
 		flush: settle,
 		current: () => state,
 		published: () => update({ edited: false }),
-		replace: (owned: Pick<OwnedPage, "draft" | "revision">) => {
-			cancelPause?.();
-			update(opened(owned, true));
-		},
 		subscribe: (listener: () => void) => {
 			listeners.add(listener);
 			return () => void listeners.delete(listener);
+		},
+		replace: (owned: Pick<OwnedPage, "draft" | "revision">) => {
+			cancelPause?.();
+			update(opened(state.page, owned, true));
 		},
 		edit: (draft: PageDraft, typing = false) => {
 			cancelPause?.();

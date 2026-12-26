@@ -28,8 +28,8 @@ const empty = () => Effect.succeed({ data: {} });
 
 const design = {
 	id: "reading",
-	itemName: "Book",
-	itemTypeId: "book",
+	itemName: "Bed",
+	itemTypeId: "bed",
 	name: "Reading log",
 	hintFieldId: "pages",
 	entryName: "Reading session",
@@ -127,7 +127,7 @@ it.live(
 				const card = yield* findCard();
 				expect(within(card).getByText("Creates a tracker")).toBeDefined();
 				expect(within(card).getByText("Reading log")).toBeDefined();
-				expect(within(card).getByText("Item").nextElementSibling?.textContent).toBe("Book");
+				expect(within(card).getByText("Item").nextElementSibling?.textContent).toBe("Bed");
 				expect(within(card).getByText("Entry").nextElementSibling?.textContent).toBe(
 					"Reading session",
 				);
@@ -149,7 +149,7 @@ it.live(
 						"Approving lets Ryo see the resulting fields and choices until someone else changes them or you revoke access. Ryo still can't read or change your entries.",
 					),
 				).toBeDefined();
-				expect(within(card).queryByText(/reading|book|fingerprint|tracker-key/)).toBeNull();
+				expect(within(card).queryByText(/reading|bed|fingerprint|tracker-key/)).toBeNull();
 				expect(within(card).queryByRole("button", { name: "Show raw input" })).toBeNull();
 				fireEvent.click(within(card).getByRole("button", { name: "Approve" }));
 				yield* Effect.promise(() =>

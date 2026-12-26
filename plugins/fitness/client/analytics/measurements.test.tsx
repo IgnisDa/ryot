@@ -41,6 +41,7 @@ const metric = (id: string, name: string, unit: null | string) => ({
 	firstAt: null,
 	latestAt: null,
 	pinnedAt: null,
+	readingCount: 0,
 	latestValue: null,
 });
 const pageResponse = (
@@ -99,7 +100,6 @@ const mountMeasurements = (clock: ReturnType<typeof createTestRyotClock>, select
 					settings: {},
 					savedViewId: "analytics",
 					rendererName: "analytics",
-					dataSources: { queries: {} },
 					view: { icon: "chart", name: "Analytics" },
 				}),
 				contributors: [
@@ -140,7 +140,6 @@ const mountOwnerSwitch = (clock: ReturnType<typeof createTestRyotClock>) =>
 					settings: {},
 					savedViewId: "analytics",
 					rendererName: "analytics",
-					dataSources: { queries: {} },
 					view: { icon: "chart", name: "Analytics" },
 				}),
 				contributors: [

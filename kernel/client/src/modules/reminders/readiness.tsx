@@ -9,6 +9,17 @@ import { reminderReadinessQuery } from "./service";
 
 const warningIcon = <AppIcon name="circle-alert" />;
 
+/** Says that the server sends nothing, however many channels someone adds. */
+export function DeliveryOffNotice() {
+	const t = useT();
+	const { data } = useRyotQuery(reminderReadinessQuery, undefined);
+	return data === undefined || data.configuration.deliveryEnabled ? null : (
+		<Notice tone="warning" icon={warningIcon}>
+			{t(kernelMessage("client.route.settings.notification-channels.delivery-off"))}
+		</Notice>
+	);
+}
+
 export function ReminderReadiness() {
 	const t = useT();
 	const query = useRyotQuery(reminderReadinessQuery, undefined);
@@ -53,7 +64,7 @@ export function ReminderReadiness() {
 									<Link
 										search={{ create: undefined }}
 										to="/settings/notification-channels"
-										className="shrink-0 text-label font-medium text-accent-text hover:underline"
+										className="touch-target relative shrink-0 text-label font-medium text-accent-text hover:underline"
 									>
 										{t(kernelMessage("client.reminders.readiness.manage"))}
 									</Link>

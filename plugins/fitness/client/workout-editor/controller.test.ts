@@ -155,6 +155,34 @@ describe("workout editor controller", () => {
 	);
 
 	it.live(
+		"saves a change while the device has yet to answer about alerts",
+		() =>
+			Effect.gen(function* () {
+				const saved = yield* Deferred.make<void>();
+				const asked = yield* Deferred.make<void>();
+				const harness = createController({
+					device: ({ action }) =>
+						action === "schedule"
+							? Deferred.succeed(asked, undefined).pipe(Effect.andThen(Effect.never))
+							: Effect.succeed({ status: "done" }),
+					onWrite: (value) => {
+						const decoded = decodeWorkoutEditorDraft(value);
+						return decoded._tag === "Success" && decoded.success.name === "Updated"
+							? Effect.asVoid(Deferred.succeed(saved, undefined))
+							: Effect.void;
+					},
+				});
+				yield* harness.controller.load();
+				yield* harness.controller.start(timerDraft()).pipe(Effect.forkChild);
+				yield* Deferred.await(asked);
+				harness.controller.change((current) => ({ ...current, name: "Updated" }));
+				yield* harness.controller.flush().pipe(Effect.forkChild);
+				yield* Deferred.await(saved);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"admits one caller before persistence and stays busy through acknowledged cleanup",
 		() =>
 			Effect.gen(function* () {
@@ -653,6 +681,55 @@ describe("workout editor controller", () => {
 			testTimeout,
 		);
 	}
+
+	it.live(
+		"allowing reschedules the pending rest alert",
+		() =>
+			Effect.gen(function* () {
+				let allowed = false;
+				const requests: PluginDeviceRequest[] = [];
+				const harness = createController({
+					pluginId: PluginId.make("fitness-installation"),
+					device: (request) =>
+						Effect.sync(() => {
+							requests.push(request);
+							if (request.action === "allow-exact-alerts") {
+								allowed = true;
+								return { status: "done" };
+							}
+							if (request.action !== "schedule") {
+								return { status: "done" };
+							}
+							return allowed ? { status: "scheduled" } : { status: "inexact", canAllowExact: true };
+						}),
+				});
+				yield* harness.controller.load();
+				yield* harness.controller.start({
+					...timerDraft(),
+					executionCountdown: undefined,
+					restCountdown: timerDraft().executionCountdown,
+				});
+				const waiting = harness.controller.getSnapshot();
+				expect(waiting.status === "ready" && waiting.canAllowExactAlerts).toBe(true);
+				requests.length = 0;
+
+				yield* harness.controller.allowExactAlerts();
+
+				expect(
+					requests
+						.filter(
+							(request) => request.action === "schedule" || request.action === "allow-exact-alerts",
+						)
+						.map((request) => ("key" in request ? request.key : request.action)),
+				).toEqual(["allow-exact-alerts", "fitness-workout-editor:draft-1:rest"]);
+				const exact = harness.controller.getSnapshot();
+				expect(exact.status === "ready" && exact.alertStatus).toEqual<unknown>({
+					rest: "scheduled",
+				});
+				expect(exact.status === "ready" && exact.canAllowExactAlerts).toBe(false);
+			}),
+		testTimeout,
+	);
 
 	it.live(
 		"keeps background alerts scheduled and reconciles their deadlines once on return",

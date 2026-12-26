@@ -1,9 +1,11 @@
+import { OperationRejectedError } from "@ryot-io/plugin-backend-sdk/operation";
 import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { createYoutubeHistoryClient as createSdkYoutubeHistoryClient } from "@ryot-io/plugin-backend-sdk/youtubei";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 
-import { MediaSandboxError, toMediaSandboxError } from "../failures";
+import { catalogMessage } from "../../../shared/messages.generated";
+import { type MediaSandboxError, toMediaSandboxError } from "../failures";
 import type { YoutubeHost } from "./youtube";
 
 export type HistoryClient = {
@@ -51,8 +53,8 @@ const isSignInPrompt = (item: unknown) => {
 export const requireSignedIn = (source: "YouTube" | "YouTube Music", items: readonly unknown[]) =>
 	items.some(isSignInPrompt)
 		? Effect.fail(
-				new MediaSandboxError({
-					message: `${source} history requires sign-in; authentication was not accepted`,
+				new OperationRejectedError({
+					reason: catalogMessage("service-failure.refused-cookie", { service: source }),
 				}),
 			)
 		: Effect.void;

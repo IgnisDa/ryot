@@ -4,7 +4,10 @@ import { Button } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
-import { AssistantConversationList } from "#/modules/assistant/conversation-list";
+import {
+	AssistantConversationList,
+	useAssistantConversations,
+} from "#/modules/assistant/conversation-list";
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import { AssistantStartScreen } from "#/modules/assistant/start";
 import { AuthService } from "#/modules/auth/service";
@@ -20,7 +23,8 @@ function AssistantHome() {
 	const disabled = useIsDemoSession(runtime.runSync(AuthService).session(server));
 	const edge = useEdge();
 	const navigate = useNavigate();
-	if (!edge.compact) {
+	const { isEmpty } = useAssistantConversations();
+	if (!edge.compact || isEmpty) {
 		return <AssistantStartScreen disabled={disabled} />;
 	}
 	return (

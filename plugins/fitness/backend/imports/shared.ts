@@ -2,6 +2,7 @@ import { parseCsvText } from "@ryot-io/plugin-backend-sdk/csv";
 import {
 	collectImportPage,
 	csvFraming,
+	decodeImportText,
 	importSourceBytes,
 } from "@ryot-io/plugin-backend-sdk/import-source";
 import {
@@ -17,6 +18,7 @@ import {
 	readImportCapture,
 	writeImportCapture,
 } from "@ryot-io/plugin-backend-sdk/imports";
+import { OperationRejectedError, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 
@@ -63,67 +65,76 @@ const encodeItem = Schema.encodeEffect(Schema.fromJsonString(genericImportWriteI
 const encodeChunk = Schema.encodeEffect(Schema.fromJsonString(genericImportChunkSchema));
 const serialize = importRecordSerializer(FitnessRecord);
 
-const collect = Effect.fn(function* (
-	source: string,
-	input: Extract<typeof FitnessStageInput.Type, { action: "collect" }>,
-) {
-	const page = yield* collectImportPage({
-		serialize,
-		frame: csvFraming,
-		offset: input.offset,
-		pageBytes: PAGE_BYTES,
-		eof: input.size !== null && input.offset === input.size,
-		read: importSourceBytes({ key: "uploadToken", length: PAGE_BYTES }),
-		carry: input.carry === null ? new Uint8Array() : yield* readImportCapture("sourceCarry"),
-		state: { header: input.header, itemIndex: input.itemIndex, headerPending: input.offset === 0 },
-		take: (frame, state) => {
-			const text = decoder.decode(frame);
-			if (state.headerPending) {
-				const header = text.trim();
-				if (encoder.encode(header).length > 8192) {
-					return Effect.fail(fitnessImportFailure("Fitness CSV header exceeds 8 KiB"));
+const collect = Effect.fn(
+	function* (source: string, input: Extract<typeof FitnessStageInput.Type, { action: "collect" }>) {
+		const page = yield* collectImportPage({
+			serialize,
+			frame: csvFraming,
+			offset: input.offset,
+			pageBytes: PAGE_BYTES,
+			eof: input.size !== null && input.offset === input.size,
+			read: importSourceBytes({ key: "uploadToken", length: PAGE_BYTES }),
+			carry: input.carry === null ? new Uint8Array() : yield* readImportCapture("sourceCarry"),
+			state: {
+				header: input.header,
+				itemIndex: input.itemIndex,
+				headerPending: input.offset === 0,
+			},
+			take: Effect.fnUntraced(function* (frame, state) {
+				const text = yield* decodeImportText(frame);
+				if (state.headerPending) {
+					const header = text.trim();
+					if (encoder.encode(header).length > 8192) {
+						return yield* reject(catalogMessage("import-failure.unreadable-file"));
+					}
+					if (!header) {
+						return yield* reject(catalogMessage("import-failure.empty-file"));
+					}
+					return { records: [], state: { ...state, header, headerPending: false } };
 				}
-				return header
-					? Effect.succeed({ records: [], state: { ...state, header, headerPending: false } })
-					: Effect.fail(fitnessImportFailure("Fitness CSV is empty or has no header row"));
-			}
-			const row = parseCsvText(`${state.header}\n${text}`).rows[0];
-			if (!row) {
-				return Effect.succeed({ state, records: [] });
-			}
-			let key = String(state.itemIndex).padStart(12, "0");
-			if (source === "hevy") {
-				key = hevyWorkoutKey(row);
-			}
-			if (source === "strong_app") {
-				key = strongAppWorkoutKey(row);
-			}
-			return Effect.succeed({
-				state: { ...state, itemIndex: state.itemIndex + 1 },
-				records: [{ key, row, failures: [], itemIndex: state.itemIndex }],
-			});
-		},
-	});
-	if (page.state.headerPending) {
-		return yield* fitnessImportFailure("Fitness CSV is empty or has no header row");
-	}
-	const carryFile = page.tail.length ? "source-carry.bin" : null;
-	const chunks: Array<{ name: string; contents: string | Uint8Array }> = [
-		{ name: "records.jsonl", contents: yield* serialize(page.records.sort(compare)) },
-	];
-	if (carryFile) {
-		chunks.push({ name: carryFile, contents: page.tail });
-	}
-	return yield* output({
-		...(yield* writeImportCapture(chunks)),
-		carryFile,
-		offset: page.offset,
-		header: page.state.header,
-		itemIndex: page.state.itemIndex,
-		done: page.eof && !page.tail.length,
-		totalSize: page.size ?? input.size ?? 0,
-	});
-});
+				const row = parseCsvText(`${state.header}\n${text}`).rows[0];
+				if (!row) {
+					return { state, records: [] };
+				}
+				let key = String(state.itemIndex).padStart(12, "0");
+				if (source === "hevy") {
+					key = hevyWorkoutKey(row);
+				}
+				if (source === "strong_app") {
+					key = strongAppWorkoutKey(row);
+				}
+				return {
+					state: { ...state, itemIndex: state.itemIndex + 1 },
+					records: [{ key, row, failures: [], itemIndex: state.itemIndex }],
+				};
+			}),
+		});
+		if (page.state.headerPending) {
+			return yield* reject(catalogMessage("import-failure.empty-file"));
+		}
+		const carryFile = page.tail.length ? "source-carry.bin" : null;
+		const chunks: Array<{ name: string; contents: string | Uint8Array }> = [
+			{ name: "records.jsonl", contents: yield* serialize(page.records.sort(compare)) },
+		];
+		if (carryFile) {
+			chunks.push({ name: carryFile, contents: page.tail });
+		}
+		return yield* output({
+			...(yield* writeImportCapture(chunks)),
+			carryFile,
+			offset: page.offset,
+			header: page.state.header,
+			itemIndex: page.state.itemIndex,
+			done: page.eof && !page.tail.length,
+			totalSize: page.size ?? input.size ?? 0,
+		});
+	},
+	Effect.mapError((error) =>
+		error instanceof ImportPipelineError
+			? new OperationRejectedError({ reason: catalogMessage("import-failure.unreadable-file") })
+			: error,
+	),
+);
 
 const merge = Effect.fn(function* (
 	input: Extract<typeof FitnessStageInput.Type, { action: "merge" }>,

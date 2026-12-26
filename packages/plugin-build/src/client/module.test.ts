@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 
 import { BunFileSystem, BunPath } from "@effect/platform-bun";
-import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest";
+import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest/metadata";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { clientDeclarationHash, type PluginClientArtifact } from "@ryot-io/plugin-client-contract";
 import {

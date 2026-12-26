@@ -1,13 +1,10 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
-import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
-import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import clsx from "clsx";
 import { type ReactNode, useId } from "react";
 
 import { optionChange } from "./option-change";
-import { useReportBlock } from "./report";
 
 export type RadioGroupOption = {
 	readonly label: Text;
@@ -30,22 +27,8 @@ export function RadioGroup<O extends RadioGroupOption>(props: {
 	readonly onChange: (value: O["value"]) => void;
 	readonly renderOption: (option: O, selected: boolean) => RadioGroupOptionView;
 }) {
-	const t = useT();
-	const report = useReportBlock(() => ({
-		kind: "text",
-		lines: [
-			t(
-				kernelMessage("ui.field-value", {
-					label: props.label,
-					value: props.options.find((option) => option.value === props.value)?.label ?? "",
-				}),
-			),
-		],
-	}));
-
 	return (
 		<BaseRadioGroup
-			ref={report}
 			aria-label={props.label}
 			value={props.value ?? null}
 			className={props.className}

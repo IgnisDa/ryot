@@ -8,7 +8,7 @@ import { type ReactElement, type ReactNode, useId, useMemo, useRef, useState } f
 
 import { ChipTrigger } from "./chips";
 import { AppIcon } from "./icon";
-import { useReportBlock } from "./report";
+import { popupFadeClass } from "./popup-motion";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
 export type SelectChoice<Value extends string = string> = Choice<Value> & { readonly label: Text };
@@ -37,8 +37,10 @@ const fieldClassName =
 	"flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 transition-colors duration-100 hover:border-text-muted motion-reduce:transition-none pointer-coarse:h-11";
 const compactClassName =
 	"inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-label whitespace-nowrap shadow-small transition-colors duration-100 hover:border-border-emphasis hover:bg-hover disabled:opacity-60 motion-reduce:transition-none pointer-coarse:h-11";
-const popupClassName =
-	"max-h-(--available-height) max-w-(--available-width) min-w-[min(var(--anchor-width),var(--available-width))] overflow-hidden rounded-lg border border-border bg-raised shadow-raised outline-none";
+const popupClassName = clsx(
+	popupFadeClass,
+	"max-h-(--available-height) max-w-(--available-width) min-w-[min(var(--anchor-width),var(--available-width))] overflow-hidden rounded-lg border border-border bg-raised shadow-raised outline-none",
+);
 const listClassName = "min-h-0 overflow-y-auto overscroll-contain p-1";
 const itemClassName =
 	"flex min-h-8 cursor-default items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-body text-text outline-none data-highlighted:bg-hover data-disabled:text-text-muted pointer-coarse:min-h-11";
@@ -65,7 +67,6 @@ export function Select<Value extends string>(
 	const valueLabel =
 		selection?.label ?? props.placeholder ?? t(kernelMessage("ui.select.placeholder"));
 	const label = t(kernelMessage("ui.field-value", { value: valueLabel, label: props.label }));
-	const report = useReportBlock(() => ({ kind: "text", lines: [label] }));
 	const trigger = (
 		<button
 			id={props.id}
@@ -89,7 +90,7 @@ export function Select<Value extends string>(
 			</span>
 		</button>
 	);
-	const control = props.searchable ? (
+	return props.searchable ? (
 		<ChoiceCombobox<Value, false>
 			{...props}
 			multiple={false}
@@ -103,13 +104,6 @@ export function Select<Value extends string>(
 		/>
 	) : (
 		<AnchoredSelect {...props} trigger={trigger} />
-	);
-	return compact ? (
-		<div ref={report} className="contents">
-			{control}
-		</div>
-	) : (
-		control
 	);
 }
 
@@ -243,7 +237,7 @@ function AnchoredSelect<Value extends string>(
 ) {
 	const [open, setOpen] = useState(false);
 	const actions = useRef<BaseSelect.Root.Actions>(null);
-	const overlay = useOverlayScope(open, () => actions.current?.close());
+	const overlay = useOverlayScope(open, () => actions.current?.close(), { popover: true });
 	return (
 		<BaseSelect.Root<Value>
 			open={open}
@@ -312,7 +306,7 @@ function ChoiceCombobox<Value extends string, Multiple extends boolean>(
 	const [open, setOpen] = useState(false);
 	const actions = useRef<Combobox.Root.Actions>(null);
 	const input = useRef<HTMLInputElement>(null);
-	const overlay = useOverlayScope(open, () => actions.current?.close());
+	const overlay = useOverlayScope(open, () => actions.current?.close(), { popover: true });
 	const { contains } = Combobox.useFilter({ locale });
 	const items = useMemo(
 		() =>

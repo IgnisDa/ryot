@@ -7,8 +7,10 @@ import { strictStruct } from "@ryot-io/plugin-kit/schema";
 import { recognizedMediaGenres } from "../../../../shared/media-genres";
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { positiveInt } from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import type { CodedUnlinkedCreator } from "../../../lib/role-accumulator";
+import { searchItem, searchNames, searchPages } from "../../../lib/search-item";
 import { fetchVendorJson } from "../../../lib/vendors/http";
 
 type GoogleBooksHost = Pick<ScriptHost, "httpCall" | "getPluginConfig">;
@@ -53,42 +55,25 @@ const parsePublishYear = (publishedDate: unknown) => {
 	return DateTime.getPartUtc(parsed.value, "year");
 };
 
-const IMAGE_LINK_KEYS = [
-	"thumbnail",
-	"smallThumbnail",
-	"small",
-	"medium",
-	"large",
-	"extraLarge",
-] as const;
+/** Every volume with picture links serves its cover from the same address, in the width asked for. */
+const coverUrl = (externalId: string, imageLinks: unknown, width?: number) =>
+	Object.values(asRecord(imageLinks) ?? {}).some((url) => stringValue(url) !== null)
+		? `https://books.google.com/books/content?${new URLSearchParams({
+				img: "1",
+				zoom: "1",
+				id: externalId,
+				source: "gbs_api",
+				printsec: "frontcover",
+				...(width === undefined ? {} : { fife: `w${width}` }),
+			}).toString()}`
+		: null;
 
-const collectImages = (imageLinks: unknown) => {
-	const record = asRecord(imageLinks);
-	if (!record) {
-		return [];
-	}
-	const imageSet = new Set<string>();
-	for (const key of IMAGE_LINK_KEYS) {
-		const url = stringValue(record[key]);
-		if (url) {
-			imageSet.add(url);
-		}
-	}
-	return [...imageSet];
-};
-
-const pickImage = (imageLinks: unknown) => {
-	const record = asRecord(imageLinks);
-	if (!record) {
-		return null;
-	}
-	for (const key of IMAGE_LINK_KEYS) {
-		const candidate = record[key];
-		if (typeof candidate === "string" && candidate.trim()) {
-			return candidate;
-		}
-	}
-	return null;
+const coverImages = (externalId: string, imageLinks: unknown) => {
+	const url = coverUrl(externalId, imageLinks, 800);
+	const thumbnailUrl = coverUrl(externalId, imageLinks, 300);
+	return url === null || thumbnailUrl === null
+		? []
+		: [{ url, thumbnailUrl, type: "remote" as const, purpose: "cover" as const }];
 };
 
 const collectUnlinkedCreators = (authors: unknown, publisher: unknown) => {
@@ -169,15 +154,19 @@ export const search = defineProviderOperation("search", (input, host) =>
 			if (!externalId || !title) {
 				return [];
 			}
-			const image = pickImage(volumeInfo?.["imageLinks"]);
 			const publishYear = parsePublishYear(volumeInfo?.["publishedDate"]);
 			return [
-				{
+				searchItem({
 					title,
 					externalId,
-					...(image === null ? {} : { imageUrl: image }),
-					...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-				},
+					description: volumeInfo?.["description"],
+					imageUrl: coverUrl(externalId, volumeInfo?.["imageLinks"]),
+					metadata: [
+						...searchNames(asArray(volumeInfo?.["authors"]).map((entry) => stringValue(entry))),
+						publishYear,
+						searchPages(numberValue(volumeInfo?.["pageCount"])),
+					],
+				}),
 			];
 		});
 		return { items, details: searchPageDetails(input, totalItems) };
@@ -204,12 +193,12 @@ export const details = defineProviderOperation("details", (input, host) =>
 			return yield* new MediaSandboxError({ message: "Google Books payload is missing title" });
 		}
 		const genres = yield* collectGenres(volumeInfo?.["categories"], volumeInfo?.["mainCategory"]);
-		const pageCount = numberValue(volumeInfo?.["pageCount"]);
 		return {
 			name: title,
 			...(genres === null ? {} : { relatedEntityGroups: mediaGenreGroups("book", genres) }),
 			properties: {
-				pages: pageCount === null ? null : Math.trunc(pageCount),
+				pages: positiveInt(volumeInfo?.["pageCount"]),
+				images: coverImages(externalId, volumeInfo?.["imageLinks"]),
 				publishYear: parsePublishYear(volumeInfo?.["publishedDate"]),
 				sourceUrl: `https://www.google.co.in/books/edition/${title}/${externalId}`,
 				unlinkedCreators: collectUnlinkedCreators(
@@ -220,11 +209,6 @@ export const details = defineProviderOperation("details", (input, host) =>
 					volumeInfo?.["description"],
 					"https://books.google.com",
 				),
-				images: collectImages(volumeInfo?.["imageLinks"]).map((url) => ({
-					url,
-					type: "remote" as const,
-					purpose: "cover" as const,
-				})),
 			},
 		};
 	}),

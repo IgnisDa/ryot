@@ -5,11 +5,16 @@ import { Clock, Effect, Schema } from "effect";
 
 import {
 	createAuthenticatedClient,
+	createTestUser,
 	getApiKeys,
 	getUserSettings,
+	makeSession,
+	refreshOAuthTokens,
 	refreshUserAvatar,
+	signInWithPassword,
 	updateUserSettingsPreferences,
 } from "~/fixtures/kernel";
+import { requirePresent } from "~/support/assertions";
 import { describe, expect, it } from "~/support/effect-test";
 import { getApiUrl, getSharedHarnessTarget } from "~/support/harness-target";
 
@@ -45,6 +50,59 @@ describe("user settings", () => {
 				expect(response.status).toBe(400);
 			}
 			expect((yield* getUserSettings(owner.client)).name).toBe("Renée 新");
+		}),
+	);
+
+	it.live("changes a password and signs out only the other devices", () =>
+		Effect.gen(function* () {
+			const { email, password } = yield* createTestUser();
+			const here = yield* signInWithPassword(email, password);
+			const elsewhere = yield* signInWithPassword(email, password);
+			const target = getSharedHarnessTarget();
+			const client = makeSession(target, { Authorization: `Bearer ${here.token}` });
+			const newPassword = "a-better-password";
+			const change = (currentPassword: string) =>
+				client.call((c) => c.account.changePassword({ payload: { newPassword, currentPassword } }));
+			const refreshStatus = (token: string | undefined) =>
+				refreshOAuthTokens(target.apiUrl, requirePresent(token, "Missing refresh token")).pipe(
+					Effect.map(({ status }) => status),
+				);
+			const { key } = yield* client.call((c) =>
+				c.account.createApiKey({
+					payload: { name: "Scripts", expiresInDays: null, writeAccess: "unattended" },
+				}),
+			);
+
+			expect(yield* change("not-my-password")).toEqual({ state: "wrong-password" });
+			const script = makeSession(target, { "x-api-key": key });
+			expect(
+				yield* script.call((c) =>
+					c.account.changePassword({ payload: { newPassword, currentPassword: password } }),
+				),
+			).toEqual({ state: "denied" });
+			expect(yield* change(password)).toEqual({ state: "changed" });
+
+			expect((yield* signInWithPassword(email, password)).error?.status).toBe(401);
+			expect((yield* signInWithPassword(email, newPassword)).error).toBeNull();
+			expect(yield* refreshStatus(elsewhere.refreshToken)).toBe(400);
+			expect(yield* refreshStatus(here.refreshToken)).toBe(200);
+			expect((yield* getUserSettings(script)).email).toBe(email);
+		}),
+	);
+
+	it.live("stops guesses at the current password", () =>
+		Effect.gen(function* () {
+			const { client, password } = yield* createAuthenticatedClient();
+			const change = (currentPassword: string) =>
+				client.call((c) =>
+					c.account.changePassword({
+						payload: { currentPassword, newPassword: "a-better-password" },
+					}),
+				);
+			for (const guess of ["one", "two", "three", "four", "five"]) {
+				expect(yield* change(guess)).toEqual({ state: "wrong-password" });
+			}
+			expect(yield* change(password)).toEqual({ state: "too-many-attempts" });
 		}),
 	);
 
@@ -195,7 +253,7 @@ describe("user settings", () => {
 			yield* refreshUserAvatar(client);
 			const image = (yield* getUserSettings(client)).image;
 
-			expect(image?.startsWith("data:image/svg+xml;base64,")).toBe(true);
+			expect(image).toStartWith("/api/avatars/");
 			expect(image).not.toBe(before);
 		}),
 	);

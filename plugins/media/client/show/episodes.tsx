@@ -3,6 +3,7 @@ import {
 	createRyotQuery,
 	type DeviceStorageState,
 	ManagedAssetProvider,
+	useBackgroundSubmission,
 	useDeviceStorage,
 	useDisplayText,
 	usePluginIdentity,
@@ -12,10 +13,12 @@ import {
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { nextPageCursor } from "@ryot-io/plugin-kit/ryotql";
 import {
+	CheckButton,
 	ChipRadioGroup,
 	EmptyState,
 	LoadMoreButton,
 	Select,
+	SettleOnDone,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
 import { markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
@@ -23,6 +26,7 @@ import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type { ShowEpisodeOrder } from "../../shared/show-episode-order";
@@ -34,8 +38,8 @@ import {
 	showSeasonEpisodesRecipe,
 	showSeasonsRecipe,
 } from "../../shared/show-recipes";
-import { MediaChildCreateAction, MediaEntityEditAction } from "../entity-editor/edit-action";
-import type { MediaActivityLogger } from "../media/activity-log/state";
+import { MediaChildCreateAction, MediaChildEditAction } from "../entity-editor/edit-action";
+import { isSubmitting, logActivitySubmission } from "../media/activity-log/queries";
 import { type MediaCursorPage, mediaCursorPageError } from "../media/cursor-page-state";
 import { watchEntityItems } from "../media/entity-watch";
 import { createMediaEpisodeCredits } from "../media/episode-credits";
@@ -47,6 +51,7 @@ import {
 } from "../media/episodes";
 import { mediaEpisodeNumberLabel } from "../media/episodes-state";
 import { useMediaChildGallery } from "../media/image-gallery";
+import { useOpenedContainer } from "../media/opened-container";
 import { MediaLoadError, MediaProgressBar, MediaRefreshStatus } from "../media/primitives";
 import { MediaChildReviewButton } from "../media/review";
 import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
@@ -167,11 +172,14 @@ const showActivityEpisode = (episode: ShowEpisode | ShowOrderEpisode) => ({
 	id: episode.id,
 	name: episode.name,
 	state: episode.state,
+	runtime: episode.runtime,
+	position: episode.position,
 	seasonNumber: episode.seasonNumber,
 	episodeNumber: episode.episodeNumber,
+	progressPercent: episode.progressPercent,
 });
 
-const SHOW_EPISODE_RENDER: MediaEpisodeRender<ShowEpisode> = {
+export const SHOW_EPISODE_RENDER: MediaEpisodeRender<ShowEpisode> = {
 	aspect: "wide",
 	entitySchemaSlug: "show-episode",
 	originLabel: showEpisodeOriginLabel,
@@ -215,7 +223,7 @@ export function ShowEpisodesTab(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly safeAreaTop: number;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly summary: undefined | { readonly isCustom: boolean; readonly nextUp: null | ShowEpisode };
 }) {
 	const text = useMediaMessages();
@@ -225,18 +233,26 @@ export function ShowEpisodesTab(props: {
 		pluginId: identity.pluginId,
 		key: showEpisodeOrderStorageKey(props.entityId),
 	});
+	const { summary } = props;
+	const nextUp = summary?.nextUp ?? null;
+	// Kept from the first load, so finishing a season doesn't turn the page to the next one.
+	const [openedOn, setOpenedOn] = useState<null | { readonly season: null | number }>(null);
+	if (openedOn === null && summary !== undefined) {
+		setOpenedOn({ season: nextUp?.seasonNumber ?? null });
+	}
 	if (storage.status === "loading") {
 		return <StatusMessage tone="pending">{text("episodes.loading")}</StatusMessage>;
 	}
 	return (
 		<ShowEpisodesWithOrder
+			nextUp={nextUp}
 			storage={storage}
 			logger={props.logger}
 			compact={props.compact}
 			entityId={props.entityId}
 			safeAreaTop={props.safeAreaTop}
-			nextUp={props.summary?.nextUp ?? null}
-			editable={props.summary?.isCustom === true}
+			editable={summary?.isCustom === true}
+			currentSeason={openedOn?.season ?? null}
 		/>
 	);
 }
@@ -309,13 +325,60 @@ function ShowOrderGroupHeader(props: {
 	);
 }
 
+function ShowSeasonCheck(props: {
+	readonly label: string;
+	readonly entityId: string;
+	readonly season: ShowSeason;
+}) {
+	const { season } = props;
+	const text = useMediaMessages();
+	const saving = useBackgroundSubmission(logActivitySubmission);
+	const pending = isSubmitting(saving.state);
+	const done = pending || season.watchedTotal >= season.episodeTotal;
+	if (season.episodeTotal === 0) {
+		return null;
+	}
+	return (
+		<div className="flex shrink-0 flex-col items-end">
+			<SettleOnDone done={done}>
+				<CheckButton
+					done={done}
+					disabled={done}
+					progress={season.watchedTotal / season.episodeTotal}
+					label={
+						done
+							? text("show.season-watched", { season: props.label })
+							: text("show.season-mark", { season: props.label })
+					}
+					onClick={() =>
+						saving.submit({
+							label: catalogMessage("show.season-watched", { season: props.label }),
+							entry: {
+								kind: "season",
+								when: { kind: "now" },
+								seasonEntityId: season.id,
+								parentEntityId: props.entityId,
+							},
+						})
+					}
+				/>
+			</SettleOnDone>
+			{saving.error === null ? null : (
+				<StatusMessage tone="error" className="text-label">
+					{text("log.save-failed")}
+				</StatusMessage>
+			)}
+		</div>
+	);
+}
+
 /** An episode order's groups in place of seasons; it starts on the first group. */
 function ShowOrderBrowser(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly safeAreaTop: number;
 	readonly order: ShowEpisodeOrder;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 }) {
 	const { order } = props;
 	const text = useMediaMessages();
@@ -368,7 +431,8 @@ function ShowSeasonBrowser(props: {
 	readonly seasons: ShowSeasonList;
 	readonly selectedId: null | string;
 	readonly nextUp: null | ShowEpisode;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
+	readonly currentSeason: null | number;
 	readonly lastSeasonNumber: null | number;
 	readonly onSelect: (seasonId: string) => void;
 }) {
@@ -376,7 +440,7 @@ function ShowSeasonBrowser(props: {
 	const copy = useMediaCopy();
 	const displayText = useDisplayText();
 	const { text } = copy;
-	const season = selectedShowSeason(props.seasons, props.selectedId);
+	const season = selectedShowSeason(props.seasons, props.selectedId, props.currentSeason);
 	return (
 		<ManagedAssetProvider assets={showSeasonsManagedAssets(props.seasons)}>
 			<p className="text-label text-text-muted">
@@ -402,6 +466,7 @@ function ShowSeasonBrowser(props: {
 				season={season}
 				key={season.id}
 				compact={props.compact}
+				entityId={props.entityId}
 				editable={props.editable}
 				safeAreaTop={props.safeAreaTop}
 			/>
@@ -431,7 +496,8 @@ function ShowEpisodes(props: {
 	readonly state: ShowSeasonsState;
 	readonly selectedId: null | string;
 	readonly nextUp: null | ShowEpisode;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
+	readonly currentSeason: null | number;
 	readonly order: null | ShowEpisodeOrder;
 	readonly onSelect: (seasonId: string) => void;
 	readonly onSelectOrder: (orderId: null | string) => void;
@@ -474,6 +540,7 @@ function ShowEpisodes(props: {
 					selectedId={props.selectedId}
 					seasonTotal={state.seasonTotal}
 					safeAreaTop={props.safeAreaTop}
+					currentSeason={props.currentSeason}
 					lastSeasonNumber={state.lastSeasonNumber}
 				/>
 			) : (
@@ -496,12 +563,13 @@ function ShowEpisodesWithOrder(props: {
 	readonly editable: boolean;
 	readonly safeAreaTop: number;
 	readonly nextUp: null | ShowEpisode;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
+	readonly currentSeason: null | number;
 	readonly storage: Extract<DeviceStorageState<string>, { readonly status: "ready" }>;
 }) {
 	const { storage } = props;
 	const text = useMediaMessages();
-	const [selectedId, setSelectedId] = useState<null | string>(null);
+	const [selectedId, setSelectedId] = useState(useOpenedContainer());
 	const result = useRyotInfiniteQuery(
 		showSeasonsQuery,
 		{ entityId: props.entityId },
@@ -563,6 +631,7 @@ function ShowEpisodesWithOrder(props: {
 				editable={props.editable}
 				entityId={props.entityId}
 				safeAreaTop={props.safeAreaTop}
+				currentSeason={props.currentSeason}
 				onSelectOrder={(orderId) => (orderId === null ? storage.remove() : storage.set(orderId))}
 			/>
 		</>
@@ -570,6 +639,7 @@ function ShowEpisodesWithOrder(props: {
 }
 
 function ShowSeasonHeader(props: {
+	readonly entityId: string;
 	readonly compact: boolean;
 	readonly editable: boolean;
 	readonly season: ShowSeason;
@@ -585,7 +655,6 @@ function ShowSeasonHeader(props: {
 		entity: { ...season, name: label },
 	});
 	const release = showSeasonReleaseLabel(copy.formatters, season);
-	const percent = showCoverageCompletionPercent(season);
 	const description = showSeasonDescription(season);
 	const meta = [
 		release === undefined ? undefined : text("show.released", { date: release }),
@@ -616,16 +685,16 @@ function ShowSeasonHeader(props: {
 						</p>
 					)}
 				</div>
+				<ShowSeasonCheck label={label} season={season} entityId={props.entityId} />
 			</div>
 			<div className="flex flex-wrap gap-2">
 				<MediaChildReviewButton label={label} entityId={season.id} />
 				{button}
 				{props.editable ? (
 					<>
-						<MediaEntityEditAction
-							isCustom
+						<MediaChildEditAction
 							entityId={season.id}
-							entitySchemaSlug="show-season"
+							childSchemaSlug="show-season"
 							label={text("show.edit-season")}
 						/>
 						<MediaChildCreateAction
@@ -640,7 +709,6 @@ function ShowSeasonHeader(props: {
 					</>
 				) : null}
 			</div>
-			{percent === undefined ? null : <MediaProgressBar percent={percent} />}
 			{description === undefined ? null : (
 				<p className="line-clamp-2 text-label text-text">{markdownPlainText(description)}</p>
 			)}

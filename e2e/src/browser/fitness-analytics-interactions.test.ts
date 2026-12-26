@@ -29,7 +29,13 @@ const expectedMeasurementRows: ReadonlyArray<readonly [date: string, value: stri
 	["Sep 7, 2026", "1.25 widgets"],
 ];
 
+/** Each reading averaged with the ones before it. */
+const smoothedMeasurements = ["0 widgets", "1.25 widgets", "1.25 widgets"];
+
 const rowWithName = (table: Playwright.Locator, name: string) => table.getByRole("row", { name });
+
+const rankingWithName = (list: Playwright.Locator, name: string) =>
+	list.getByRole("button", { name });
 
 const openFitnessAnalytics = Effect.gen(function* () {
 	const fixture = yield* createFitnessAnalyticsFixture();
@@ -83,7 +89,7 @@ it.live(
 			expect(yield* termDefinition(summary, "Measurement readings").innerText()).toMatch(
 				new RegExp(`^${fixture.expectedSourceValues.measurementReadings}\\s*readings$`),
 			);
-			yield* frame.getByText("Times in UTC.", { exact: true }).waitFor();
+			yield* frame.getByText("Time zone: Coordinated Universal Time").waitFor();
 
 			const targetNames = yield* Effect.forEach(fixture.taxonomy.targets, (target) =>
 				Effect.gen(function* () {
@@ -98,45 +104,33 @@ it.live(
 
 			const rankingsTab = frame.getByRole("tab", { exact: true, name: "Rankings" });
 			yield* rankingsTab.click();
-			const targetsTable = frame.getByRole("table", { exact: true, name: "Muscle rankings" });
-			yield* targetsTable.getByRole("row").first().waitFor({ state: "visible" });
-			expect(yield* targetsTable.getByRole("row").count).toBe(4);
+			const targetsList = frame.getByRole("list", { exact: true, name: "Muscle rankings" });
+			yield* targetsList.getByRole("listitem").first().waitFor({ state: "visible" });
+			expect(yield* targetsList.getByRole("listitem").count).toBe(3);
 			for (const target of targetNames) {
-				const row = rowWithName(targetsTable, target.name);
+				const row = rankingWithName(targetsList, target.name);
 				let sets = "3 sets";
 				if (target.role === "secondary") {
 					sets = "1.5 sets";
 				} else if (target.role === "stabilizer") {
 					sets = "0 sets";
 				}
-				expect(yield* row.getByRole("cell").allTextContents()).toEqual([
-					target.name,
-					sets,
-					"2 times",
-					"2 workouts",
-					"View workouts",
-				]);
+				expect((yield* row.innerText()).split("\n")).toEqual([target.name, sets, "2 workouts"]);
 			}
 
 			const exercises = frame.getByRole("radiogroup", { exact: true, name: "Ranking kind" });
 			yield* exercises.getByRole("radio", { exact: true, name: "Exercises" }).click();
-			const exercisesTable = frame.getByRole("table", { exact: true, name: "Exercise rankings" });
-			const exerciseRow = rowWithName(exercisesTable, exercise.name);
+			const exercisesList = frame.getByRole("list", { exact: true, name: "Exercise rankings" });
+			const exerciseRow = rankingWithName(exercisesList, exercise.name);
 			yield* exerciseRow.waitFor({ state: "visible" });
-			expect(yield* exercisesTable.getByRole("row").count).toBe(2);
-			expect(yield* exerciseRow.getByRole("cell").allTextContents()).toEqual([
+			expect(yield* exercisesList.getByRole("listitem").count).toBe(1);
+			expect((yield* exerciseRow.innerText()).split("\n")).toEqual([
 				exercise.name,
 				"3 sets",
-				"2 times",
 				"2 workouts",
-				"View workouts",
 			]);
 
-			const drillButton = frame.getByRole("button", {
-				exact: true,
-				name: `View workouts contributing to ${exercise.name}`,
-			});
-			yield* drillButton.click();
+			yield* exerciseRow.click();
 			const dialog = frame.getByRole("dialog", { exact: true, name: exercise.name });
 			yield* dialog.waitFor({ state: "visible" });
 			expect(yield* dialog.getByText("Sep 1 – 7, 2026", { exact: true }).count).toBe(1);
@@ -187,15 +181,17 @@ it.live(
 			yield* rankingsTab.click();
 			yield* exercises.getByRole("radio", { exact: true, name: "Exercises" }).click();
 			yield* exerciseRow.waitFor({ state: "visible" });
-			yield* drillButton.click();
+			yield* exerciseRow.click();
 			yield* dialog.waitFor({ state: "visible" });
 			yield* workoutTable.waitFor({ state: "visible" });
 			expect(yield* workoutTable.getByRole("row").count).toBe(3);
 			yield* page.goBack();
+			yield* dialog.waitFor({ state: "hidden" });
+			yield* page.waitForURL((url) => hasAnalyticsLocation(url, weekSelection, section));
+			yield* page.goBack();
 			yield* page.waitForURL((url) =>
 				hasAnalyticsLocation(url, fixture.reportingSelection, section),
 			);
-			yield* dialog.waitFor({ state: "hidden" });
 			yield* frame.getByRole("combobox", { exact: true, name: "Group by: Day" }).waitFor();
 			expect(yield* summary.innerText()).toBe(initialSummary);
 
@@ -253,10 +249,7 @@ it.live(
 				/^Not recorded\s+Aug 25, 2026 · No readings$/,
 			);
 
-			const readingsTable = frame.getByRole("table", {
-				exact: true,
-				name: "Measurement readings in UTC",
-			});
+			const readingsTable = frame.getByRole("table", { exact: true, name: "Measurement readings" });
 			yield* readingsTable.getByRole("row").first().waitFor({ state: "visible" });
 			expect(yield* readingsTable.getByRole("row").count).toBe(4);
 			for (const [date, value] of expectedMeasurementRows) {
@@ -273,10 +266,10 @@ it.live(
 			expect(yield* smoothing.isChecked()).toBe(true);
 			yield* trend.getByText("Smooths short-term swings.").waitFor({ state: "visible" });
 			expect(yield* trendTable.getByRole("row").count).toBe(exactRowsBeforeSmooth);
-			for (const [date, value] of expectedMeasurementRows) {
+			for (const [index, [date, value]] of expectedMeasurementRows.entries()) {
 				expect(yield* rowWithName(trendTable, date).getByRole("cell").nth(1).innerText()).toMatch(
 					new RegExp(
-						`^${value}\\s+Average of 1 reading, smoothed over 3 points\\. Raw average: ${value}$`,
+						`^${smoothedMeasurements[index]}\\s+Average of 1 reading, smoothed over 3 points\\. Raw average: ${value}$`,
 					),
 				);
 			}
@@ -358,10 +351,10 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 		const targetEntity = yield* getEntity(fixture.account.client, target.entityId);
 		const rankingsTab = frame.getByRole("tab", { exact: true, name: "Rankings" });
 		yield* rankingsTab.click();
-		const targetTable = frame.getByRole("table", { exact: true, name: "Muscle rankings" });
-		const row = rowWithName(targetTable, targetEntity.name);
+		const targetList = frame.getByRole("list", { exact: true, name: "Muscle rankings" });
+		const row = rankingWithName(targetList, targetEntity.name);
 		yield* row.waitFor({ state: "visible" });
-		const retained = yield* row.getByRole("cell").allTextContents();
+		const retained = yield* row.innerText();
 
 		yield* page.use((native) =>
 			native.route("**/api/ryotql/plugin/execute", (route) => route.abort()),
@@ -370,12 +363,12 @@ it.live("retains Fitness ranking rows after a failed refresh and retries the rea
 		yield* frame
 			.getByText("Couldn't refresh the muscle rankings.", { exact: true })
 			.waitFor({ state: "visible" });
-		expect(yield* row.getByRole("cell").allTextContents()).toEqual(retained);
+		expect(yield* row.innerText()).toBe(retained);
 		yield* page.use((native) => native.unroute("**/api/ryotql/plugin/execute"));
 		yield* frame.getByRole("button", { exact: true, name: "Try again" }).click();
 		yield* frame
 			.getByText("Couldn't refresh the muscle rankings.", { exact: true })
 			.waitFor({ state: "hidden" });
-		expect(yield* row.getByRole("cell").allTextContents()).toEqual(retained);
+		expect(yield* row.innerText()).toBe(retained);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

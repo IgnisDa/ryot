@@ -172,7 +172,7 @@ function TotalsSection({ section, compact }: SectionProps) {
 	) : null;
 }
 
-/** Items that belong to another, such as the exercises of a routine, in their own order. */
+/** Items that belong to another, such as the steps of a recipe, in their own order. */
 function Steps({ items }: { readonly items: readonly PublishedItem[] }) {
 	return (
 		<ol className="divide-y divide-border border-y border-border">

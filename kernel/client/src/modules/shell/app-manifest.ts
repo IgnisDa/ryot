@@ -2,16 +2,26 @@ import type { AppProfile } from "@ryot-io/contract/modules/applications/profiles
 
 import { launchHref } from "#/modules/applications/profiles";
 
+/** The default app stands for the whole product on a Home Screen, so it carries the product's name. */
+const homeScreenName = (app: AppProfile) => (app.isDefault ? "Ryot" : app.name);
+
 export const appManifest = (origin: string, active: AppProfile, apps: readonly AppProfile[]) => ({
-	name: active.name,
 	display: "standalone",
-	short_name: active.name,
+	name: homeScreenName(active),
 	scope: new URL("/", origin).href,
+	short_name: homeScreenName(active),
 	start_url: new URL(launchHref(active), origin).href,
 	shortcuts: apps.map((app) => ({ name: app.name, url: new URL(launchHref(app), origin).href })),
 	icons: [
-		{ sizes: "180x180", type: "image/png", src: new URL("/apple-touch-icon.png", origin).href },
-	],
+		{ size: 192, purpose: "any" },
+		{ size: 512, purpose: "any" },
+		{ size: 512, purpose: "maskable" },
+	].map(({ size, purpose }) => ({
+		purpose,
+		type: "image/png",
+		sizes: `${size}x${size}`,
+		src: new URL(`/icon-${size}.png`, origin).href,
+	})),
 });
 
 export function installAppManifest(head: HTMLElement, manifest: ReturnType<typeof appManifest>) {

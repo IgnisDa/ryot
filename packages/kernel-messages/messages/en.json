@@ -206,7 +206,10 @@
 	"client.apps.theme.inherit": "Use my appearance setting",
 	"client.apps.theme.light": "Light",
 	"client.apps.theme.system": "System",
-	"client.apps.title": "Apps",
+	"client.apps.title": {
+		"message": "Your Ryot apps",
+		"description": "Settings page where someone makes separate apps of their own out of Ryot's pages, such as one that opens straight to a tracker. Not other apps connected to Ryot."
+	},
 	"client.apps.use-latest": "Use latest",
 	"client.assistant.activity.needs-answer": "Needs your answer",
 	"client.assistant.activity.needs-approval": "Needs your approval",
@@ -340,7 +343,7 @@
 	"client.assistant.report.detail": "Only the fields you preview go directly to ryot.io for moderation. Remove personal details and secrets. ryot.io also sees your IP address and may see your server's address. Report content is deleted after 90 days.",
 	"client.assistant.report.excerpt": "Excerpt",
 	"client.assistant.report.explanation": "Explanation",
-	"client.assistant.report.failed": "Couldn’t send the report. Try again later.",
+	"client.assistant.report.failed": "Couldn't send the report. Try again later.",
 	"client.assistant.report.include": "Copy from response",
 	"client.assistant.report.other": "Other",
 	"client.assistant.report.preview": "Preview report",
@@ -390,7 +393,6 @@
 		"message": "{name} settings",
 		"description": "A link to the assistant's settings page. {name} is the assistant's name."
 	},
-	"client.assistant.start.change": "Change",
 	"client.assistant.start.connect-provider": "Connect your provider to start chatting.",
 	"client.assistant.start.demo-notice": "In the demo, you can chat but can't approve changes or build plugins.",
 	"client.assistant.start.heading": {
@@ -398,16 +400,10 @@
 		"description": "{name} is the assistant's name."
 	},
 	"client.assistant.start.intro": "Ask about your data, change it, or build a plugin. Every change asks you first.",
-	"client.assistant.start.provider-summary": {
-		"message": "{source, select, instance {Using {model} from the server default.} user {Using {model} from your provider.} other {Using {model} from your provider.}} {change}",
-		"description": "{model} is the model name, {source} is where the provider configuration comes from (instance for the server default), and {change} is a link to change it."
-	},
 	"client.assistant.start.suggestions": "Suggestions",
-	"client.assistant.start.suggestion": {
-		"message": "{text} · {source}",
-		"description": "A suggested prompt. {text} is the prompt and {source} is the plugin or area it comes from."
-	},
 	"client.assistant.starter.build-plugin": "Build me a tracker for my daily habits",
+	"client.assistant.starter.explore": "What can I track here?",
+	"client.assistant.starter.import": "How do I bring in my history from another app?",
 	"client.assistant.step-status.done": "Done",
 	"client.assistant.step-status.failed": "Failed",
 	"client.assistant.step-status.running": "Running",
@@ -546,14 +542,17 @@
 	"client.auth.hosted.consent-submit-failed": "Couldn't submit your decision. Try again.",
 	"client.auth.hosted.continue-failed": "Couldn't continue signing in. Try again.",
 	"client.auth.hosted.demo-open-failed": "Couldn't open the demo. Try again.",
+	"client.auth.hosted.email-taken": "That email already has an account. Sign in instead.",
 	"client.auth.hosted.identity-provider-failed": "Couldn't open the sign-in page. Try again.",
 	"client.auth.hosted.impersonation-failed": "Couldn't start impersonation. Try again.",
 	"client.auth.hosted.initialization-failed": "Couldn't finish setting up your account. Try again.",
+	"client.auth.hosted.invitation-invalid": "This invitation has expired or was already used. Ask for a new one.",
 	"client.auth.hosted.passkey-add-failed": "Couldn't add a passkey. Try again.",
 	"client.auth.hosted.passkey-delete-failed": "Couldn't delete this passkey. Try again.",
 	"client.auth.hosted.passkey-rename-failed": "Couldn't rename this passkey. Try again.",
 	"client.auth.hosted.passkey-sign-in-failed": "Couldn't sign in with a passkey. Try again or use your password.",
 	"client.auth.hosted.passkeys-load-failed": "Couldn't load your passkeys. Try again.",
+	"client.auth.hosted.request-expired": "This page was open too long. Reload it and try again.",
 	"client.auth.hosted.server-unreachable": "Couldn't reach this server. Try again.",
 	"client.auth.hosted.session-ended": "Your sign-in session has ended. Sign in again.",
 	"client.auth.hosted.session-read-failed": "Couldn't check your sign-in. Try again.",
@@ -561,6 +560,7 @@
 	"client.auth.hosted.sign-up-failed": "Couldn't create your account. Try again.",
 	"client.auth.hosted.two-factor-disable-failed": "Couldn't turn off two-factor authentication. Try again.",
 	"client.auth.hosted.two-factor-setup-failed": "Couldn't start two-factor setup. Try again.",
+	"client.auth.hosted.wrong-credentials": "Wrong email or password.",
 	"client.auth.impersonation.logout-failed": "Couldn't open the server's sign-out page. Try again.",
 	"client.auth.impersonation.stop-failed": "Couldn't stop impersonation. Try again.",
 	"client.auth.management.backup-codes-label": "Backup codes",
@@ -622,6 +622,8 @@
 	"client.auth.passkeys.subtitle": "Sign in with your fingerprint, face or screen lock instead of your password.",
 	"client.auth.passkeys.unnamed": "Passkey",
 	"client.auth.password": "Password",
+	"client.auth.session-ended.bar": "Your session has ended. Sign in again to continue.",
+	"client.auth.session-ended.notice": "Your session ended. Sign in to go back to where you were.",
 	"client.auth.two-factor.authenticator-code": "Authenticator code",
 	"client.auth.two-factor.backup-code": "Backup code",
 	"client.auth.two-factor.backup-prompt": "Enter one of your saved backup codes.",
@@ -632,19 +634,29 @@
 	"client.auth.two-factor.use-backup": "Use a backup code",
 	"client.auth.two-factor.verify": "Verify",
 	"client.auth.two-factor.verifying": "Verifying…",
+	"client.auth.password-hint": {
+		"message": "At least {minimum, number} characters",
+		"description": "Shown below the new password field."
+	},
 	"client.auth.validation.email": "Enter a valid email address.",
 	"client.auth.validation.password": {
 		"message": "Password must be at least {minimum, number} characters.",
 		"description": "{minimum} is the minimum password length."
 	},
+	"client.auth.validation.password-required": "Enter your password.",
 	"client.background-submissions.announcement": {
-		"message": "{plugin}: {label}. {status}.",
+		"message": "{plugin}: {label} – {status}",
 		"description": "A live-region announcement. {plugin} is the plugin's name, {label} is the submission's name and {status} is its current status."
 	},
 	"client.background-submissions.announcement-burst": {
 		"message": "{count, plural, one {# background update. Latest: {latest}} other {# background updates. Latest: {latest}}}",
 		"description": "{latest} is the most recent announcement."
 	},
+	"client.background-submissions.follow-up.change-date": "Change date",
+	"client.background-submissions.follow-up.date-changed": "Date changed",
+	"client.background-submissions.follow-up.rate": "Rate",
+	"client.background-submissions.follow-up.rated": "Rating saved",
+	"client.background-submissions.follow-up.undone": "Undone",
 	"client.background-submissions.reload-may-have-saved": "It may have been saved. Reload to see the latest version.",
 	"client.background-submissions.reload-not-saved": "It wasn't saved. Reload, then try again.",
 	"client.background-submissions.retry-may-have-saved": "It may have been saved. Retrying won't save it twice.",
@@ -657,7 +669,7 @@
 	"client.background-submissions.tray-label": "Background activity",
 	"client.backups.confirm.back-aria": "Back to choosing a file",
 	"client.backups.confirm.intro": "Before this starts, check each of these.",
-	"client.backups.confirm.precondition.empty": "This account must be new and empty. If it already holds anything, the restore stops without changing it.",
+	"client.backups.file.empty-account": "This account must be new and empty. If it already holds anything, the restore stops without changing it.",
 	"client.backups.confirm.precondition.integrations": "Integrations come back without their secrets. Any that need one stay off until you add it again, and integrations that receive webhooks get new URLs. Notification channels aren't restored.",
 	"client.backups.confirm.precondition.irreversible": "This can't be undone, and it can't be repeated without resetting the account first.",
 	"client.backups.confirm.precondition.plugins": "The same plugins and providers this backup was made with must be available on this server.",
@@ -694,12 +706,13 @@
 	"client.backups.failure.plugin-unreadable.label": "Plugin needs updating",
 	"client.backups.failure.ryot-upgrade-required.detail": "This backup was made with a newer version of Ryot, so nothing was changed. Restore it once this server runs Ryot {release} or later.",
 	"client.backups.failure.ryot-upgrade-required.label": "Newer Ryot needed",
-	"client.backups.failure.stopped-early.detail": "This stopped before it finished. Nothing was left half-written. Try again.",
+	"client.backups.failure.stopped-early.detail": "This stopped before it finished. Nothing was changed. Try again.",
 	"client.backups.failure.stopped-early.label": "Stopped early",
 	"client.backups.failure.upload-expired.detail": "Nothing was changed. Upload the backup again.",
 	"client.backups.failure.upload-expired.label": "Upload expired",
 	"client.backups.file.continue-aria": "Continue to confirm the restore",
 	"client.backups.file.label": "Backup archive",
+	"client.backups.file.not-a-backup": "This isn't a Ryot backup. Choose the ZIP file you downloaded from Backups.",
 	"client.backups.intro": "A backup is a portable copy of everything in this account. It doesn't include your password, notification channels, or the secrets your integrations use. Download links expire 24 hours after the backup is made.",
 	"client.backups.kind.export": "Backup",
 	"client.backups.kind.restore": "Restore",
@@ -738,7 +751,6 @@
 		"message": "{count, plural, one {# item couldn't be added.} other {# items couldn't be added.}}",
 		"description": "{count} is how many items failed."
 	},
-	"client.collections.change.add-no-details": "Items already in this collection keep their details.",
 	"client.collections.change.add-progress-title": {
 		"message": "Adding to {name}",
 		"description": "{name} is the collection's name."
@@ -829,6 +841,11 @@
 	"client.collections.field-type.number": "Number",
 	"client.collections.field-type.text": "Text",
 	"client.collections.field-type.text-list": "List of text",
+	"client.collections.fill.submit": {
+		"message": "{count, plural, =0 {Add items} one {Add # item} other {Add # items}}",
+		"description": "Button that adds the chosen items to a collection. {count} is how many are chosen."
+	},
+	"client.collections.fill.title": "Add items from your library",
 	"client.collections.load.loading": "Loading collection…",
 	"client.collections.load.missing": "This collection no longer exists.",
 	"client.collections.load.title": "Collection",
@@ -901,12 +918,19 @@
 	"client.command-center.go-to": "Go to",
 	"client.command-center.label": "Command center",
 	"client.command-center.library": "your library",
+	"client.command-center.logged": {
+		"message": "Recently logged",
+		"description": "Heading above the items the user recorded something on last."
+	},
 	"client.command-center.no-matches": {
 		"message": "No matches for \"{query}\"",
 		"description": "{query} is the text typed into the search field."
 	},
 	"client.command-center.pages": "Pages",
-	"client.command-center.recent": "Recent",
+	"client.command-center.recent": {
+		"message": "Recently opened",
+		"description": "Heading above the pages the user opened last."
+	},
 	"client.command-center.results": "Results",
 	"client.command-center.search-everywhere": {
 		"message": "Search everywhere for \"{query}\"",
@@ -927,19 +951,19 @@
 	"client.command-center.trackers-source": "your trackers",
 	"client.content-reports.details": "Details",
 	"client.content-reports.failed": "Couldn't send that. Try again.",
-	"client.content-reports.hidden.empty-detail": "Titles you hide from their menu appear here.",
-	"client.content-reports.hidden.empty-title": "No hidden titles",
-	"client.content-reports.hidden.load-failed": "Couldn't load hidden titles",
-	"client.content-reports.restricted": "Restricted title",
+	"client.content-reports.hidden.empty-detail": "Items you hide from their menu appear here.",
+	"client.content-reports.hidden.empty-title": "No hidden items",
+	"client.content-reports.hidden.load-failed": "Couldn't load hidden items",
+	"client.content-reports.restricted": "Restricted item",
 	"client.content-reports.hidden.show": "Show again",
-	"client.content-reports.hidden.show-failed": "Couldn't show that title again. Try again.",
+	"client.content-reports.hidden.show-failed": "Couldn't show that item again. Try again.",
 	"client.content-reports.hidden.show-name": {
 		"message": "Show {name} again",
-		"description": "Accessible label for the button that unhides a title. {name} is the title."
+		"description": "Accessible label for the button that unhides an item. {name} is the item's name."
 	},
 	"client.content-reports.hide": "Hide from me",
 	"client.content-reports.hide-hint": "It won't appear in your library, search results, or recommendations. You can show it again from Settings.",
-	"client.content-reports.load-failed": "Couldn't load this title",
+	"client.content-reports.load-failed": "Couldn't load this item",
 	"client.content-reports.reason": "What's wrong with it?",
 	"client.content-reports.reason-required": "Choose a reason",
 	"client.content-reports.reason.hateful": "Hate or harassment",
@@ -949,8 +973,8 @@
 	"client.content-reports.reason.sexual": "Sexual content",
 	"client.content-reports.reason.violent": "Violence or gore",
 	"client.content-reports.recipient": {
-		"message": "{subject, select, plugin {Your server administrator receives this plugin's name, your reason and details, and your name and email.} title {Your server administrator receives this title, your reason and details, and your name and email.} other {Your server administrator receives this title, your reason and details, and your name and email.}}",
-		"description": "Explains who receives a content report and what it contains. {subject} is plugin or title."
+		"message": "{subject, select, plugin {Your server administrator receives this plugin's name, your reason and details, and your name and email.} item {Your server administrator receives this item, your reason and details, and your name and email.} other {Your server administrator receives this item, your reason and details, and your name and email.}}",
+		"description": "Explains who receives a content report and what it contains. {subject} is plugin or item."
 	},
 	"client.content-reports.report": "Report to your server administrator",
 	"client.content-reports.sent.description": "Your server administrator will review it.",
@@ -958,9 +982,9 @@
 	"client.content-reports.submit.both": "Hide and report",
 	"client.content-reports.submit.hide": "Hide",
 	"client.content-reports.submit.report": "Send report",
-	"client.content-reports.title.entity": "Report or hide title",
+	"client.content-reports.title.entity": "Report or hide item",
 	"client.content-reports.title.plugin": "Report plugin",
-	"client.content-reports.unavailable": "Only titles shared on this server can be reported or hidden.",
+	"client.content-reports.unavailable": "Only items shared on this server can be reported or hidden.",
 	"client.demo-protection.unavailable": "This action isn't available in the demo.",
 	"client.device.alert-channel.audible": {
 		"message": "Timer alerts",
@@ -999,14 +1023,26 @@
 	"client.history.search": "Search history",
 	"client.home.history": "History",
 	"client.home.import": "Import data",
+	"client.home.paused-integrations.fix": {
+		"message": "Fix",
+		"description": "Button on the Home notice about integrations that stopped working. It opens their settings."
+	},
+	"client.home.paused-integrations.keep": {
+		"message": "Keep paused",
+		"description": "Button that dismisses the Home notice and leaves the integrations paused."
+	},
+	"client.home.paused-integrations.title": {
+		"message": "{count, plural, =1 {{name} is paused because it kept failing} other {{count, number} integrations are paused because they kept failing}}",
+		"description": "Notice on Home. {name} is the integration's name when only one is paused."
+	},
 	"client.home.restore": "Restore a backup",
 	"client.home.journal.load-failed": "Couldn't load your journal.",
 	"client.home.journal.day": "Day",
 	"client.home.journal.entry": "Note",
-	"client.home.journal.failed": "Couldn’t confirm the save. Try again.",
+	"client.home.journal.failed": "Couldn't confirm the save. Try again.",
 	"client.home.journal.journal": "Journal",
 	"client.home.journal.log": "Log",
-	"client.home.journal.note": "Today’s note",
+	"client.home.journal.note": "Today's note",
 	"client.home.journal.prompt": "What would you like to remember?",
 	"client.home.journal.save": "Save note",
 	"client.home.journal.saved": "Saved",
@@ -1053,6 +1089,55 @@
 	},
 	"client.home.shortcut.remove": "Remove from Home",
 	"client.home.shortcuts": "Shortcuts",
+	"client.home.start.dismiss": {
+		"message": "Dismiss",
+		"description": "Hides the list of first steps on Home for good."
+	},
+	"client.home.start.dismiss-failed": "Couldn't hide the first steps. Try again.",
+	"client.home.start.done": {
+		"message": "Done",
+		"description": "Read by screen readers after a finished step."
+	},
+	"client.home.start.import": "Bring your history from another app",
+	"client.home.start.import.action": "Import",
+	"client.home.start.title": "Get started",
+	"client.home.time-zone.detail": {
+		"message": "Your account uses {zone} to decide which day something happened on.",
+		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
+	"client.home.time-zone.keep": {
+		"message": "Keep {zone}",
+		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
+	"client.home.time-zone.title": {
+		"message": "Use {zone} for your dates?",
+		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
+	"client.home.time-zone.use": {
+		"message": "Use {zone}",
+		"description": "{zone} is a time zone name, such as Asia/Kolkata."
+	},
+	"client.integrations.problem.failed": {
+		"message": "{count, plural, =1 {Last sync failed} other {Last {count, number} syncs failed}}",
+		"description": "Shown on an integration whose most recent syncs failed. {count} is how many in a row, up to 5."
+	},
+	"client.integrations.problem.paused": "This integration is paused",
+	"client.integrations.problem.paused-itself": {
+		"message": "Paused because it kept failing",
+		"description": "Shown on an integration that Ryot paused after several failed syncs in a row."
+	},
+	"client.integrations.problem.resume": {
+		"message": "Save and resume",
+		"description": "Button that saves the settings of a paused integration and turns it back on."
+	},
+	"client.settings.account.password.change": "Change password",
+	"client.settings.account.password.changed": "Password changed",
+	"client.settings.account.password.current": "Current password",
+	"client.settings.account.password.detail": "Changing it signs you out everywhere else.",
+	"client.settings.account.password.failed": "Couldn't change your password. Try again.",
+	"client.settings.account.password.title": "Password",
+	"client.settings.account.password.too-many": "Too many tries. Wait 15 minutes, then try again.",
+	"client.settings.account.password.wrong": "This isn't your current password.",
 	"client.setup-change.failed": "Couldn't undo. Try again.",
 	"client.setup-change.saved": {
 		"message": "Saved",
@@ -1093,21 +1178,21 @@
 	"client.home.welcome.elsewhere": "Already tracking somewhere else?",
 	"client.home.welcome.other.description": {
 		"message": "Ask {name} to set it up",
-		"description": "{name} is the assistant’s name."
+		"description": "{name} is the assistant's name."
 	},
 	"client.home.welcome.other": "Something else",
 	"client.imports.activity.count": {
 		"message": "{unit}: {count, number}",
-		"description": "{unit} is a label for what is counted, such as Items or Workouts, and {count} is how many are finished."
+		"description": "{unit} is a label for what is counted, such as Items or Entries, and {count} is how many are finished."
 	},
 	"client.imports.activity.of-total": {
 		"message": "{unit}: {completed, number} of {total, number}",
-		"description": "{unit} is a label for what is counted, such as Items or Workouts, {completed} is how many are finished and {total} is the expected total."
+		"description": "{unit} is a label for what is counted, such as Items or Entries, {completed} is how many are finished and {total} is the expected total."
 	},
 	"client.imports.block.account-required": "Connect your account to continue.",
 	"client.imports.block.connection-required": {
 		"message": "Connect your {label} to continue.",
-		"description": "{label} is the name of the settings field that holds the connection, such as \"AniList account\"."
+		"description": "{label} is the name of the settings field that holds the connection, such as \"Server account\"."
 	},
 	"client.imports.block.reasons": {
 		"message": "{first}{remaining, plural, =0 {} one { One more setup step is also required.} other { # more setup steps are also required.}}",
@@ -1154,7 +1239,7 @@
 	"client.imports.failure.stopped-early.detail": "This import stopped before it finished. Nothing further was added.",
 	"client.imports.failure.stopped-early.label": "Stopped early",
 	"client.imports.input.guide": "Open the export guide",
-	"client.imports.input.help": "Where do I find this file?",
+	"client.imports.input.help": "How do I find this?",
 	"client.imports.input.step-number": {
 		"message": "{position, number}.",
 		"description": "{position} is the step's place in the export instructions, starting at 1."
@@ -1298,6 +1383,7 @@
 		"message": "…and {count, number} more not listed here.",
 		"description": "{count} is the number of detail records left out of the shared text."
 	},
+	"client.instance-admin.migration-report.count-summary": "Count: {count}",
 	"client.instance-admin.migration-report.column.count": "Count",
 	"client.instance-admin.migration-report.column.elapsed": "Elapsed",
 	"client.instance-admin.migration-report.column.message": "Message",
@@ -1318,7 +1404,7 @@
 	},
 	"client.instance-admin.migration-report.no-detail": "Per-record detail isn't recorded for this check.",
 	"client.instance-admin.migration-report.title": "Migration report",
-	"client.instance-admin.reports.description": "Hiding a reported title removes it for everyone on this server. Act on a reported plugin from plugin management, then mark the report resolved.",
+	"client.instance-admin.reports.description": "Hiding a reported item removes it for everyone on this server. Act on a reported plugin from plugin management, then mark the report resolved.",
 	"client.instance-admin.reports.dismiss": "Dismiss",
 	"client.instance-admin.reports.empty-title": "No reports",
 	"client.instance-admin.reports.hide": "Hide for everyone",
@@ -1339,11 +1425,11 @@
 	"client.instance-admin.reports.status.dismissed": "Dismissed",
 	"client.instance-admin.reports.status.resolved": "Resolved",
 	"client.instance-admin.reports.subject": {
-		"message": "{kind, select, plugin {Plugin · version {detail}} entity {Title · {detail}} other {Title · {detail}}}",
-		"description": "What a report is about. {kind} is plugin or entity; {detail} is the plugin version or the title's schema identifier."
+		"message": "{kind, select, plugin {Plugin · version {detail}} entity {Item · {detail}} other {Item · {detail}}}",
+		"description": "What a report is about. {kind} is plugin or entity; {detail} is the plugin version or the item's schema identifier."
 	},
 	"client.instance-admin.reports.title": "Reports",
-	"client.instance-admin.shell.back": "Back to Ryot",
+	"client.instance-admin.shell.back": "Back to settings",
 	"client.instance-admin.shell.compact-sections": "Server administration compact sections",
 	"client.instance-admin.shell.invalid-token": "The admin access token is invalid or expired.",
 	"client.instance-admin.shell.lock": "Lock",
@@ -1399,6 +1485,15 @@
 	"client.instance-admin.users.error.reset": "Couldn't reset this user. Try again.",
 	"client.instance-admin.users.error.reset-link": "Couldn't generate a reset link. Try again.",
 	"client.instance-admin.users.impersonation-link": "Impersonation link",
+	"client.instance-admin.users.invite.action": "Invite someone",
+	"client.instance-admin.users.invite.creating": "Creating link…",
+	"client.instance-admin.users.invite.failed": "Couldn't create an invitation link. Try again.",
+	"client.instance-admin.users.invite.hint": {
+		"message": "Send this to one person. It creates one account and works until {date, date, medium}.",
+		"description": "{date} is when the invitation link stops working."
+	},
+	"client.instance-admin.users.invite.link": "Invitation link",
+	"client.instance-admin.users.invite.passwords-off": "Passwords are turned off on this server, so people join by signing in with your identity provider.",
 	"client.instance-admin.users.link-hint": {
 		"message": "For {email}",
 		"description": "{email} is the email of the user the link belongs to."
@@ -1494,7 +1589,10 @@
 		"description": "Shown when saving integration settings that exceed the size limit."
 	},
 	"client.integrations.settings-title": "Integration settings",
-	"client.integrations.sync.never": "Never synced",
+	"client.integrations.sync.never": {
+		"message": "{lot, select, sink {Nothing received yet} browser {Nothing received yet} yank {Never synced} other {Never synced}}",
+		"description": "Status of an integration that has never finished. {lot} is sink or browser when another app or the browser extension sends the data, otherwise yank."
+	},
 	"client.integrations.sync.synced": {
 		"message": "Synced {when}",
 		"description": "{when} is how long ago the integration last finished, for example “2 hours ago”."
@@ -1510,6 +1608,14 @@
 		"message": "{count, plural, one {# entry} other {# entries}}",
 		"description": "Accessible name of a map marker grouping nearby entries, and the heading of their list. {count} is the number of entries."
 	},
+	"client.library-picker.empty": "Your library is empty",
+	"client.library-picker.failed": "Couldn't load your library.",
+	"client.library-picker.no-matches": {
+		"message": "Nothing in your library matches “{query}”",
+		"description": "{query} is the text the person typed."
+	},
+	"client.library-picker.partly-failed": "Some of your library couldn't be searched.",
+	"client.library-picker.search": "Search your library",
 	"client.links.from": {
 		"message": "From",
 		"description": "Label of the optional earliest date used to suggest history entries to link."
@@ -1673,6 +1779,7 @@
 	"client.pages.host.unavailable-title": "Plugin unavailable",
 	"client.pages.host.update-detail": "Reload to get the latest version. Unsaved changes will be lost.",
 	"client.pages.host.update-title": "Update available",
+	"client.pages.loading.slow": "Still loading. This is taking longer than usual.",
 	"client.pages.loading.title": "Opening your page",
 	"client.pages.capture.action": "Capture",
 	"client.pages.capture.load-failed": "Couldn't load the capture. Try again.",
@@ -2055,6 +2162,7 @@
 	},
 	"client.records.item.name": "Name",
 	"client.records.item.name-required": "Enter a name.",
+	"client.records.item.new-placeholder": "Type a name to add it",
 	"client.records.item.rename": "Rename",
 	"client.records.items.load-failed": "Couldn't load items. Try again.",
 	"client.records.items.none": "Nothing added yet",
@@ -2578,6 +2686,10 @@
 	"client.trackers.shown": "Shown trackers",
 	"client.trackers.title": "Trackers",
 	"client.trackers.unpin": "Remove from Home",
+	"client.upgrade-report.count": {
+		"message": "{count, plural, one {# record} other {# records}}",
+		"description": "How many records from before the upgrade had one outcome."
+	},
 	"client.upgrade-report.empty.all": "Nothing from before the upgrade",
 	"client.upgrade-report.empty.attention": "Nothing needs attention",
 	"client.upgrade-report.empty.omitted": "Nothing omitted",
@@ -2668,7 +2780,7 @@
 	"plugin-review.entered-servers-detail": "Can send your data to them",
 	"plugin-review.entered-servers-for": "Can send your data to servers you enter here",
 	"plugin-review.fold-input": {
-		"message": "{owner, select, dependency {Keeps derived data about your items in it} self {Keeps derived data about each one} other {Keeps derived data about each one}}",
+		"message": "{owner, select, dependency {Keeps totals for your items in it} self {Keeps totals for each one} other {Keeps totals for each one}}",
 		"description": "Explains that a plugin's code keeps values it derives about items. With {owner} self, the items are of the type shown as the row's title; with {owner} dependency, they are in the other plugin it uses, whose name is the row's title."
 	},
 	"plugin-review.import-source": "New import",
@@ -2721,7 +2833,7 @@
 	"plugin-review.site": "Can send your data to this site",
 	"plugin-review.site-any": {
 		"message": "Any website",
-		"description": "Title of a review row for a plugin that can contact every HTTPS website, such as the hosts of podcast feeds."
+		"description": "Title of a review row for a plugin that can contact every HTTPS website, such as the hosts of news feeds."
 	},
 	"plugin-review.site-subdomains": {
 		"message": "Subdomains of {site}",
@@ -2772,6 +2884,10 @@
 		"message": "Allow {name} to share files?",
 		"description": "{name} is the plugin requesting access."
 	},
+	"client.permissions.ask.several": {
+		"message": "Let {name} use this device?",
+		"description": "Asked before a plugin may do the several things listed below it, such as keep the screen awake and schedule alerts. {name} is the plugin's name."
+	},
 	"client.permissions.detail.haptics": "You'll feel short taps as you use it.",
 	"client.permissions.detail.scheduled-alerts": "Alerts appear on this device at the times it sets.",
 	"client.permissions.detail.keep-awake": "The screen stays on while it's needed. This uses more battery.",
@@ -2784,11 +2900,6 @@
 	"client.permissions.draft": "Draft preview",
 	"client.permissions.access": "Data access",
 	"client.permissions.access-detail": "See your account details, records and files, and change your records.",
-	"client.permissions.consent.plugin": {
-		"message": "Allow {name} to use your data?",
-		"description": "{name} is the plugin requesting access."
-	},
-	"client.permissions.consent.shared": "Allow these plugins to use your data?",
 	"client.permissions.consent.preview": "Allow this preview to use your data?",
 	"client.permissions.consent.abilities": {
 		"message": "{count, plural, one {It will be able to:} other {Each one will be able to:}}",
@@ -2797,14 +2908,28 @@
 	"client.permissions.consent.account": "See your account details",
 	"client.permissions.consent.records": "See your records and files",
 	"client.permissions.consent.changes": "Add, change and delete records",
-	"client.permissions.consent.others": "See the others' data on this page",
-	"client.permissions.consent.needed": {
-		"message": "{count, plural, =1 {{names} needs access to your data} =2 {{names} need access to your data} other {# plugins need access to your data}}",
-		"description": "A row on Home. {names} is a formatted list of plugin names, used when {count}, the number of plugins, is one or two."
+	"client.permissions.consent.others": {
+		"message": "See each other's data on the pages they share",
+		"description": "One of the things several plugins may do once allowed."
 	},
-	"client.permissions.consent.review": "Review",
+	"client.permissions.consent.needed": {
+		"message": "{count, plural, =1 {{names} is off} =2 {{names} are off} other {# plugins are off}}",
+		"description": "Row on Home while plugins have no access yet, beside a button that asks for it. {names} is a formatted list of plugin names."
+	},
+	"client.permissions.consent.review": {
+		"message": "Turn on",
+		"description": "Button beside plugins that are off; it asks for permission."
+	},
 	"client.permissions.consent.not-now": "Not now",
 	"client.permissions.consent.later": "You can change this in Settings, under Plugin preferences.",
+	"client.permissions.consent.reason": {
+		"message": "{count, plural, one {It can't show or save anything until you allow it.} other {They can't show or save anything until you allow them.}}",
+		"description": "Says why a plugin asks for access. {count} is the number of plugins."
+	},
+	"client.permissions.consent.title": {
+		"message": "Turn on {names}?",
+		"description": "Asked before plugins may use the account. {names} is a formatted list of plugin names, such as Weather and Notes."
+	},
 	"client.provider-add.type-title": "What are you adding?",
 	"client.provider-add.filter-types": "Filter item types",
 	"client.provider-add.apply": "Apply",
@@ -2866,10 +2991,14 @@
 	},
 	"client.provider-add.modal.choose-item": "Choose an item",
 	"client.provider-add.modal.title": "Add to library",
+	"client.provider-add.new": "Add something new",
 	"client.provider-add.no-other-results": {
 		"message": "No other results for \"{query}\".",
 		"description": "{query} is the text the user searched for."
 	},
+	"client.provider-add.own": "In your library",
+	"client.provider-add.preview.back": "All results",
+	"client.provider-add.preview.no-description": "This source has no description. You can add it to see its details.",
 	"client.provider-add.provider-label": "Search source",
 	"client.provider-add.providers.loading": "Loading search sources",
 	"client.provider-add.providers.none": "No search sources are set up for this item type.",
@@ -2896,6 +3025,14 @@
 	"client.provider-add.row.open": {
 		"message": "Open {title}",
 		"description": "{title} is the title of an item in the library."
+	},
+	"client.provider-add.row.open-action": {
+		"message": "Open",
+		"description": "Button that opens the page of an item that was just added."
+	},
+	"client.provider-add.row.preview": {
+		"message": "More about {title}",
+		"description": "Accessible label of a search result that shows its details. {title} is its name."
 	},
 	"client.provider-add.row.progress-label": {
 		"message": "{state, select, importing {Adding {title}} queued {Waiting to add {title}} other {Waiting to add {title}}}",
@@ -3057,10 +3194,13 @@
 	"client.route.demo.opening-title": "Opening demo",
 	"client.route.demo.unavailable-title": "Demo unavailable",
 	"client.route.entity.details": "Item details",
-	"client.route.entity.load-failed": "This item couldn't be loaded",
 	"client.route.entity.not-found": "Item not found",
 	"client.route.entity.page-not-registered": "This item can't be shown",
 	"client.route.entity.plugin-unavailable": "Required plugin unavailable",
+	"client.route.invite.incomplete-detail": "Part of the link is missing. Open it again from the message it came in, or ask for a new one.",
+	"client.route.invite.incomplete-title": "This invitation link is incomplete",
+	"client.route.invite.signed-in-detail": "This invitation creates a new account. To use it here, sign out first.",
+	"client.route.invite.signed-in-title": "You're already signed in",
 	"client.route.oauth-consent.access-request": {
 		"message": "{clientName} wants to access your Ryot account.",
 		"description": "{clientName} is the name an application registered for itself."
@@ -3092,6 +3232,11 @@
 	"client.route.oauth-initializing.preparing-title": "Preparing your account",
 	"client.route.oauth-login.auth-unavailable-detail": "Browser sign-in is turned off on this server.",
 	"client.route.oauth-login.auth-unavailable-title": "Sign-in unavailable",
+	"client.route.oauth-login.forgot": "Forgot your password?",
+	"client.route.oauth-login.forgot-detail": {
+		"message": "Ask whoever runs {hostname} for a reset link. They can make one for you under Server administration, in Users.",
+		"description": "{hostname} is the server's address, such as ryot.example.com."
+	},
 	"client.route.oauth-login.mismatch-detail": {
 		"message": "This server is configured for {origin}. Open that address to sign in.",
 		"description": "{origin} is the web address the server is configured for."
@@ -3140,7 +3285,7 @@
 	"client.route.onboarding.cloud-failed": "Couldn't connect to Ryot Cloud. Try again.",
 	"client.route.onboarding.cloud-label": "Ryot Cloud",
 	"client.route.onboarding.intro": "Your library is stored on the server you choose.",
-	"client.route.onboarding.invalid-url": "Enter a valid URL that starts with https://.",
+	"client.route.onboarding.invalid-url": "Enter a valid server address. It must use HTTPS.",
 	"client.route.onboarding.page-title": "Set up your server",
 	"client.route.onboarding.self-hosted-detail": "Connect to your own server or one you've been invited to.",
 	"client.route.onboarding.self-hosted-label": "Self-hosted",
@@ -3149,12 +3294,13 @@
 	"client.route.onboarding.status-checking": "Checking server…",
 	"client.route.onboarding.status-failed": "Couldn't connect to Ryot at this address. Check the address and try again.",
 	"client.route.onboarding.status-succeeded": "Server connected. Continuing…",
-	"client.route.page-not-found.detail": "This page doesn't exist.",
-	"client.route.plugin-preview.unavailable": "Preview unavailable",
+	"client.route.page-load-failed": "Couldn't load this page",
+	"client.route.page-not-found.help": "The address may be mistyped, or the page may have moved.",
+	"client.route.page-not-found.home": "Go to Home",
+	"client.route.page-not-found.title": "This page doesn't exist",
 	"client.route.plugin.fallback-title": "Plugin",
 	"client.route.plugin.not-found": "Plugin not found",
 	"client.route.plugin.page-not-found": "Page not found",
-	"client.route.plugin.page-unavailable": "Page unavailable",
 	"client.route.reset-password.choose-title": "Choose a new password",
 	"client.route.reset-password.confirm-password": "Confirm password",
 	"client.route.reset-password.consequence-api-keys": "Your API keys will be deleted. Create new ones for your scripts and integrations.",
@@ -3164,10 +3310,6 @@
 	"client.route.reset-password.consequences-title": "What resetting your password changes",
 	"client.route.reset-password.done-detail": "Sign in with your new password to continue.",
 	"client.route.reset-password.done-title": "Password updated",
-	"client.route.reset-password.hint": {
-		"message": "Use at least {minimum, number} characters.",
-		"description": "{minimum} is the minimum password length."
-	},
 	"client.route.reset-password.invalid-detail": "This password reset link is incomplete. Ask your server administrator for a new link.",
 	"client.route.reset-password.invalid-title": "Invalid reset link",
 	"client.route.reset-password.new-password": "New password",
@@ -3227,6 +3369,7 @@
 	"client.route.settings.integrations.sync-failed": "Integration sync couldn't be started. Try again.",
 	"client.route.settings.integrations.sync-started": "Sync started. Updates will appear as integrations finish.",
 	"client.route.settings.not-found.title": "Not found",
+	"client.route.settings.notification-channels.delivery-off": "Notifications are turned off on this server, so nothing is sent to these channels.",
 	"client.route.settings.notification-channels.loading": "Loading your notification channels…",
 	"client.route.settings.notification-channels.test-failed": "The test notification couldn't be sent. Try again.",
 	"client.route.settings.oauth-return.completing": "Finishing the connection…",
@@ -3237,13 +3380,8 @@
 	"client.route.settings.oauth-return.failed-detail": "Close this window and try again.",
 	"client.route.settings.oauth-return.failed-title": "Couldn't connect",
 	"client.route.settings.oauth-return.title": "Connect an account",
-	"client.route.settings.plugin-preferences.discard-action": "Discard changes",
-	"client.route.settings.plugin-preferences.discard-detail": "Your changes will be lost if you leave this page.",
-	"client.route.settings.plugin-preferences.discard-title": "Discard unsaved changes?",
-	"client.route.settings.plugin-preferences.discarding": "Discarding…",
 	"client.route.settings.plugin-preferences.load-failed": "Couldn't load plugin preferences. Try again.",
 	"client.route.settings.plugin-preferences.loading": "Loading plugin preferences…",
-	"client.route.settings.plugin-preferences.none": "No plugin preferences are available.",
 	"client.route.settings.plugin-preferences.not-found": "Plugin preferences not found.",
 	"client.route.settings.plugin-preferences.reset-action": "Reset to defaults",
 	"client.route.settings.plugin-preferences.reset-failed": "Couldn't reset plugin settings. Try again.",
@@ -3284,10 +3422,10 @@
 	"client.settings.about.version.title": "Version",
 	"client.settings.account.delete.cloud": "Continue on Ryot Cloud",
 	"client.settings.account.delete.confirm": "Permanently delete my account",
-	"client.settings.account.delete.error": "Couldn’t start deletion. Try again.",
+	"client.settings.account.delete.error": "Couldn't start deletion. Try again.",
 	"client.settings.account.delete.export": "Export a backup first",
 	"client.settings.account.delete.fresh": "Sign out, sign back in and return here within five minutes.",
-	"client.settings.account.delete.scope": "You’ll lose access immediately. Your data, uploads and backups on this server will be permanently deleted. Other accounts and self-hosted licenses are unaffected.",
+	"client.settings.account.delete.scope": "You'll lose access immediately. Your data, uploads and backups on this server will be permanently deleted. Other accounts and self-hosted licenses are unaffected.",
 	"client.settings.account.delete.title": "Delete account",
 	"client.settings.account.passkeys.count": {
 		"message": "{count, plural, =0 {None added} one {# passkey} other {# passkeys}}",
@@ -3350,18 +3488,17 @@
 		"message": "America/New_York",
 		"description": "An example IANA time zone identifier. Keep it as an identifier."
 	},
-	"client.settings.section.access": "Access",
+	"client.settings.section.access": "Connected apps and keys",
 	"client.settings.section.account": "Account",
 	"client.settings.section.assistant": {
 		"message": "{name}",
 		"description": "{name} is the assistant's name."
 	},
 	"client.settings.section.backups": "Backups",
-	"client.settings.section.hidden-titles": "Hidden titles",
+	"client.settings.section.hidden-items": "Hidden items",
 	"client.settings.section.import-data": "Import data",
 	"client.settings.section.integrations": "Integrations",
 	"client.settings.section.notification-channels": "Notification channels",
-	"client.settings.section.plugin-preferences": "Plugin preferences",
 	"client.settings.section.plugins": "Plugins",
 	"client.settings.section.preferences": "Preferences",
 	"client.settings.section.reminders": "Reminders",
@@ -3392,6 +3529,10 @@
 	"client.sharing.stop": "Stop sharing",
 	"client.sharing.title": "Share answers",
 	"client.shell.account.open-settings": "Open settings",
+	"client.shell.account.options": {
+		"message": "Account options",
+		"description": "Accessible name of the menu beside the user's name."
+	},
 	"client.shell.avatar.alt": {
 		"message": "{name}'s avatar",
 		"description": "Alternative text of a user's profile picture. {name} is the user's display name."
@@ -3451,7 +3592,15 @@
 		"description": "Assistant status in the sidebar. {status} is the assistant's state and {count} how many conversations need attention."
 	},
 	"client.shell.sidebar.edit-navigation": "Edit navigation",
+	"client.shell.sidebar.general": {
+		"message": "General",
+		"description": "Heading above sidebar pages that belong to no plugin, such as Collections and Analytics."
+	},
 	"client.shell.sidebar.load-failed": "Couldn't load navigation.",
+	"client.shell.sidebar.more": {
+		"message": "More",
+		"description": "Button that unfolds a plugin's less used pages in the sidebar."
+	},
 	"client.shell.sidebar.navigation": "Navigation",
 	"client.shell.sidebar.open-command-center": "Open command center",
 	"client.ui.catalog.installation": {
@@ -3510,7 +3659,7 @@
 	"client.usage.allow": "Share statistics",
 	"client.usage.country": "Country (optional)",
 	"client.usage.decline": "No thanks",
-	"client.usage.failed": "Couldn’t save your choice. Try again.",
+	"client.usage.failed": "Couldn't save your choice. Try again.",
 	"client.usage.features": "Plugin use, backups, imports and integrations, including recognized services",
 	"client.usage.label": "Usage statistics",
 	"client.usage.manage": "Manage",
@@ -3523,7 +3672,7 @@
 		"message": "Your server can send daily totals to {recipient} to help improve Ryot."
 	},
 	"client.usage.title": "Share usage statistics?",
-	"client.usage.warning": "If you’re the only participant, totals can reveal your activity. No tracked content is sent. You can decline without losing features or stop sharing in Settings → Account.",
+	"client.usage.warning": "If you're the only participant, totals can reveal your activity. No tracked content is sent. You can decline without losing features or stop sharing in Settings → Account.",
 	"client.usage.withdraw": "Stop sharing",
 	"common.action.add": "Add",
 	"common.action.back": "Back",
@@ -3538,6 +3687,7 @@
 	"common.action.reload": "Reload",
 	"common.action.remove": "Remove",
 	"common.action.save": "Save",
+	"common.action.save-image": "Save image",
 	"common.action.save-changes": "Save changes",
 	"common.action.search": "Search",
 	"common.action.share": "Share",
@@ -3547,7 +3697,7 @@
 	"common.action.try-again": "Try again",
 	"common.format.metadata": {
 		"message": "{first} · {rest}",
-		"description": "Separates short metadata parts, such as a year and a runtime. {first} is one part and {rest} the parts after it, already separated."
+		"description": "Separates short metadata parts, such as a date and a place. {first} is one part and {rest} the parts after it, already separated."
 	},
 	"common.status.deleting": "Deleting…",
 	"common.status.loading": "Loading…",
@@ -3600,7 +3750,7 @@
 	"definition.property.review-text": "Review",
 	"definition.property.videos": "Videos",
 	"definition.relationship-schema.member-of": "In collection",
-	"definition.saved-view.all-collections": "All collections",
+	"definition.saved-view.all-collections": "Collections",
 	"definition.saved-view.analytics": "Analytics",
 	"definition.saved-view.calendar": "Calendar",
 	"definition.signal-schema.integration-disabled": "Integration paused",
@@ -3883,7 +4033,7 @@
 	},
 	"renderer.analytics.compare": "Compare",
 	"renderer.analytics.compared-with": {
-		"message": "Compared with {period}.",
+		"message": "Compared with {period}",
 		"description": "Shown after the reporting period. {period} is the comparison period, such as Sep 1 – 30, 2026."
 	},
 	"renderer.analytics.comparison": {
@@ -3901,19 +4051,11 @@
 	},
 	"renderer.analytics.invalid-dates": "Enter valid dates with the start date on or before the end date.",
 	"renderer.analytics.range": "Range",
-	"renderer.analytics.report-subtitle": {
-		"message": "Reporting time zone: {zone}",
-		"description": "{zone} is an IANA time zone name."
-	},
-	"renderer.analytics.report-title": {
-		"message": "{section} analytics",
-		"description": "Title of an exported analytics image. {section} is the section's name, such as Journal."
-	},
 	"renderer.analytics.sections": "Analytics sections",
 	"renderer.analytics.start-date": "Start date",
-	"renderer.analytics.times-in": {
-		"message": "Times in {zone}.",
-		"description": "{zone} is an IANA time zone name."
+	"renderer.analytics.time-zone": {
+		"message": "Time zone: {zone}",
+		"description": "{zone} is the name of a time zone in words, such as India Standard Time."
 	},
 	"renderer.calendar.agenda": "Agenda",
 	"renderer.calendar.day-items": "{count, plural, one {{day}, # item} other {{day}, # items}}",
@@ -3939,6 +4081,7 @@
 	"renderer.calendar.today": "Today",
 	"renderer.calendar.toggle-failed": "Couldn't update {source}. Try again.",
 	"renderer.calendar.truncated": "Showing the first {count, number} items from {source}.",
+	"renderer.collection-detail.add-items": "Add items",
 	"renderer.collection-detail.also-in-collection": "Also in collection",
 	"renderer.collection-detail.edit": "Edit collection",
 	"renderer.collection-detail.empty": "This collection is empty.",
@@ -3969,6 +4112,7 @@
 	},
 	"renderer.collection-order.unconfirmed": "Couldn't confirm the move. Try again, or reload to see the saved order.",
 	"renderer.collections.count-unavailable": "Count unavailable",
+	"renderer.collections.empty-title": "No collections yet",
 	"renderer.collections.new": "New collection",
 	"renderer.view.invalid": "This view is set up incorrectly.",
 	"renderer.entity-browser.load-failed": "Couldn't load this view.",
@@ -3977,28 +4121,15 @@
 	"renderer.results-table.loading": "Loading results…",
 	"renderer.results-table.title": "Results table",
 	"renderer.results-table.load-failed": "Couldn't load results.",
-	"sdk.analytics-export.failed": "The image couldn't be saved. Try again.",
-	"sdk.analytics-export.hint": "Touch and hold or right-click the image to see saving options.",
-	"sdk.analytics-export.save": "Save image",
-	"sdk.analytics-export.saving": "Saving image…",
-	"sdk.analytics-export.too-large": "This report is too large for one image. Select fewer rows or a smaller report.",
+	"sdk.screen-image.failed": "The image couldn't be saved. Try again.",
 	"sdk.section.failed": "Couldn't load this section.",
 	"sdk.section.loading": "Loading section…",
 	"sdk.section.unavailable": "This section isn't available right now. Reload the page to try again.",
 	"sdk.assets.upload-failed": "Upload failed. Try again.",
 	"sdk.browser.actions": "Actions",
 	"sdk.browser.collection-changed": "This collection changed. Reload to continue.",
-	"sdk.browser.count-all": "Count all",
-	"sdk.browser.counting": "Counting…",
 	"sdk.browser.default-order": "Default order",
-	"sdk.browser.empty-title": {
-		"message": "{name} is empty",
-		"description": "{name} is the name of a saved view or collection."
-	},
-	"sdk.browser.end-of-results": {
-		"message": "{count, plural, one {The only item in {name}} other {All # items in {name}}}",
-		"description": "Shown below the last result. {name} is the view's name; {count} is how many results are shown."
-	},
+	"sdk.browser.empty-title": "Nothing here yet",
 	"sdk.browser.exit-search": "Exit search",
 	"sdk.browser.item-count": "{count, plural, one {# item} other {# items}}",
 	"sdk.browser.layout": {
@@ -4019,14 +4150,13 @@
 	},
 	"sdk.browser.reload-collection": "Reload collection",
 	"sdk.browser.result-count": {
-		"message": "{state, select, partial {{loaded} of {total} {noun}} more {{loaded}+ {noun}} complete {{loaded} {noun}} other {{loaded} {noun}}}",
-		"description": "Result count line. {loaded} and {total} are formatted numbers; {noun} names the results, such as results or entries."
+		"message": "{state, select, more {{count}+ {noun}} exact {{count} {noun}} other {{count} {noun}}}",
+		"description": "How many results a list has. {count} is a formatted number; “more” means at least that many. {noun} is the unit, such as items."
 	},
 	"sdk.browser.result-noun": {
-		"message": "{count, plural, one {result} other {results}}",
-		"description": "Unit after a result count; the number is shown separately."
+		"message": "{kind, select, items {{count, plural, one {item} other {items}}} results {{count, plural, one {result} other {results}}} other {{count, plural, one {result} other {results}}}}",
+		"description": "Unit after a count; the number is shown separately. “items” is a whole list; “results” means a search or filter is on."
 	},
-	"sdk.browser.retry-count": "Couldn't count. Try again.",
 	"sdk.browser.search-online": "Search online",
 	"sdk.browser.search-online-for": {
 		"message": "Search online for “{query}”",
@@ -4048,13 +4178,16 @@
 		"message": "Sort direction: {direction}",
 		"description": "{direction} is the current direction's label, such as A–Z."
 	},
-	"sdk.browser.updating": "Updating…",
+	"sdk.browser.sorted-by": {
+		"message": "Sorted by {sort}",
+		"description": "Beside the result count. {sort} is the sort's label, such as Your rating."
+	},
 	"sdk.browser.view-as": "View as",
 	"sdk.browser.view-options": "View options",
 	"sdk.entity-editor.add-failed": "Couldn't add. Try again.",
 	"sdk.entity-editor.add-related": {
 		"message": "Add {relationship}",
-		"description": "{relationship} is the name of a kind of link, such as Authors."
+		"description": "{relationship} is the name of a kind of link, such as Tags."
 	},
 	"sdk.entity-editor.create": "Create",
 	"sdk.entity-editor.delete-detail": "Items with history or linked items can't be deleted.",
@@ -4231,7 +4364,6 @@
 	},
 	"sdk.presentation.display-failed": "This item couldn't be shown.",
 	"sdk.presentation.load-failed": "This item couldn't be loaded.",
-	"sdk.presentation.loading": "Loading…",
 	"sdk.presentation.loading-named": {
 		"message": "Loading {name}…",
 		"description": "{name} is the item's name."
@@ -4260,8 +4392,17 @@
 	"sdk.selection.add-to-collection": "Add to collection",
 	"sdk.selection.all-matching-selected": "All matching selected",
 	"sdk.selection.clear": "Clear",
+	"sdk.selection.failed": "The items couldn't be changed.",
+	"sdk.selection.partly-failed": {
+		"message": "{finished, number} of {total, number} done. The rest couldn't be changed.",
+		"description": "Shown when an action on several selected items stopped partway. {finished} counts the items already changed, {total} all of them."
+	},
 	"sdk.selection.prepare-failed": "The selection couldn't be prepared.",
 	"sdk.selection.preparing": "Preparing selection…",
+	"sdk.selection.progress": {
+		"message": "{finished, number} of {total, number} done…",
+		"description": "Progress of an action on several selected items, such as removing them. {finished} counts the items already changed."
+	},
 	"sdk.selection.select-all": {
 		"message": "Select all {count, number}",
 		"description": "{count} is how many results would be selected."
@@ -4478,10 +4619,6 @@
 		"message": "/ {max, number}",
 		"description": "Shown after a rating value, such as 7.5 / 10. {max} is the top of the rating scale."
 	},
-	"ui.metric.report-figure": {
-		"message": "{bound, select, minimum {{label}: at least {value}} exact {{label}: {value}} other {{label}: {value}}}",
-		"description": "One figure in an exported report. {label} names the figure; {value} is the formatted value; {bound} says whether the value is only a lower bound."
-	},
 	"ui.metric.signed-change": {
 		"message": "{sign, select, positive {+{value}} negative {{value}} other {{value}}}",
 		"description": "A change between periods; {value} is the formatted difference and already carries a minus sign when it decreased."
@@ -4583,8 +4720,18 @@
 		"message": "Add {label}",
 		"description": "Accessible name of the Add button of an optional group of fields. {label} is the group's label."
 	},
+	"ui.schema-form.at-least": "Enter {minimum, number} or more.",
+	"ui.schema-form.at-most": "Enter {maximum, number} or less.",
+	"ui.schema-form.between": "Enter a number from {minimum, number} to {maximum, number}.",
+	"ui.schema-form.choice": "Choose one of the options.",
 	"ui.schema-form.choices-unresolved": "Couldn't load the options.",
+	"ui.schema-form.date": "Enter a valid date.",
+	"ui.schema-form.email": "Enter an email address.",
 	"ui.schema-form.immutable": "Can't be changed after creation",
+	"ui.schema-form.invalid": {
+		"message": "This value can't be used here.",
+		"description": "Validation error under a form field whose value has the wrong format."
+	},
 	"ui.schema-form.list-item": {
 		"message": "{label} item {position, number}",
 		"description": "Name of one entry in a list field. {label} is the list field's label; {position} is the entry's position."
@@ -4597,6 +4744,7 @@
 		"message": "Move {label} item {position, number} up",
 		"description": "{label} is the list field's label; {position} is the entry's position."
 	},
+	"ui.schema-form.number": "Enter a number.",
 	"ui.schema-form.oauth-unavailable": "Connecting accounts isn't available here.",
 	"ui.schema-form.remove-item": {
 		"message": "Remove {label} item {position, number}",
@@ -4616,7 +4764,13 @@
 		"message": "Time zone: {zone}",
 		"description": "{zone} is an IANA time zone name, such as Europe/Berlin."
 	},
+	"ui.schema-form.too-few": "{count, plural, one {Add at least # entry.} other {Add at least # entries.}}",
+	"ui.schema-form.too-long": "{count, plural, one {Enter at most # character.} other {Enter at most # characters.}}",
+	"ui.schema-form.too-many": "{count, plural, one {Keep only # entry.} other {Keep at most # entries.}}",
+	"ui.schema-form.too-short": "{count, plural, one {Enter at least # character.} other {Enter at least # characters.}}",
 	"ui.schema-form.uploads-unavailable": "Uploads aren't available here.",
+	"ui.schema-form.url": "Enter a web address that starts with https:// or http://.",
+	"ui.schema-form.whole-number": "Enter a whole number.",
 	"ui.search-field.clear": "Clear search",
 	"ui.select.no-matches": "No matching options.",
 	"ui.select.placeholder": "Select an option",
@@ -4661,6 +4815,10 @@
 		"message": "Remove {value}",
 		"description": "Label of the button that removes a tag; {value} is the tag."
 	},
+	"ui.text-field.show": {
+		"message": "Show what you typed",
+		"description": "Button in a password or secret field that shows the hidden characters, pressed while they are shown."
+	},
 	"error.validation.forbidden": "This value isn't allowed.",
 	"error.validation.invalid-type": "Enter a value of the expected type.",
 	"error.validation.invalid-value": "Enter a valid value.",
@@ -4669,45 +4827,45 @@
 	"error.validation.unexpected-key": "This field isn't allowed.",
 	"recipe.parameter.file": "File",
 	"upgrade.label.activity": {
-		"message": "Activity · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your history of {name}",
+		"description": "A record moved in an upgrade. {name} is the item it is about, with its position, such as Field notes · Part 2."
 	},
 	"upgrade.label.review": {
-		"message": "Review · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your review of {name}",
+		"description": "A record moved in an upgrade. {name} is the item it is about, with its position, such as Field notes · Part 2."
 	},
-	"upgrade.label.preferences": "Preferences",
-	"upgrade.label.measurement": {
-		"message": "Measurement · {name}",
-		"description": "{name} is the original item name or date."
+	"upgrade.label.preferences": "Your preferences",
+	"upgrade.label.entry": {
+		"message": "Your entry from {date, date, medium}",
+		"description": "A record moved in an upgrade. {date} is when it was taken."
 	},
 	"upgrade.label.session": {
-		"message": "Session · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your session {name}",
+		"description": "A record moved in an upgrade. {name} is what the person called it."
 	},
 	"upgrade.label.item": {
-		"message": "Item · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your own item {name}",
+		"description": "A record moved in an upgrade: an item the person added by hand."
 	},
 	"upgrade.label.link": {
-		"message": "Link · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your saved item {name}",
+		"description": "A record moved in an upgrade. {name} is the item, with the collection it was saved in when there is one."
 	},
 	"upgrade.label.list": {
-		"message": "List · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your list {name}",
+		"description": "A record moved in an upgrade. {name} is what the person called it."
 	},
 	"upgrade.label.integration": {
-		"message": "Integration · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your {name} integration",
+		"description": "A record moved in an upgrade. {name} is the service or what the person called it."
 	},
 	"upgrade.label.template": {
-		"message": "Template · {name}",
-		"description": "{name} is the original item name or date."
+		"message": "Your template {name}",
+		"description": "A record moved in an upgrade. {name} is what the person called it."
 	},
 	"upgrade.reason.partial": "Your status was saved. Open the item to add the missing details manually.",
 	"upgrade.reason.setup": "Ask your server administrator to check the import settings and restart the server.",
-	"upgrade.reason.missing": "No matching entry was saved. Check your history before importing again.",
+	"upgrade.reason.missing": "No matching entry was saved. Add it yourself if you still want it.",
 	"upgrade.reason.stopped": "The import stopped before this entry was saved. Check the other entries before retrying.",
 	"upgrade.reason.waiting": "Waiting for the import to match this entry.",
 	"upgrade.reason.unsupported": "This feature is no longer supported. Keep your original backup.",
@@ -4715,7 +4873,7 @@
 	"upgrade.reason.unlinked": "The entry was saved without its original link. Check the related item.",
 	"upgrade.reason.invalid-url": "This integration's URL was invalid. Set it up again with a valid URL.",
 	"error.publishing.disabled": "Your server administrator has turned off sharing.",
-	"error.publishing.empty": "There’s nothing to share here yet.",
+	"error.publishing.empty": "There's nothing to share here yet.",
 	"error.publishing.large": "This page has too much on it. Show fewer items.",
 	"error.publishing.limit": "You can share one page at a time without Ryot Pro.",
 	"error.publishing.stale": "This page was changed somewhere else. Open the newer version to continue.",
@@ -4734,7 +4892,7 @@
 	"client.shared-page.rating": "{value} out of {max, number}",
 	"client.shared-page.name": "Name",
 	"client.shared-page.no-matches": "No matches.",
-	"client.shared-page.more-failed": "Couldn’t load more. Try again.",
+	"client.shared-page.more-failed": "Couldn't load more. Try again.",
 	"client.shared-page.byline": "By {name}",
 	"client.shared-page.measured": "{measure}, {period}",
 	"client.shared-page.made-with": "Made with Ryot",
@@ -4759,7 +4917,7 @@
 	"client.shared-pages.duplicate": "Duplicate",
 	"client.shared-pages.delete-title": "Delete {name}?",
 	"client.shared-pages.delete-detail": "Its links will stop working. Your library stays as it is.",
-	"client.shared-pages.delete-draft-detail": "This cannot be undone. Your library stays as it is.",
+	"client.shared-pages.delete-draft-detail": "This can't be undone. Your library stays as it is.",
 	"client.shared-pages.opened": "Opened {time}",
 	"client.shared-pages.expires": "Expires {time}",
 	"client.shared-pages.share": "Share {name}",
@@ -4774,7 +4932,7 @@
 	"client.shared-pages.keep-updated": "Keep up to date",
 	"client.shared-pages.keep-updated-list": "New and changed items appear on the page by themselves.",
 	"client.shared-pages.keep-updated-one": "Changes appear on the page by themselves.",
-	"client.shared-pages.left-out": "{count, plural, one {# item cannot be shared and is left out.} other {# items cannot be shared and are left out.}}",
+	"client.shared-pages.left-out": "{count, plural, one {# item can't be shared and is left out.} other {# items can't be shared and are left out.}}",
 	"client.shared-pages.truncated": "A page shows up to {count, number} items from one list.",
 	"client.shared-pages.preparing": "Preparing images: {done, number} of {total, number}",
 	"client.shared-pages.link-created": "Your page is ready to share.",
@@ -4792,13 +4950,15 @@
 	"client.shared-pages.link-actions": "Link actions",
 	"client.shared-pages.another-link": "Add another link",
 	"client.shared-pages.add-link": "Add link",
-	"client.shared-pages.link-for": "Who it is for",
+	"client.shared-pages.link-for": "Who it's for",
 	"client.shared-pages.expiry": "Last day it works",
 	"client.shared-pages.audience": "Who can see it",
 	"client.shared-pages.audience-now": "Who can see it: {audience}",
 	"client.shared-pages.audience.private": "Only me",
 	"client.shared-pages.audience.link": "Anyone with the link",
 	"client.shared-pages.audience.public": "Everyone",
+	"client.shared-pages.audience.link-hint": "Only people you send the link to.",
+	"client.shared-pages.audience.public-hint": "Anyone on the web can see it, at a readable address with your public name.",
 	"client.shared-pages.edit-address": "Change address",
 	"client.shared-pages.handle": "Your public name",
 	"client.shared-pages.path": "Page name",
@@ -4815,7 +4975,7 @@
 	"client.shared-pages.delete-link-title": "Delete this link?",
 	"client.shared-pages.delete-link-detail": "People who have it can no longer open the page.",
 	"client.shared-pages.saved": "Saved",
-	"client.shared-pages.save-failed": "Your changes are not saved yet. Check your connection and try again.",
+	"client.shared-pages.save-failed": "Your changes aren't saved yet. Check your connection and try again.",
 	"client.shared-pages.load-newer": "Open the newer version",
 	"client.shared-pages.publish": "Publish changes",
 	"client.shared-pages.as-visitor": "View as visitor",
@@ -4854,7 +5014,7 @@
 	"client.shared-pages.full": "A page holds up to {count, number} sections.",
 	"client.shared-pages.missing": "This is no longer in your library.",
 	"client.shared-pages.choose-other": "Choose something else",
-	"client.shared-pages.empty-section": "There is nothing here yet, so visitors will not see this section.",
+	"client.shared-pages.empty-section": "There's nothing here yet, so visitors won't see this section.",
 	"client.shared-pages.empty-text": "Edit this section to write something.",
 	"client.shared-pages.heading": "Heading",
 	"client.shared-pages.text": "Text",
@@ -4889,6 +5049,14 @@
 	"client.shared-pages.no-lists": "There are no lists yet. Create a collection first.",
 	"client.shared-pages.no-results": "Nothing matches your search.",
 	"client.shared-pages.pick-list": "Choose a list",
+	"client.shared-pages.publish-first": {
+		"message": "Publish",
+		"description": "Button that makes a page visible to others for the first time."
+	},
+	"client.unsaved.detail": "Your changes on this page will be lost.",
+	"client.unsaved.discard": "Discard changes",
+	"client.unsaved.keep-editing": "Keep editing",
+	"client.unsaved.title": "Leave without saving?",
 	"imports.unit.confirmation-attempts": {
 		"message": "Attempts to confirm",
 		"description": "Label before how many times Ryot tried to tell a connected service that its data arrived."

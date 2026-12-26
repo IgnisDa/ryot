@@ -10,6 +10,7 @@ import { type PodcastEpisode, podcastWithEpisodes } from "../../../lib/podcast-e
 import { positiveInt, trimmedString, type UnknownRecord } from "../../../lib/records";
 import { releaseInstant } from "../../../lib/release-time";
 import { normalizeRichDescription } from "../../../lib/rich-description";
+import { searchItem } from "../../../lib/search-item";
 import { fetchVendorJson, fetchVendorText } from "../../../lib/vendors/http";
 import { createXmlParser } from "../../../lib/xml";
 
@@ -55,15 +56,27 @@ const getIsoDate = (value: unknown) => {
 	}
 	return DateTime.formatIsoDateUtc(parsedDate.value);
 };
-const collectImages = (item: UnknownRecord) => {
-	const images: string[] = [];
-	for (const key of ["artworkUrl600", "artworkUrl100", "artworkUrl60", "artworkUrl30"]) {
-		const image = stringValue(item[key]);
-		if (image && !images.includes(image)) {
-			images.push(image);
-		}
-	}
-	return images;
+const artworkUrl = (item: UnknownRecord) =>
+	["artworkUrl600", "artworkUrl100", "artworkUrl60", "artworkUrl30"]
+		.map((key) => stringValue(item[key]))
+		.find((url) => url !== null) ?? null;
+
+/** Apple names a picture's size in its address and serves any size asked for. */
+const sizedArtworkUrl = (url: string, size: number) =>
+	url.replace(/\/\d+x\d+(?=bb[.-])/, `/${size}x${size}`);
+
+const cover = (item: UnknownRecord) => {
+	const url = artworkUrl(item);
+	return url === null
+		? []
+		: [
+				{
+					type: "remote" as const,
+					purpose: "cover" as const,
+					url: sizedArtworkUrl(url, 1200),
+					thumbnailUrl: sizedArtworkUrl(url, 300),
+				},
+			];
 };
 const buildSourceUrl = (externalId: string, title: string) => {
 	const slug = encodeURIComponent(title.toLowerCase().replaceAll(/\s+/g, "-"));
@@ -135,15 +148,15 @@ export const search = defineProviderOperation("search", (input, host) => {
 				if (!item || !externalId || !title) {
 					return [];
 				}
-				const image = collectImages(item)[0] ?? null;
+				const image = artworkUrl(item);
 				const publishYear = getPublishYear(item["releaseDate"]);
 				return [
-					{
+					searchItem({
 						title,
 						externalId,
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+						imageUrl: image,
+						metadata: [stringValue(item["artistName"]), publishYear],
+					}),
 				];
 			});
 			return {
@@ -191,17 +204,13 @@ const lookupEpisodes = (
 								number: 0,
 								publishDate,
 								title: episodeTitle,
+								thumbnail: artworkUrl(episode),
 								overview: stringValue(episode["description"]),
 								airingAt: releaseInstant(episode["releaseDate"]),
 								runtime:
 									typeof runtimeMillis === "number" && Number.isFinite(runtimeMillis)
 										? Math.trunc(runtimeMillis / 1000 / 60)
 										: null,
-								thumbnail:
-									stringValue(episode["artworkUrl600"]) ??
-									stringValue(episode["artworkUrl100"]) ??
-									stringValue(episode["artworkUrl60"]) ??
-									stringValue(episode["artworkUrl30"]),
 							},
 						];
 					}),
@@ -324,17 +333,13 @@ export const details = defineProviderOperation("details", (input, host) => {
 						publishDate: getIsoDate(podcast["releaseDate"]),
 						unlinkedCreators: artistName ? [{ name: artistName, roleCode: "artist" }] : [],
 						...(totalEpisodes === null ? {} : { totalEpisodes }),
+						images: cover(podcast),
 						sourceUrl: buildSourceUrl(input.externalId, title),
 						publishYear: getPublishYear(podcast["releaseDate"]),
 						description: yield* normalizeRichDescription(
 							podcast["description"],
 							"https://podcasts.apple.com",
 						),
-						images: collectImages(podcast).map((url) => ({
-							url,
-							type: "remote" as const,
-							purpose: "cover" as const,
-						})),
 					},
 					...(genres === null ? {} : { relatedEntityGroups: mediaGenreGroups("podcast", genres) }),
 				};

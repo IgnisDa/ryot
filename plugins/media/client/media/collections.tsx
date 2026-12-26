@@ -1,37 +1,29 @@
 import { createRyotMutation, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { ChipButton } from "@ryot-io/plugin-ui-sdk";
-import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
-import { useMediaCopy } from "../messages";
-import { type MediaCollectionList, mediaCollectionsLabel } from "./summary-state";
+import { useMediaMessages } from "../messages";
+import type { MediaCollectionList } from "./summary-state";
 
 const manageCollections = createRyotMutation<{ readonly entityId: string }, void>(
 	({ input, client }) => client.screens.addToCollection(input).pipe(Effect.asVoid),
 );
 
-export function MediaCollectionsControl(props: {
+export function useMediaCollections(props: {
 	readonly entityId: string;
 	readonly collections: MediaCollectionList;
 }) {
-	const copy = useMediaCopy();
+	const text = useMediaMessages();
 	const mutation = useRyotMutation(manageCollections);
-	const inAny = props.collections.items.length > 0;
-	return (
-		<>
-			<ChipButton
-				pressed={inAny}
-				disabled={mutation.isPending}
-				icon={<AppIcon name="layers-3" />}
-				onClick={() => mutation.mutate({ entityId: props.entityId })}
-			>
-				{mediaCollectionsLabel(copy, props.collections)}
-			</ChipButton>
-			{mutation.error === null ? null : (
-				<span role="alert" className="text-label text-danger">
-					{copy.text("collections.open-failed")}
-				</span>
-			)}
-		</>
-	);
+	return {
+		disabled: mutation.isPending,
+		open: () => mutation.mutate({ entityId: props.entityId }),
+		label: text(props.collections.items.length === 0 ? "collections.add" : "collections.change"),
+		error:
+			mutation.error === null ? null : (
+				<StatusMessage tone="error" className="text-label">
+					{text("collections.open-failed")}
+				</StatusMessage>
+			),
+	};
 }

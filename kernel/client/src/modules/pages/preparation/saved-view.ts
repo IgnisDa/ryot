@@ -1,6 +1,10 @@
-import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
+import {
+	ClientPagePreparationError,
+	type PreparedClientPage,
+} from "@ryot-io/contract/modules/pages/schemas";
 import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import { EntityBrowserSavedViewSettings } from "@ryot-io/contract/modules/saved-views/schemas";
+import { notFound } from "@tanstack/react-router";
 import { Effect, Schema } from "effect";
 
 import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
@@ -28,6 +32,8 @@ export const validateSavedViewSearch = (search: Record<string, unknown>) => ({
 		typeof search.entityId === "string" && search.entityId !== "" ? search.entityId : undefined,
 });
 
+const isPreparationError = Schema.is(ClientPagePreparationError);
+
 export const loadSavedView = Effect.fn("loadSavedView")(function* (
 	scope: ApiScope,
 	reference: SavedViewReference,
@@ -38,6 +44,12 @@ export const loadSavedView = Effect.fn("loadSavedView")(function* (
 			Effect.flatMap(AuthenticatedApi, (api) =>
 				bindAuthenticatedGroup(api, "pages")(scope, (group) =>
 					group.prepare({ payload: { target: { reference, kind: "saved-view" } } }),
+				),
+			).pipe(
+				Effect.catchTag("AuthenticatedApiError", (error) =>
+					isPreparationError(error.cause) && error.cause.reason.code === "saved-view-unavailable"
+						? Effect.die(notFound())
+						: Effect.fail(error),
 				),
 			),
 			Effect.flatMap(AuthenticatedApi, (api) =>

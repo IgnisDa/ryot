@@ -32,7 +32,7 @@ client SDK, `renderer.*` for kernel renderers and `recipe.*` for kernel recipe d
 confirmations render it through the contract's `modules/plugins/activation-review`.
 
 Type names and field labels are sentence case, so visible text shows them on their own, as a
-title, heading or label beside a plain verb button, never inside a sentence ("New Show season").
+title, heading or label beside a plain verb button, never inside a sentence ("New Garden bed").
 Only an accessible name, whose letter case is not heard, embeds one (`ui.select.search-field`).
 
 Error reasons use `error.<area>.<problem>` keys, where `<area>` is the owning backend module or

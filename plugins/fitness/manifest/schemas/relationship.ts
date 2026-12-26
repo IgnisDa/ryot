@@ -1,5 +1,6 @@
 import { staticChoices } from "@ryot-io/plugin-kit/schema";
 
+import { exerciseTargetRoleLabels } from "../../shared/exercise-labels";
 import { catalogMessage } from "../../shared/messages.generated";
 import { exerciseTargetRoles } from "../../shared/taxonomy";
 import { durationUnits } from "../../shared/workout-units";
@@ -54,6 +55,8 @@ export const fitnessRelationshipSchemas = () =>
 			name: catalogMessage("relationship-schema.measurement-metric-pinned.name"),
 		},
 		{
+			// Keeps the exercise library, which nobody has used yet, from being cleaned up.
+			retention: "root",
 			slug: "exercise-targets",
 			sourceEntitySchemaSlug: "exercise",
 			targetEntitySchemaSlug: "exercise-target",
@@ -63,8 +66,8 @@ export const fitnessRelationshipSchemas = () =>
 					role: {
 						type: "enum",
 						label: catalogMessage("property.role"),
-						choices: staticChoices(exerciseTargetRoles),
 						description: "How this target is involved in the exercise",
+						choices: staticChoices(exerciseTargetRoles, (value) => exerciseTargetRoleLabels[value]),
 					},
 				},
 			},

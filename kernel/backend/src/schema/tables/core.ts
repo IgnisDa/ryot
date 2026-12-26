@@ -359,6 +359,7 @@ export const pluginInstallation = snakeCase.table(
 		updatedAt: updatedAtColumn(),
 		sortOrder: integer().notNull().default(0),
 		isHidden: boolean().notNull().default(false),
+		dataAllowed: boolean().notNull().default(false),
 		createdAt: timestamptz().defaultNow().notNull(),
 		isInitialized: boolean().notNull().default(false),
 		ingestionRetiring: boolean().notNull().default(false),

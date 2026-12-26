@@ -4,7 +4,7 @@ import {
 	evaluateIngestionReadiness,
 	IngestionReadinessMetadata,
 } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
-import { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest/import-sources";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { PropertySchema } from "@ryot-io/contract/schema/property-schema";
@@ -64,6 +64,19 @@ const sourceSelection = {
 	),
 };
 
+/** Until the setting a plan selects on is chosen, only what every choice needs is checked. */
+const awaitsPlanChoice = (
+	item: Pick<SelectedRow<typeof sourceSelection>, "plan" | "inputSchema">,
+	settings: Readonly<Record<string, unknown>>,
+) =>
+	Object.values(item.plan?.selections ?? {}).some(
+		(selection) =>
+			"field" in selection &&
+			(settings[selection.field] ??
+				item.inputSchema.fields[selection.field]?.defaultValue ??
+				"") === "",
+	);
+
 export const evaluateImportSourceReadiness = (
 	item: Pick<
 		SelectedRow<typeof sourceSelection>,
@@ -75,12 +88,13 @@ export const evaluateImportSourceReadiness = (
 		item.readinessMetadata === null
 			? { plan: null, blockReasons: [], ready: item.isStartable }
 			: evaluateIngestionReadiness({
-					settings,
 					kind: "workflow",
 					operation: item.workflowSlug,
 					settingsSchema: item.inputSchema,
 					metadata: item.readinessMetadata,
 					sourcePlan: item.plan ?? undefined,
+					settings:
+						settings === undefined || awaitsPlanChoice(item, settings) ? undefined : settings,
 				});
 	return { ...readiness, ready: readiness.ready && item.isStartable };
 };

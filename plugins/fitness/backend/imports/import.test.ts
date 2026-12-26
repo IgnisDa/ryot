@@ -50,9 +50,9 @@ const command: LifecycleCommand = {
 	},
 };
 
-const runImport = Effect.fn(function* (source: string, csv: string) {
+const runImport = Effect.fn(function* (source: string, csv: string | Uint8Array) {
 	const encoder = new TextEncoder();
-	const upload = encoder.encode(csv);
+	const upload = typeof csv === "string" ? encoder.encode(csv) : csv;
 	const captures = new Map<string, Uint8Array>();
 	const handles = new Map<string, Uint8Array>();
 	const journal: WorkflowReplayJournalEntry[] = [];
@@ -740,6 +740,19 @@ it("rejects an admitted parser pin that does not match the source before collect
 				}),
 			),
 	));
+
+it.each([
+	["empty-file", ""],
+	["unreadable-file", Uint8Array.of(0x44, 0xe9, 10)],
+])("stops with %s before reading any workout", (reason, upload) =>
+	Effect.runPromise(
+		Effect.flip(runImport("strong_app", upload)).pipe(
+			Effect.map((error) => {
+				expect(error).toMatchObject({ reason: { key: `import-failure.${reason}` } });
+			}),
+		),
+	),
+);
 
 it("restores a quoted measurement record across source and JSON capture windows without a full-file read", () => {
 	const comment = '🏋️x\n"quoted" '.repeat(40000).trim();

@@ -55,7 +55,7 @@ describe("CalendarHeatmap", () => {
 
 		expect(cellsOf(container)).toHaveLength(2);
 		expect(screen.getByRole("img", { name: "Activity" }).getAttribute("viewBox")).toBe(
-			"0 0 112 121",
+			"0 0 112 125",
 		);
 	});
 
@@ -70,10 +70,10 @@ describe("CalendarHeatmap", () => {
 		sundayStart.unmount();
 		const mondayStart = renderHeatmap(week, 1);
 
-		expect(sundayViewBox).toBe("0 0 67 121");
-		expect(sundayFirstRow).toBe("17.5");
-		expect(screen.getByRole("img").getAttribute("viewBox")).toBe("0 0 82 121");
-		expect(cellOn(mondayStart.container, "2026-09-20")?.getAttribute("y")).toBe("107.5");
+		expect(sundayViewBox).toBe("0 0 67 125");
+		expect(sundayFirstRow).toBe("21.5");
+		expect(screen.getByRole("img").getAttribute("viewBox")).toBe("0 0 82 125");
+		expect(cellOn(mondayStart.container, "2026-09-20")?.getAttribute("y")).toBe("111.5");
 	});
 
 	it("shows the formatted day in a tooltip when keyboard focus enters the chart", () => {
@@ -203,6 +203,22 @@ describe("TimeSeriesChart", () => {
 		});
 
 		expect(container.querySelectorAll(".ts-chart__line path")).toHaveLength(2);
+	});
+
+	it("draws every reading whole, holding one whose bucket began before the range at its start", () => {
+		const { container } = renderTimeSeries({
+			range: { endAt: septemberOn(30), startAt: septemberOn(10) },
+			primary: {
+				trend: seriesOf([9, 10], 80),
+				label: testText("Temperature"),
+				readings: seriesOf([9, 10], 80),
+				formatValue: (value) => `${value} °F`,
+			},
+		});
+
+		const [before, atStart] = container.querySelectorAll(".ts-chart__dot circle[r='2']");
+		expect(before?.getAttribute("cx")).toBe(atStart?.getAttribute("cx") ?? "");
+		expect(container.querySelector("clipPath")).toBeNull();
 	});
 
 	it("draws the right-hand axis only when a compare series is given", () => {
@@ -346,7 +362,7 @@ describe("PeriodTrendChart", () => {
 			previous: undefined,
 			unit: plural("review", "reviews"),
 		});
-		const monthYear = testFormatters.dateTime({ month: "short", timeZone: "UTC", year: "2-digit" });
+		const monthYear = testFormatters.dateTime({ month: "short", timeZone: "UTC", year: "numeric" });
 		const labels = axisText(months.container);
 		for (const { at } of current) {
 			expect(labels).toContain(monthYear.format(new Date(at)));

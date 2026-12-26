@@ -27,7 +27,7 @@ import {
 	latestCompletionSuggestionsQuery,
 	latestCompletionSuggestionsRecipe,
 } from "../shared/discovery-recipes";
-import { mediaEpisodeHistory, mediaSeasonHistory } from "../shared/episodic-recipes";
+import { mediaEpisodeHistory, mediaSeasonHistory } from "../shared/episodic-history";
 import { mediaEventHistoryRecipe } from "../shared/history-recipes";
 import { podcastEpisodicKindConfig, showEpisodicKindConfig } from "../shared/lifecycle-expressions";
 import { libraryByLifecycleStateRecipe } from "../shared/lifecycle-list-recipes";

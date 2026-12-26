@@ -2,8 +2,6 @@ import type { Text } from "@ryot-io/i18n/text";
 import clsx from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 
-import { reportText, useReportBlock } from "./report";
-
 const noticeTones = {
 	info: { icon: "text-info", box: "bg-info-soft" },
 	danger: { icon: "text-danger", box: "bg-danger-soft" },
@@ -32,14 +30,9 @@ export function Notice(props: {
 	readonly children?: ReactNode;
 	readonly tone: keyof typeof noticeTones;
 }) {
-	const report = useReportBlock(() => ({
-		kind: "text",
-		lines: [reportText(props.title), reportText(props.children)].filter(Boolean),
-	}));
 	const tone = noticeTones[props.tone];
 	return (
 		<div
-			ref={report}
 			role={props.tone === "danger" ? "alert" : "status"}
 			className={clsx(
 				"flex items-start gap-2.5 rounded-md px-3 py-2.5 text-label text-text",
@@ -52,11 +45,13 @@ export function Notice(props: {
 					{props.icon}
 				</span>
 			)}
-			<div className="min-w-0 flex-1">
-				{props.title !== undefined && <p className="font-semibold">{props.title}</p>}
-				{props.children}
+			<div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-2.5 gap-y-2">
+				<div className="min-w-0 flex-1 basis-56">
+					{props.title !== undefined && <p className="font-semibold">{props.title}</p>}
+					{props.children}
+				</div>
+				{props.action}
 			</div>
-			{props.action}
 		</div>
 	);
 }
@@ -69,15 +64,9 @@ export function EmptyState(props: {
 	readonly className?: string;
 	readonly description?: ReactNode;
 }) {
-	const report = useReportBlock(() => ({
-		kind: "text",
-		title: props.title,
-		lines: [reportText(props.description)].filter(Boolean),
-	}));
 	const danger = props.tone === "danger";
 	return (
 		<div
-			ref={report}
 			className={clsx("grid justify-items-center gap-1.5 px-4 py-10 text-center", props.className)}
 		>
 			{props.icon !== undefined && (
@@ -97,7 +86,7 @@ export function EmptyState(props: {
 				</p>
 			)}
 			{props.action !== undefined && (
-				<div className="mt-3 flex flex-wrap justify-center gap-2">{props.action}</div>
+				<div className="mt-3 flex flex-wrap items-center justify-center gap-2">{props.action}</div>
 			)}
 		</div>
 	);

@@ -78,7 +78,6 @@ const mountSection = (clock: ReturnType<typeof createTestRyotClock>, Component =
 				settings: {},
 				savedViewId: "analytics",
 				rendererName: "analytics",
-				dataSources: { queries: {} },
 				view: { name: "Analytics", icon: "chart-column" },
 			}),
 			contributors: [

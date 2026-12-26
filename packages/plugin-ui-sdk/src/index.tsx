@@ -19,6 +19,7 @@ export { ProgressBar } from "./progress-bar";
 export type { SelectChoice } from "./select";
 export { SearchField } from "./search-field";
 export { QueryStatus } from "./query-status";
+export { ViewportProvider } from "./viewport";
 export { DetailHeader } from "./detail-header";
 export { ShortcutHint } from "./shortcut-hint";
 export { ActivityTray } from "./activity-tray";
@@ -34,18 +35,18 @@ export { ReviewComposer } from "./review-composer";
 export { metricDeltaDisplay } from "./metric-tile";
 export { ChipRadioGroup } from "./chip-radio-group";
 export { LoadMoreButton } from "./load-more-button";
+export { acceptDecimalComma } from "./decimal-input";
 export { ReorderableList } from "./reorderable-list";
 export type { MetricDeltaTone } from "./metric-tile";
 export { RadioList, RadioGroup } from "./radio-group";
 export { SegmentedControl } from "./segmented-control";
 export { JsonSchemaValues } from "./json-schema-values";
-export type { ActivityTrayEntry } from "./activity-tray";
 export { Chip, ChipButton, RemovableChip } from "./chips";
 export { Notice, Skeleton, EmptyState } from "./feedback";
+export { CheckButton, SettleOnDone } from "./check-button";
 export type { HotkeyChord } from "@tanstack/react-hotkeys";
 export { FileButton, chooseBrowserFile } from "./file-button";
 export { ScreenFrame, ScreenBarButton } from "./screen-frame";
-export { useShortcut, OverlayBackProvider } from "./shortcut";
 export { Button, IconButton, buttonClassName } from "./button";
 export { CopyField, type CopyFieldAction } from "./copy-field";
 export { groupColors, groupColorVariable } from "./group-colors";
@@ -53,11 +54,13 @@ export { DateTimeField, useDateTimeInput } from "./datetime-field";
 export { RatingInput, RatingValue, useRatingDraft } from "./rating";
 export { Timeline, TimelineEntry, TimelineGroup } from "./timeline";
 export { DestructiveConfirmation } from "./destructive-confirmation";
+export { ResultSkeleton, ResultsSkeleton } from "./results-skeleton";
+export type { ActivityTrayEntry, ActivityTrayProps } from "./activity-tray";
+export { useShortcut, useBackGuard, OverlayBackProvider } from "./shortcut";
 export type { MetricUnit, MetricDelta, MetricFormat } from "./metric-format";
 export { Disclosure, DisclosurePanel, DisclosureTrigger } from "./disclosure";
 export { SelectionBar, SelectableItem, type ItemSelection } from "./selection";
 export { ActionSearch, ActionSearchInput, ActionSearchResults } from "./action-search";
-export { resultCardClass, resultFrameClass, resultsLayoutClasses } from "./results-layout";
 export { PagedReport, type PagedReportCopy, type PagedReportResult } from "./paged-report";
 export { revealOffset, editableSelector, useFocusedFieldVisibility } from "./focused-field";
 export { Field, Checkbox, TextArea, CellInput, TextField, FieldMessage } from "./text-field";
@@ -83,14 +86,12 @@ export {
 } from "./view-history";
 
 export {
-	ReportText,
-	createReport,
-	ReportProvider,
-	useReportReady,
-	renderReportPng,
-	ReportExportError,
-	type ReportSnapshot,
-} from "./report";
+	liftClass,
+	resultCardClass,
+	resultFrameClass,
+	captionedFrameClass,
+	resultsLayoutClasses,
+} from "./results-layout";
 
 export {
 	countUnit,
@@ -103,4 +104,5 @@ export {
 	formatDuration,
 	useMetricFormat,
 	formatCompactNumber,
+	metricFractionDigits,
 } from "./metric-format";

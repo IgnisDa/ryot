@@ -1,9 +1,6 @@
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { DbError } from "@ryot-io/contract/errors";
-import {
-	ENTITY_PRESENTATION_FIELD,
-	type EntityPresentationPayload,
-} from "@ryot-io/contract/modules/entities/presentation";
+import type { EntityPresentationPayload } from "@ryot-io/contract/modules/entities/presentation";
 import { resolveStoredPluginUserSettings } from "@ryot-io/contract/modules/plugins/user-settings";
 import { documentTables, type RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { RyotQLBadRequest, RyotQLInternalError } from "@ryot-io/contract/modules/ryotql/contract";
@@ -409,14 +406,11 @@ export class RyotQLEngine extends Context.Service<RyotQLEngine>()(
 								}
 							}
 						}
-						return chunk.map((row, index) => ({
-							...row,
-							[ENTITY_PRESENTATION_FIELD]: payloads.get(ids[index] ?? "") ?? null,
-						}));
+						return ids.map((id) => payloads.get(id) ?? null);
 					});
 					return {
 						...result,
-						items: yield* presentLeadingRows(result.items, shareBytes, presentChunk),
+						...(yield* presentLeadingRows(result.items, shareBytes, presentChunk)),
 					};
 				});
 				const run = (name: string, query: ExpandedNamedQuery, prefilterBytes?: number) =>

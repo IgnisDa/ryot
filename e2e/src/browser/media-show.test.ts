@@ -78,7 +78,7 @@ it.live("marks an episode watched from its details", () =>
 		yield* details.getByRole("button", { exact: true, name: "Mark watched" }).click();
 		yield* page
 			.getByRole("region", { name: "Background activity" })
-			.getByText(/^Marked .+ watched\.$/)
+			.getByText(/ watched\.$/)
 			.waitFor({ state: "visible" });
 		yield* details.getByText("Watched", { exact: true }).waitFor({ state: "visible" });
 

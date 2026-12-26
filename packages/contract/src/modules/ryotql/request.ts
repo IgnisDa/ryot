@@ -4,7 +4,7 @@ import type { Entitlement } from "../../schema/entitlement";
 import { JsonValue } from "../../schema/json";
 import { strictStruct } from "../../schema/utils";
 import { Filter, filterEntitlement, FilterField } from "../filters/schemas";
-import { BrowseSort } from "../filters/sort";
+import { BrowseSortOption } from "../filters/sort";
 import { PluginDraftIdentity } from "../plugins/drafts";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginRyotQLDocument, RyotQLDocument, stampRyotQLDocument } from "./authored";
@@ -84,6 +84,24 @@ export const executionEntitlements = (
 		...argumentEntitlements(parameters, request.arguments),
 	].filter((entitlement) => entitlement !== undefined);
 export type ExecutionRequest = typeof ExecutionRequest.Type;
+
+/** Names a document its client chose, such as a prefix of its SHA-256. */
+const DocumentFingerprint = Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/));
+
+/** A plugin frame's read, which may name a document it had the server `remember` instead of sending it. */
+export const FrameExecutionRequest = strictStruct({
+	...RequestValues,
+	remember: Schema.optional(DocumentFingerprint),
+	source: Schema.Union([
+		ExecutionSource,
+		strictStruct({
+			fingerprint: DocumentFingerprint,
+			kind: Schema.Literal("remembered"),
+			query: Schema.optional(Schema.NonEmptyString),
+		}),
+	]),
+});
+export type FrameExecutionRequest = typeof FrameExecutionRequest.Type;
 export const PluginExecutionRequest = strictStruct({
 	source: PluginExecutionSource,
 	...RequestValues,
@@ -102,5 +120,5 @@ export type PluginDescribeRequest = typeof PluginDescribeRequest.Type;
 export const DescribeResponse = strictStruct({
 	parameters: ParameterSchema,
 	filter: Schema.Array(FilterField),
-	sort: Schema.Array(strictStruct({ key: Schema.NonEmptyString, ...BrowseSort.fields })),
+	sort: Schema.Array(BrowseSortOption),
 });

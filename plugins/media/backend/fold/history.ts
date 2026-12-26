@@ -379,10 +379,6 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 		const prior = previous.get(key);
 		const actual = outputs.get(key);
 		const positional = isPositional(source.entitySchemaSlug);
-		const basis = Schema.decodeUnknownOption(ConsumptionBasis)(
-			source.properties["consumptionBasis"],
-		);
-		const total = basis._tag === "Some" ? (basis.value.total ?? 0) : 0;
 		const sourceRun = sourceRunOf(source);
 		const blocked = explicitCompletions.some(
 			(explicit) =>
@@ -401,14 +397,7 @@ export const deriveHistory = Effect.fn("deriveHistory")(function* <E, R>(input: 
 					sourceRunOf(other) === sourceRun &&
 					time(other.occurredAt) === time(source.occurredAt),
 			);
-		const full =
-			progressReachesTotal(
-				source.properties,
-				basis._tag === "Some" ? basis.value : undefined,
-				total,
-			) &&
-			!blocked &&
-			!sameTime;
+		const full = progressReachesTotal(source.properties) && !blocked && !sameTime;
 		if (!full) {
 			continue;
 		}

@@ -50,6 +50,18 @@ describe("episodic activity state", () => {
 			false,
 		);
 	});
+	it("leaves out the time when no watched episode has a known length", () => {
+		const { summary } = view();
+		const labelsFor = (minutes: typeof summary.minutes) =>
+			mediaEpisodicActivityFigures(
+				testMediaCopy,
+				{ ...summary, minutes },
+				{ time: "Time", current: "Current", watches: "Watches", episodes: "Episodes" },
+			).map(({ label }) => label);
+
+		expect(labelsFor({ total: 0, missing: 2 })).not.toContain("Time");
+		expect(labelsFor({ total: 45, missing: 1 })).toContain("Time");
+	});
 	it("adds independent same-day episode quantities without replacing them with runtime", () => {
 		const result = view({
 			parentEvents: [],

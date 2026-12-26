@@ -90,13 +90,7 @@ function HourlyRegion(props: { readonly compact: boolean; readonly input: Analyt
 	return (
 		<ChartCard
 			title={text("client.analytics.workouts.start-times")}
-			description={
-				result.data === undefined
-					? text("client.analytics.workouts.start-times-description")
-					: text("client.analytics.workouts.start-times-description-zone", {
-							timeZone: result.data.reporting.resolved.timeZone,
-						})
-			}
+			description={text("client.analytics.workouts.start-times-description")}
 		>
 			<QueryStatus query={result} onRetry={result.refetch}>
 				{(data) => (

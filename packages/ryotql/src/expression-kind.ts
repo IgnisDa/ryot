@@ -86,6 +86,7 @@ export const scalarExpressionKind = <Scope>(
 		expr.type === "arithmetic" ||
 		expr.type === "localHour" ||
 		expr.type === "floor" ||
+		expr.type === "resemblance" ||
 		expr.type === "integer" ||
 		expr.type === "round"
 	) {

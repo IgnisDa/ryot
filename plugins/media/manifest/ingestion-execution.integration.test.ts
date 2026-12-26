@@ -92,6 +92,7 @@ layer(pluginLoadLayer, { excludeTestServices: true })((test) => {
 			Effect.gen(function* () {
 				const compiled = yield* loadPluginSandboxScripts(new URL("..", import.meta.url).pathname);
 				const metadata = {
+					configLabels: {},
 					availableConfigKeys: [],
 					workflows: declaredManifest.workflows,
 					scripts: compiled.map(({ script }) => script),

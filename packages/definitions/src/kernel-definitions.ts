@@ -14,7 +14,7 @@ import {
 	table,
 } from "@ryot-io/ryotql";
 import { collectionMembershipPredicate } from "@ryot-io/ryotql-recipes/collection-membership";
-import { librarySearchQuery } from "@ryot-io/ryotql-recipes/library-search";
+import { librarySearchQueries } from "@ryot-io/ryotql-recipes/library-search";
 import { parameters } from "@ryot-io/ryotql/authoring";
 import { Result } from "effect";
 
@@ -144,7 +144,6 @@ const collectionQuery = rows(collection, {
 		contains(column(collection, "name"), collectionParameters.value("searchText")),
 	),
 	fields: [
-		field("entityId", column(collection, "id")),
 		field("name", column(collection, "name")),
 		field(
 			"memberCount",
@@ -154,8 +153,6 @@ const collectionQuery = rows(collection, {
 				}),
 			}),
 		),
-		field("ownerPluginId", column(collection, "entitySchemaPluginId")),
-		field("entitySchemaSlug", column(collection, "entitySchemaSlug")),
 	],
 });
 const collectionDataSources = Result.getOrThrow(
@@ -163,12 +160,12 @@ const collectionDataSources = Result.getOrThrow(
 		parameters: collectionParameters.schema,
 		...document({
 			savedView: collectionQuery,
-			librarySearch: librarySearchQuery({
+			...librarySearchQueries({
 				entity: collection,
 				source: collectionQuery,
 				searchExpressions: [column(collection, "name")],
 				search: collectionParameters.value("searchText"),
-			}).document,
+			}),
 		}),
 	}),
 );

@@ -1,17 +1,19 @@
+import { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
-	AuthoredPluginManifest,
-	DERIVED_MANIFEST_KEYS,
 	type PluginClientEntry,
 	PluginClientSource,
-	PluginFoldDeclaration,
-	PluginHook,
-	PluginImportSource,
-	PluginIntegrationProvider,
+} from "@ryot-io/contract/modules/plugins/manifest/client";
+import { DERIVED_MANIFEST_KEYS } from "@ryot-io/contract/modules/plugins/manifest/fields";
+import { PluginFoldDeclaration } from "@ryot-io/contract/modules/plugins/manifest/folds";
+import { PluginHook } from "@ryot-io/contract/modules/plugins/manifest/hooks";
+import { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest/import-sources";
+import { PluginIntegrationProvider } from "@ryot-io/contract/modules/plugins/manifest/integrations";
+import { PluginScriptQuery } from "@ryot-io/contract/modules/plugins/manifest/queries";
+import {
 	PluginOperationJsonSchema,
 	PluginOperationPublic,
 	PluginProvider,
-	PluginScriptQuery,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { isPluginRoutePath } from "@ryot-io/contract/modules/plugins/navigation";
 import { PluginScriptQueryResult } from "@ryot-io/contract/modules/plugins/query-rows";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";

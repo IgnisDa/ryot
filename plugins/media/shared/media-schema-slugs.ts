@@ -1,15 +1,59 @@
 import { isEpisodicParent } from "./media-activity-profiles";
 
 export const mediaLibraryMembership = {
-	entryEvent: null,
+	entryActions: [],
 	librarySchemaSlug: "media-library",
 	relationshipSlug: "in-media-library",
 } as const;
 
-export const mediaBacklogLibraryMembership = {
-	...mediaLibraryMembership,
-	entryEvent: { eventSchemaSlug: "backlog", label: { key: "library.add-to-backlog" } },
+const backlogEntryAction = {
+	icon: "bookmark",
+	eventSchemaSlug: "backlog",
+	label: { key: "library.add-to-backlog" },
 } as const;
+
+const addEntryAction = {
+	icon: "plus",
+	eventSchemaSlug: null,
+	label: { key: "library.add" },
+} as const;
+
+const finishEntryAction = {
+	icon: "check",
+	eventSchemaSlug: "complete",
+	label: { key: "library.mark-finished" },
+} as const;
+
+const bulkAction = { operationSlug: "media-titles-bulk" } as const;
+
+/** Shows and podcasts are finished episode by episode, so a search result only adds them. */
+export const mediaTitleLibraryMembership = (entitySchemaSlug: string) => ({
+	...mediaLibraryMembership,
+	entryActions: [
+		backlogEntryAction,
+		isEpisodicParent(entitySchemaSlug) ? addEntryAction : finishEntryAction,
+	],
+	bulkActions: [
+		...(isEpisodicParent(entitySchemaSlug)
+			? []
+			: [
+					{
+						...bulkAction,
+						icon: "check",
+						key: "complete",
+						label: { key: "library.mark-finished" },
+					},
+				]),
+		{ ...bulkAction, key: "backlog", icon: "bookmark", label: { key: "library.add-to-backlog" } },
+		{
+			...bulkAction,
+			key: "remove",
+			icon: "trash-2",
+			label: { key: "library.bulk-remove" },
+			warning: { key: "library.bulk-remove-warning" },
+		},
+	],
+});
 
 export const builtinMediaEntitySchemaSlugs = [
 	"book",

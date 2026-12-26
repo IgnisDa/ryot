@@ -3,20 +3,26 @@ import { afterEach, describe, expect } from "bun:test";
 import { identityTupleKey } from "@ryot-io/contract/modules/plugins/references";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import type { RyotClientAdapter, RyotClientError } from "@ryot-io/plugin-client-sdk";
-import { createTestDeviceStorage } from "@ryot-io/plugin-client-sdk/testing";
+import {
+	createTestBackgroundSubmissions,
+	createTestDeviceStorage,
+} from "@ryot-io/plugin-client-sdk/testing";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { findByRole, fireEvent, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
+import { mediaActivityProfiles } from "../../shared/media-activity-profiles";
 import {
 	type ActivityLogFake,
 	activityLogQuery,
 	choiceRow,
 	contextTarget,
 	seasonRow,
+	unplayed,
 } from "../../tests/client/activity-log/fixtures";
 import { galleryPageData } from "../../tests/client/gallery-fixture";
 import { rowsResult } from "../../tests/client/query-result-fixture";
@@ -27,11 +33,10 @@ import {
 } from "../../tests/client/show/episodes-fixture";
 import { flushRyotClient, localDateTime, mountRyotClient } from "../../tests/client/test-support";
 import { holdsLiteral, readsTableAlias, rowsPagination } from "../../tests/ryotql-test-utils";
-import { mediaActivityLogger } from "../media/activity-log/state";
 import { ShowEpisodesTab } from "./episodes";
 import type { ShowEpisode } from "./episodes-state";
 
-const SHOW_LOGGER = mediaActivityLogger("show", { kind: "show", verb: "watch" });
+const SHOW_LOGGER = mediaActivityProfiles.show;
 
 const rows = (items: readonly Record<string, unknown>[]) =>
 	rowsResult(items, { limit: 60, hasMore: false, nextCursor: null });
@@ -193,17 +198,18 @@ const showAdapter = (input: {
 
 const [summaryNextUp] = decodeShowSeasonEpisodesResult({ episodes: [secondEpisode] }).items;
 
+const episodesTab = (nextUp: null | ShowEpisode) => (
+	<ShowEpisodesTab
+		compact
+		safeAreaTop={0}
+		entityId="show-1"
+		logger={SHOW_LOGGER}
+		summary={{ nextUp, isCustom: false }}
+	/>
+);
+
 const renderTab = (adapter: Partial<RyotClientAdapter>, nextUp: null | ShowEpisode = null) =>
-	mountRyotClient(
-		adapter,
-		<ShowEpisodesTab
-			compact
-			safeAreaTop={0}
-			entityId="show-1"
-			logger={SHOW_LOGGER}
-			summary={{ nextUp, isCustom: false }}
-		/>,
-	);
+	mountRyotClient(adapter, episodesTab(nextUp));
 
 const STORAGE_ENTRY = identityTupleKey("media-owner", "episode-order:show-1");
 
@@ -413,6 +419,40 @@ describe("show season browser", () => {
 	);
 
 	it.live(
+		"marks a part-watched season as one entry and leaves a finished one alone",
+		() =>
+			Effect.gen(function* () {
+				const background = createTestBackgroundSubmissions();
+				const view = renderTab({
+					...showAdapter({ seasons: [{ ...showSeasonRow, episodeTotal: 6, watchedTotal: 2 }] }),
+					...background.adapter,
+				});
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() =>
+					click(getByRole(view.container, "button", { name: "Mark all of Season 1 watched" })),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(background.requests).toHaveLength(1)));
+				expect(background.requests[0]).toMatchObject({
+					slug: "media-activity-log",
+					input: {
+						entry: { kind: "season", parentEntityId: "show-1", seasonEntityId: "season-1" },
+					},
+				});
+				view.unmount();
+				const finished = renderTab(
+					showAdapter({ seasons: [{ ...showSeasonRow, episodeTotal: 6, watchedTotal: 6 }] }),
+				);
+				yield* Effect.promise(() => flushRyotClient());
+				expect(
+					getByRole<HTMLButtonElement>(finished.container, "button", { name: "Season 1 watched" })
+						.disabled,
+				).toBe(true);
+				finished.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"selects seasons from the season list and keeps specials last",
 		() =>
 			Effect.gen(function* () {
@@ -449,6 +489,31 @@ describe("show season browser", () => {
 				);
 				expect(radio(view.container, "Season 2")?.getAttribute("aria-checked")).toBe("true");
 				expect(view.container.textContent).not.toContain("Episode 1: The Arrest");
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"opens on the season of the next episode and stays there once it is finished",
+		() =>
+			Effect.gen(function* () {
+				const [nextUp] = decodeShowSeasonEpisodesResult({
+					episodes: [{ ...secondEpisode, seasonNumber: 2 }],
+				}).items;
+				assert(nextUp !== undefined);
+				const view = renderTab(
+					showAdapter({ episodes: () => [showEpisodeRow], seasons: [showSeasonRow, secondSeason] }),
+					nextUp,
+				);
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(radio(view.container, "Season 2")?.getAttribute("aria-checked")).toBe("true"),
+					),
+				);
+				view.rerender(episodesTab({ ...nextUp, seasonNumber: 1 }));
+				expect(radio(view.container, "Season 2")?.getAttribute("aria-checked")).toBe("true");
 				view.unmount();
 			}),
 		testTimeout,
@@ -668,7 +733,7 @@ const loggingActivity = (overrides: Partial<ActivityLogFake> = {}): ActivityLogF
 		seasons: { items: [seasonRow(1), seasonRow(2)], pageInfo: { limit: 100, hasMore: false } },
 		showNextUp: {
 			pageInfo: { limit: 1, hasMore: false },
-			items: [{ id: "s1e1", name: "One", seasonNumber: 1, episodeNumber: 1 }],
+			items: [{ ...unplayed, id: "s1e1", name: "One", seasonNumber: 1, episodeNumber: 1 }],
 		},
 	}),
 	...overrides,

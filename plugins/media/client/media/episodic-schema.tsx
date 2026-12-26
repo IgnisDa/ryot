@@ -4,6 +4,7 @@ import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { createElement, type ReactNode } from "react";
 
 import type { EpisodicLifecycleState } from "../../shared/lifecycle-expressions";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type { MediaOverviewRows, MediaUnlinkedCreatorsOverview } from "../../shared/media-recipes";
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import {
@@ -12,7 +13,8 @@ import {
 	type MediaActivitySegment,
 } from "./activity-copy";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
-import type { MediaActivityLogger } from "./activity-log/state";
+import type { MarkableTitle } from "./activity-log/title-mark";
+import { MediaActivityEpisodeMenu } from "./activity-row-menu";
 import {
 	MediaActivityReviewDetail,
 	type MediaActivityRowRender,
@@ -46,7 +48,6 @@ import {
 	type MediaEpisodicRow,
 	mediaEpisodicRowLabel,
 	type MediaEpisodicView,
-	type MediaEpisodicWatchedEpisode,
 	mergeEpisodicRuns,
 } from "./episodic-activity-state";
 import { MediaEpisodicCoverageStrip } from "./episodic-coverage";
@@ -87,6 +88,7 @@ type MediaEpisodicPresentationValue = EpisodicCounts &
 		readonly publishDate: null | string;
 		readonly publishYear: null | number;
 		readonly state: EpisodicLifecycleState;
+		readonly nextUp: { readonly items: readonly NonNullable<MarkableTitle["nextUp"]>[] };
 	};
 
 type MediaEpisodicSummaryValue = EpisodicCounts &
@@ -107,10 +109,11 @@ type MediaEpisodicSchemaDescriptor<
 > = {
 	readonly aspect: EntityArtworkShape;
 	readonly creditCopy: MediaCreditCopy;
-	readonly logActivity: MediaActivityLogger;
+	readonly logActivity: MediaActivityProfile;
 	readonly episodeOrigin: (episode: Origin) => LocalMessage;
 	readonly episodeOrder: (episode: Origin) => readonly number[];
 	readonly coverage: (result: Activity) => MediaEpisodicCoverage;
+	readonly overviewLeading?: MediaOverviewSummarySection<Summary>;
 	readonly overviewTrailing?: MediaOverviewSummarySection<Summary>;
 	readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
 	readonly presentationFacts: (data: Presentation, copy: MediaCopy) => readonly string[];
@@ -126,7 +129,7 @@ type MediaEpisodicSchemaDescriptor<
 		readonly compact: boolean;
 		readonly entityId: string;
 		readonly safeAreaTop: number;
-		readonly logger: MediaActivityLogger;
+		readonly logger: MediaActivityProfile;
 		readonly summary: Summary | undefined;
 	}) => ReactNode;
 	readonly recipes: {
@@ -143,7 +146,7 @@ type MediaEpisodicSchemaDescriptor<
 };
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: EpisodicLifecycleState }) =>
-	media.state === "untracked" ? undefined : mediaEpisodicLifecycleLabel(text, media.state);
+	mediaEpisodicLifecycleLabel(text, media.state);
 
 const overviewIsEmpty = (overview: MediaOverviewRows & MediaUnlinkedCreatorsOverview) =>
 	mediaRelationsAreEmpty(overview, mediaUnlinkedCreators(overview));
@@ -219,7 +222,7 @@ export const defineEpisodicMediaSchema = <
 		rowExpand: (row) =>
 			row.type === "watch" && mediaEpisodicEpisodesAreCollapsed(row.episodes)
 				? {
-						content: <EpisodicEpisodeList episodes={row.episodes} />,
+						content: <EpisodicEpisodeList row={row} />,
 						label: (expanded) =>
 							mediaActivityExpandLabel(copy.text, { expanded, count: row.episodes.length }),
 					}
@@ -241,7 +244,7 @@ export const defineEpisodicMediaSchema = <
 				timeline={view.timeline}
 				render={activityRender(copy)}
 				recordLabel={activityCopy.recordLabel}
-				partial={view.summary.span.bound === "partial"}
+				partial={view.summary.span?.bound === "partial"}
 				aside={<MediaEpisodicCoverageStrip rows={view.coverage} />}
 				figures={mediaEpisodicActivityFigures(copy, view.summary, activityCopy.figures)}
 			/>
@@ -335,8 +338,10 @@ export const defineEpisodicMediaSchema = <
 		overviewIsEmpty,
 		overviewRelations,
 		defaultTab: "overview",
+		containerTab: "episodes",
 		summaryRecipe: recipes.summaryRecipe,
 		artwork: { aspect: descriptor.aspect },
+		overviewLeading: descriptor.overviewLeading,
 		overviewTrailing: descriptor.overviewTrailing,
 		overviewNoticeTitle: descriptor.creditCopy.notice,
 		summaryVisible: ({ nextUp }) => (nextUp === null ? [] : [nextUp.id]),
@@ -368,8 +373,8 @@ export const defineEpisodicMediaSchema = <
 				detail={detail}
 				release={release}
 				compact={props.compact}
-				status={lifecycleLabel(text, data)}
 				facts={descriptor.presentationFacts(data, copy)}
+				status={{ label: lifecycleLabel(text, data), tracked: data.state !== "untracked" }}
 			/>
 		);
 	}
@@ -377,7 +382,9 @@ export const defineEpisodicMediaSchema = <
 	const presentations = defineMediaPresentationPair({
 		Facts,
 		aspect: descriptor.aspect,
+		logger: descriptor.logActivity,
 		source: () => recipes.presentationSource,
+		markable: (data) => ({ ...data, nextUp: data.nextUp.items[0] ?? null }),
 	});
 
 	return {
@@ -407,17 +414,20 @@ function EpisodicWatchBody(props: { readonly row: Extract<MediaEpisodicRow, { ty
 			<p className="text-label text-text-muted">{mediaEpisodicRangeSummary(copy, episodes)}</p>
 		);
 	}
-	return <EpisodicEpisodeList episodes={episodes} />;
+	return <EpisodicEpisodeList row={props.row} />;
 }
 
-function EpisodicEpisodeList(props: { readonly episodes: readonly MediaEpisodicWatchedEpisode[] }) {
+function EpisodicEpisodeList(props: {
+	readonly row: Extract<MediaEpisodicRow, { type: "watch" }>;
+}) {
 	const { local } = useMediaCopy();
 	return (
 		<div className="flex flex-col gap-0.5">
-			{props.episodes.map((episode) => (
-				<div key={episode.id} className="flex gap-2">
+			{props.row.episodes.map((episode) => (
+				<div key={episode.id} className="flex items-center gap-2">
 					<p className="w-14 text-micro text-text-muted">{local(episode.origin)}</p>
 					<p className="line-clamp-1 min-w-0 flex-1 text-label text-text-muted">{episode.name}</p>
+					<MediaActivityEpisodeMenu row={props.row} episodeId={episode.id} />
 				</div>
 			))}
 		</div>

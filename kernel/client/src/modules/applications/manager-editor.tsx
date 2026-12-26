@@ -22,7 +22,6 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useRef, useState } from "react";
 
 import { useShareAction } from "#/modules/device/share";
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 import { type ChangeApp, useAppChange } from "./manager-change";
 
@@ -75,7 +74,10 @@ export function AppLaunch(props: { readonly href: string; readonly name: string 
 				action={shareAction({ url, title: props.name })}
 			/>
 			<Disclosure>
-				<DisclosureTrigger variant="inline" className="text-label font-medium text-text">
+				<DisclosureTrigger
+					variant="inline"
+					className="touch-target relative text-label font-medium text-text"
+				>
 					{t(kernelMessage("client.apps.home-screen"))}
 				</DisclosureTrigger>
 				<DisclosurePanel>
@@ -151,7 +153,6 @@ export function AppEditor(props: {
 	readonly onClose: () => void;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const { app } = props;
 	const save = useAppChange(props.change, "client.apps.save-failed");
 	const [draft, setDraft] = useState<null | AppSettings>(null);
@@ -183,7 +184,6 @@ export function AppEditor(props: {
 		<Dialog
 			size="lg"
 			onClose={props.onClose}
-			placement={edge.compact ? "sheet" : "center"}
 			title={t(kernelMessage("client.apps.edit-title"))}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			footer={

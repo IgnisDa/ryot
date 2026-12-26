@@ -51,9 +51,18 @@ const responses: Record<string, ReturnType<typeof rows>> = {
 	scope: rows([{ revision: 3 }]),
 	entity: rows([baseline.entity]),
 	occurrences: rows([occurrence("occurrence-0", time), occurrence("occurrence-1", corrected)]),
+	completion: rows([
+		{
+			id: "completion",
+			entityId: workoutId,
+			occurredAt: corrected,
+			sessionEntityId: null,
+			properties: { workoutName: "Workout" },
+		},
+	]),
 };
 
-it("changes only workout times, moves occurrences to the new start, and sets or clears duration", () =>
+it("changes only workout times, moves occurrences to the new start and the completion to the new end, and sets or clears duration", () =>
 	Effect.runPromise(
 		Effect.gen(function* () {
 			const commands: ChangeSet[] = [];
@@ -110,8 +119,17 @@ it("changes only workout times, moves occurrences to the new start, and sets or 
 							patch: { occurredAt: corrected },
 						},
 					},
+					{
+						kind: "update",
+						itemIdentity: "update:completion",
+						item: {
+							eventId: "completion",
+							patch: { occurredAt: time },
+							expected: { occurredAt: corrected },
+						},
+					},
 				],
 			});
-			expect(commands[0]?.events?.changes).toHaveLength(1);
+			expect(commands[0]?.events?.changes).toHaveLength(2);
 		}),
 	));

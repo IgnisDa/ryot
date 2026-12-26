@@ -13,7 +13,7 @@ import {
 import type {
 	PluginFoldDeclaration,
 	PluginFoldRollup,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/folds";
 import type { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { type FoldSubjectFields, foldSubjectRows } from "@ryot-io/ryotql-recipes/fold-events";

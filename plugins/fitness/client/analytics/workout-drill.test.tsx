@@ -86,7 +86,6 @@ const mountPage = (clock: ReturnType<typeof createTestRyotClock>, Component: Com
 				settings: {},
 				savedViewId: "analytics",
 				rendererName: "analytics",
-				dataSources: { queries: {} },
 				view: { icon: "chart", name: "Analytics" },
 			}),
 			contributors: [
@@ -110,7 +109,6 @@ describe("Fitness analytics workout drill", () => {
 				const page = mountPage(clock, () => (
 					<AnalyticsWorkoutDrill
 						scope={scope}
-						compact={false}
 						request={request}
 						onClose={() => {}}
 						preferences={preferences}
@@ -163,7 +161,6 @@ describe("Fitness analytics workout drill", () => {
 				const page = mountPage(clock, () => (
 					<AnalyticsWorkoutDrill
 						scope={scope}
-						compact={false}
 						request={request}
 						onClose={() => {}}
 						preferences={preferences}

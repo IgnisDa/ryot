@@ -294,6 +294,11 @@ Your integrations and notification settings are carried over, including their pa
 keys and which notifications each channel sends. Webhook URLs for integrations that send data to Ryot (Plex, Jellyfin, Emby and Kodi) keep
 working, so you do not need to change anything in those apps.
 
+`v11` doesn't connect to addresses on your own network until you allow them. If Ryot syncs from Plex,
+Jellyfin, Emby, Komga, Audiobookshelf, Radarr or Sonarr on your network, or sends notifications to a
+server there, set `SERVER_EGRESS_ALLOWED_NETWORKS`. See
+[Private network access](/self-hosting/configuration#private-network-access).
+
 Browser extension integrations are not carried over. Install the new extension and set up
 [Streaming websites](/integrations/streaming-websites) instead.
 
@@ -339,6 +344,10 @@ ratings are shown and entered; your saved ratings stay the same.
 person picks a time. Open **Settings**, then **Reminders**, and choose **Schedule reminder** for each
 one under **Needs scheduling**.
 
+**Charts and filters.** Measurement charts and list filters work differently from `v10`. See
+[Analytics](/concepts/analytics) for the periods a chart can cover, and [Views](/concepts/views) for
+filtering a list by one or more rules.
+
 **Background processing.** After the upgrade, Ryot works through your media history and workouts
 in the background to calculate analytics, progress and personal bests. This takes a while: a
 library with about 65,000 media history entries and 40,000 workout sets finishes in about 30
@@ -353,8 +362,11 @@ runs.
 - Past import reports.
 - Notification history.
 - Visibility settings and comments on reviews.
+- Access to collections that other people on your server shared with you. To show someone a
+  collection, [share a page](/concepts/sharing) instead.
 
 **Removed:**
 
+- The list of what you watched or listened to during a workout.
 - The old JSON export. Use [account backups](/self-hosting/backups#account-backups) instead.
   Exports made with `v10` can't be imported into `v11`.

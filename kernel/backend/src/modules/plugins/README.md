@@ -61,8 +61,10 @@ local name and description, which RyotQL stamps when it reads them. Definition p
 stamped the same way; revision-level schemas (configuration, user settings, provider search options)
 keep their manifest text and are stamped by the recipes and resolver that serve them.
 
-`GET /plugins/messages/:locale` returns exactly that locale's catalogs for the caller's listed plugins
-at the active revisions of one catalog snapshot, without fallbacks. An inspection's review returns the
+`GET /plugins/messages/:locale/:catalogVersion/:clientBuild` returns exactly that locale's catalogs for
+the caller's listed plugins at the active revisions of one catalog snapshot, without fallbacks. While
+`catalogVersion` is the caller's [current version](#client-catalog) the response is immutable and
+private; otherwise it is not stored. An inspection's review returns the
 archive's catalogs limited to manifest text keys. `PluginMessageCatalogSourceLive` implements the platform
 `MessageCatalogSource`, so `MessageRegistry` renders plugin messages from the active revision's
 catalogs: in English for models, and in the recipient's locale for notifications. Messages of
@@ -105,11 +107,11 @@ artifact imports. Catalog changes publish a transactional
 
 The client catalog is the `plugin-client-catalog` recipe: small per-user installation rows, each
 naming its active revision's content hash, plus the user's catalog version. A revision's large
-client data (entity routes and presentations, assistant starters, and whether a client route
+client data (the routes that create entities, assistant starters, and whether a client route
 registers `/`) is served by
 `GET /plugins/revisions/:pluginId/:contentHash/:clientBuild` with
 `private, max-age=31536000, immutable`, to users who can see the plugin: system plugins, or private
-plugins they own. Like the message catalogs, it is an HTTP read rather than catalog rows because it
+plugins they own. It is an HTTP read rather than catalog rows because it
 is immutable per-revision content, not per-user state, so a URL can cache it. The server ignores
 `clientBuild`; it scopes each cached body to the client build whose decoder accepted it, so a
 release that reshapes the payload never meets an old cached body. Clients fetch it once per server,
@@ -134,7 +136,7 @@ from its active revision; executable declarations need an executable installatio
 gets the kernel `data-json` import source and integration provider. The views embed kernel constants
 and depend on table columns, so schema migrations run without them and the triggers above, and boot
 recreates them afterwards. `DefinitionCatalog` resolves the same definition rules in memory for
-TypeScript readers; `definitions/catalog.test.ts` keeps the two equal. Import sources, integration
+TypeScript readers; `definitions/catalog.integration.test.ts` keeps the two equal. Import sources, integration
 providers, and sandbox providers have no in-memory rule, and only the view computes built-in saved-view
 identities and revisions: readers of those query the views. `SourceCatalog` (`catalog/sources.ts`)
 reads both ingestion views into one entry type, a source with the capability it declares: `upload`
@@ -296,7 +298,7 @@ as `WORKSPACE_VERSION`, so they accept the archives built there. Tests provide a
 
 `httpOrigins` lists the origins a plugin's scripts may call, and `server-url` fields of its
 configuration, integration provider settings and import inputs name the servers people enter
-(`pluginNetworkAccess` in `@ryot-io/contract/modules/plugins/manifest`). Manifest validation requires
+(`pluginNetworkAccess` in `@ryot-io/contract/modules/plugins/manifest/network-access`). Manifest validation requires
 every rate-limited origin and OAuth token endpoint to be listed, so the list is the plugin's whole
 outbound surface. Reference validation refuses a `*.` entry whose remaining domain is a public
 suffix (by the public suffix list, private domains included); enforcement is described in the
@@ -344,7 +346,8 @@ A browser integration counts again when its observer changes, or it receives ano
 of the address; its `minimumSeconds` never counts. Every added operation counts; a schema property, a hook slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code. A first installation has no base.
 
 `validateAdditiveSchemaEvolution` checks private updates, system ingestion and restores. It
-allows new schemas, optional properties and additional static choices. It rejects removals, narrowed
+allows new schemas, optional properties, additional static choices, and changes that only affect
+presentation, such as labels and the `multiline` format. It rejects removals, narrowed
 choices, changed property types or rules, new required properties on existing schemas, and
 event-group changes that affect existing event types.
 An incompatible update answers `schema-evolution-failed` before activation and leaves the active
@@ -372,7 +375,7 @@ always answers `build-unavailable` and activation retirements that always fail.
 
 The built packages share one candidate validation: manifest policy, script entries, effective
 definitions, references, schema evolution against an update target (refusing only what
-`diffSchemaEvolution` refuses), and executable scripts. Updates and pushes repeat the schema
+`validateAdditiveSchemaEvolution` refuses), and executable scripts. Updates and pushes repeat the schema
 evolution check against the active revision inside their transaction. Every activation path checks
 dependencies: each is available with the exports the candidate imports, and none leads back to it
 (`findDependencyCycle`, which `validateSystemPluginDeployment`, page composition and backup restore

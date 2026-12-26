@@ -55,7 +55,6 @@ it.live(
 						settings: {},
 						savedViewId: "measurements",
 						rendererName: "measurements",
-						dataSources: { queries: {} },
 						view: { icon: "ruler", name: "Measurements" },
 					}),
 					contributors: [

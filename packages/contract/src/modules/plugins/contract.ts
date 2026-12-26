@@ -52,6 +52,7 @@ import {
 	PluginRequestError,
 	PluginRevisionClient,
 	PushPluginBody,
+	SetPluginDataAccessBody,
 	SetPluginPublisherBody,
 	UpdatePluginInstallationBody,
 	UpdatePrivatePluginBody,
@@ -96,12 +97,12 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 		),
 	)
 	.add(
-		HttpApiEndpoint.get("messages", "/plugins/messages/:locale", {
-			params: { locale: LocaleTag },
+		HttpApiEndpoint.get("messages", "/plugins/messages/:locale/:catalogVersion/:clientBuild", {
 			success: PluginLocaleCatalogs,
+			params: { locale: LocaleTag, clientBuild: Schema.String, catalogVersion: Schema.String },
 		}).annotate(
 			OpenApi.Description,
-			"Returns the caller's listed plugins' message catalogs for one locale, without fallbacks.",
+			"Returns the caller's listed plugins' message catalogs for one locale, without fallbacks. Responses are immutable while `catalogVersion` is the caller's current catalog version and are not stored otherwise; the server ignores `clientBuild`, which scopes cached responses to the build of the client that decodes them.",
 		),
 	)
 	.add(
@@ -324,6 +325,17 @@ export const PluginsGroup = HttpApiGroup.make("plugins")
 			OpenApi.Description,
 			"Update the caller's plugin installation. A supplied config replaces the stored one; omitted secrets keep their stored values.",
 		),
+	)
+	.add(
+		HttpApiEndpoint.put("setDataAccess", "/plugins/data-access", {
+			payload: SetPluginDataAccessBody,
+			success: Schema.Void.pipe(HttpApiSchema.status(204)),
+		})
+			.annotate(
+				OpenApi.Description,
+				"Sets whether the caller's plugins may use the account's data on every signed-in device. Installations whose plugin has since been uninstalled or reinstalled are left unchanged.",
+			)
+			.annotate(MutationPolicy, "demo-write"),
 	)
 	.add(
 		HttpApiEndpoint.put(

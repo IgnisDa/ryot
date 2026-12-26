@@ -64,8 +64,8 @@ export class AuthService extends Context.Service<AuthService>()(
 							user: {
 								id: user.sub,
 								email: user.email ?? "",
-								image: user.picture ?? null,
 								name: user.name ?? user.email ?? user.sub,
+								image: user.picture ? new URL(user.picture, canonical).toString() : null,
 							},
 							...(user.impersonation === undefined ? {} : { impersonation: user.impersonation }),
 						}

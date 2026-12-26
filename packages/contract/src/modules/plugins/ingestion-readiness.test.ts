@@ -12,6 +12,7 @@ const script = (slug: string, keys: ReadonlyArray<string> = []) => ({
 });
 
 const metadata: IngestionReadinessMetadata = {
+	configLabels: {},
 	oauthProviders: [],
 	availableConfigKeys: [],
 	workflows: [{ slug: "import", scriptSlug: "root" }],
@@ -54,10 +55,16 @@ const input = {
 
 describe("ingestion readiness", () => {
 	it("shows only unconditional picker requirements and excludes optional and record reads", () => {
-		expect(evaluateIngestionReadiness(input)).toEqual({
+		const label = { key: "shared-key", namespace: "plugin" };
+		expect(
+			evaluateIngestionReadiness({
+				...input,
+				metadata: { ...metadata, configLabels: { shared: label } },
+			}),
+		).toEqual({
 			plan: null,
 			ready: false,
-			blockReasons: [{ key: "shared", code: "configuration-required" }],
+			blockReasons: [{ label, key: "shared", code: "configuration-required" }],
 		});
 	});
 
@@ -162,7 +169,11 @@ describe("ingestion readiness", () => {
 				...oauthInput,
 				connectedFields: ["account"],
 				settings: { account: "connection" },
-				metadata: { ...oauthInput.metadata, availableConfigKeys: ["id", "secret"] },
+				metadata: {
+					...oauthInput.metadata,
+					configLabels: {},
+					availableConfigKeys: ["id", "secret"],
+				},
 			}).ready,
 		).toBe(true);
 		expect(

@@ -4,18 +4,18 @@ import {
 	PluginEventGroup,
 	pluginEventGroupIssue,
 } from "@ryot-io/contract/modules/plugins/event-groups";
+import { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	EntityArtworkShape,
+	EntityEditorDeclaration,
 	EntityRestriction,
-	EventHistory,
-	PluginEntityEditor,
 	PluginEntityUserStatePolicy,
-	PluginProjectionKeys,
 	PluginRelationshipRetention,
 	PluginRelationshipUserWritePolicy,
-	PluginSignalAudiencePolicy,
-} from "@ryot-io/contract/modules/plugins/manifest";
-import { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+} from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
+import { EventHistory } from "@ryot-io/contract/modules/plugins/manifest/event-history";
+import { PluginProjectionKeys } from "@ryot-io/contract/modules/plugins/manifest/projections";
+import { PluginSignalAudiencePolicy } from "@ryot-io/contract/modules/plugins/manifest/signals";
 import {
 	type DeclarationReference,
 	definitionKey,
@@ -26,6 +26,7 @@ import {
 import { relationshipEnds } from "@ryot-io/contract/modules/relationships/orientation";
 import { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import {
+	CountText,
 	RowSourcePrecision,
 	RowSourceQuery,
 	RowText,
@@ -82,9 +83,9 @@ const EntitySchemaDefinition = Schema.Struct({
 	icon: Schema.String,
 	slug: Schema.String,
 	propertiesSchema: PropertySchema,
-	editor: Schema.optional(PluginEntityEditor),
 	browse: Schema.optional(EntitySchemaBrowse),
 	restriction: Schema.optional(EntityRestriction),
+	editor: Schema.optional(EntityEditorDeclaration),
 	refreshIntervalDays: Schema.optional(Schema.Int),
 	artworkShape: Schema.optional(EntityArtworkShape),
 	eventSchemas: Schema.Array(EventSchemaDefinition),
@@ -149,6 +150,8 @@ export const CalendarSourceDefinition = Schema.Struct({
 	caption: Schema.NullOr(RowText),
 	art: Schema.NullOr(Schema.String),
 	done: Schema.NullOr(Schema.String),
+	together: Schema.NullOr(CountText),
+	opens: Schema.NullOr(Schema.String),
 	instantAt: Schema.optional(Schema.String),
 });
 
@@ -333,10 +336,10 @@ const validateDefinitionSource = (
 			throw new Error(`Entity schema ${entitySchema.slug} has duplicate occursAt properties`);
 		}
 		for (const occursAt of occursAtProperties) {
-			const field = entitySchema.propertiesSchema.fields[occursAt];
-			if (field?.type !== "string" && field?.type !== "datetime") {
+			const type = entitySchema.propertiesSchema.fields[occursAt]?.type;
+			if (type !== "date" && type !== "datetime" && type !== "string") {
 				throw new Error(
-					`Entity schema ${entitySchema.slug} occursAt property '${occursAt}' must be a declared string or datetime property`,
+					`Entity schema ${entitySchema.slug} occursAt property '${occursAt}' must be a declared date, datetime or string property`,
 				);
 			}
 		}

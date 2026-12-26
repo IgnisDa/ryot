@@ -46,7 +46,6 @@ const types = (pageAmounts: Record<string, number> = {}) => [
 		activeDays: 2,
 		pagesKnown: 1,
 		distinctTitles: 2,
-		episodesMissing: 2,
 		chaptersMissing: 1,
 		titleCompletions: 2,
 		episodeCompletions: 1,
@@ -95,7 +94,6 @@ const mountSummary = (clock: ReturnType<typeof createTestRyotClock>, props: Summ
 				settings: {},
 				savedViewId: "analytics",
 				rendererName: "analytics",
-				dataSources: { queries: {} },
 				view: { icon: "chart", name: "Analytics" },
 			}),
 			contributors: [

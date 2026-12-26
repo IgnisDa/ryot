@@ -31,6 +31,8 @@ export const SERVER_SELECTION_KEY = `${RYOT_STORAGE_PREFIX}server-url`;
 const appStorageKey = (key: string, id: null | string) => (id === null ? key : key + ":app:" + id);
 export const recentDestinationsKey = (scope: ApiScope, id = readAppId()) =>
 	appStorageKey(`${RYOT_STORAGE_PREFIX}recent-destinations:${apiScopeKey(scope)}`, id);
+const sentDocumentsKey = (scope: ApiScope) =>
+	`${RYOT_STORAGE_PREFIX}sent-documents:${apiScopeKey(scope)}`;
 export const pendingActionsKey = (scope: ApiScope, id = readAppId()) =>
 	appStorageKey(`${RYOT_STORAGE_PREFIX}pending-actions:${apiScopeKey(scope)}`, id);
 export const actionDraftsKey = (scope: ApiScope, id = readAppId()) =>
@@ -89,6 +91,18 @@ const decodeRecentDestinations = Schema.decodeUnknownOption(
 	Schema.fromJsonString(RecentDestinations),
 );
 const encodeRecentDestinations = Schema.encodeEffect(Schema.fromJsonString(RecentDestinations));
+const SENT_DOCUMENTS_KEPT = 400;
+const SentDocuments = Schema.fromJsonString(Schema.Array(Schema.String));
+const decodeSentDocuments = Schema.decodeUnknownOption(SentDocuments);
+const encodeSentDocuments = Schema.encodeEffect(SentDocuments);
+const readSentDocuments = (
+	storage: undefined | BrowserStorage,
+	scope: ApiScope,
+): readonly string[] =>
+	Option.getOrElse(
+		decodeSentDocuments(storage?.getItem(sentDocumentsKey(scope)) ?? "[]"),
+		() => [],
+	);
 const bestEffort = <A>(fallback: A, evaluate: () => A) =>
 	Effect.sync(() => {
 		try {
@@ -212,6 +226,8 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 			bestEffort(undefined, () => storage?.setItem(proofKey(scope), proof)),
 		dismissUpgradeNotice: (scope) =>
 			bestEffort(undefined, () => storage?.setItem(upgradeNoticeKey(scope), "dismissed")),
+		documentSent: (scope, fingerprint) =>
+			bestEffort(false, () => readSentDocuments(storage, scope).includes(fingerprint)),
 		getUpgradeNoticeDismissed: (scope) =>
 			bestEffort(false, () => storage?.getItem(upgradeNoticeKey(scope)) === "dismissed"),
 		setRememberedProvider: (scope, schemaKey, providerId) =>
@@ -323,6 +339,20 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 					return proof ? [{ proof, userId: key.slice(prefix.length) }] : [];
 				});
 			}),
+		setDocumentSent: (scope, fingerprint, sent) =>
+			bestEffort([], () =>
+				readSentDocuments(storage, scope).filter((kept) => kept !== fingerprint),
+			).pipe(
+				Effect.flatMap((others) =>
+					encodeSentDocuments(
+						sent ? [fingerprint, ...others].slice(0, SENT_DOCUMENTS_KEPT) : others,
+					),
+				),
+				Effect.flatMap((encoded) =>
+					bestEffort(undefined, () => storage?.setItem(sentDocumentsKey(scope), encoded)),
+				),
+				Effect.orElseSucceed(() => undefined),
+			),
 		getDeviceStorageValue: (scope, pluginId, key) => {
 			if (!storage) {
 				return Effect.fail(unavailableDeviceStorageError());
@@ -348,6 +378,7 @@ const makeStorage = (storage: undefined | BrowserStorage): ClientStorage["Servic
 				if (storage) {
 					clearTrackerDrafts(storage, scope);
 					storage.removeItem(upgradeNoticeKey(scope));
+					storage.removeItem(sentDocumentsKey(scope));
 					for (const key of keysWithPrefix(storage, rememberedProviderKey(scope, ""))) {
 						storage.removeItem(key);
 					}
@@ -435,6 +466,8 @@ export class ClientStorage extends Context.Service<
 		readonly setThemePreference: (preference: ThemePreference) => Effect.Effect<void>;
 		readonly saveDeletionProof: (scope: ApiScope, proof: string) => Effect.Effect<void>;
 		readonly keepActionDraft: (scope: ApiScope, draft: ActionDraft) => Effect.Effect<void>;
+		/** Whether the server was sent this query document, and may still hold it. */
+		readonly documentSent: (scope: ApiScope, fingerprint: string) => Effect.Effect<boolean>;
 		readonly getPendingActions: (scope: ApiScope) => Effect.Effect<readonly PendingAction[]>;
 		readonly discardActionDraft: (scope: ApiScope, shortcutId: string) => Effect.Effect<void>;
 		readonly setDeviceState: (state: DeviceState) => Effect.Effect<void, DeviceStateAccessError>;
@@ -456,6 +489,11 @@ export class ClientStorage extends Context.Service<
 			scope: ApiScope,
 			schemaKey: string,
 		) => Effect.Effect<null | ProviderId>;
+		readonly setDocumentSent: (
+			scope: ApiScope,
+			fingerprint: string,
+			sent: boolean,
+		) => Effect.Effect<void>;
 		readonly setRecentDestinations: (
 			scope: ApiScope,
 			destinations: readonly RecentDestination[],

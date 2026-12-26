@@ -2,7 +2,6 @@ import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import type {
 	ProviderDetailsRelatedEntity,
 	ProviderResolveInput,
-	ProviderSearchInput,
 } from "@ryot-io/plugin-backend-sdk/provider";
 import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -14,9 +13,12 @@ import type { MediaTrendingProviderOutput } from "../../contracts/workflows";
 import { mediaFailureMessage } from "../error-message";
 import { MediaSandboxError } from "../failures";
 import { searchesAdultTitles } from "../host";
-import { parsePublishYear } from "../parse-publish-year";
+import { parsePublishYear } from "../publish-date";
 import { recordsValue, type UnknownRecord } from "../records";
 import { createRoleAccumulator, type CreditRole, creditRoleProperties } from "../role-accumulator";
+import { searchItem } from "../search-item";
+import type { YearSearchInput } from "../search-year";
+import { youtubeTrailers } from "../trailers";
 import { trendingChanges } from "../trending";
 import { fetchVendorJson } from "./http";
 import { getImageUrl, tmdbArtwork, type TmdbImagePurpose } from "./tmdb-artwork";
@@ -199,6 +201,22 @@ export const collectWatchProviders = (payload: unknown) => {
 		}
 	}
 	return countries;
+};
+
+export const collectTrailers = (payload: unknown) => {
+	const videos = recordsValue(asRecord(payload)?.["results"]).filter(
+		(video) => video["site"] === "YouTube",
+	);
+	const ofType = (type: string) => videos.filter((video) => video["type"] === type);
+	const trailers = ofType("Trailer");
+	const listed = trailers.length > 0 ? trailers : ofType("Teaser");
+	const official = listed.filter((video) => video["official"] === true);
+	return youtubeTrailers(
+		[...official, ...listed].map((video) => ({
+			name: stringValue(video["name"]),
+			youtubeId: stringValue(video["key"]),
+		})),
+	);
 };
 
 export const collectSuggestions = (
@@ -503,9 +521,9 @@ export const tmdbSearchDetails = (page: number, data: UnknownRecord, resultCount
 
 export const searchTmdbTitles = (
 	host: TmdbHost & Pick<ScriptHost, "getUserSettings">,
-	input: ProviderSearchInput,
+	input: YearSearchInput,
 	path: string,
-	keys: { readonly date: string; readonly title: string },
+	keys: { readonly date: string; readonly title: string; readonly yearFilter: string },
 ) =>
 	Effect.gen(function* () {
 		const access = yield* getTmdbAccess(host);
@@ -518,6 +536,7 @@ export const searchTmdbTitles = (
 				query: input.query,
 				page: String(input.page),
 				include_adult: allowNsfw ? "true" : "false",
+				...(input.year === null ? {} : { [keys.yearFilter]: String(input.year) }),
 			},
 			access,
 		);
@@ -532,12 +551,13 @@ export const searchTmdbTitles = (
 				const image = getImageUrl(result["poster_path"]);
 				const publishYear = parsePublishYear(result[keys.date]);
 				return [
-					{
+					searchItem({
 						title,
+						imageUrl: image,
+						metadata: [publishYear],
+						description: result["overview"],
 						externalId: String(Math.trunc(id)),
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
+					}),
 				];
 			})
 			.slice(0, input.pageSize);

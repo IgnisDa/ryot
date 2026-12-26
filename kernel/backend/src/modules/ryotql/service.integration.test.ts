@@ -1,9 +1,7 @@
 import { expect } from "bun:test";
 
-import type {
-	PluginConfigSchema,
-	PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest/config-schema";
 import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { builtinSavedViewId, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type {
@@ -45,6 +43,8 @@ import {
 	measureDescending,
 	neq,
 	not,
+	resemblance,
+	resembles,
 	rows,
 	star,
 	startsWith,
@@ -2414,6 +2414,7 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 									["h", "yx tail"],
 									["i", "%pct"],
 									["j", "mid a\\%b _x"],
+									["k", "Pet Sematary"],
 								] as const
 							).map(([id, name]) => ({ id, name, userId: "plain", entitySchemaSlug: "probe" })),
 							...mixed.map(([id, name, entitySchemaSlug]) => ({
@@ -2460,6 +2461,16 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 							],
 						},
 					];
+					expect(yield* matchingIds("plain", resembles(name, literal("pet semetary")))).toEqual(
+						ids(["k"]),
+					);
+					expect(yield* matchingIds("plain", resembles(name, literal("sea monster")))).toEqual([]);
+					expect(
+						yield* matchingIds(
+							"plain",
+							gte(resemblance(name, literal("pet semetary")), literal(0.5)),
+						),
+					).toEqual(ids(["k"]));
 					for (const { match, columns, literals, nullNeedle } of cases) {
 						for (const [needle, expected] of literals) {
 							expect(yield* matchingIds("plain", match(name, literal(needle)))).toEqual(
@@ -2581,13 +2592,11 @@ layer(catalogDatabaseLayer.pipe(Layer.provide(makeAppConfigLayer())))(
 					);
 					expect(rowsOf(privateResult).items).toHaveLength(2);
 					expect(rowsOf(privateResult).items[0]).toMatchObject({
-						__entityPresentation: {
-							scope: "owner",
-							schemaSlug: "card",
-							pluginId: "presentation-plugin",
-							data: { ownership: "own", title: "Visible" },
-						},
+						__entityPresentation: { source: 0, data: { ownership: "own", title: "Visible" } },
 					});
+					expect(rowsOf(privateResult).presentations).toMatchObject([
+						{ scope: "owner", schemaSlug: "card", pluginId: "presentation-plugin" },
+					]);
 					const screen = (after?: string) =>
 						service
 							.executeForUser(

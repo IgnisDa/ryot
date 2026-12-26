@@ -26,8 +26,8 @@ export const companySchema = defineCreatorMediaSchema({
 	links: mediaSourceLinks,
 	recipes: companyRecipes,
 	facts: companySummaryFacts,
-	creditSections: creatorCreditSections,
-	artwork: { fit: "contain", aspect: mediaSchemaAspects.company },
+	artwork: { aspect: mediaSchemaAspects.company },
+	creditSections: creatorCreditSections(["production_company"]),
 });
 
 export default companySchema.page;

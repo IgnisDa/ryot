@@ -50,6 +50,10 @@ const structuralProperty = (property: AppPropertyDefinition<unknown>) => {
 
 const comparableProperty = (property: AppPropertyDefinition<unknown>) => {
 	const { label: _label, description: _description, ...behavior } = structuralProperty(property);
+	if (behavior.type === "string" && behavior.format?.kind === "multiline") {
+		const { format: _format, ...unformatted } = behavior;
+		return unformatted;
+	}
 	return behavior;
 };
 

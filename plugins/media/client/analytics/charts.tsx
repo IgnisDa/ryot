@@ -34,7 +34,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk/charts";
 import { useCallback, useMemo, useState } from "react";
 
-import { consumptionMeasureUnits } from "../../shared/consumption-allocation";
+import { consumptionAmountUnits } from "../../shared/consumption-allocation";
 import { sharedTrend } from "../../shared/shared-trend";
 import { type MediaText, useMediaMessages } from "../messages";
 import {
@@ -63,7 +63,6 @@ const analyticsMetrics: readonly MediaAnalyticsMetric[] = [
 	"episodeCompletions",
 	"activeObservations",
 	"pages",
-	"episodes",
 	"chapters",
 	"volumes",
 	"minutes",
@@ -71,7 +70,7 @@ const analyticsMetrics: readonly MediaAnalyticsMetric[] = [
 
 const metricLabel = (text: MediaText, metric: MediaAnalyticsMetric) => {
 	if (metric === "titleCompletions") {
-		return text("analytics.metric.titles-completed");
+		return text("analytics.metric.times-completed");
 	}
 	if (metric === "episodeCompletions") {
 		return text("analytics.metric.episodes-finished");
@@ -85,7 +84,7 @@ type AnalyticsUnits = ReturnType<typeof useAnalyticsUnits>;
 
 const metricUnit = (units: AnalyticsUnits, metric: MediaAnalyticsMetric): MetricUnit => {
 	if (metric === "titleCompletions") {
-		return units.titleUnit;
+		return units.completionUnit;
 	}
 	if (metric === "episodeCompletions") {
 		return units.episodeUnit;
@@ -111,7 +110,7 @@ type MetricValue = {
 };
 
 const isMeasure = (metric: MediaAnalyticsMetric) =>
-	consumptionMeasureUnits.some((unit) => unit === metric);
+	consumptionAmountUnits.some((unit) => unit === metric);
 
 const metricDetail = (
 	text: MediaText,
@@ -312,14 +311,9 @@ function HourlyRegion(props: {
 	return (
 		<ChartCard
 			title={text("analytics.charts.hourly-title")}
-			description={
-				data === undefined
-					? text("analytics.charts.hourly-description", { metric: metricLabel(text, metric) })
-					: text("analytics.charts.hourly-description-zone", {
-							metric: metricLabel(text, metric),
-							timeZone: data.reporting.resolved.timeZone,
-						})
-			}
+			description={text("analytics.charts.hourly-description", {
+				metric: metricLabel(text, metric),
+			})}
 		>
 			<QueryStatus query={props.result} onRetry={props.result.refetch}>
 				{(loaded) => (

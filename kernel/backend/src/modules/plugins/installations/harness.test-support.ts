@@ -90,6 +90,7 @@ export const installationRow = (
 	health: "ready",
 	isHidden: false,
 	userSettings: {},
+	dataAllowed: false,
 	healthReason: null,
 	isInitialized: true,
 	uninstalledAt: null,

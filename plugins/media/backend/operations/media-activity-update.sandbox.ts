@@ -8,7 +8,7 @@ import {
 import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, type Schema } from "@ryot-io/plugin-kit/effect";
 import { entityEventScopeRevisionRecipe } from "@ryot-io/plugin-kit/ryotql";
-import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+import { EntityId, EventId, localDateOf } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailKeys } from "../../shared/activity-details";
 import { mediaPositionError } from "../../shared/consumption";
@@ -22,9 +22,13 @@ import {
 	mediaProgressRuleError,
 } from "../../shared/media-activity-fields";
 import type { MediaActivityPatch } from "../../shared/media-activity-operations";
+import { isPositional, mediaProgressUnits } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityUpdateContract } from "../../shared/operation-contracts";
 import { resolveEpisodeParentRecipe } from "../contracts/episode-parent-recipe";
+import { resolveWhen } from "./activity-when";
+import { loadLaterBacklog } from "./later-backlog";
+import { loadLaterProgress } from "./later-progress";
 import {
 	activityCombinations,
 	type EditTarget,
@@ -32,6 +36,7 @@ import {
 	requireDeclaredProperties,
 } from "./media-activity-edits";
 import { reviewsNamingConsumption } from "./media-review-consumption";
+import { placeActivity } from "./moved-activity";
 
 const lockedField = (key: string) =>
 	key === "startedOn" || key === "dateUnknown" ? key : (detailKey(key) ?? "progress");
@@ -104,12 +109,37 @@ const assign = (patch: PropertiesPatch, key: string, value: null | Schema.Json) 
 	}
 };
 
+/** The new date of the record; a day it already has keeps its place and its start in that day. */
+const resolveEditWhen = (
+	host: Pick<ScriptHost, "getUserPreferences">,
+	target: EditTarget,
+	when: Extract<MediaActivityPatch["when"], { readonly kind: "day" | "time" }>,
+	submittedAt: string,
+) =>
+	Effect.gen(function* () {
+		const { startedOn, calendarDate } = target.properties;
+		const date = yield* resolveWhen(host, when, target.eventSchemaSlug, submittedAt);
+		if (when.kind !== "day" || when.finishedOn !== calendarDate) {
+			return date;
+		}
+		const { timeZone } = yield* host.getUserPreferences();
+		const sameStart =
+			typeof startedOn === "string" &&
+			when.startedOn !== undefined &&
+			localDateOf(Date.parse(startedOn), timeZone) === when.startedOn;
+		return {
+			occurredAt: undefined,
+			properties: { ...date.properties, ...(sameStart ? { startedOn } : {}) },
+		};
+	});
+
 /** Maps the edit onto the event, refusing any field its schema does not let an edit change. */
 const buildPatch = (
-	host: Pick<ScriptHost, "executeRyotql">,
+	host: Pick<ScriptHost, "executeRyotql" | "getUserPreferences">,
 	target: EditTarget,
 	currentEntityId: string,
 	patch: MediaActivityPatch,
+	submittedAt: string,
 ) =>
 	Effect.gen(function* () {
 		const patchable = new Set(
@@ -134,11 +164,23 @@ const buildPatch = (
 				: yield* retargetedEpisode(host, target, currentEntityId, patch.episodeEntityId);
 		if (patch.position !== undefined) {
 			yield* allow("position");
-			const positionError = mediaPositionError(target.entitySchemaSlug, patch.position);
-			if (positionError !== undefined) {
-				return yield* reject(positionError);
+			if (patch.position === null) {
+				if (isPositional(target.entitySchemaSlug)) {
+					return yield* reject(catalogMessage("rejection.progress.position-only"));
+				}
+			} else {
+				const positionError = mediaPositionError(
+					mediaProgressUnits(target.entitySchemaSlug),
+					patch.position,
+				);
+				if (positionError !== undefined) {
+					return yield* reject(positionError);
+				}
+				if (patchable.has("progressPercent")) {
+					properties.remove.push("progressPercent");
+				}
 			}
-			properties.set["position"] = patch.position;
+			assign(properties, "position", patch.position);
 		}
 		let occurredAt: string | undefined;
 		if (patch.when?.kind === "unknown") {
@@ -149,21 +191,17 @@ const buildPatch = (
 				properties.remove.push("startedOn");
 			}
 		}
-		if (patch.when?.kind === "date") {
-			if (patch.when.calendarDate === undefined) {
-				if (patchable.has("calendarDate")) {
-					properties.remove.push("calendarDate");
+		if (patch.when?.kind === "time" || patch.when?.kind === "day") {
+			const date = yield* resolveEditWhen(host, target, patch.when, submittedAt);
+			({ occurredAt } = date);
+			for (const key of ["calendarDate", "startedOn"] as const) {
+				const value = date.properties[key];
+				if (value !== undefined) {
+					yield* allow(key);
+					properties.set[key] = value;
+				} else if (patchable.has(key)) {
+					properties.remove.push(key);
 				}
-			} else {
-				yield* allow("calendarDate");
-				properties.set["calendarDate"] = patch.when.calendarDate;
-			}
-			occurredAt = patch.when.finishedOn;
-			if (patch.when.startedOn !== undefined) {
-				yield* allow("startedOn");
-				properties.set["startedOn"] = patch.when.startedOn;
-			} else if (patchable.has("startedOn")) {
-				properties.remove.push("startedOn");
 			}
 			if (patchable.has("dateUnknown")) {
 				properties.remove.push("dateUnknown");
@@ -179,18 +217,8 @@ const buildPatch = (
 		if (patch.progressPercent !== undefined) {
 			yield* allow("progressPercent");
 			assign(properties, "progressPercent", patch.progressPercent);
-			if (patch.progressPercent !== null && patchable.has("progressPages")) {
-				properties.remove.push("progressPages");
-			}
-		}
-		if (patch.progressPages !== undefined) {
-			yield* allow("progressPages");
-			if (patch.progressPages !== null && patch.progressPercent != null) {
-				return yield* reject(catalogMessage("rejection.activity.pages-and-percent"));
-			}
-			assign(properties, "progressPages", patch.progressPages);
-			if (patch.progressPages !== null) {
-				properties.remove.push("progressPercent");
+			if (patch.progressPercent !== null && patchable.has("position")) {
+				properties.remove.push("position");
 			}
 		}
 		const hasProperties = properties.remove.length > 0 || Object.keys(properties.set).length > 0;
@@ -226,11 +254,40 @@ export default defineOperation({
 				target,
 				mediaActivityDeclaredProperties(target.entitySchemaSlug, target.eventSchemaSlug),
 			);
-			const patch = yield* buildPatch(host, target, input.expected.entityId, input.patch);
+			const patch = yield* buildPatch(
+				host,
+				target,
+				input.expected.entityId,
+				input.patch,
+				input.submittedAt,
+			);
 			if (Object.keys(patch).length === 0) {
 				return yield* reject(catalogMessage("rejection.activity.nothing-to-change"));
 			}
 			const eventId = EventId.make(target.id);
+			const { occurredAt } = patch;
+			const calendarDate = patch.properties?.set["calendarDate"];
+			const entityId = patch.entityId ?? target.entityId;
+			const later =
+				target.eventSchemaSlug === "complete" && occurredAt !== undefined
+					? yield* loadLaterProgress(host, {
+							entityIds: [entityId],
+							finishIds: [target.id],
+							finishedOn: occurredAt,
+							until: target.occurredAt,
+						})
+					: [];
+			const backlog =
+				(target.eventSchemaSlug === "complete" || target.eventSchemaSlug === "progress") &&
+				occurredAt !== undefined
+					? yield* loadLaterBacklog(host, {
+							loggedAt: occurredAt,
+							eventIds: [target.id],
+							entityIds: [entityId],
+							until: target.occurredAt,
+							titleId: target.sessionEntityId ?? target.entityId,
+						})
+					: [];
 			const moved = patch.entityId !== undefined;
 			const scopeRevision = moved
 				? yield* executeRyotqlRecipe(
@@ -239,13 +296,21 @@ export default defineOperation({
 						{ entityId: input.expected.entityId },
 					)
 				: undefined;
-			const unlinked = moved ? yield* reviewsNamingConsumption(host, target.id) : [];
+			const unlinked = moved ? yield* reviewsNamingConsumption(host, [target.id]) : [];
 			return {
 				output: { count: 1 },
 				changes: {
 					events: {
 						changes: [
 							updateEventChange(eventId, patch, expectedEventFields(input.expected)),
+							...(occurredAt === undefined
+								? []
+								: [...later, ...backlog].map((activity) =>
+										placeActivity(activity, {
+											occurredAt,
+											calendarDate: typeof calendarDate === "string" ? calendarDate : null,
+										}),
+									)),
 							...unlinked.map((reviewId) =>
 								updateEventChange(EventId.make(reviewId), {
 									properties: { set: {}, remove: ["consumptionEventId"] },

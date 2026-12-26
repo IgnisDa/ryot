@@ -13,7 +13,7 @@ import {
 import {
 	type PluginProjectionKeys,
 	projectionKeyValues,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/projections";
 import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import { AutomationExecutionId, EntityId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";

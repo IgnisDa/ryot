@@ -34,6 +34,10 @@ within a major. Adding a variant to an existing union, or tightening a field, is
 the server stay strict: they decode runtime messages and requests with the plain schemas. The four
 client versions in init and ready change only across a major.
 
+An inline frame, such as a Home section, fills only its own box. While one of its overlays is open the
+host lends it the whole window and sends the box it left as the viewport message's `inlineBox`, so the
+SDK keeps the content in place behind the overlay.
+
 Internal modules split the package: `src/source-policy.ts` (file extensions, content types, source
 predicates), `src/navigation.ts` (page targets and context, locations, navigation targets, shortcuts),
 `src/bridge/lifecycle.ts` (init, document, theme, locale, viewport, header, screen, entity picker,
@@ -80,7 +84,7 @@ submission reason may still have been applied (`transport`, `protocol`, `dispose
 
 A successful `operation-result` carries the operation's `value` and `committed`, the kernel's
 `CommittedChanges` for the changes the operation returned (empty `events` when nothing was
-committed). `pluginOperationFailures(fields, plainReason)` defines the failure variants that
+committed). `pluginOperationFailures(fields, plain)` defines the failure variants that
 `operation-result`, `PluginOperationOutcome` and `background-operation-settled` share. Their plain
 reasons are `PluginOperationPlainFailureReason`. `operation-result` failures carry `transport`, `operation-failed`, `changes-conflict`
 with its `CommitConflictCode` as `conflict` (the kernel's commit of the operation's changes found a

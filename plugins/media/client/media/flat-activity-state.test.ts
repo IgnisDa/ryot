@@ -77,7 +77,7 @@ describe("flat media activity state", () => {
 		expect(rows.every((row) => row.type === "item")).toBe(true);
 		expect(
 			rows.map((row) => mediaActivityDateLabel(testMediaText, testFormatters, row)).sort(),
-		).toEqual(["2025-11-02", "Date unknown"]);
+		).toEqual(["Date unknown", "Nov 2, 2025"]);
 	});
 	it("reports an empty record when nothing was ever tracked", () => {
 		expect(fixtureSchema.activityView(emptyFlatActivity())).toBeUndefined();
@@ -170,7 +170,7 @@ describe("flat media activity state", () => {
 	it("reports only the latest activity when the event window is truncated", () => {
 		expect(viewOf({ truncated: true }).summary.span).toEqual({
 			bound: "partial",
-			latest: flatReviewEventRow.occurredAt,
+			latest: flatReviewEventRow.occurredAt.slice(0, 10),
 		});
 	});
 

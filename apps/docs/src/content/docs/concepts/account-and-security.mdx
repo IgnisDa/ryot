@@ -1,6 +1,6 @@
 ---
 title: Account and security
-description: Change your name and avatar, add passkeys, turn on two-factor authentication, sign out and manage API keys.
+description: Change your name, avatar and password, add passkeys, turn on two-factor authentication, sign out and manage API keys.
 sidebar:
   label: Account and security
 ---
@@ -8,7 +8,7 @@ sidebar:
 import { Aside, Badge, Steps } from "@astrojs/starlight/components";
 
 Open **Settings**, then **Account**, for your profile, sign-in and session. Open **Settings**, then
-**Access**, to see the apps that can reach your data.
+**Connected apps and keys**, to see the apps that can reach your data.
 
 ## Your profile
 
@@ -16,6 +16,17 @@ Under **Profile** in **Account**:
 
 - **Name** is how your name appears in Ryot. Edit it and save.
 - **New avatar** gives you a new picture.
+
+## Change your password
+
+In **Account**, select **Change password** under **Password**. Enter your current password, then a
+new one of at least 8 characters.
+
+You stay signed in on this device, and Ryot signs you out on every other one. Your passkeys, API
+keys and connected apps keep working. If you don't remember your current password, see
+[Forgot your password](#forgot-your-password).
+
+You won't see **Password** if you sign in through a single sign-on service.
 
 ## Sign in with a passkey
 
@@ -69,7 +80,8 @@ instead.
 
 ## Sign out
 
-In **Account**, select **Sign out** under **Session**. In the mobile apps, signing out is also how
+Open the menu beside your name and select **Sign out**. It is also in
+[Search](/concepts/search), and in **Account** under **Session**. In the mobile apps, signing out is also how
 you switch to a different server.
 
 ## Forgot your password
@@ -83,7 +95,7 @@ disconnects the apps you approved, so set those up again afterwards.
 
 ## Apps and API keys
 
-**Access** lists everything besides you that can reach your account.
+**Connected apps and keys** lists everything besides you that can reach your account.
 
 ### Connected apps <Badge text="Pro" />
 

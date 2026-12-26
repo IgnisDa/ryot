@@ -41,13 +41,7 @@ export const mountUpgradeScreen = (
 	const view = mountHostedTestScreen(content, {
 		query: () => Effect.die("unused"),
 		catalogs: [
-			testMessageCatalog(
-				"Episode 1",
-				"Episode 2",
-				"Episode 3",
-				"Morning run",
-				"Provider is offline",
-			),
+			testMessageCatalog("Step 1", "Step 2", "Step 3", "Morning run", "Provider is offline"),
 		],
 		layer: Layer.merge(
 			makeAuthenticatedApiStub({

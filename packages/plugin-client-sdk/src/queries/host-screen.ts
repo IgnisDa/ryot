@@ -53,7 +53,6 @@ export const useShareAction = (target: RyotShareRequest["target"]): MenuItem => 
 	const t = useT();
 	return {
 		key: "share",
-		icon: "share",
 		onSelect: () => share(target),
 		label: t(kernelMessage("common.action.share")),
 	};

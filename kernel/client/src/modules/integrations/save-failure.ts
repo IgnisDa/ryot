@@ -5,6 +5,7 @@ import {
 import { EntitlementRequired } from "@ryot-io/contract/schema/entitlement";
 import type { Message } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { SchemaFormValues } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Match } from "effect";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
@@ -20,6 +21,21 @@ const fallback = {
 	detail: kernelMessage("client.integrations.save.failed"),
 } as const;
 
+const progressRange: IntegrationSaveFailure = {
+	step: "configure",
+	detail: kernelMessage("client.integrations.save.progress-range"),
+};
+
+/** The one rule between two settings, which the fields can't check on their own. */
+export const progressRangeFailure = (values: SchemaFormValues) => {
+	const { minimumProgress, maximumProgress } = values;
+	return typeof minimumProgress === "number" &&
+		typeof maximumProgress === "number" &&
+		minimumProgress > maximumProgress
+		? progressRange
+		: undefined;
+};
+
 const presentReason = (reason: IntegrationRequestFailureReason): IntegrationSaveFailure =>
 	Match.value(reason).pipe(
 		Match.when({ code: "invalid-provider-settings" }, () => ({
@@ -30,10 +46,7 @@ const presentReason = (reason: IntegrationRequestFailureReason): IntegrationSave
 			step: "configure" as const,
 			detail: kernelMessage("client.integrations.save.asset-forbidden"),
 		})),
-		Match.when({ code: "invalid-progress-range" }, () => ({
-			step: "configure" as const,
-			detail: kernelMessage("client.integrations.save.progress-range"),
-		})),
+		Match.when({ code: "invalid-progress-range" }, () => progressRange),
 		Match.when({ code: "progress-out-of-range" }, () => ({
 			step: "configure" as const,
 			detail: kernelMessage("client.integrations.save.progress-bounds"),

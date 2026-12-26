@@ -3,6 +3,12 @@ import { fillerPhrase } from "./phrases";
 
 const COPY_RULES = [
 	{ rule: "could-not", pattern: /\bcould not\b/i, detail: `Write "Couldn't …"` },
+	{ pattern: /’/, rule: "curly-apostrophe", detail: "Write the apostrophe '" },
+	{
+		rule: "contraction",
+		detail: `Write "can't", "isn't" or "haven't"`,
+		pattern: /\b(?:cannot|(?:can|do|does|did|is|are|was|were|has|have|will|would|should) not)\b/i,
+	},
 	{ rule: "unable-to", pattern: /\bunable to\b/i, detail: `Write "Couldn't …"` },
 	{ rule: "please", pattern: /\bplease\b/i, detail: `Leave out "Please"` },
 	{ pattern: /\.\.\./, rule: "three-dots", detail: `Write the ellipsis character "…"` },

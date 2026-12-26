@@ -7,6 +7,7 @@ import type {
 	ExerciseMechanic,
 } from "./exercise-kinds";
 import { catalogMessage } from "./messages.generated";
+import type { exerciseTargetKinds, exerciseTargetRoles } from "./taxonomy";
 
 export const exerciseKindLabels = {
 	reps: catalogMessage("browse.exercise-kind.reps"),
@@ -35,3 +36,18 @@ export const exerciseMechanicLabels = {
 	compound: catalogMessage("browse.exercise-mechanic.compound"),
 	isolation: catalogMessage("browse.exercise-mechanic.isolation"),
 } satisfies Record<ExerciseMechanic, LocalMessage>;
+
+export const exerciseTargetKindLabels = {
+	joint: catalogMessage("choice.exercise-target.joint"),
+	fascia: catalogMessage("choice.exercise-target.fascia"),
+	muscle: catalogMessage("choice.exercise-target.muscle"),
+	region: catalogMessage("choice.exercise-target.region"),
+	tendon: catalogMessage("choice.exercise-target.tendon"),
+	muscle_region: catalogMessage("choice.exercise-target.muscle-group"),
+} satisfies Record<(typeof exerciseTargetKinds)[number], LocalMessage>;
+
+export const exerciseTargetRoleLabels = {
+	primary: catalogMessage("choice.exercise-role.primary"),
+	secondary: catalogMessage("choice.exercise-role.secondary"),
+	stabilizer: catalogMessage("choice.exercise-role.stabilizer"),
+} satisfies Record<(typeof exerciseTargetRoles)[number], LocalMessage>;

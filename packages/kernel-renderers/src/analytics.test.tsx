@@ -38,7 +38,6 @@ const sectionCatalog = testCatalog("test-sections", {
 const context: ClientPageContext = {
 	settings: {},
 	contributors: [],
-	dataSources: null,
 	route: { params: {} },
 	renderer: { kind: "kernel", name: "Analytics" },
 	view: { name: "Analytics", icon: "chart-column" },
@@ -63,7 +62,7 @@ const pageSearchUpdates = (page: ReturnType<typeof mountPluginPage>) =>
 
 const periodCaptions = () => {
 	const controls = screen.getByRole("region", { name: "Analytics controls" });
-	return within(controls).getByText(/^Times in /).parentElement?.textContent;
+	return within(controls).getByText(/^Time zone: /).parentElement?.textContent;
 };
 
 const RangeSection = ({ selection }: AnalyticsSectionProps) => (
@@ -165,7 +164,7 @@ it.effect(
 			yield* Effect.promise(() =>
 				waitFor(() => {
 					expect(attempts).toBe(1);
-					expect(screen.getByText("Times in UTC.")).toBeDefined();
+					expect(screen.getByText("Time zone: Coordinated Universal Time")).toBeDefined();
 					expect(screen.getByText("first-local / rolling / UTC")).toBeDefined();
 				}),
 			);
@@ -179,7 +178,7 @@ it.effect(
 					expect(attempts).toBe(2);
 					const alert = screen.getByRole("alert");
 					expect(alert.textContent).toContain("Couldn't refresh. Showing the last loaded values.");
-					expect(screen.getByText("Times in UTC.")).toBeDefined();
+					expect(screen.getByText("Time zone: Coordinated Universal Time")).toBeDefined();
 					expect(screen.getByText("first-local / rolling / UTC")).toBeDefined();
 				}),
 			);
@@ -199,7 +198,7 @@ it.effect(
 				waitFor(() => {
 					expect(attempts).toBe(3);
 					expect(screen.queryByRole("alert")).toBeNull();
-					expect(screen.getByText("Times in Asia/Kolkata.")).toBeDefined();
+					expect(screen.getByText("Time zone: India Standard Time")).toBeDefined();
 					expect(screen.getByText("first-local / rolling / Asia/Kolkata")).toBeDefined();
 				}),
 			);

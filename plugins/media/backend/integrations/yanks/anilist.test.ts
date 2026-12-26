@@ -20,7 +20,7 @@ import {
 } from "../../../tests/backend/automations/automation-test-utils";
 import type { MediaSourceRecord } from "../../imports/collection-schemas";
 import { mediaFilesystem, resetMediaFilesystem } from "../../imports/ingestion.test-support";
-import { MediaSandboxError } from "../../lib/failures";
+import { accountServiceFailure, signedOutFailure } from "../../lib/service-failure";
 import type { YankInput } from "../schemas";
 import definition from "./anilist.sandbox";
 
@@ -449,9 +449,7 @@ describe("AniList yank", () => {
 						execution,
 					),
 				);
-				expect(error).toMatchObject({
-					message: "OAuth connection is not available to this integration run",
-				});
+				expect(error).toMatchObject({ reason: { key: "service-failure.signed-out" } });
 				expect(state.requests).toHaveLength(2);
 				expect(state.tokenRequests).toHaveLength(2);
 			}),
@@ -550,10 +548,7 @@ describe("AniList yank", () => {
 					responses: [viewerResponse(), { data: { MediaListCollection: { lists: [] } } }],
 				});
 				const error = yield* Effect.flip(runWindows(state));
-				expect(error).toStrictEqual(
-					new MediaSandboxError({ message: "AniList GraphQL request failed" }),
-				);
-				expect(error.message).not.toContain(PRIVATE_RESPONSE_BODY);
+				expect(error).toStrictEqual(accountServiceFailure("AniList", undefined));
 				expect(state.documents).toEqual([]);
 			}),
 		testTimeout,
@@ -567,13 +562,9 @@ describe("AniList yank", () => {
 					responses: [{ errors: [{ status: 401 }], data: { Viewer: { id: 42 } } }],
 				});
 				const error = yield* Effect.flip(runWindows(state));
-				expect(error).toStrictEqual(
-					new MediaSandboxError({ message: "AniList GraphQL request returned status 401" }),
-				);
+				expect(error).toStrictEqual(signedOutFailure("AniList"));
 				expect(state.invalidations).toEqual([{ field: "account", accessToken: ACCESS_TOKEN }]);
 				expect(state.requests).toHaveLength(1);
-				expect(error.message).not.toContain(ACCESS_TOKEN);
-				expect(error.message).not.toContain(PRIVATE_RESPONSE_BODY);
 			}),
 		testTimeout,
 	);
@@ -584,11 +575,8 @@ describe("AniList yank", () => {
 			Effect.gen(function* () {
 				const state = setup({ httpFailures: [401] });
 				const error = yield* Effect.flip(runWindows(state));
-				expect(error).toStrictEqual(
-					new MediaSandboxError({ message: "AniList GraphQL request returned status 401" }),
-				);
+				expect(error).toStrictEqual(signedOutFailure("AniList"));
 				expect(state.invalidations).toEqual([{ field: "account", accessToken: ACCESS_TOKEN }]);
-				expect(error.message).not.toContain(PRIVATE_RESPONSE_BODY);
 			}),
 		testTimeout,
 	);
@@ -601,9 +589,7 @@ describe("AniList yank", () => {
 					responses: [{ errors: [{ status }], data: { Viewer: { id: 42 } } }],
 				});
 				const error = yield* Effect.flip(runWindows(state));
-				expect(error).toStrictEqual(
-					new MediaSandboxError({ message: `AniList GraphQL request returned status ${status}` }),
-				);
+				expect(error).toStrictEqual(accountServiceFailure("AniList", status));
 				expect(state.invalidations).toEqual([]);
 			}),
 		testTimeout,
@@ -615,11 +601,8 @@ describe("AniList yank", () => {
 			Effect.gen(function* () {
 				const state = setup({ httpFailures: [status] });
 				const error = yield* Effect.flip(runWindows(state));
-				expect(error).toStrictEqual(
-					new MediaSandboxError({ message: `AniList GraphQL request returned status ${status}` }),
-				);
+				expect(error).toStrictEqual(accountServiceFailure("AniList", status));
 				expect(state.invalidations).toEqual([]);
-				expect(error.message).not.toContain(PRIVATE_RESPONSE_BODY);
 			}),
 		testTimeout,
 	);

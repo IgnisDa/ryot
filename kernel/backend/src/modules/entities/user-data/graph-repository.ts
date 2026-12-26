@@ -1,4 +1,4 @@
-import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import { EntityId, EventId, type UserId } from "@ryot-io/contract/schema/brands";
 import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";

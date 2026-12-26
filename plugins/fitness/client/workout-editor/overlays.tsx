@@ -16,6 +16,7 @@ import {
 	Checkbox,
 	Collapse,
 	DestructiveConfirmation,
+	Dialog,
 	EmptyState,
 	IconButton,
 	LoadMoreButton,
@@ -38,12 +39,13 @@ import type {
 	WorkoutHistoryResult,
 	WorkoutHistorySetResult,
 } from "../../shared/workout-history-recipes";
+import { useAccountTimeZone } from "../account-time-zone";
 import { supersetColorVariable } from "../group-colors";
 import { type FitnessText, useFitnessMessages } from "../messages";
+import { setTitles } from "../set-lots";
 import { type FitnessT, formatMeasure, joinMeta } from "../workout/format";
 import { removeWorkoutItems } from "./actions";
-import { type DraftChange, pruneSupersets, supersetOf } from "./draft-ops";
-import { EditorSheet } from "./editor-sheet";
+import { type DraftChange, groupSuperset, supersetOf } from "./draft-ops";
 import { editorHistoryQuery, readHistorySets } from "./queries";
 import { supersetNames } from "./superset-group";
 
@@ -103,7 +105,7 @@ export function HistoryRequiresPro(props: {
 }) {
 	const text = useFitnessMessages();
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			description={props.exerciseName}
 			closeLabel={text("client.history.close")}
@@ -113,7 +115,7 @@ export function HistoryRequiresPro(props: {
 			<Notice tone="info" icon={<AppIcon name="info" />} title={text("client.history.pro-title")}>
 				{text("client.history.pro-body")}
 			</Notice>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -148,8 +150,8 @@ export function HistoryOverlay(props: {
 	const invalidCursor = history.error instanceof PaginationError;
 	const hasMore = history.hasNextPage || invalidCursor;
 	return (
-		<EditorSheet
-			wide="side"
+		<Dialog
+			placement="side"
 			onClose={props.onClose}
 			description={props.exerciseName}
 			title={text("client.history.title")}
@@ -210,7 +212,7 @@ export function HistoryOverlay(props: {
 					</Notice>
 				) : null}
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -222,6 +224,7 @@ function HistorySession(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const t = useT();
 	const [confirming, setConfirming] = useState(false);
 	const result = useRyotQuery(historySetsQuery, {
@@ -234,7 +237,7 @@ function HistorySession(props: {
 				<div className="min-w-0 flex-1">
 					<h3 className="font-semibold [overflow-wrap:anywhere]">{props.session.name}</h3>
 					<p className="text-label text-text-muted">
-						{formatDate(formatters, "dateTime", props.session.startedAt)}
+						{formatDate(formatters, "dateTime", props.session.startedAt, timeZone)}
 					</p>
 				</div>
 				<Button
@@ -316,7 +319,7 @@ export function ReorderOverlay(
 	useRevealInitial(initialOccurrenceRef, props.initialOccurrenceId);
 	const groups = supersetNames(text, props.draft);
 	return (
-		<EditorSheet
+		<Dialog
 			open={props.open}
 			onClose={props.onClose}
 			onClosed={props.onClosed}
@@ -393,7 +396,7 @@ export function ReorderOverlay(
 					}}
 				/>
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -401,16 +404,12 @@ const toggleSelection = (values: readonly string[], id: string) =>
 	values.includes(id) ? values.filter((value) => value !== id) : [...values, id];
 
 export function BulkDeleteOverlay(
-	props: DraftOverlayProps & { readonly onDeletedSets: () => void },
+	props: Omit<DraftOverlayProps, "initialOccurrenceId"> & { readonly onDeletedSets: () => void },
 ) {
 	const text = useFitnessMessages();
-	const [occurrences, setOccurrences] = useState<readonly string[]>(() =>
-		props.initialOccurrenceId === undefined ? [] : [props.initialOccurrenceId],
-	);
+	const [occurrences, setOccurrences] = useState<readonly string[]>([]);
 	const [sets, setSets] = useState<readonly string[]>([]);
-	const initialOccurrenceRef = useRef<HTMLFieldSetElement>(null);
 	const [confirming, setConfirming] = useState(false);
-	useRevealInitial(initialOccurrenceRef, props.initialOccurrenceId);
 	const selectedExercises = props.draft.occurrences.filter(({ clientId }) =>
 		occurrences.includes(clientId),
 	);
@@ -420,7 +419,7 @@ export function BulkDeleteOverlay(
 		.filter(({ clientId }) => sets.includes(clientId)).length;
 	const count = selectedExercises.length + selectedSetCount;
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			closeLabel={text("client.bulk.close")}
 			title={text("client.editor.delete-sets")}
@@ -442,14 +441,12 @@ export function BulkDeleteOverlay(
 					const name =
 						props.names.get(occurrence.exerciseId) ?? text("client.overlays.exercise-unavailable");
 					const whole = occurrences.includes(occurrence.clientId);
+					const titles = setTitles(
+						text,
+						occurrence.sets.map(({ setLot }) => setLot),
+					);
 					return (
-						<fieldset
-							key={occurrence.clientId}
-							className="grid min-w-0 gap-1 px-3 py-2"
-							ref={
-								occurrence.clientId === props.initialOccurrenceId ? initialOccurrenceRef : undefined
-							}
-						>
+						<fieldset key={occurrence.clientId} className="grid min-w-0 gap-1 px-3 py-2">
 							<legend className="sr-only">{name}</legend>
 							<Checkbox
 								checked={whole}
@@ -469,8 +466,8 @@ export function BulkDeleteOverlay(
 										<Checkbox
 											disabled={whole}
 											key={set.clientId}
+											label={titles[setIndex]}
 											checked={whole || sets.includes(set.clientId)}
-											label={text("client.bulk.set", { index: setIndex + 1 })}
 											onChange={() => setSets(toggleSelection(sets, set.clientId))}
 										/>
 									))}
@@ -501,7 +498,7 @@ export function BulkDeleteOverlay(
 					}}
 				/>
 			) : null}
-		</EditorSheet>
+		</Dialog>
 	);
 }
 
@@ -529,7 +526,7 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 			}),
 		);
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			title={text("property.supersets")}
 			closeLabel={text("client.supersets.close")}
@@ -542,16 +539,13 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 					<Button
 						disabled={selected.length < 2}
 						onClick={() => {
-							props.onChange((draft) => ({
-								...draft,
-								supersets: [
-									...pruneSupersets(
-										draft.supersets.filter(({ clientId }) => clientId !== editing),
-										(id) => !selected.includes(id),
-									),
-									{ color, occurrenceIds: selected, clientId: editing ?? createUuid() },
-								],
-							}));
+							props.onChange((draft) =>
+								groupSuperset(draft, {
+									color,
+									occurrenceIds: selected,
+									clientId: editing ?? createUuid(),
+								}),
+							);
 							setEditing(undefined);
 							setSelected([]);
 						}}
@@ -705,6 +699,6 @@ export function SupersetOverlay(props: DraftOverlayProps) {
 					}}
 				/>
 			)}
-		</EditorSheet>
+		</Dialog>
 	);
 }

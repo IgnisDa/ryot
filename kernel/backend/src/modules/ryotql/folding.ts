@@ -99,6 +99,7 @@ const fold = (value: Predicate): Predicate => {
 				: value;
 		case "exists":
 		case "contains":
+		case "resembles":
 		case "startsWith":
 		case "jsonExists":
 			return value;

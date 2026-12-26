@@ -32,7 +32,7 @@ import {
 	findMediaEntitySchema,
 } from "~/fixtures/plugins/media";
 import { assertCompleted, assertPresent, requirePresent } from "~/support/assertions";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { chooseMenuItem, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
@@ -60,11 +60,7 @@ it.live("shares a collection with a link, edits the page, makes it public and ta
 		const owner = yield* browser.newPage({ permissions: ["clipboard-write"] });
 		yield* signInThroughHostedOAuth(owner, email, password);
 		yield* owner.goto(`${getFrontendUrl()}/e/${collection.id}`);
-		yield* owner
-			.locator("iframe")
-			.contentFrame()
-			.getByRole("button", { exact: true, name: "Share" })
-			.click();
+		yield* chooseMenuItem(owner.locator("iframe").contentFrame(), "More actions", "Share");
 		const share = owner.getByRole("dialog");
 		yield* share.getByText("Piranesi", { exact: true }).waitFor({ state: "visible" });
 		yield* share.getByRole("button", { name: "Create link" }).click();
@@ -77,7 +73,7 @@ it.live("shares a collection with a link, edits the page, makes it public and ta
 		const visitor = yield* browser.newPage();
 		yield* visitor.goto(url);
 		yield* visitor.getByText("Piranesi", { exact: true }).waitFor({ state: "visible" });
-		expect(yield* visitor.evaluate(() => window.location.hash)).toBe("");
+		expect(visitor.url()).toBe(url);
 		expect(yield* visitor.getByText("Owner only").count).toBe(0);
 		expect(yield* visitor.getByText("Unpublished notes").count).toBe(0);
 
@@ -132,7 +128,7 @@ it.live("shares a collection with a link, edits the page, makes it public and ta
 
 		yield* access.getByRole("radio", { name: "Only me" }).click();
 		yield* owner.getByRole("alertdialog").getByRole("button", { name: "Make private" }).click();
-		yield* owner.getByRole("button", { name: "Create link" }).waitFor({ state: "visible" });
+		yield* owner.getByRole("button", { exact: true, name: "Share" }).waitFor({ state: "visible" });
 		expect(yield* Effect.isFailure(readShared(grant))).toBe(true);
 		expect(yield* Effect.isFailure(openLink(page, url))).toBe(true);
 	}).pipe(PlaywrightSpawner.withBrowser),

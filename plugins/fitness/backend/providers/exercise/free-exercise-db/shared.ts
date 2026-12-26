@@ -12,7 +12,7 @@ import type {
 import { asRecord } from "@ryot-io/plugin-backend-sdk/wire";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
-import type { JsonValue } from "@ryot-io/plugin-kit/schema";
+import type { EntityId, JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { exerciseKindSchema } from "../../../../shared/exercise-kinds";
 import { exerciseEquipmentCatalog, exerciseTargetCatalog } from "../../../../shared/taxonomy";
@@ -322,7 +322,7 @@ const writeCachedExercises = (
 		yield* writeCachedValue(host, CACHE_KEY, { version, chunkCount: chunks.length });
 	});
 
-const loadExercises = (host: ExerciseSourceHost, execution: ExecutionMetadata) =>
+export const loadExercises = (host: ExerciseSourceHost, execution: ExecutionMetadata) =>
 	Effect.gen(function* () {
 		const cached = yield* readCachedExercises(host);
 		if (cached) {
@@ -342,6 +342,41 @@ const loadExercises = (host: ExerciseSourceHost, execution: ExecutionMetadata) =
 			.sort((left, right) => compareCodeUnits(left.externalId, right.externalId));
 		yield* writeCachedExercises(host, rows, execution);
 		return rows;
+	});
+
+/**
+ * What each exercise the server has trains and uses. A muscle or equipment item the server lacks is left
+ * out.
+ */
+export const exerciseLinks = (
+	exercises: readonly NormalizedExercise[],
+	ids: Readonly<Record<"targets" | "equipment" | "exercises", ReadonlyMap<string, EntityId>>>,
+) =>
+	exercises.flatMap(({ equipment, externalId, primaryMuscles, secondaryMuscles }) => {
+		const sourceId = ids.exercises.get(externalId);
+		if (sourceId === undefined) {
+			return [];
+		}
+		const equipmentId = equipment === null ? undefined : ids.equipment.get(equipment);
+		return [
+			{
+				sourceId,
+				relationshipSchemaSlug: "exercise-targets",
+				links: [...ids.targets].flatMap(([muscle, targetId]) => {
+					if (primaryMuscles.includes(muscle)) {
+						return [{ targetId, properties: { role: "primary" } }];
+					}
+					return secondaryMuscles.includes(muscle)
+						? [{ targetId, properties: { role: "secondary" } }]
+						: [];
+				}),
+			},
+			{
+				sourceId,
+				relationshipSchemaSlug: "exercise-uses-equipment",
+				links: equipmentId === undefined ? [] : [{ properties: {}, targetId: equipmentId }],
+			},
+		];
 	});
 
 const scoreExercise = (row: NormalizedExercise, query: string, tokens: readonly string[]) => {

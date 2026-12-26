@@ -30,7 +30,7 @@ describe("adaptStorygraphCsv", () => {
 			'Book One,9780140328721,currently-reading,2,4.5,Great reread,2026/02/03,"Book Club, Favorites"',
 		].join("\n");
 
-		const result = adaptStorygraphCsv(csv);
+		const result = adaptStorygraphCsv(csv, "2026-03-01T09:00:00.000Z");
 
 		expect(result.failures).toEqual([]);
 		expect(result.entityGroups).toHaveLength(1);
@@ -57,14 +57,14 @@ describe("adaptStorygraphCsv", () => {
 				properties: { calendarDate: "2026-02-03" },
 			},
 			{
-				eventSchemaSlug: "progress",
-				properties: { dateUnknown: true },
-				occurredAt: "2026-02-03T00:00:00.000Z",
-			},
-			{
 				eventSchemaSlug: "review",
 				occurredAt: "2026-02-03T00:00:00.000Z",
 				properties: { rating: 90, text: "Great reread" },
+			},
+			{
+				eventSchemaSlug: "progress",
+				properties: { dateUnknown: true },
+				occurredAt: "2026-03-01T09:00:00.000Z",
 			},
 		]);
 	});

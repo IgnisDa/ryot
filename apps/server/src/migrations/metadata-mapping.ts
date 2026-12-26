@@ -113,7 +113,7 @@ COALESCE(jsonb_strip_nulls(
 			), 0)
 		)
 		WHEN metadata.lot = 'anime' THEN jsonb_build_object(
-			'episodes', (metadata.anime_specifics ->> 'episodes')::int,
+			'episodes', NULLIF((metadata.anime_specifics ->> 'episodes')::int, 0),
 			'airingSchedule', (
 				SELECT jsonb_agg(
 					jsonb_build_object(
@@ -135,24 +135,24 @@ COALESCE(jsonb_strip_nulls(
 			)
 		)
 		WHEN metadata.lot = 'manga' THEN jsonb_build_object(
-			'volumes',  (metadata.manga_specifics ->> 'volumes')::int,
-			'chapters', NULLIF(metadata.manga_specifics ->> 'chapters', '')::float8
+			'volumes',  NULLIF((metadata.manga_specifics ->> 'volumes')::int, 0),
+			'chapters', NULLIF(NULLIF(metadata.manga_specifics ->> 'chapters', '')::float8, 0)
 		)
 		WHEN metadata.lot = 'podcast' THEN jsonb_build_object(
 			'totalEpisodes',    (metadata.podcast_specifics ->> 'total_episodes')::int,
 			'unlinkedCreators', ${buildLegacyUnlinkedCreatorsSql("metadata.free_creators")}
 		)
 		WHEN metadata.lot = 'audio_book' THEN jsonb_build_object(
-			'runtime',          (metadata.audio_book_specifics ->> 'runtime')::int,
+			'runtime',          NULLIF((metadata.audio_book_specifics ->> 'runtime')::int, 0),
 			'unlinkedCreators', ${buildLegacyUnlinkedCreatorsSql("metadata.free_creators")}
 		)
 		WHEN metadata.lot = 'book' THEN jsonb_build_object(
-			'pages',            (metadata.book_specifics ->> 'pages')::int,
+			'pages',            NULLIF((metadata.book_specifics ->> 'pages')::int, 0),
 			'isCompilation',    (metadata.book_specifics ->> 'is_compilation')::boolean,
 			'unlinkedCreators', ${buildLegacyUnlinkedCreatorsSql("metadata.free_creators")}
 		)
 		WHEN metadata.lot = 'movie' THEN jsonb_build_object(
-			'runtime', (metadata.movie_specifics ->> 'runtime')::int
+			'runtime', NULLIF((metadata.movie_specifics ->> 'runtime')::int, 0)
 		)
 		WHEN metadata.lot = 'music' THEN jsonb_build_object(
 			'duration',         (metadata.music_specifics ->> 'duration')::int,
@@ -188,7 +188,7 @@ COALESCE(jsonb_strip_nulls(
 			'lengthMinutes', (metadata.visual_novel_specifics ->> 'length')::int
 		)
 		WHEN metadata.lot = 'comic_book' THEN jsonb_build_object(
-			'pages', (metadata.comic_book_specifics ->> 'page_count')::int
+			'pages', NULLIF((metadata.comic_book_specifics ->> 'page_count')::int, 0)
 		)
 	END
 ), '{}'::jsonb)

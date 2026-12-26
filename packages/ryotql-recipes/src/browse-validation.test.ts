@@ -30,6 +30,7 @@ const sorted = (expression: ScalarExpression): { readonly browse: EntitySchemaBr
 				expression,
 				key: "added",
 				kind: "sort",
+				type: "number",
 				sort: {
 					label: text("added"),
 					ascending: text("old"),
@@ -60,6 +61,18 @@ it("rejects expressions of the wrong kind or outside the subject", () => {
 	);
 	expect(issue({ ...rating, expression: column(table("entity", "other"), "name") })).toContain(
 		"browse field 'rating' expression is invalid",
+	);
+});
+
+it("rejects a sort expression of the wrong kind or without a sort", () => {
+	const { sort: _, ...unsorted } = rating;
+	const sortExpression = castNumber(jsonPath(column(subject, "properties"), "score"));
+	expect(issue({ ...rating, sortExpression })).toBeUndefined();
+	expect(issue({ ...rating, sortExpression: castText(column(subject, "name")) })).toBe(
+		"browse field 'rating' expression has kind 'text'",
+	);
+	expect(issue({ ...unsorted, sortExpression })).toBe(
+		"browse field 'rating' orders a sort it does not declare",
 	);
 });
 

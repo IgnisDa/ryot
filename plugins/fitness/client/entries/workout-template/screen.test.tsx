@@ -57,7 +57,6 @@ const mountTemplate = (input: {
 	const context: ClientPageContext = {
 		view: null,
 		settings: {},
-		dataSources: null,
 		route: { params: {} },
 		renderer: { pluginId, kind: "plugin", exportName: "workout-template-detail" },
 		contributors: [pluginContributor({ pluginId, name: "Fitness", packageId: PLUGIN_PACKAGE_ID })],

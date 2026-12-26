@@ -5,21 +5,26 @@ import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-g
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type {
 	EntityArtworkShape,
+	EntityEditorDeclaration,
 	EntityRestriction,
-	EventHistory,
-	PluginBrowserSource,
-	PluginEntityEditor,
 	PluginEntityUserStatePolicy,
-	PluginImportSource,
-	PluginIntegrationProvider,
 	PluginRelationshipRetention,
 	PluginRelationshipUserWritePolicy,
+} from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
+import type { EventHistory } from "@ryot-io/contract/modules/plugins/manifest/event-history";
+import type { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest/import-sources";
+import type {
+	PluginBrowserSource,
+	PluginIntegrationProvider,
+} from "@ryot-io/contract/modules/plugins/manifest/integrations";
+import type {
 	PluginSignalAudiencePolicy,
 	PluginSignalSchedule,
 	PluginSignalSchema,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/signals";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type {
+	CountText,
 	RowSourcePrecision,
 	RowSourceQuery,
 	RowText,
@@ -79,8 +84,8 @@ export const definitionEntitySchema = snakeCase.table(
 		refreshIntervalDays: integer(),
 		occursAtProperties: text().array(),
 		browse: jsonb().$type<EntitySchemaBrowse>(),
-		editor: jsonb().$type<PluginEntityEditor>(),
 		restriction: jsonb().$type<EntityRestriction>(),
+		editor: jsonb().$type<EntityEditorDeclaration>(),
 		artworkShape: text().$type<EntityArtworkShape>(),
 		mergeIdentityProperties: text().array().notNull(),
 		library: jsonb().$type<ProviderLibraryMembership>(),
@@ -100,9 +105,9 @@ export const definitionEventSchema = snakeCase.table(
 	"definition_event_schema",
 	{
 		...definitionColumns(),
+		history: jsonb().$type<EventHistory>(),
 		eventGroup: jsonb().$type<PluginEventGroup>(),
 		projection: jsonb().$type<DefinitionProjection>(),
-		history: jsonb().$type<typeof EventHistory.Type>(),
 		propertiesSchema: jsonb().$type<PropertySchema>().notNull(),
 		entitySchemaId: text()
 			.notNull()
@@ -180,10 +185,12 @@ export const definitionCalendarSource = snakeCase.table(
 		...definitionColumns(),
 		art: text(),
 		done: text(),
+		opens: text(),
 		instantAt: text(),
 		icon: text().notNull(),
 		startAt: text().notNull(),
 		caption: jsonb().$type<RowText>(),
+		together: jsonb().$type<CountText>(),
 		query: jsonb().$type<RowSourceQuery>().notNull(),
 		subject: jsonb().$type<SavedViewSubject>().notNull(),
 		precision: text().$type<RowSourcePrecision>().notNull(),

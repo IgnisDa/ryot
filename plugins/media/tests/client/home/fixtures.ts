@@ -29,15 +29,23 @@ export const flatRow = (
 	name: string,
 	schemaSlug: string,
 	fields: {
+		readonly pages?: number;
+		readonly positionTotal?: number;
 		readonly position?: MediaPosition;
 		readonly latestActivityAt: string;
 		readonly progressPercent?: number;
 	},
 ) => ({
 	...mediaIdentity(id, name, schemaSlug),
+	volumes: null,
+	runtime: null,
+	episodes: null,
+	chapters: null,
 	state: "in_progress",
+	pages: fields.pages ?? null,
 	position: fields.position ?? null,
 	latestActivityAt: fields.latestActivityAt,
+	positionTotal: fields.positionTotal ?? null,
 	progressPercent: fields.progressPercent ?? null,
 });
 
@@ -48,10 +56,12 @@ export const nextUpRow = (seasonNumber: null | number, episodeNumber: number, na
 	seasonNumber,
 	runtime: null,
 	episodeNumber,
+	position: null,
 	airingAt: null,
 	description: null,
 	publishDate: null,
 	state: "untracked",
+	progressPercent: null,
 	airingSourceUrl: null,
 });
 
@@ -64,6 +74,8 @@ export const episodicRow = (
 ) => ({
 	...mediaIdentity(id, name, schemaSlug),
 	latestActivityAt,
+	airedEpisodes: 4,
+	watchedEpisodes: 1,
 	state: "in_progress",
 	nextUp: includeResult(nextUp === null ? [] : [nextUp]),
 });

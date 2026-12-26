@@ -7,7 +7,7 @@ import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { waitFor } from "@testing-library/dom";
+import { getByRole, getByText, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -30,6 +30,7 @@ import {
 } from "../../tests/client/home/fixtures";
 import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import {
+	clickRyotElement,
 	flushRyotClient,
 	localDateTime,
 	mountRyotClient,
@@ -124,12 +125,22 @@ const tileLines = (container: HTMLElement) =>
 	Array.from(container.querySelectorAll("a[aria-label]"), (tile) => [
 		tile.getAttribute("aria-label"),
 		...Array.from(tile.querySelectorAll(":scope > span, :scope > p"), (line) => line.textContent),
-		...Array.from(tile.querySelectorAll(":scope > div span"), (badge) => badge.textContent),
+		...Array.from(
+			tile.querySelectorAll(":scope > div span:not([aria-hidden])"),
+			(badge) => badge.textContent,
+		),
 	]);
 
 afterEach(() => {
 	document.body.innerHTML = "";
 });
+
+const watchedMovie = (id: string, name: string, day: number) =>
+	flatRow(id, name, "movie", { latestActivityAt: localNoon(day) });
+
+const movieRail = (flat: readonly unknown[]) => (
+	<ContinueRail compact today="2026-09-25" result={readyQueryResult(libraryData({ flat }))} />
+);
 
 describe("ContinueRail", () => {
 	it("features the latest item and merges flat, show, and podcast items by latest activity", () => {
@@ -179,18 +190,64 @@ describe("ContinueRail", () => {
 			<ContinueRail compact today="2026-09-25" result={readyQueryResult(data)} />,
 		);
 
-		const feature = view.container.querySelector('a[aria-label="Open Severance"]')?.textContent;
-		expect(feature).toContain("Trojan's Horse");
-		expect(feature).toContain("S2 · E5");
+		const feature = view.container.querySelector('a[aria-label="Open Severance"]')?.parentElement;
+		expect(feature?.textContent).toContain("Trojan's Horse");
+		expect(feature?.parentElement?.textContent).toContain("Mark S2 · E5 watched");
 		expect(tileLines(view.container).slice(1)).toEqual([
 			["Open Frieren", "Frieren", "E12"],
 			["Open Hardcore History", "Hardcore History", "Last active 2 days ago"],
 			["Open Berserk", "Berserk", "Vol 3, Ch 21"],
 			["Open Vagabond", "Vagabond", "Ch 7"],
-			["Open Heat", "Heat", "42%"],
+			["Open Heat", "Heat", "42.4% through"],
 			["Open The Rest Is History", "The Rest Is History", "E71", "The Fall of Rome"],
 		]);
 		expect(view.container.querySelector('[aria-label="In your library"]')).toBeNull();
+		view.unmount();
+	});
+
+	it("keeps cards in place when one is logged, and puts a newly started title first", () => {
+		const heat = watchedMovie("movie-1", "Heat", 22);
+		const view = mountRyotClient(
+			noopAdapter,
+			movieRail([heat, watchedMovie("movie-2", "Dune", 21)]),
+		);
+		const names = () => tileLines(view.container).map(([label]) => label);
+
+		view.rerender(movieRail([heat, watchedMovie("movie-2", "Dune", 24)]));
+		expect(names()).toEqual(["Open Heat", "Open Dune"]);
+
+		view.rerender(
+			movieRail([heat, watchedMovie("movie-2", "Dune", 24), watchedMovie("movie-3", "Alien", 25)]),
+		);
+		expect(names()).toEqual(["Open Alien", "Open Heat", "Open Dune"]);
+		view.unmount();
+	});
+
+	it("measures an update of a started book against its page count", () => {
+		const book = flatRow("book-1", "Pet Sematary", "book", {
+			pages: 576,
+			latestActivityAt: localNoon(24),
+		});
+		const view = mountRyotClient(noopAdapter, movieRail([book]));
+		clickRyotElement(getByRole(view.container, "button", { name: "Update page" }));
+		expect(getByText(view.container, "of 576 pages")).toBeDefined();
+		view.unmount();
+	});
+
+	it("leaves out titles untouched for 90 days", () => {
+		const data = libraryData({
+			flat: [
+				flatRow("movie-1", "Heat", "movie", { latestActivityAt: "2026-06-27T10:00:00.000Z" }),
+				flatRow("movie-2", "Dune", "movie", { latestActivityAt: "2026-06-26T10:00:00.000Z" }),
+			],
+		});
+		const view = mountRyotClient(
+			noopAdapter,
+			<ContinueRail compact today="2026-09-25" result={readyQueryResult(data)} />,
+		);
+
+		expect(view.container.querySelector('a[aria-label="Open Heat"]')).not.toBeNull();
+		expect(view.container.querySelector('a[aria-label="Open Dune"]')).toBeNull();
 		view.unmount();
 	});
 });

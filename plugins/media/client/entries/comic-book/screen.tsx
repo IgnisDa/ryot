@@ -1,10 +1,10 @@
 import { comicBookFormatMessage } from "../../../shared/comic-book-format";
 import { comicBookRecipes } from "../../../shared/comic-book-recipes";
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
 import { mediaActivityCountFigure } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../../media/summary-state";
@@ -38,9 +38,9 @@ export const comicBookSchema = defineFlatMediaSchema({
 	facts: comicBookSummaryFacts,
 	aspect: mediaSchemaAspects["comic-book"],
 	presentationFacts: comicBookPresentationFacts,
+	logActivity: mediaActivityProfiles["comic-book"],
 	group: { actionLabel: catalogMessage("group.view-series") },
-	logActivity: mediaActivityLogger("comic-book", { verb: "read", kind: "comic_book" }),
-	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "comic_book" }),
+	activityCopy: (copy) => mediaFlatActivityCopy(copy, mediaActivityProfiles["comic-book"]),
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.pages") },
 	creditCopy: {
 		companies: catalogMessage("credits.publishers"),

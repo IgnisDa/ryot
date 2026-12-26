@@ -3,12 +3,11 @@ import {
 	ManagedAssetProvider,
 	useAssetUrl,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Button, Field, TextArea } from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, Field, TextArea } from "@ryot-io/plugin-ui-sdk";
 
 import type { WorkoutEditorOccurrence } from "../../shared/workout-editor-draft";
 import type { WorkoutSetAssetLocator } from "../../shared/workout-set";
 import { useFitnessMessages } from "../messages";
-import { EditorSheet } from "./editor-sheet";
 import type { EditorExercise } from "./queries";
 
 export function ExerciseNotesSheet(props: {
@@ -20,8 +19,8 @@ export function ExerciseNotesSheet(props: {
 }) {
 	const text = useFitnessMessages();
 	return (
-		<EditorSheet
-			wide="side"
+		<Dialog
+			placement="side"
 			onClose={props.onClose}
 			title={text("client.card.notes")}
 			closeLabel={text("client.instructions.close")}
@@ -50,7 +49,7 @@ export function ExerciseNotesSheet(props: {
 					)}
 				</Field>
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }
 

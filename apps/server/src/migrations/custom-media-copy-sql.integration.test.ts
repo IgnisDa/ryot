@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { layer } from "@voila.dev/effect-bun-test";
 import { Effect, Schema } from "effect";
 
@@ -43,8 +44,8 @@ layer(legacyDatabaseLayer("legacy_custom_media"))((test) => {
 						INSERT INTO "genre" ("id", "name") VALUES ('genre-drama', 'Drama');
 						INSERT INTO "metadata_to_genre" ("metadata_id", "genre_id") VALUES ('book', 'genre-drama');
 						INSERT INTO "seen" ("id", "user_id", "metadata_id", "state", "progress", "finished_on", "updated_at")
-						VALUES ('seen-owner', 'owner', 'book', 'completed', 100, '2024-01-02', ARRAY['2024-01-02'::timestamptz]),
-							('seen-reader', 'reader', 'book', 'completed', 100, '2024-02-03', ARRAY['2024-02-03'::timestamptz]);
+						VALUES ('seen-owner', 'owner', 'book', 'completed', 100, '2024-01-02T09:30:00Z', ARRAY['2024-01-02T09:30:00Z'::timestamptz]),
+							('seen-reader', 'reader', 'book', 'completed', 100, '2024-02-03T00:00:00Z', ARRAY['2024-02-03T00:00:00Z'::timestamptz]);
 						INSERT INTO "review" ("id", "user_id", "metadata_id", "rating", "text", "posted_on")
 						VALUES ('review-reader', 'reader', 'book', 80, 'Synthetic review.', '2024-02-04');
 						INSERT INTO "user_to_entity" ("id", "user_id", "metadata_id")
@@ -61,7 +62,7 @@ layer(legacyDatabaseLayer("legacy_custom_media"))((test) => {
 					yield* Effect.forEach(
 						[
 							buildReviewMigrationSql(mediaPluginId),
-							buildSeenMigrationSql(mediaPluginId),
+							buildSeenMigrationSql(mediaPluginId, TimeZone.make("America/New_York")),
 							buildUserToEntityInLibraryMigrationSql({
 								libraryEligibleEntitySchemaSlugs: ["book"],
 								libraryEntitySchema: { slug: "media-library", pluginId: mediaPluginId },
@@ -127,6 +128,18 @@ layer(legacyDatabaseLayer("legacy_custom_media"))((test) => {
 						...["add-to-media-library", "complete", "in-media-library", "member-of", "review"].map(
 							(slug) => ({ slug, userId: "reader", entityId: copy.id, entityOwner: "reader" }),
 						),
+					]);
+					expect(
+						yield* connection.execute(
+							`SELECT user_id AS "userId", properties ->> 'calendarDate' AS day,
+								to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS.MS') AS "occurredAt"
+							FROM "event" WHERE event_schema_slug = 'complete' ORDER BY user_id`,
+							[],
+							undefined,
+						),
+					).toEqual([
+						{ day: null, userId: "owner", occurredAt: "2024-01-02 09:30:00.000" },
+						{ userId: "reader", day: "2024-02-03", occurredAt: "2024-02-04 04:59:59.999" },
 					]);
 					expect(
 						yield* connection.execute(

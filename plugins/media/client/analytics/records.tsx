@@ -1,4 +1,4 @@
-import { PluginLink, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { PluginLink } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	paginationItems,
 	useDisplayText,
@@ -51,7 +51,6 @@ export function MediaAnalyticsRecords(props: {
 	readonly input: AnalyticsInput;
 	readonly request: RecordsDrillRequest;
 }) {
-	const viewport = useRyotViewport();
 	const text = useMediaMessages();
 	const displayText = useDisplayText();
 	const formatters = useFormatters();
@@ -100,8 +99,6 @@ export function MediaAnalyticsRecords(props: {
 			size="lg"
 			onClose={props.onClose}
 			title={displayText(props.request.title)}
-			safeAreaBottom={viewport.safeAreaBottom}
-			placement={viewport.compact ? "sheet" : "center"}
 			closeLabel={text("analytics.records.close-label")}
 			footer={
 				<Button variant="secondary" onClick={props.onClose}>
@@ -119,7 +116,6 @@ export function MediaAnalyticsRecords(props: {
 					))}
 				</p>
 				<PagedReport
-					report={false}
 					result={result}
 					caption={loadedCaption}
 					empty={items.length === 0}
@@ -279,13 +275,14 @@ const recordColumns = (
 function RecordTable(props: RecordTableProps) {
 	const t = useT();
 	const text = useMediaMessages();
+	const formatters = useFormatters();
 	return (
 		<DataTable
 			minWidth="xl"
 			getRowId={({ source }) => source.id}
 			columns={recordColumns(props, t, text)}
 			aria-label={text("analytics.records.table-label")}
-			data={props.items.map((row) => recordModel(text, row))}
+			data={props.items.map((row) => recordModel({ text, formatters }, row))}
 		/>
 	);
 }
@@ -324,14 +321,6 @@ function SourceFacts(props: {
 		...(props.modeled.sourceProgress === null
 			? []
 			: [{ value: props.modeled.sourceProgress, label: text("analytics.records.fact-progress") }]),
-		...(facts.progressPages === undefined
-			? []
-			: [
-					{
-						label: text("analytics.records.fact-progress-pages"),
-						value: format.formatMetric(facts.progressPages, units.measureUnits.pages),
-					},
-				]),
 		...(facts.progressPercent === undefined
 			? []
 			: [

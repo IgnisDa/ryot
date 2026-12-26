@@ -13,16 +13,19 @@ import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
+import { searchItem } from "../../../lib/search-item";
+import { searchWithYear } from "../../../lib/search-year";
+import { youtubeTrailers } from "../../../lib/trailers";
 import {
-	buildIgdbImageUrl,
 	buildPagination,
 	type IgdbHost,
+	igdbImage,
+	igdbThumbnailUrl,
 	makeIgdbRequest,
 	readTotalItems,
 	toSlug,
 } from "../../../lib/vendors/igdb";
 
-const IMAGE_BASE_URL = "https://images.igdb.com/igdb/image/upload/t_cover_big";
 const stringArray = Schema.Array(Schema.String);
 const igdbSearchOptionsSchema = strictStruct({
 	themeIds: Schema.optional(stringArray),
@@ -33,7 +36,6 @@ const igdbSearchOptionsSchema = strictStruct({
 	releaseDateRegionIds: Schema.optional(stringArray),
 	allowGamesWithParent: Schema.optional(Schema.Boolean),
 });
-const getImageUrl = (imageId: string) => buildIgdbImageUrl(IMAGE_BASE_URL, imageId);
 const extractYear = (unixTimestamp: unknown) => {
 	const value = numberValue(unixTimestamp);
 	if (value === null) {
@@ -145,6 +147,16 @@ const collectGroups = (collections: unknown) => {
 	}
 	return [...groupByKey.values()];
 };
+const collectTrailers = (videos: unknown) =>
+	youtubeTrailers(
+		asArray(videos).flatMap((video) => {
+			const record = asRecord(video);
+			const name = stringValue(record?.["name"]);
+			return name !== null && /trailer|teaser/i.test(name)
+				? [{ name, youtubeId: stringValue(record?.["video_id"]) }]
+				: [];
+		}),
+	);
 const collectSuggestions = (similarGames: unknown) =>
 	asArray(similarGames).flatMap((game) => {
 		const record = asRecord(game);
@@ -263,7 +275,7 @@ const readChildContinuation = (value: unknown) => {
 		? Effect.succeed({ offset, parentType })
 		: Effect.fail(new MediaSandboxError({ message: "Invalid IGDB game child continuation" }));
 };
-const SEARCH_FIELDS = "id, name, cover.image_id, first_release_date, game_type.type";
+const SEARCH_FIELDS = "id, name, cover.image_id, first_release_date, game_type.type, summary";
 const DETAIL_FIELDS = [
 	"id",
 	"slug",
@@ -285,6 +297,8 @@ const DETAIL_FIELDS = [
 	"involved_companies.supporting",
 	"involved_companies.company.name",
 	"release_dates.release_region.region",
+	"videos.name",
+	"videos.video_id",
 	"similar_games.id",
 	"similar_games.name",
 	"game_type.type",
@@ -338,66 +352,70 @@ const loadSearchOptions = (
 		}
 		return [...optionsByValue.values()];
 	});
+const yearStart = (year: number) => Date.UTC(year, 0) / 1000;
+
 export const search = defineProviderOperation("search", (input, host) =>
-	Effect.gen(function* () {
-		const options = yield* Schema.decodeEffect(igdbSearchOptionsSchema)(input.options ?? {});
-		const conditions = options.allowGamesWithParent ? [] : ["version_parent = null"];
-		for (const [ids, field] of [
-			[options.themeIds, "themes"],
-			[options.genreIds, "genres"],
-			[options.platformIds, "platforms"],
-			[options.gameModeIds, "game_mode"],
-			[options.gameTypeIds, "game_type"],
-			[options.releaseDateRegionIds, "release_dates.region"],
-		] as const) {
-			if (ids && ids.length > 0) {
-				conditions.push(`${field} = (${ids.join(",")})`);
+	searchWithYear(input, ({ page, year, query, pageSize, options: chosen }) =>
+		Effect.gen(function* () {
+			const options = yield* Schema.decodeEffect(igdbSearchOptionsSchema)(chosen ?? {});
+			const conditions = options.allowGamesWithParent ? [] : ["version_parent = null"];
+			for (const [ids, field] of [
+				[options.themeIds, "themes"],
+				[options.genreIds, "genres"],
+				[options.platformIds, "platforms"],
+				[options.gameModeIds, "game_mode"],
+				[options.gameTypeIds, "game_type"],
+				[options.releaseDateRegionIds, "release_dates.region"],
+			] as const) {
+				if (ids && ids.length > 0) {
+					conditions.push(`${field} = (${ids.join(",")})`);
+				}
 			}
-		}
-		const offset = (input.page - 1) * input.pageSize;
-		const body = [
-			`fields ${SEARCH_FIELDS};`,
-			...(conditions.length > 0 ? [`where ${conditions.join(" & ")};`] : []),
-			`search "${input.query}";`,
-			`limit ${input.pageSize};`,
-			`offset ${offset};`,
-		].join("\n");
-		return yield* makeIgdbRequest(host, "games", body).pipe(
-			Effect.flatMap(({ headers, data: results }) => {
-				const totalItems = readTotalItems(headers, results.length, offset);
-				const items = results.flatMap((game) => {
-					const record = asRecord(game);
-					const id = numberValue(record?.["id"]);
-					const name = stringValue(record?.["name"]);
-					if (id === null || !name) {
-						return [];
-					}
-					const publishYear = extractYear(record?.["first_release_date"]);
-					const gameType = gameTypeName(record);
-					const [firstMetadata, ...restMetadata] = [
-						...(publishYear === null ? [] : [publishYear]),
-						...(gameType === null || gameType === MAIN_GAME_TYPE ? [] : [gameType]),
-					];
-					const imageId = stringValue(asRecord(record?.["cover"])?.["image_id"]);
-					const image = imageId ? getImageUrl(imageId) : null;
-					return [
-						{
-							title: name,
-							externalId: String(id),
-							...(image === null ? {} : { imageUrl: image }),
-							...(firstMetadata === undefined
-								? {}
-								: { metadata: [firstMetadata, ...restMetadata] as const }),
-						},
-					];
-				});
-				return Effect.succeed({
-					items,
-					details: buildPagination(offset, results.length, totalItems, input.page),
-				});
-			}),
-		);
-	}),
+			if (year !== null) {
+				conditions.push(
+					`first_release_date >= ${yearStart(year)}`,
+					`first_release_date < ${yearStart(year + 1)}`,
+				);
+			}
+			const offset = (page - 1) * pageSize;
+			const body = [
+				`fields ${SEARCH_FIELDS};`,
+				...(conditions.length > 0 ? [`where ${conditions.join(" & ")};`] : []),
+				`search "${query}";`,
+				`limit ${pageSize};`,
+				`offset ${offset};`,
+			].join("\n");
+			return yield* makeIgdbRequest(host, "games", body).pipe(
+				Effect.flatMap(({ headers, data: results }) => {
+					const totalItems = readTotalItems(headers, results.length, offset);
+					const items = results.flatMap((game) => {
+						const record = asRecord(game);
+						const id = numberValue(record?.["id"]);
+						const name = stringValue(record?.["name"]);
+						if (id === null || !name) {
+							return [];
+						}
+						const publishYear = extractYear(record?.["first_release_date"]);
+						const gameType = gameTypeName(record);
+						const imageId = stringValue(asRecord(record?.["cover"])?.["image_id"]);
+						return [
+							searchItem({
+								title: name,
+								externalId: String(id),
+								description: record?.["summary"],
+								imageUrl: imageId ? igdbThumbnailUrl(imageId, "cover") : null,
+								metadata: [publishYear, gameType === MAIN_GAME_TYPE ? null : gameType],
+							}),
+						];
+					});
+					return Effect.succeed({
+						items,
+						details: buildPagination(offset, results.length, totalItems, page),
+					});
+				}),
+			);
+		}),
+	),
 );
 
 export const searchOptions = defineProviderOperation("search-options", (_input, host) =>
@@ -449,26 +467,18 @@ export const details = defineProviderOperation("details", (input, host) => {
 				if (!name) {
 					return yield* new MediaSandboxError({ message: "IGDB game payload is missing name" });
 				}
-				const images: Array<{ url: string; type: "remote"; purpose: string }> = [];
-				const coverImageId = stringValue(asRecord(game?.["cover"])?.["image_id"]);
-				if (coverImageId) {
-					images.push({
-						type: "remote",
-						purpose: "cover" as const,
-						url: getImageUrl(coverImageId),
-					});
-				}
-				for (const { field, purpose } of [
-					{ field: "artworks", purpose: "artwork" },
-					{ field: "screenshots", purpose: "screenshot" },
-				]) {
-					for (const artwork of asArray(game?.[field])) {
-						const sourceId = stringValue(asRecord(artwork)?.["image_id"]);
-						if (sourceId) {
-							images.push({ purpose, type: "remote", url: getImageUrl(sourceId) });
-						}
-					}
-				}
+				const images = (
+					[
+						["cover", [game?.["cover"]]],
+						["artwork", asArray(game?.["artworks"])],
+						["screenshot", asArray(game?.["screenshots"])],
+					] as const
+				).flatMap(([purpose, pictures]) =>
+					pictures.flatMap((picture) => {
+						const imageId = stringValue(asRecord(picture)?.["image_id"]);
+						return imageId === null ? [] : [igdbImage(imageId, purpose)];
+					}),
+				);
 				const rawGenres = game?.["genres"];
 				if (rawGenres !== undefined && rawGenres !== null && !Array.isArray(rawGenres)) {
 					return yield* new MediaSandboxError({ message: "IGDB genres must be an array" });
@@ -496,9 +506,11 @@ export const details = defineProviderOperation("details", (input, host) => {
 						images,
 						timeToBeat,
 						gameType: gameTypeName(game),
+						trailers: collectTrailers(game?.["videos"]),
 						providerRating: numberValue(game?.["rating"]),
 						sourceUrl: `https://www.igdb.com/games/${gameSlug}`,
 						publishYear: extractYear(game?.["first_release_date"]),
+						publishDate: unixToIsoDate(game?.["first_release_date"]),
 						description: normalizePlainDescription(game?.["summary"]),
 						platformReleases: buildPlatformReleases(game?.["release_dates"]),
 					},

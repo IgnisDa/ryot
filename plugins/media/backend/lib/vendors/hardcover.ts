@@ -78,16 +78,6 @@ export const hardcoverQueries = {
 		"author",
 		Schema.Struct({ id: Schema.String, image: SearchImage, name: Schema.String }),
 	),
-	bookSearch: searchQuery(
-		"HardcoverBookSearch",
-		"book",
-		Schema.Struct({
-			id: Schema.String,
-			image: SearchImage,
-			title: Schema.String,
-			release_year: Schema.optional(Schema.NullOr(Schema.Int)),
-		}),
-	),
 	seriesSearch: searchQuery(
 		"HardcoverSeriesSearch",
 		"series",
@@ -108,6 +98,19 @@ export const hardcoverQueries = {
 				}),
 			}),
 	}),
+	bookSearch: searchQuery(
+		"HardcoverBookSearch",
+		"book",
+		Schema.Struct({
+			id: Schema.String,
+			image: SearchImage,
+			title: Schema.String,
+			pages: Schema.optional(Schema.NullOr(Schema.Int)),
+			release_year: Schema.optional(Schema.NullOr(Schema.Int)),
+			description: Schema.optional(Schema.NullOr(Schema.String)),
+			author_names: Schema.optional(Schema.NullOr(Schema.Array(Schema.String))),
+		}),
+	),
 	bookByIsbn: defineGraphqlQuery({
 		name: "HardcoverBookByIsbn",
 		variables: { isbn: graphqlVariable("String!", Schema.String) },

@@ -5,7 +5,7 @@ import type {
 	PluginNavigationTarget,
 } from "@ryot-io/plugin-client-sdk/plugin";
 import type { Effect } from "@ryot-io/plugin-kit/effect";
-import type { PluginId } from "@ryot-io/plugin-kit/schema";
+import type { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import type { WorkoutEditorSaveInput } from "../../shared/workout-editor-operations";
@@ -14,13 +14,14 @@ import type { FitnessText } from "../messages";
 import type { FitnessT } from "../workout/format";
 
 export type TimerName = "rest" | "execution";
-export type WorkoutEditorContext = {
-	readonly pro: boolean;
-	readonly settings: WorkoutPreferenceSettings;
-};
-
 export type WorkoutEditorSaveOutcome =
 	WorkoutEditorSaveResult | { readonly kind: "unconfirmed"; readonly submissionId: string };
+
+export type WorkoutEditorContext = {
+	readonly pro: boolean;
+	readonly timeZone: TimeZone;
+	readonly settings: WorkoutPreferenceSettings;
+};
 
 export type WorkoutEditorSaveResult =
 	| { readonly kind: "conflict" }
@@ -63,6 +64,7 @@ export type WorkoutEditorControllerSnapshot =
 			readonly uploadError?: unknown;
 			readonly draft: WorkoutEditorDraft;
 			readonly persistenceError: unknown;
+			readonly canAllowExactAlerts: boolean;
 			readonly alertStatus: Readonly<Partial<Record<TimerName, PluginDeviceResult["status"]>>>;
 	  });
 

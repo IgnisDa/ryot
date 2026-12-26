@@ -5,14 +5,14 @@ import { randomUuid } from "@ryot-io/testing/random";
 import { Effect } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
-import { createAuthenticatedClient, listEventsForEntity } from "~/fixtures/kernel";
+import { createAuthenticatedClient, listEventsForEntity, pollUntil } from "~/fixtures/kernel";
 import {
 	insertLibraryMembership,
 	logMediaActivity,
 	seedGlobalMovieWithCollection,
 } from "~/fixtures/plugins/media";
 import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { chooseMenuItem, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 import { nowIso } from "~/support/time";
@@ -36,37 +36,52 @@ it.live("creates, edits and deletes a rating-only review from Movie detail", () 
 		yield* media
 			.getByRole("heading", { exact: true, name: movieName })
 			.waitFor({ state: "visible" });
-		yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
+		yield* chooseMenuItem(media, "More actions", "Rate or review");
 		const create = media.getByRole("dialog", { name: "Rate or review" });
 		yield* create.getByLabel("Rating (out of 100, optional)").fill("0");
 		yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* create.waitFor({ state: "hidden" });
 		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
-		yield* media.getByText("0 / 100", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("0 / 100", { exact: true })
+			.waitFor({ state: "visible" });
 		yield* media.getByRole("button", { exact: true, name: "Record actions" }).click();
 		yield* media.getByRole("menuitem", { exact: true, name: "Edit" }).click();
 		const edit = media.getByRole("dialog", { name: "Edit review" });
 		yield* edit.getByLabel("Rating (out of 100, optional)").fill("82");
 		yield* edit.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* edit.waitFor({ state: "hidden" });
-		yield* media.getByText("82 / 100", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("82 / 100", { exact: true })
+			.waitFor({ state: "visible" });
 		const [review] = yield* listEventsForEntity(client, movie.id, undefined, 100, {
 			eventSchemaSlug: "review",
 		});
 		expect(review?.properties).toEqual({ rating: 82 });
 		yield* page.reload();
 		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
-		yield* media.getByText("82 / 100", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("82 / 100", { exact: true })
+			.waitFor({ state: "visible" });
 		yield* media.getByRole("button", { exact: true, name: "Record actions" }).click();
 		yield* media.getByRole("menuitem", { exact: true, name: "Delete" }).click();
 		yield* media
 			.getByRole("alertdialog", { name: "Delete this review?" })
 			.getByRole("button", { exact: true, name: "Delete review" })
 			.click();
-		yield* media.getByText("82 / 100", { exact: true }).waitFor({ state: "hidden" });
-		expect(
-			yield* listEventsForEntity(client, movie.id, undefined, 100, { eventSchemaSlug: "review" }),
-		).toEqual([]);
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("82 / 100", { exact: true })
+			.waitFor({ state: "hidden" });
+		yield* pollUntil(
+			"the deleted review",
+			listEventsForEntity(client, movie.id, undefined, 100, { eventSchemaSlug: "review" }).pipe(
+				Effect.map((events) => (events.length === 0 ? true : null)),
+			),
+		);
 		expect(
 			(yield* listEventsForEntity(client, movie.id, undefined, 100)).map(
 				(event) => event.eventSchemaSlug,
@@ -101,13 +116,16 @@ it.live("enters and shows Media review ratings in the rating scale chosen in Set
 		yield* media
 			.getByRole("heading", { exact: true, name: movieName })
 			.waitFor({ state: "visible" });
-		yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
+		yield* chooseMenuItem(media, "More actions", "Rate or review");
 		const create = media.getByRole("dialog", { name: "Rate or review" });
 		yield* create.getByLabel("Rating (out of 10, optional)").fill("7.5");
 		yield* create.getByRole("button", { exact: true, name: "Save review" }).click();
 		yield* create.waitFor({ state: "hidden" });
 		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
-		yield* media.getByRole("img", { name: "7.5 out of 10" }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByRole("img", { name: "7.5 out of 10" })
+			.waitFor({ state: "visible" });
 		const [review] = yield* listEventsForEntity(client, movie.id, undefined, 100, {
 			eventSchemaSlug: "review",
 		});
@@ -157,7 +175,9 @@ it.live(
 				.waitFor({ state: "visible" });
 			yield* media.getByRole("button", { exact: true, name: "Rate or review" }).click();
 			const create = media.getByRole("dialog", { name: "Rate or review" });
-			yield* create.getByRole("combobox", { name: "About: Not a specific time" }).click();
+			yield* create
+				.getByRole("combobox", { name: "Which time is this about?: No particular time" })
+				.click();
 			yield* media.getByRole("option", { name: /^Finished · / }).click();
 			yield* create.getByLabel("Rating (out of 100, optional)").fill("70");
 			yield* create.getByRole("button", { exact: true, name: "Save review" }).click();

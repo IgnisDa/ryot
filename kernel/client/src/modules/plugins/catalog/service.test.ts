@@ -38,21 +38,25 @@ const row = {
 	health: "ready",
 	isHidden: false,
 	scope: "system",
+	dataAllowed: true,
 	pluginId: "plugin-1",
 	packageId: "test/fixture",
 	contentHash: "source-hash",
+	activationId: "activation",
 	installationId: "installation-1",
 	name: { key: "plugin.name", namespace: "plugin-1" },
 } as const;
 const revisionClient = {
 	hasRootRoute: true,
+	gettingStarted: null,
+	createRoutes: { item: "/items/new" },
 	assistantStarters: [{ key: "assistant.start" }],
-	clientEntities: { item: { createRoute: "/items/new" } },
 };
 const entry = {
 	...row,
+	gettingStarted: [],
 	hasRootRoute: true,
-	clientEntities: revisionClient.clientEntities,
+	createRoutes: revisionClient.createRoutes,
 	assistantStarters: [{ namespace: "plugin-1", key: "assistant.start" }],
 };
 
@@ -222,7 +226,7 @@ describe("plugin catalog service", () => {
 			return Effect.gen(function* () {
 				expect((yield* load()).entries).toEqual<unknown>([
 					entry,
-					{ ...second, hasRootRoute: false, clientEntities: null, assistantStarters: null },
+					{ ...second, createRoutes: null, hasRootRoute: false, assistantStarters: null },
 				]);
 				expect((yield* load()).entries).toEqual<unknown>([entry, second]);
 				expect(revisionRequests).toEqual([

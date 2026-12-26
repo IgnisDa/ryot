@@ -10,13 +10,14 @@ import { numericExternalId } from "../../../lib/external-id";
 import { toMediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
-import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
+import { parsePublishDate, parsePublishYear } from "../../../lib/publish-date";
 import type { UnknownRecord } from "../../../lib/records";
 import {
 	collectCompanies,
 	collectPeople,
 	collectSuggestions,
+	collectTrailers,
 	collectWatchProviders,
 	primaryTmdbArtwork,
 	type TmdbAccess,
@@ -65,6 +66,8 @@ const buildDetailsResult = (
 			productionStatus: stringValue(movieData["status"]),
 			sexualContent: typeof movieData["adult"] === "boolean" ? movieData["adult"] : null,
 			...originalLanguageProperties(movieData["original_language"], "tmdb"),
+			trailers: collectTrailers(movieData["videos"]),
+			publishDate: parsePublishDate(movieData["release_date"]),
 			publishYear: parsePublishYear(movieData["release_date"]),
 			watchProviders: collectWatchProviders(watchProvidersData),
 			description: normalizePlainDescription(movieData["overview"]),
@@ -125,7 +128,9 @@ export const getTmdbMovieDetails = (
 	access: TmdbAccess,
 ) => {
 	const appended =
-		input.level === "base" ? "watch/providers" : "watch/providers,credits,recommendations";
+		input.level === "base"
+			? "videos,watch/providers"
+			: "videos,watch/providers,credits,recommendations";
 	return numericExternalId(input.externalId, "TMDB movie").pipe(
 		Effect.andThen(
 			tmdbGet(

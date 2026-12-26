@@ -150,7 +150,10 @@ function SampleEntry(props: { readonly fields: readonly TrackerField[] }) {
 	const t = useT();
 	return (
 		<Disclosure className="grid gap-3 border-t border-border pt-3">
-			<DisclosureTrigger variant="row" className="text-label font-semibold text-text-muted">
+			<DisclosureTrigger
+				variant="row"
+				className="touch-target relative text-label font-semibold text-text-muted"
+			>
 				{t(kernelMessage("client.assistant.tracker.sample"))}
 			</DisclosureTrigger>
 			<DisclosurePanel className="grid gap-4">

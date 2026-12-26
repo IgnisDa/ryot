@@ -60,6 +60,7 @@ defineOperation({
 			pluginConfig.language satisfies JsonValue | undefined;
 			true satisfies Equal<keyof typeof pluginConfig, "apiKey" | "language">;
 			const preferences = yield* host.getUserPreferences();
+			preferences.timeZone satisfies string;
 			preferences.disableIntegrations satisfies boolean;
 			const settings: Readonly<Record<string, JsonValue>> = yield* host.getUserSettings();
 			settings["showArchived"] satisfies JsonValue | undefined;

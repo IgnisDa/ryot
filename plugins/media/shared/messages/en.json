@@ -77,22 +77,22 @@
 	},
 	"activity.partial": "Only your most recent activity is shown here.",
 	"activity.position": {
-		"message": "{unit, select, episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}}",
-		"description": "Short position in media. E is episode, Ch is chapter and Vol is volume. {unit} is the unit and {position} is its number."
+		"message": "{unit, select, pages {Page {position, number}} minutes {{position, number} min} episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}}",
+		"description": "Short position in media. E is episode, Ch is chapter, Vol is volume and min is minutes. {unit} is the unit and {position} is its number."
+	},
+	"activity.position-of-total": {
+		"message": "{unit, select, pages {Page {position, number} of {total, number}} minutes {{position, number} of {total, number} min} episodes {E{position, number} of {total, number}} chapters {Ch {position, number} of {total, number}} volumes {Vol {position, number} of {total, number}} other {{position, number} of {total, number}}}",
+		"description": "How far a title is, with its known length. {unit} is what is counted, {position} is the amount reached and {total} is the full amount. E is episode, Ch is chapter, Vol is volume and min is minutes."
 	},
 	"activity.position-with-volume": {
-		"message": "Vol {volume, number}, {unit, select, episodes {E{position, number}} chapters {Ch {position, number}} volumes {Vol {position, number}} other {E{position, number}}}",
-		"description": "Short position in media with its volume. E is episode, Ch is chapter and Vol is volume."
+		"message": "Vol {volume, number}, Ch {position, number}",
+		"description": "Short position of a chapter with the volume it is in. Ch is chapter and Vol is volume."
 	},
 	"activity.progress-percent": {
 		"message": "{percent, number, ::percent .##} through",
 		"description": "{percent} is the share completed, formatted as a percentage."
 	},
 	"activity.progress-unknown": "Part-way through",
-	"activity.progress-verb": {
-		"message": "{percent, number, ::percent .##} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
-		"description": "{percent} is the share completed, formatted as a percentage. {verb} is what the user does with the media: read, play, watch or listen."
-	},
 	"activity.record-label": {
 		"message": "{segment, select, read {Reading record} play {Play record} watch {Watch record} listen {Listen record} activity {Activity record} other {Activity record}}",
 		"description": "Accessible label of the list of activity records. {segment} is the kind of activity."
@@ -165,8 +165,16 @@
 		"message": "Since the last {kind, select, read {read} play {play} watch {watch} listen {listen} activity {activity} other {activity}}",
 		"description": "Heading of the part of the timeline after the most recent finished run. {kind} is the kind of activity."
 	},
+	"activity.started-on": {
+		"message": "Started {date}",
+		"description": "When the person started, shown under the entry that finished it. {date} is a formatted date."
+	},
 	"activity.synced": "Synced",
 	"activity.synced-from-anilist": "Synced from AniList",
+	"activity.time-of-total": {
+		"message": "{time} of {total}",
+		"description": "How far into a movie, audiobook or episode someone is. {time} and {total} are formatted durations."
+	},
 	"analytics-section.media.name": {
 		"message": "Media",
 		"description": "Title of the analytics section about media consumption."
@@ -210,10 +218,6 @@
 		"message": "{metric} with an exact time",
 		"description": "{metric} is the name of the selected measure."
 	},
-	"analytics.charts.hourly-description-zone": {
-		"message": "{metric} with an exact time, in {timeZone}",
-		"description": "{metric} is the name of the selected measure and {timeZone} is an IANA time zone identifier."
-	},
 	"analytics.charts.hourly-title": "Time of day",
 	"analytics.charts.metric-select": {
 		"message": "Show",
@@ -230,13 +234,10 @@
 	},
 	"analytics.metric.activity-entries": "Activity entries",
 	"analytics.metric.episodes-finished": "Episodes finished",
+	"analytics.metric.times-completed": "Times completed",
 	"analytics.metric.titles-completed": "Titles completed",
 	"analytics.processing.failed": "Some totals couldn't be updated and may be incomplete.",
 	"analytics.processing.pending": "Totals are updating and may change.",
-	"analytics.rankings.actions": {
-		"message": "Actions",
-		"description": "Screen reader header of the column holding row actions."
-	},
 	"analytics.rankings.aria-label": "Media rankings",
 	"analytics.rankings.empty": "No titles in this period",
 	"analytics.rankings.load-failed": "Couldn't load rankings.",
@@ -250,16 +251,9 @@
 	"analytics.rankings.refresh-failed": "Couldn't refresh rankings.",
 	"analytics.rankings.refreshing": "Refreshing rankings…",
 	"analytics.rankings.show-more": "Show more rankings",
-	"analytics.rankings.table-label": "Title rankings",
+	"analytics.rankings.list-label": "Title rankings",
 	"analytics.rankings.title": "Rankings",
-	"analytics.rankings.top-caption": "Top 10",
-	"analytics.rankings.top-title": "Most active",
 	"analytics.rankings.type-label": "Ranking media type",
-	"analytics.rankings.view-records": "View records",
-	"analytics.rankings.view-records-label": {
-		"message": "View records contributing to {name}",
-		"description": "{name} is the title of a media item."
-	},
 	"analytics.record.source-progress": {
 		"message": "Progress: {position}, {percent, number, ::percent .##}",
 		"description": "{position} is a position such as Ch 4 and {percent} is the imported progress, formatted as a percentage."
@@ -286,7 +280,6 @@
 	"analytics.records.fact-item-position": "Part",
 	"analytics.records.fact-manual-time": "Time entered",
 	"analytics.records.fact-progress": "Progress",
-	"analytics.records.fact-progress-pages": "Pages",
 	"analytics.records.fact-progress-percent": "Percent",
 	"analytics.records.filter-active": "With activity only",
 	"analytics.records.filter-hour": {
@@ -331,6 +324,7 @@
 		"description": "Shown when a number is not known."
 	},
 	"analytics.records.view-all": "View all records",
+	"analytics.section.empty-title": "Nothing logged yet",
 	"analytics.section.tab-charts": "Charts",
 	"analytics.section.tabs-label": "Media analytics",
 	"analytics.summary.active-days": "Active days",
@@ -343,12 +337,8 @@
 		"description": "Column header for the number of completed titles."
 	},
 	"analytics.summary.column-other-amounts": "Other amounts",
-	"analytics.summary.compares-with": {
-		"message": "Changes compare with {period}.",
-		"description": "{period} is the previous reporting period."
-	},
 	"analytics.summary.comparison": "vs previous period",
-	"analytics.summary.episodes-hint": "Shows and podcasts",
+	"analytics.summary.episodes-hint": "Shows, anime, and podcasts",
 	"analytics.summary.estimated": {
 		"message": "Estimated",
 		"description": "Legend entry for amounts estimated from title lengths."
@@ -380,6 +370,10 @@
 	"analytics.unit.chapter": {
 		"message": "{count, plural, one {chapter} other {chapters}}",
 		"description": "Unit label shown after a count of chapters. {count} is the number of chapters."
+	},
+	"analytics.unit.completion": {
+		"message": "{count, plural, one {time completed} other {times completed}}",
+		"description": "Unit label shown after a count of how often titles were finished. {count} is the number of times."
 	},
 	"analytics.unit.day": {
 		"message": "{count, plural, one {day} other {days}}",
@@ -417,10 +411,6 @@
 		"message": "{count, plural, one {undated entry} other {undated entries}}",
 		"description": "Unit label shown after a count of activity entries without a date. {count} is the number of entries."
 	},
-	"analytics.unit.unique-title": {
-		"message": "{count, plural, one {unique title} other {unique titles}}",
-		"description": "Unit label shown after a count of distinct titles. {count} is the number of titles."
-	},
 	"analytics.unit.volume": {
 		"message": "{count, plural, one {volume} other {volumes}}",
 		"description": "Unit label shown after a count of volumes. {count} is the number of volumes."
@@ -440,6 +430,14 @@
 	"browse.field.genres": "Genres",
 	"browse.field.last-completed": "Last completed",
 	"browse.field.monitored": "Monitored",
+	"browse.field.public-rating": {
+		"message": "Public rating",
+		"description": "The average rating from the site a title's details come from, not the person's own rating."
+	},
+	"browse.field.source": {
+		"message": "Details from",
+		"description": "Filter by the site a title's details come from, such as TMDB."
+	},
 	"browse.field.times-completed": "Times completed",
 	"browse.field.user-rating": "Your rating",
 	"browse.sort.fewest-first": "Fewest first",
@@ -513,6 +511,10 @@
 		"description": "Label of a collection page listing recommended media; plural noun."
 	},
 	"collections.add": "Add to collection",
+	"collections.change": {
+		"message": "Change collections",
+		"description": "Button or menu item for a title that is in at least one collection; it opens the person's collections."
+	},
 	"collections.count": {
 		"message": "{count, plural, one {# collection} other {# collections}}",
 		"description": "{count} is the number of collections an item is in."
@@ -787,16 +789,21 @@
 	"episode-credits.full": "Full cast & crew",
 	"episode-credits.guest-stars": "Guest stars",
 	"episode.close": "Close episode details",
+	"episode.done-actions": {
+		"message": "{code} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}, change or unmark",
+		"description": "Accessible name of the filled check beside an episode, which opens a menu. {code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."
+	},
 	"episode.edit": "Edit episode",
 	"episode.airing-source": "Airing time from TVmaze",
+	"episode.edit-date": "Edit date and details",
 	"episode.log-with-details": "Log with details…",
 	"episode.mark": {
 		"message": "Mark {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
 		"description": "Button that marks an episode. {verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"episode.marked": {
-		"message": "Marked {name} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
-		"description": "{name} is the episode title. {verb} is what the user does with the media: read, play, watch or listen."
+	"episode.mark-again": {
+		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened} other {Read}} again",
+		"description": "Menu item that records the same episode once more. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"episode.more-actions": "More episode actions",
 	"episode.number": {
@@ -806,6 +813,14 @@
 	"episode.runtime": {
 		"message": "{minutes, number} min",
 		"description": "Runtime of an episode. {minutes} is the length in minutes."
+	},
+	"episode.unmark": {
+		"message": "Mark {verb, select, read {unread} play {unplayed} watch {unwatched} listen {not listened} other {unread}}",
+		"description": "Menu item that removes the record of an episode. {verb} is what the user does with the media: read, play, watch or listen."
+	},
+	"episode.unmarked": {
+		"message": "{code} marked {verb, select, read {unread} play {unplayed} watch {unwatched} listen {not listened} other {unread}}",
+		"description": "Confirmation after an episode is no longer marked. {code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"episodes.choice-with-state": {
 		"message": "{code} · {state}",
@@ -849,6 +864,26 @@
 		"message": "Completed",
 		"description": "Name of a record that the user finished a media item; adjective used as a label."
 	},
+	"event-schema.complete.sentence": {
+		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened} other {Read}}",
+		"description": "Past-tense verb under a title's name, saying the user finished it. {verb} is read, play, watch or listen."
+	},
+	"event-schema.complete.sentence-episode": {
+		"message": "Watched season {season, number}, episode {episode, number}",
+		"description": "Shown under the name of an episode the user finished."
+	},
+	"event-schema.complete.sentence-podcast": {
+		"message": "Listened to an episode of {podcast}",
+		"description": "Shown under the name of a podcast episode the user finished. {podcast} is the podcast's name."
+	},
+	"event-schema.complete.sentence-show": {
+		"message": "Watched season {season, number}, episode {episode, number} of {show}",
+		"description": "Shown under the name of an episode the user finished. {show} is the show's name."
+	},
+	"event-schema.complete.together-songs": {
+		"message": "Listened to {count, plural, one {# song} other {# songs}}",
+		"description": "Heading for the songs the user listened to in one day."
+	},
 	"event-schema.dropped.name": {
 		"message": "Dropped",
 		"description": "Status of a media item the user stopped consuming and does not plan to continue."
@@ -869,9 +904,29 @@
 		"message": "Progress",
 		"description": "Name of a record of partial progress through a media item; noun."
 	},
+	"event-schema.progress.sentence-percent": {
+		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened to} other {Read}} {percent, number, ::percent .##}",
+		"description": "Says how much of a title the user got through, under its name, such as 'Watched 40%'. {verb} is read, play, watch or listen."
+	},
+	"event-schema.progress.sentence-position": {
+		"message": "{unit, select, pages {Read to page {position, number}} episodes {Watched to episode {position, number}} chapters {Read to chapter {position, number}} volumes {Read to volume {position, number}} other {Read to page {position, number}}}",
+		"description": "Says how far the user got, under a title's name. {unit} is pages, episodes, chapters or volumes."
+	},
+	"event-schema.progress.sentence-time": {
+		"message": "{verb, select, read {Read} play {Played} watch {Watched} listen {Listened to} other {Read}} {hours, plural, =0 {{minutes, number} min} other {{hours, number} h {minutes, number} min}}",
+		"description": "Says how much of a title the user got through, under its name, such as 'Watched 1 h 20 min'. {verb} is read, play, watch or listen; {hours} and {minutes} are the time reached."
+	},
 	"event-schema.review.name": {
 		"message": "Review",
 		"description": "Name of a user's written review of a media item; noun."
+	},
+	"event-schema.total.show-episodes": {
+		"message": "Show episodes",
+		"description": "Label under the number of these logged in the last 7 days."
+	},
+	"event-schema.total.podcast-episodes": {
+		"message": "Podcast episodes",
+		"description": "Label under the number of these logged in the last 7 days."
 	},
 	"fact.compilation": {
 		"message": "Compilation",
@@ -926,6 +981,16 @@
 	"gallery.view-image": {
 		"message": "View image {index, number}",
 		"description": "{index} is the number of the image."
+	},
+	"getting-started.add.action": "Add",
+	"getting-started.add.title": {
+		"message": "Add something you watched or read",
+		"description": "A first step on Home for a new person."
+	},
+	"getting-started.rate.action": "Rate",
+	"getting-started.rate.title": {
+		"message": "Rate it",
+		"description": "A first step on Home, after adding a first title."
 	},
 	"group.members-empty": {
 		"message": "No {unit, select, track {tracks} movie {movies} audiobook {audiobooks} game {games} book {books} issue {issues} other {items}} yet.",
@@ -1007,7 +1072,7 @@
 		"message": "S{season, number} · E{episode, number}",
 		"description": "Short season and episode label. {season} is the season number and {episode} is the episode number."
 	},
-	"home.first-run.description": "Bring in what you have watched, read, and played, or add your first title.",
+	"home.first-run.description": "Bring in what you've watched, read and played, or add your first title.",
 	"home.first-run.import": "Import your history",
 	"home.first-run.title": "Start your media library",
 	"home.library-processing.failed": "Some titles couldn't be added.",
@@ -1020,6 +1085,10 @@
 	"home.more-caption": {
 		"message": "{caption} · +{count, number} more",
 		"description": "{caption} is a date label and {count} is the number of further releases of the same title."
+	},
+	"home.not-started": {
+		"message": "You added these and haven't started them yet.",
+		"description": "Line above titles in the Continue section of Home when nothing is in progress."
 	},
 	"home.resume-since": {
 		"message": "Last active {when}",
@@ -1161,6 +1230,7 @@
 	"integration-provider.streaming-websites.description": "Records the movies and shows you play in your browser",
 	"integration-provider.streaming-websites.name": "Streaming websites",
 	"integration-provider.youtube.description": "Records the videos you watch on YouTube and the songs you play in YouTube Music",
+	"library.add": "Add to library",
 	"library.in-library": "In your library",
 	"log.backfill-detail": {
 		"message": "{codes}. Specials aren't included.",
@@ -1185,6 +1255,10 @@
 	"log.edit.item-unit": "Unit",
 	"log.edit.not-editable": "This activity can't be edited.",
 	"log.edit.save": "Save changes",
+	"log.edit.saved": {
+		"message": "{named, select, yes {{name} entry updated.} no {Entry updated.} other {Entry updated.}}",
+		"description": "Notice after changing an entry of a title's history. {name} is the title; {named} says whether it is known."
+	},
 	"log.edit.title": "Edit activity",
 	"log.episode-code": {
 		"message": "E{episode, number}",
@@ -1207,14 +1281,13 @@
 		"message": "You've already {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}} this one. It will be logged again.",
 		"description": "{verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"log.error.amount-range": {
-		"message": "Enter {field, select, pages {pages} runtime {minutes} other {pages}} above 0 and up to {total, number}.",
-		"description": "{total} is the largest allowed amount and {field} says what is counted."
+	"log.error.amount": {
+		"message": "{field, select, pages {Enter a number of pages.} runtime {Enter whole hours and minutes.} other {Enter a number of pages.}}",
+		"description": "Shown when the amount entered is not a number. {field} says what is counted."
 	},
 	"log.error.duration": "Enter whole hours and minutes.",
 	"log.error.future": "That day is in the future.",
 	"log.error.item-number": "Enter a valid number.",
-	"log.error.pages": "Enter 0 or more pages.",
 	"log.error.percent-range": "Enter a percent above 0 and up to 100.",
 	"log.error.pick-day": "Pick a day.",
 	"log.error.pick-finish-day": "Pick the day you finished.",
@@ -1230,7 +1303,6 @@
 	"log.error.start-after-finish": "The start can't be after the finish.",
 	"log.error.start-day-after-finish": "The start day can't be after the finish day.",
 	"log.error.start-day-invalid": "Pick a valid start day.",
-	"log.flat.add-amount": "Add an amount",
 	"log.flat.hint-of": {
 		"message": "of {total, number} {field, select, pages {pages} runtime {minutes} other {pages}}",
 		"description": "Hint under the amount field. {total} is the total and {field} says what is counted."
@@ -1238,6 +1310,10 @@
 	"log.flat.hint-listed-total": {
 		"message": "Listed as {total, number} {field, select, pages {pages} runtime {minutes} other {pages}}",
 		"description": "Hint under the amount field when the amount entered is more than the title's listed length. {total} is the listed length and {field} says what is counted."
+	},
+	"log.flat.hint-time": {
+		"message": "{kind, select, of {of {time}} listed {Listed as {time}} total {{time} in total} other {of {time}}}",
+		"description": "Hint beside a field that takes hours and minutes. {time} is the formatted length of the title; {kind} is listed when the entered time is longer than it, and total when a percentage is entered."
 	},
 	"log.flat.hint-total": {
 		"message": "{total, number} {field, select, pages {pages} runtime {minutes} other {pages}} in total",
@@ -1248,15 +1324,14 @@
 		"message": "Percent",
 		"description": "Label of the choice that enters the amount as a percentage."
 	},
-	"log.flat.skip-amount": "Skip amount",
-	"log.flat.started-note": "Marks it as in progress without an amount. You can set one later.",
+	"log.flat.started-note": "Leave this empty to only mark it as started.",
 	"log.flat.unit-label": {
-		"message": "{field, select, pages {Pages} runtime {Minutes} other {Pages}}",
+		"message": "{field, select, pages {Pages} runtime {Time} other {Pages}}",
 		"description": "Label of the choice that enters the amount in its own unit. {field} says what is counted."
 	},
 	"log.flat.unit-plural": {
-		"message": "{field, select, pages {pages} runtime {minutes} other {pages}}",
-		"description": "Plural unit name next to the amount field. {field} says what is counted."
+		"message": "{field, select, pages {pages} runtime {time} other {pages}}",
+		"description": "Unit name next to the amount field. {field} says what is counted."
 	},
 	"log.intent": {
 		"message": "{intent, select, status {Status} episode {Episode} progress {Progress} finished {Finished} other {Status}}",
@@ -1286,9 +1361,25 @@
 		"message": "of {total, number}",
 		"description": "Shown after the position field. {total} is the total number of units."
 	},
+	"log.quick.amount": {
+		"message": "{unit, select, pages {Page} minutes {Minutes} other {Percent}}",
+		"description": "Label of the number field for how far along a long title is. {unit} is what its progress counts in."
+	},
+	"log.quick.card-menu": {
+		"message": "More actions for {name}",
+		"description": "Accessible name of the menu on a title's card. {name} is the title."
+	},
 	"log.quick.episode-text": {
 		"message": "{code} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
 		"description": "Confirmation after marking an episode. {code} is the episode code. {verb} is what the user does with the media: read, play, watch or listen."
+	},
+	"log.quick.named": {
+		"message": "{action}, {name}",
+		"description": "Accessible name of a button on a title's card. {action} is the button's action, such as Mark as watched. {name} is the title."
+	},
+	"log.quick.of-total": {
+		"message": "{unit, select, pages {{total, plural, one {of # page} other {of # pages}}} minutes {{total, plural, one {of # minute} other {of # minutes}}} other {{total, plural, one {of # minute} other {of # minutes}}}}",
+		"description": "Follows the number field for how far along a long title is. {unit} is what its progress counts in. {total} is its length."
 	},
 	"log.quick.position-label": {
 		"message": "Mark {unit, select, episodes {episode} chapters {chapter} volumes {volume} other {episode}} {position, number} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}",
@@ -1297,6 +1388,10 @@
 	"log.quick.position-text": {
 		"message": "{unit, select, episodes {Episode} chapters {Chapter} volumes {Volume} other {Episode}} {position, number} {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
 		"description": "Confirmation after marking a chapter, volume or episode. {unit} is the unit and {position} is its number. {verb} is what the user does with the media: read, play, watch or listen."
+	},
+	"log.quick.update": {
+		"message": "{unit, select, pages {Update page} minutes {Update time} other {Update progress}}",
+		"description": "Button that saves how far along a book or other long title is. {unit} is what its progress counts in."
 	},
 	"log.runtime-hint": {
 		"message": "Leave empty to use the runtime ({runtime}).",
@@ -1327,9 +1422,9 @@
 		"message": "{status, select, backlog {Backlog} on_hold {On hold} dropped {Dropped} other {Backlog}}",
 		"description": "Name of a status. {status} is the status."
 	},
-	"log.status.note-episodes": "Episodes you have already marked stay as they are.",
+	"log.status.note-episodes": "Episodes you've already marked stay as they are.",
 	"log.status.note-position": {
-		"message": "Keeps your place at {unit, select, episodes {episode} chapters {chapter} volumes {volume} other {episode}} {position, number}.",
+		"message": "{unit, select, pages {Keeps your place at page {position, number}.} minutes {Keeps your place at {position, plural, one {# minute} other {# minutes}}.} episodes {Keeps your place at episode {position, number}.} chapters {Keeps your place at chapter {position, number}.} volumes {Keeps your place at volume {position, number}.} other {Keeps your place at {position, number}.}}",
 		"description": "{unit} is the unit of position and {position} is the current position."
 	},
 	"log.status.note-progress": {
@@ -1356,9 +1451,30 @@
 		"description": "{verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"library.add-to-backlog": "Add to backlog",
+	"library.bulk-remove": "Remove from library",
+	"library.bulk-remove-warning": "Everything you recorded on the selected titles is deleted: history, ratings, reviews and copies. You can't undo this.",
+	"library.mark-finished": "Mark as finished",
 	"log.submit.status": {
 		"message": "{status, select, on_hold {Put on hold} dropped {Mark as dropped} backlog {Add to backlog} other {Add to backlog}}",
 		"description": "Button that sets a status. {status} is the status."
+	},
+	"log.follow-up.earlier-marked": {
+		"message": "{count, plural, one {# earlier episode marked} other {# earlier episodes marked}}",
+		"description": "Confirmation after marking {count} earlier episodes as watched or listened to."
+	},
+	"log.follow-up.mark-earlier": {
+		"message": "Mark {count, number} earlier",
+		"description": "Short button shown after marking one episode. It also marks the {count} earlier episodes that are not marked yet."
+	},
+	"log.run-end.earlier": "No, it was an earlier time. Keep my progress",
+	"log.run-end.finishes": "Yes, this finishes it",
+	"log.run-end.label": {
+		"message": "Which run this finishes",
+		"description": "Label of the choice between finishing the run in progress and adding an earlier one."
+	},
+	"log.run-end.question": {
+		"message": "You saved progress on {date}, after this finish date. Is this the same run?",
+		"description": "Asked when someone logs a finish dated before progress they saved later. {date} is a formatted date."
 	},
 	"log.success.episode": {
 		"message": "{code} marked {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}}.",
@@ -1376,9 +1492,9 @@
 		"message": "{name} marked as {verb, select, read {read} play {played} watch {watched} listen {listened} other {read}} (date unknown).",
 		"description": "{name} is the media title. {verb} is what the user does with the media: read, play, watch or listen."
 	},
-	"log.success.pages": {
-		"message": "Progress saved at {amount} pages.",
-		"description": "{amount} is the number of pages the user entered."
+	"log.success.amount": {
+		"message": "{unit, select, pages {Progress saved at page {position, number}.} minutes {Progress saved at {position, plural, one {# minute} other {# minutes}}.} other {Progress saved at {position, number}.}}",
+		"description": "Confirmation after saving progress. {unit} is what is counted and {position} is the amount reached."
 	},
 	"log.success.percent": {
 		"message": "Progress saved at {percent, number, ::percent .##}.",
@@ -1395,6 +1511,10 @@
 	"log.success.status": {
 		"message": "{status, select, on_hold {Put on hold.} dropped {Marked as dropped.} backlog {Added to your backlog.} other {Added to your backlog.}}",
 		"description": "Confirmation after setting a status. {status} is the status."
+	},
+	"log.success.time": {
+		"message": "{hours, plural, =0 {Progress saved at {minutes, number} min.} other {Progress saved at {hours, number} h {minutes, number} min.}}",
+		"description": "Confirmation after saving how far into a movie, audiobook or episode someone is."
 	},
 	"log.time-cumulative": "Total time so far",
 	"log.time-cumulative-hint": "Include time from earlier updates.",
@@ -1439,6 +1559,7 @@
 	},
 	"log.when.unknown": "I don't remember",
 	"log.when.unknown-note": "Recorded with no date. It counts toward your totals but stays off the activity calendar.",
+	"log.when.yesterday": "Yesterday",
 	"monitoring.failed": "Couldn't change monitoring. Try again.",
 	"monitoring.menu": {
 		"message": "Monitor",
@@ -1535,10 +1656,17 @@
 		"message": "Availability in {region}, from JustWatch.",
 		"description": "{region} is the name of a country or region. JustWatch is a brand name."
 	},
+	"overview.custom-empty-detail": "Edit this title from the ⋯ menu to add more.",
+	"overview.custom-empty-title": "No other details yet",
 	"overview.more-like-this": "More like this",
 	"overview.population-failed": "Couldn't load these details.",
+	"overview.trailer": {
+		"message": "Trailer",
+		"description": "A trailer whose own name is unknown."
+	},
 	"overview.view-all-images": "View all images",
 	"overview.view-all-options": "View all options",
+	"overview.watch-trailer": "Watch {name} on YouTube",
 	"overview.where-to-watch": "Where to watch",
 	"ownership.copy-options": "Copy options",
 	"ownership.copy-details": "Copy details",
@@ -1605,15 +1733,21 @@
 	"ownership.choice.ac3": "Dolby Digital (AC-3)",
 	"ownership.choice.eac3": "Dolby Digital Plus (E-AC-3)",
 	"ownership.choice.aac": "AAC",
+	"ownership.choice.cassette": "Cassette",
+	"ownership.choice.cd": "CD",
 	"ownership.choice.flac": "FLAC",
 	"ownership.choice.opus": "Opus",
 	"ownership.choice.mp3": "MP3",
 	"ownership.choice.dolby-atmos": "Dolby Atmos",
 	"ownership.choice.dts-x": "DTS:X",
 	"ownership.choice.digital": "Digital",
+	"ownership.choice.ebook": "Ebook",
+	"ownership.choice.hardcover": "Hardcover",
 	"ownership.choice.physical": "Physical media",
 	"ownership.choice.progressive": "Progressive",
 	"ownership.choice.interlaced": "Interlaced",
+	"ownership.choice.paperback": "Paperback",
+	"ownership.choice.vinyl": "Vinyl",
 	"ownership.delete-copy": "Delete copy",
 	"ownership.delete-title": "Delete this copy?",
 	"person.age": {
@@ -1626,6 +1760,10 @@
 	},
 	"person.birthplace": "Birthplace",
 	"person.born": { "message": "Born", "description": "Label of a person's birth date." },
+	"person.born-on": {
+		"message": "Born {date}",
+		"description": "On a person's card. {date} is their birth date, or only its year."
+	},
 	"person.died": { "message": "Died", "description": "Label of a person's death date." },
 	"plugin.description": "Track media across movies, shows, books, comic books, anime, manga, audiobooks, podcasts, videos, video games, and music.",
 	"plugin.name": {
@@ -1821,6 +1959,7 @@
 	"property.format-hint": "Only show series published in this format",
 	"property.platform": "Platform",
 	"property.platform-hint": "A platform you play on.",
+	"property.trailers": "Trailers",
 	"property.upcoming-episodes": "Upcoming episodes",
 	"property.in-progress-episodes": "Episodes in progress",
 	"property.next-episode": "Next episode",
@@ -1840,7 +1979,6 @@
 	"property.owned-on": "Owned on",
 	"property.ownership-sources": "Owned copy sources",
 	"property.pages": "Pages",
-	"property.pages-reached": "Pages reached",
 	"property.parent-podcast-external-id": "Parent podcast external ID",
 	"property.parent-show-external-id": "Parent show external ID",
 	"property.parts": "Parts",
@@ -2231,21 +2369,33 @@
 	"record.actions": "Record actions",
 	"record.delete-failed": "Couldn't delete. Try again.",
 	"record.delete-records": {
-		"message": "{count, plural, one {Delete record} other {Delete # records}}",
-		"description": "{count} is the number of records."
+		"message": "{count, plural, one {Delete entry} other {Delete # entries}}",
+		"description": "Button that permanently deletes entries of a title's history. {count} is the number of entries."
 	},
 	"record.delete-records-detail": {
-		"message": "{count, plural, one {This record will be removed from your history permanently. Any private answers on it stay in History, where you can erase them. Importing again may bring the record back without its answers.} other {This row stands for # records. All of them will be removed from your history permanently. Any private answers on them stay in History, where you can erase them. Importing again may bring the records back without their answers.}}",
-		"description": "{count} is the number of records. History is the app section that lists entries and keeps private answers after an entry is deleted."
+		"message": "{count, plural, one {It will be removed from your history.} other {This row stands for # entries. All of them will be removed from your history.}}",
+		"description": "{count} is the number of entries."
 	},
 	"record.delete-records-title": {
-		"message": "{count, plural, one {Delete this record?} other {Delete # records?}}",
-		"description": "{count} is the number of records."
+		"message": "{count, plural, one {Delete this entry?} other {Delete # entries?}}",
+		"description": "{count} is the number of entries."
 	},
 	"record.delete-review": "Delete review",
 	"record.delete-review-detail": "This review will be removed permanently.",
 	"record.delete-review-title": "Delete this review?",
+	"record.delete-reviews": {
+		"message": "{kind, select, rating {{count, plural, one {Delete its rating too} other {Delete their # ratings too}}} review {{count, plural, one {Delete its review too} other {Delete their # reviews too}}} other {{count, plural, one {Delete its review too} other {Delete their # reviews too}}}}",
+		"description": "Checkbox in the dialog that deletes entries. {count} is how many ratings or reviews belong to those entries."
+	},
+	"record.deleted": {
+		"message": "{named, select, yes {{count, plural, one {{name} entry deleted.} other {# {name} entries deleted.}}} no {{count, plural, one {Entry deleted.} other {# entries deleted.}}} other {{count, plural, one {Entry deleted.} other {# entries deleted.}}}}",
+		"description": "Notice after deleting entries of a title's history. {name} is the title; {named} says whether it is known."
+	},
 	"record.edit": "Edit",
+	"record.review-deleted": {
+		"message": "{named, select, yes {Your review of {name} was deleted.} no {Review deleted.} other {Review deleted.}}",
+		"description": "Notice after deleting a review. {name} is the title; {named} says whether it is known."
+	},
 	"refresh.failed": "Couldn't refresh. Try again.",
 	"refresh.idle-label": "Refresh details",
 	"refresh.last-checked": {
@@ -2255,7 +2405,7 @@
 	"refresh.running": "Refreshing…",
 	"rejection.activity.cannot-complete-directly": "Mark its episodes instead.",
 	"rejection.activity.detail-unsupported": {
-		"message": "This record can't hold {field, select, platform {a platform} completionExtent {how much was finished} timeSpent {time spent} consumedOn {where it was consumed} other {that detail}}.",
+		"message": "This record can't hold {field, select, platform {a platform} completionExtent {how much was finished} timeSpent {time spent} consumedOn {where you watched, read or played it} other {that detail}}.",
 		"description": "Shown when a log or edit records a detail this kind of record does not hold. {field} names the detail: the platform, how much of a game was finished, time spent, or where it was consumed."
 	},
 	"rejection.activity.entity-not-found": "This title no longer exists.",
@@ -2268,13 +2418,15 @@
 	"rejection.activity.episode-unavailable": "That episode isn't available.",
 	"rejection.activity.episodes-unsupported": "Episodes can only be logged on shows and podcasts.",
 	"rejection.activity.field-locked": {
-		"message": "{field, select, timeSpent {Time spent} startedOn {A start date} dateUnknown {An unknown date} consumedOn {Where it was consumed} platform {The platform} completionExtent {How much was finished} progress {Progress} other {Progress}} can't be changed on this record.",
+		"message": "{field, select, timeSpent {Time spent} startedOn {A start date} dateUnknown {An unknown date} consumedOn {Where you watched, read or played it} platform {The platform} completionExtent {How much was finished} progress {Progress} other {Progress}} can't be changed on this record.",
 		"description": "Shown when an edit changes a field this kind of record does not allow changing. {field} names the field: time spent, a start date, an unknown date, the place the item was consumed, the platform, how much of a game was finished, or progress. Each choice begins the sentence."
 	},
 	"rejection.activity.no-progress": "This media type has no progress.",
 	"rejection.activity.nothing-to-change": "Nothing to change on this record.",
-	"rejection.activity.pages-and-percent": "Enter pages or a percent, not both.",
-	"rejection.activity.pages-conflict": "Pages require a book or comic book and can't be combined with another progress amount.",
+	"rejection.activity.season-too-long": {
+		"message": "This season has more than {count, number} episodes left. Use Log activity to mark them.",
+		"description": "Shown when marking a whole season would log more episodes than one save can hold. {count} is that limit."
+	},
 	"rejection.consumption.basis-invalid": "The length used to estimate progress doesn't fit this type.",
 	"rejection.consumption.basis-missing": "Missing the title length needed to estimate progress.",
 	"rejection.consumption.basis-required-for-completion": "Missing the title length needed to estimate progress.",
@@ -2283,7 +2435,6 @@
 	"rejection.consumption.date-unknown-conflict": "A record can't have a calendar date and an unknown date at the same time.",
 	"rejection.consumption.item-progress": "A single item record can't include progress.",
 	"rejection.consumption.multiple-progress": "Enter only one amount.",
-	"rejection.consumption.pages-unsupported": "Pages can only be recorded for books and comic books.",
 	"rejection.consumption.source-progress-immutable": "The progress this record was imported with can't be changed.",
 	"rejection.consumption.source-run-immutable": "The import this record came from can't be changed.",
 	"rejection.episode.parent-not-found": "The show or podcast this episode belongs to couldn't be found.",
@@ -2303,6 +2454,7 @@
 	"rejection.review.consumption-other-entity": "A review can only be about a record of what it reviews.",
 	"rejection.review.not-found": "This review no longer exists.",
 	"rejection.review.target-not-found": "This review target no longer exists.",
+	"rejection.title.too-many-parts": "This title has too many episodes to delete at once. Delete some episodes first.",
 	"relationship-schema.anime-credits.name": {
 		"message": "Anime credits",
 		"description": "Name of the links between Anime and the people or companies credited on it."
@@ -2427,21 +2579,13 @@
 	"reminders.menu": "Reminders",
 	"report.menu": "Report or hide…",
 	"review.about": {
-		"message": "About",
-		"description": "Label of the control that selects which record a review is about."
+		"message": "Which time is this about?",
+		"description": "Label of the control that picks which watch, read or play a review is about."
 	},
-	"review.about-none": "Not a specific time",
+	"review.about-none": "No particular time",
 	"review.about-pending": "Saving your activity…",
-	"review.button": {
-		"message": "Rate or review",
-		"description": "Button that opens the review form."
-	},
 	"review.edit": "Edit review",
 	"review.episodes-none": "There are no episodes to review yet.",
-	"review.label": {
-		"message": "Review",
-		"description": "Short name of a review, shown while it is saved."
-	},
 	"review.mode": {
 		"message": "{mode, select, season {Season} episode {Episode} position {Specific part} other {Whole title}}",
 		"description": "Choice of what a review is about. {mode} is the choice."
@@ -2465,31 +2609,29 @@
 		"description": "Badge on a record that has a review."
 	},
 	"review.save-failed": "Couldn't save your review. Try again.",
+	"review.saved": {
+		"message": "{kind, select, rating {{named, select, yes {Your rating of {name} was saved.} no {Rating saved.} other {Rating saved.}}} review {{named, select, yes {Your review of {name} was saved.} no {Review saved.} other {Review saved.}}} other {{named, select, yes {Your review of {name} was saved.} no {Review saved.} other {Review saved.}}}}",
+		"description": "Notice after saving a rating or review. {name} is the title; {named} says whether it is known."
+	},
 	"review.spoiler-label": "Spoiler — show review",
 	"review.spoiler-show": "Show spoiler review",
 	"saved-view.all-anime.name": "Anime",
-	"saved-view.all-audiobook-series.name": "All audiobook series",
+	"saved-view.all-audiobook-series.name": "Audiobook series",
 	"saved-view.all-audiobooks.name": "Audiobooks",
-	"saved-view.all-book-series.name": "All book series",
+	"saved-view.all-book-series.name": "Book series",
 	"saved-view.all-books.name": "Books",
-	"saved-view.all-comic-book-series.name": "All comic book series",
+	"saved-view.all-comic-book-series.name": "Comic book series",
 	"saved-view.all-comic-books.name": "Comic books",
-	"saved-view.all-companies.name": {
-		"message": "All companies",
-		"description": "Name of a saved list showing every item of this kind in the user's library."
-	},
+	"saved-view.all-companies.name": "Companies",
 	"saved-view.all-manga.name": "Manga",
-	"saved-view.all-movie-series.name": "All movie series",
+	"saved-view.all-movie-series.name": "Movie series",
 	"saved-view.all-movies.name": "Movies",
-	"saved-view.all-music-albums.name": "All music albums",
+	"saved-view.all-music-albums.name": "Music albums",
 	"saved-view.all-music.name": "Music",
-	"saved-view.all-people.name": {
-		"message": "All people",
-		"description": "Name of a saved list showing every item of this kind in the user's library."
-	},
+	"saved-view.all-people.name": "People",
 	"saved-view.all-podcasts.name": "Podcasts",
 	"saved-view.all-shows.name": "Shows",
-	"saved-view.all-video-game-franchises.name": "All game franchises",
+	"saved-view.all-video-game-franchises.name": "Game franchises",
 	"saved-view.all-video-games.name": "Video games",
 	"saved-view.all-videos.name": "Videos",
 	"saved-view.all-visual-novels.name": "Visual novels",
@@ -2497,6 +2639,34 @@
 	"section.loading": {
 		"message": "Loading {title}…",
 		"description": "{title} is the name of the section."
+	},
+	"service-failure.blocked": {
+		"message": "Your Ryot server isn't allowed to connect to {service} at this address. If it's on your own network, the server administrator needs to allow it.",
+		"description": "{service} is the name of the service, such as Plex."
+	},
+	"service-failure.refused-cookie": {
+		"message": "{service} didn't accept the cookie. Copy a new one.",
+		"description": "{service} is YouTube or YouTube Music."
+	},
+	"service-failure.refused-key": {
+		"message": "{service} didn't accept the key or token. Enter a new one.",
+		"description": "{service} is the name of a service such as Plex or Jellyfin."
+	},
+	"service-failure.signed-out": {
+		"message": "Ryot couldn't sign in to {service}. If this keeps happening, connect your account again.",
+		"description": "{service} is a service people connect by signing in, such as Spotify."
+	},
+	"service-failure.trouble": {
+		"message": "{service} isn't responding properly. Try again later.",
+		"description": "{service} is the name of a service such as Plex or Trakt."
+	},
+	"service-failure.unreachable": {
+		"message": "Couldn't reach {service}. Check the address and that {service} is running.",
+		"description": "{service} is the name of a service such as Plex or Jellyfin. People run it themselves and entered its address."
+	},
+	"service-failure.wrong-address": {
+		"message": "{service} didn't answer at this address. Check the address.",
+		"description": "{service} is the name of a service such as Plex or Jellyfin. Something else answered at the address someone entered."
 	},
 	"show.add-season": "Add season",
 	"show.aired-watched": {
@@ -2540,6 +2710,14 @@
 	"show.season-empty": "No episodes yet.",
 	"show.season-failed": "Couldn't load this season",
 	"show.season-loading": "Loading season…",
+	"show.season-mark": {
+		"message": "Mark all of {season} watched",
+		"description": "Button that marks every remaining aired episode of a season. {season} is the season name, such as Season 2."
+	},
+	"show.season-watched": {
+		"message": "{season} watched",
+		"description": "Confirmation, and the state of a season whose aired episodes are all watched. {season} is the season name."
+	},
 	"show.seasons-error-title": "Couldn't load episodes",
 	"signal-schema.company-media-associated.name": {
 		"message": "Company credited on a title",
@@ -2706,7 +2884,14 @@
 		"description": "{name} is the title whose data is deleted."
 	},
 	"user-data.delete-title": "Delete your data?",
-	"user-data.deleting": "Deleting…",
+	"user-data.deleted": {
+		"message": "Your data for {name} was deleted.",
+		"description": "Notice after deleting the person's history, reviews and collections of a title. {name} is the title."
+	},
+	"user-data.merge-into": {
+		"message": "Merge “{name}” into",
+		"description": "Title of the picker that chooses which title receives the data of {name}."
+	},
 	"user-setting.consumed-on.anime": "Anime sources",
 	"user-setting.consumed-on.anime-hint": "Suggested when you log anime.",
 	"user-setting.consumed-on.audiobook": "Audiobook sources",
@@ -2776,8 +2961,13 @@
 		"message": "Couldn't read the {field} value.",
 		"description": "{field} is the name of a column or field in the imported data."
 	},
+	"import-failure.not-media-history": "This isn't a Media history file. Exports made with Ryot before version 11 can't be imported.",
+	"import-failure.trakt-list-url": "This isn't the address of a Trakt list. It looks like trakt.tv/users/name/lists/list-name.",
+	"import-failure.trakt-missing": "Trakt has no user or list with this name. Copy it from the address of the page on Trakt.",
+	"import-failure.trakt-private": "This Trakt profile or list is private. Make it public on Trakt, then try again.",
+	"import-failure.trakt-refused": "Trakt didn't let Ryot read this. Import a Trakt export file instead.",
 	"import-failure.unsupported-type": {
-		"message": "{type} is not a supported type.",
+		"message": "{type} isn't a supported type.",
 		"description": "{type} is the item type exactly as the imported data names it."
 	},
 	"import-failure.malformed-item": "Couldn't read this entry.",
@@ -2789,7 +2979,7 @@
 	"import-failure.unresolved-episode": "Couldn't find S{season, number} · E{episode, number} of the show.",
 	"import-failure.unresolved-podcast-episode": {
 		"message": "Couldn't find the podcast episode {episode}.",
-		"description": "{episode} is the episode’s title or number from the imported data."
+		"description": "{episode} is the episode's title or number from the imported data."
 	},
 	"integration.webhook.invalid-payload": {
 		"message": "{provider} sent a request Ryot couldn't read.",
@@ -2822,7 +3012,7 @@
 	"import-failure.empty-file": "The file is empty or has no header row.",
 	"import-failure.unreadable-file": "Couldn't read the file. Export it again and try again.",
 	"import-failure.unrecognized-file": {
-		"message": "{file} is not a file this source can import.",
+		"message": "{file} isn't a file this source can import.",
 		"description": "{file} is the name of a file inside the uploaded archive."
 	},
 	"import-failure.no-recognized-files": "The archive contains no files this source can import.",
@@ -2917,5 +3107,75 @@
 	"short-videos.replaces": {
 		"message": "Replaces the {count, plural, one {# video} other {# videos}} already logged",
 		"description": "{count} is the number of videos already recorded for the chosen app and day."
+	},
+	"search.pages": {
+		"message": "{count, plural, one {# page} other {# pages}}",
+		"description": "Length of a book in a list of search results. {count} is the number of pages."
+	},
+	"editor.create.album": "New album",
+	"editor.create.anime": "New anime",
+	"editor.create.audiobook": "New audiobook",
+	"editor.create.book": "New book",
+	"editor.create.comic-book": "New comic book",
+	"editor.create.company": "New company",
+	"editor.create.episode": "New episode",
+	"editor.create.franchise": "New game franchise",
+	"editor.create.genre": "New genre",
+	"editor.create.manga": "New manga",
+	"editor.create.movie": "New movie",
+	"editor.create.music": "New song",
+	"editor.create.person": "New person",
+	"editor.create.podcast": "New podcast",
+	"editor.create.season": "New season",
+	"editor.create.series": {
+		"message": "New series",
+		"description": "Title of the form for a new series of books, movies, audiobooks or comics."
+	},
+	"editor.create.show": "New show",
+	"editor.create.video": "New video",
+	"editor.create.video-game": "New video game",
+	"editor.create.visual-novel": "New visual novel",
+	"editor.credits.artists": {
+		"message": "Artists",
+		"description": "Section of a form where someone links the artists of a song or album."
+	},
+	"editor.credits.authors": {
+		"message": "Authors and contributors",
+		"description": "Section of a form where someone links the people who made a book, comic or manga."
+	},
+	"editor.credits.companies": {
+		"message": "Companies",
+		"description": "Section of a form where someone links the companies that made a title."
+	},
+	"editor.credits.people": {
+		"message": "People",
+		"description": "Section of a form where someone links the people who made a title."
+	},
+	"editor.credits.publishers": {
+		"message": "Publishers",
+		"description": "Section of a form where someone links the companies that published a book."
+	},
+	"music.artists-label": "Artists",
+	"music.artists-more": {
+		"message": "{names} and more",
+		"description": "A song's first artists when it has others too. {names} is a list of names."
+	},
+	"title.delete": {
+		"message": "Delete title…",
+		"description": "Menu item that deletes a movie, book or other title the person created."
+	},
+	"title.delete-action": "Delete title",
+	"title.delete-detail": {
+		"message": "{parts, select, seasons {“{name}”, its seasons and episodes, and your history and reviews of them will be deleted for good.} episodes {“{name}”, its episodes, and your history and reviews of them will be deleted for good.} none {“{name}” and your history and reviews of it will be deleted for good.} other {“{name}” and your history and reviews of it will be deleted for good.}}",
+		"description": "{name} is the title being deleted; {parts} says what it contains."
+	},
+	"title.delete-title": "Delete this title?",
+	"title.deleted": {
+		"message": "{name} was deleted.",
+		"description": "Notice after deleting a title the person created. {name} is the title."
+	},
+	"title.search-web": {
+		"message": "Search the web",
+		"description": "Menu item that searches the web for a title."
 	}
 }

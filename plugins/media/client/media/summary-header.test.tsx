@@ -3,9 +3,10 @@ import { expect } from "bun:test";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, getByRole, queryByRole, waitFor } from "@testing-library/dom";
+import { fireEvent, getAllByRole, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
+import { fixtureLogger } from "../../tests/client/flat-media/schema-fixture";
 import {
 	decodeFlatSummary,
 	fixtureSummaryRecipe,
@@ -45,7 +46,6 @@ it.live(
 				<MediaSummaryHeader
 					media={media}
 					compact={false}
-					settled={undefined}
 					detail={headerDetail}
 					artwork={{ aspect: "portrait" }}
 				/>,
@@ -90,7 +90,6 @@ it.live("withholds the canonical poster while localized artwork is pending", () 
 			<MediaSummaryHeader
 				media={value}
 				compact={false}
-				settled={undefined}
 				detail={headerDetail}
 				artwork={{ aspect: "portrait" }}
 			/>
@@ -144,6 +143,53 @@ it.live(
 				yield* Effect.promise(() =>
 					waitFor(() => expect(opened).toEqual(["https://example.test", "https://example.test"])),
 				);
+			} finally {
+				mounted.unmount();
+			}
+		}),
+	testTimeout,
+);
+
+const menuLabels = (container: HTMLElement) => {
+	clickRyotElement(getByRole(container, "button", { name: "More actions" }));
+	return getAllByRole(document.body, "menuitem").map((item) => item.textContent);
+};
+
+it.live.each([
+	{
+		state: "untracked",
+		buttons: ["Mark as watched", "Add to backlog"],
+		menu: ["Log activity", "Rate or review", "Change collections", "Owned copies"],
+	},
+	{
+		state: "complete",
+		buttons: ["Watched again", "Rate or review"],
+		menu: ["Log activity", "Change collections", "Owned copies"],
+	},
+] as const)(
+	"leads a $state movie with two buttons and keeps the rest in the menu",
+	({ menu, state, buttons }) =>
+		Effect.sync(() => {
+			const media = decodeFlatSummary(fixtureSummaryRecipe, { state, schemaSlug: "movie" });
+			const mounted = mountRyotClient(
+				{},
+				<MediaSummaryHeader
+					media={media}
+					compact={false}
+					artwork={{ aspect: "portrait" }}
+					detail={{
+						...headerDetail,
+						rail: { ownable: true, markable: media, logActivity: fixtureLogger },
+					}}
+				/>,
+			);
+			try {
+				for (const name of buttons) {
+					expect(getByRole(mounted.container, "button", { name })).toBeDefined();
+				}
+				const labels = menuLabels(mounted.container);
+				expect(labels.slice(0, menu.length)).toEqual([...menu]);
+				expect(labels.at(-1)).toBe("Delete your data…");
 			} finally {
 				mounted.unmount();
 			}

@@ -25,14 +25,13 @@ import { MediaEnrichmentError, useMediaEnrichment } from "./enrichment";
 import { MediaEntityRailSection } from "./entity-rail";
 import { imageRendition } from "./image";
 import { useMediaGallery } from "./image-gallery";
+import { galleryTileAspect } from "./image-gallery-state";
 import { MediaLibraryTitle } from "./library-title";
 import {
-	mediaCharacterLabel,
 	type MediaCompany,
 	mediaCompanyAsset,
 	type MediaCreditPerson,
-	mediaCreditRolesLabel,
-	mediaListLabel,
+	mediaCreditRoleLine,
 	type MediaOverviewState,
 	mediaPersonAsset,
 	type MediaRecommendation,
@@ -79,7 +78,7 @@ export type MediaOverviewRelationsRender<Overview> = (input: {
 type MediaOverviewSubject = Parameters<typeof mediaGalleryPreview>[0] &
 	Pick<
 		MediaSummaryFields,
-		"id" | "name" | "imageCount" | "assetStatus" | "relatedPopulationStatus"
+		"id" | "name" | "isCustom" | "imageCount" | "assetStatus" | "relatedPopulationStatus"
 	>;
 
 function MediaRegionWatchProvidersSection(props: {
@@ -105,9 +104,20 @@ function MediaRegionWatchProvidersSection(props: {
 	);
 }
 
+const hasImagesToShow = (media: MediaOverviewSubject) => {
+	const cover = mediaSummaryArtworkAsset(media);
+	const onlyCover =
+		media.imageCount === 1 &&
+		cover !== undefined &&
+		media.firstPreviewImage !== null &&
+		assetKey(media.firstPreviewImage) === assetKey(cover);
+	return mediaHasUnfetchedImages(media) || (media.imageCount > 0 && !onlyCover);
+};
+
 function MediaImageGallerySection(props: {
 	readonly compact: boolean;
 	readonly safeAreaTop: number;
+	readonly aspect: EntityArtworkShape;
 	readonly media: MediaOverviewSubject;
 }) {
 	const text = useMediaMessages();
@@ -118,13 +128,7 @@ function MediaImageGallerySection(props: {
 		safeAreaTop: props.safeAreaTop,
 	});
 	const preview = mediaGalleryPreview(media);
-	const cover = mediaSummaryArtworkAsset(media);
-	const onlyCover =
-		media.imageCount === 1 &&
-		cover !== undefined &&
-		media.firstPreviewImage !== null &&
-		assetKey(media.firstPreviewImage) === assetKey(cover);
-	if (!mediaHasUnfetchedImages(media) && (media.imageCount === 0 || onlyCover)) {
+	if (!hasImagesToShow(media)) {
 		return null;
 	}
 	return (
@@ -144,7 +148,13 @@ function MediaImageGallerySection(props: {
 								monogram={media.name}
 								key={assetKey(asset)}
 								asset={imageRendition(asset, "thumbnail")}
-								className={clsx("aspect-video", compact ? "w-64" : "w-96")}
+								fit={asset.purpose === "logo" ? "logo" : "cover"}
+								className={clsx(
+									props.aspect === "square" && asset.purpose === "cover"
+										? "aspect-square"
+										: galleryTileAspect(asset.purpose),
+									compact ? "h-36" : "h-54",
+								)}
 							/>
 						))}
 					</Shelf>
@@ -336,6 +346,7 @@ export function MediaOverview<Overview>(props: {
 	readonly safeAreaTop: number;
 	readonly noticeTitle: LocalMessage;
 	readonly refreshStatus?: ReactNode;
+	readonly aspect: EntityArtworkShape;
 	readonly refreshOverview: () => void;
 	readonly media: MediaOverviewSubject;
 	readonly empty?: undefined | MediaStatusCopy;
@@ -345,6 +356,7 @@ export function MediaOverview<Overview>(props: {
 	readonly leading?: undefined | ((input: { readonly compact: boolean }) => ReactNode);
 	readonly trailing?: undefined | ((input: { readonly compact: boolean }) => ReactNode);
 }) {
+	const text = useMediaMessages();
 	const related = props.media.relatedPopulationStatus;
 	const relations =
 		isEnrichmentActive(related) ||
@@ -370,6 +382,7 @@ export function MediaOverview<Overview>(props: {
 			{props.leading?.({ compact: props.compact })}
 			<MediaImageGallerySection
 				media={props.media}
+				aspect={props.aspect}
 				compact={props.compact}
 				safeAreaTop={props.safeAreaTop}
 			/>
@@ -384,6 +397,15 @@ export function MediaOverview<Overview>(props: {
 				refresh={props.refreshOverview}
 			/>
 			{props.trailing?.({ compact: props.compact })}
+			{props.media.isCustom && !relations && !hasImagesToShow(props.media) ? (
+				// The extra sections render nothing when they have nothing, leaving this on its own.
+				<div className="hidden only:block">
+					<EmptyState
+						title={text("overview.custom-empty-title")}
+						description={text("overview.custom-empty-detail")}
+					/>
+				</div>
+			) : null}
 		</div>
 	);
 }
@@ -410,9 +432,7 @@ export function MediaPeopleSection(props: {
 		>
 			<Shelf label={props.title} compact={props.compact}>
 				{props.people.map((person) => {
-					const roles = mediaCreditRolesLabel({ text, formatters }, person);
-					const departments = mediaListLabel(formatters, person.departments ?? null);
-					const character = mediaCharacterLabel(text, person.character ?? null);
+					const role = mediaCreditRoleLine({ text, formatters }, person);
 					return (
 						<PluginLink
 							key={person.id}
@@ -437,16 +457,8 @@ export function MediaPeopleSection(props: {
 									isInMediaLibrary={person.isInMediaLibrary}
 									className="line-clamp-2 text-center font-medium text-label"
 								/>
-								{roles === undefined ? null : (
-									<p className="line-clamp-1 text-center text-micro text-text-muted">{roles}</p>
-								)}
-								{character === undefined ? null : (
-									<p className="line-clamp-1 text-center text-micro text-text-muted">{character}</p>
-								)}
-								{departments === undefined ? null : (
-									<p className="line-clamp-1 text-center text-micro text-text-muted">
-										{departments}
-									</p>
+								{role === undefined ? null : (
+									<p className="line-clamp-2 text-center text-micro text-text-muted">{role}</p>
 								)}
 							</div>
 						</PluginLink>
@@ -554,7 +566,7 @@ function MediaCompaniesSection(props: {
 		>
 			<div className="flex flex-col gap-3.5">
 				{props.companies.map((company) => {
-					const roles = mediaCreditRolesLabel({ text, formatters }, company);
+					const roles = mediaCreditRoleLine({ text, formatters }, company);
 					return (
 						<PluginLink
 							key={company.id}
@@ -564,7 +576,7 @@ function MediaCompaniesSection(props: {
 							className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
 						>
 							<AssetArtWell
-								fit="contain"
+								fit="logo"
 								monogram={company.name}
 								className="h-9 w-9 shrink-0"
 								asset={mediaCompanyAsset(company)}

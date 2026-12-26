@@ -7,15 +7,17 @@ import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
-import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
+import { parsePublishDate, parsePublishYear } from "../../../lib/publish-date";
 import { recordsValue } from "../../../lib/records";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	bcp47ToTvdb,
 	buildTranslationResult,
 	collectCompanies,
 	collectImages,
 	collectPeople,
+	collectTrailers,
 	getLocalizedArtwork,
 	getTranslationFields,
 	isTvdbCompanyInventory,
@@ -25,7 +27,9 @@ import {
 } from "../../../lib/vendors/tvdb";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchTvdb(host, input, { type: "movie", nameKeys: ["name", "title"] }),
+	searchWithYear(input, (request) =>
+		searchTvdb(host, request, { type: "movie", year: request.year, nameKeys: ["name", "title"] }),
+	),
 );
 
 export const details = defineProviderOperation("details", (input, host) => {
@@ -93,6 +97,8 @@ export const details = defineProviderOperation("details", (input, host) => {
 				runtime,
 				sourceUrl,
 				publishYear,
+				publishDate: parsePublishDate(firstAired),
+				trailers: collectTrailers(movie["trailers"]),
 				description: normalizePlainDescription(translation.description ?? movie["overview"]),
 			},
 			relatedEntityGroups: [

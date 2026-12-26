@@ -1,12 +1,11 @@
 import { workoutCardsRecipe } from "@ryot-io/fitness-plugin/workout-list-recipes";
 import { randomUuid } from "@ryot-io/testing/random";
-import { Effect } from "effect";
+import { Effect, Schedule } from "effect";
 import { Playwright, PlaywrightSpawner } from "effect-playwright";
 
 import { createAuthenticatedClient, listEventsForEntity } from "~/fixtures/kernel";
 import {
 	createExerciseEntityFixture,
-	createMeasurementMetric,
 	createWorkoutTemplateEntityFixture,
 	discardDraft,
 	draftHeading,
@@ -20,9 +19,10 @@ import {
 	seedExerciseWorkout,
 	submitDraft,
 	updateExerciseOverrides,
+	weightMetricId,
 } from "~/fixtures/plugins/fitness";
 import { requirePresent } from "~/support/assertions";
-import { pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
+import { openPluginPreferences, pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 
@@ -30,6 +30,13 @@ const WORKOUT_DETAILS = "Workout details";
 
 const startWorkoutFromList = (frame: Playwright.FrameLocator) =>
 	frame.locator('button[aria-keyshortcuts="A"]').filter({ hasText: "Start workout" });
+
+const storedDraft = (page: Playwright.Page) =>
+	page.evaluate(() =>
+		localStorage.getItem(
+			Object.keys(localStorage).find((key) => key.includes("fitness-workout-editor-draft")) ?? "",
+		),
+	);
 
 const swipeBack = (page: Playwright.Page) =>
 	Effect.gen(function* () {
@@ -134,14 +141,14 @@ it.live("retains a competing historical edit instead of overwriting a newer save
 it.live("keeps independently saved zero measurements when the workout is discarded", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
-		const metric = yield* createMeasurementMetric(client, { name: "Weight" });
+		const metricId = yield* weightMetricId(client);
 		const page = yield* (yield* Playwright.Browser).newPage();
 		yield* signInThroughHostedOAuth(page, email, password);
 		const frame = yield* openFitnessPage(page, "/p/ryot/fitness/workouts/new");
 		yield* frame.getByRole("button", { exact: true, name: "Log measurement" }).click();
 		const measurement = frame.getByRole("dialog", { exact: true, name: "Log measurement" });
 		yield* measurement.getByLabel("Weight (kg)", { exact: true }).fill("0");
-		yield* measurement.getByLabel("Comment (optional)").fill("Saved independently");
+		yield* measurement.getByLabel("Note (optional)").fill("Saved independently");
 		yield* measurement.getByRole("button", { exact: true, name: "Save" }).click();
 		yield* measurement.waitFor({ state: "hidden" });
 		yield* discardDraft(frame);
@@ -150,7 +157,7 @@ it.live("keeps independently saved zero measurements when the workout is discard
 			.getByRole("article", { name: "Fitness: Logged Weight" })
 			.getByText("Saved", { exact: true })
 			.waitFor({ state: "visible" });
-		const readings = yield* listEventsForEntity(client, metric.entityId, undefined, 100);
+		const readings = yield* listEventsForEntity(client, metricId, undefined, 100);
 		expect(readings).toMatchObject([{ properties: { value: 0 } }]);
 		yield* page.goto(`${getFrontendUrl()}/v/p/ryot/fitness/all-measurements`);
 		yield* frame.getByText("Saved independently", { exact: true }).waitFor({ state: "visible" });
@@ -299,6 +306,17 @@ it.live("repeats, recovers, saves and edits a workout through registered Fitness
 			.waitFor({ state: "visible" });
 		yield* frame.getByText("Active time", { exact: true }).waitFor({ state: "visible" });
 		yield* frame.getByRole("button", { exact: true, name: "Edit" }).click();
+		yield* frame.getByRole("button", { exact: true, name: "Add exercises" }).click();
+		const picker = frame.getByRole("dialog", { exact: true, name: "Add exercises" });
+		yield* picker.waitFor({ state: "visible" });
+		yield* page.goBack();
+		yield* picker.waitFor({ state: "hidden" });
+		yield* renameDraft(frame, WORKOUT_DETAILS, `${name} abandoned`);
+		yield* page.goBack();
+		const leave = frame.getByRole("dialog", { exact: true, name: "Save changes?" });
+		yield* leave.getByRole("button", { exact: true, name: "Discard changes" }).click();
+		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
+		yield* frame.getByRole("button", { exact: true, name: "Edit" }).click();
 		yield* renameDraft(frame, WORKOUT_DETAILS, `${name} edited`);
 		const savedId = yield* saveDraft(page, frame, {
 			name: `${name} edited`,
@@ -341,22 +359,21 @@ it.live("keeps a rest timer after reopening a workout from Home without native a
 			entryPath: "/home",
 			manualPermissions: true,
 		});
-		yield* page.getByRole("button", { exact: true, name: "Review" }).click();
+		yield* page.getByRole("button", { exact: true, name: "Dismiss" }).click();
 		yield* page.getByRole("button", { exact: true, name: "Allow" }).click();
 		const home = page.locator('iframe[title="Home plugin"]').contentFrame();
-		yield* home.getByRole("link", { exact: true, name: `Start ${name}` }).click();
+		yield* home.getByRole("link", { name }).click();
 		const frame = pluginFrame(page);
 		const deny = page.getByRole("button", { exact: true, name: "Don't allow" });
-		yield* page.getByRole("dialog", { name: "Allow Fitness to keep the screen awake?" }).waitFor();
+		yield* page.getByRole("dialog", { name: "Let Fitness use this device?" }).waitFor();
 		yield* deny.click();
+		const saved = yield* storedDraft(page);
 		yield* frame.getByRole("button", { exact: true, name: "Complete set 1" }).click();
-		yield* page.getByRole("dialog", { name: "Allow Fitness to schedule alerts?" }).waitFor();
-		yield* deny.click();
 		const rest = frame.getByRole("timer", { name: "Rest remaining" });
 		yield* rest.waitFor();
-		yield* frame
-			.getByText("Some alerts aren't available on this device.", { exact: true })
-			.waitFor();
+		yield* storedDraft(page).pipe(
+			Effect.repeat({ until: (value) => value !== saved, schedule: Schedule.spaced("20 millis") }),
+		);
 		yield* page.reload();
 		yield* rest.waitFor();
 		yield* frame.getByText("Bench press", { exact: true }).first().waitFor();
@@ -366,8 +383,7 @@ it.live("keeps a rest timer after reopening a workout from Home without native a
 		yield* submitDraft(frame, { review: "Finish", confirm: "Save workout" });
 		yield* page.waitForURL((url) => url.pathname.startsWith("/e/"));
 		yield* draftHeading(frame, name).waitFor();
-		yield* page.goto(getFrontendUrl() + "/settings/plugin-preferences");
-		yield* page.getByRole("link", { exact: true, name: "Fitness" }).click();
+		yield* openPluginPreferences(page, "Fitness");
 		const alerts = page.getByRole("switch", { exact: true, name: "Schedule alerts" });
 		yield* alerts.waitFor();
 		for (const checked of ["false", "true"]) {
@@ -404,8 +420,7 @@ it.live("starts workouts from list Add and templates while guarding another draf
 		yield* page.waitForURL(`${getFrontendUrl()}/p/ryot/fitness/workout-editor`);
 		yield* draftHeading(frame, name).waitFor({ state: "visible" });
 		yield* discardDraft(frame);
-		yield* frame.getByText("No workout in progress", { exact: true }).waitFor({ state: "visible" });
-		yield* page.goto(`${getFrontendUrl()}/e/${workoutTemplateId}`);
+		yield* page.waitForURL(`${getFrontendUrl()}/e/${workoutTemplateId}`);
 		yield* frame.getByRole("button", { exact: false, name: "Edit template" }).click();
 		yield* frame.getByText("Planning a template", { exact: true }).waitFor({ state: "visible" });
 		expect(yield* frame.getByText("Editing a saved workout", { exact: true }).count).toBe(0);

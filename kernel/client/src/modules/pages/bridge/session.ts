@@ -213,7 +213,7 @@ export type PluginBridgeHostHandlers = PluginBridgeCallbacks & {
 	readonly onNavigateBack: () => void;
 	readonly viewport: PluginBridgeViewportInsets;
 	readonly navigation: PluginBridgeNavigationState;
-	readonly onOverlayState: (count: number) => void;
+	readonly onOverlayState: (overlays: Omit<PluginBridgeOverlayState, "type">) => void;
 	readonly onHostScreen: (request: HostScreenRequest) => Effect.Effect<HostScreenOutcome>;
 	readonly onDevice: (request: PluginDeviceRequest) => Effect.Effect<PluginDeviceOutcome>;
 	readonly onIosLiveActivity: (
@@ -365,7 +365,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 			overlayDismiss = undefined;
 		}
 		overlayCount = 0;
-		options.onOverlayState(0);
+		options.onOverlayState({ count: 0, covering: 0 });
 		if (notify) {
 			try {
 				port.postMessage({ reason: next, type: "lifecycle-close" });
@@ -421,7 +421,8 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 	function sendViewport(next: PluginBridgeViewportInsets) {
 		if (
 			viewport.safeAreaTop === next.safeAreaTop &&
-			viewport.safeAreaBottom === next.safeAreaBottom
+			viewport.safeAreaBottom === next.safeAreaBottom &&
+			JSON.stringify(viewport.inlineBox) === JSON.stringify(next.inlineBox)
 		) {
 			return;
 		}
@@ -461,7 +462,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 		overlayDismiss?.cancelTimeout();
 		overlayDismiss = undefined;
 		overlayCount = 0;
-		options.onOverlayState(0);
+		options.onOverlayState({ count: 0, covering: 0 });
 		options.onPageShortcuts([]);
 		documentGeneration += 1;
 		post({
@@ -571,7 +572,7 @@ export function openPluginBridge(options: PluginBridgeOptions): PluginBridgeSess
 
 	function handleOverlayState(request: PluginBridgeOverlayState) {
 		overlayCount = request.count;
-		options.onOverlayState(request.count);
+		options.onOverlayState({ count: request.count, covering: request.covering });
 	}
 
 	function handleOverlayDismissResult(result: PluginBridgeDismissOverlayResult) {

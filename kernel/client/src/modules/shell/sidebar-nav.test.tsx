@@ -3,7 +3,7 @@ import { describe, expect } from "bun:test";
 import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import * as axe from "axe-core";
 import { Effect } from "effect";
@@ -30,17 +30,24 @@ const queue: ApplicationDestination = {
 	packageId: PluginPackageId.make("ryot/fixture"),
 };
 
-const movieNight: ApplicationDestination = {
+const plantNight: ApplicationDestination = {
 	search: [],
 	packageId: null,
 	icon: "layers-3",
 	kind: "collection",
-	name: "Movie night",
-	slug: "movie-night",
+	name: "Plant night",
+	slug: "plant-night",
 	installationId: null,
-	href: "/e/movie-night",
-	key: "collection:movie-night",
+	href: "/e/plant-night",
+	key: "collection:plant-night",
 };
+
+const page = (name: string, secondary?: true): ApplicationDestination => ({
+	...queue,
+	name,
+	key: name,
+	plugin: { name: "Garden", ...(secondary ? { secondary } : {}) },
+});
 
 const navigation: SidebarDestinations = { items: [], status: "ready" };
 
@@ -57,7 +64,7 @@ const renderSidebar = (overrides: Partial<SidebarNavProps> = {}) =>
 			showSearchShortcut={false}
 			onNavigate={() => undefined}
 			onOpenSearch={() => undefined}
-			destinations={{ ...navigation, items: [movieNight, queue] }}
+			destinations={{ ...navigation, items: [plantNight, queue] }}
 			{...overrides}
 		/>,
 		{ wrapper },
@@ -86,6 +93,22 @@ describe("sidebar navigation", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Open command center" }));
 		fireEvent.click(screen.getByRole("button", { name: "Edit navigation" }));
 		expect(opened).toEqual(["search", "edit"]);
+	});
+
+	it("groups pages by plugin and folds the ones people rarely open", () => {
+		const items = [page("Beds"), plantNight, page("Growers", true), page("Plots", true)];
+		const view = renderSidebar({ destinations: { items, status: "ready" } });
+
+		expect(within(screen.getByRole("group", { name: "Garden" })).getAllByRole("link")).toHaveLength(
+			1,
+		);
+		expect(pageNames()).toEqual(["Beds", "Plant night"]);
+		fireEvent.click(screen.getByRole("button", { name: "More" }));
+		expect(pageNames()).toEqual(["Beds", "Growers", "Plots", "Plant night"]);
+
+		view.unmount();
+		renderSidebar({ activeKey: "Plots", destinations: { items, status: "ready" } });
+		expect(screen.getByRole("link", { name: "Plots" }).getAttribute("aria-current")).toBe("page");
 	});
 
 	it.live(

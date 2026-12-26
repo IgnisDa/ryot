@@ -4,6 +4,7 @@ import { Function, Schema } from "effect";
 import { JsonValue } from "../../schema/json";
 import { TimeZone } from "../../schema/time-zone";
 import { strictStruct } from "../../schema/utils";
+import { EntityPresentationSource } from "../entities/presentation";
 import { PluginIdentityReference } from "../plugins/references";
 import { CastTarget, DateBucketUnit, JsonPath, TransformName } from "./grammar";
 
@@ -145,6 +146,11 @@ export type PredicateOf<D extends LanguageDialect> =
 			readonly right: ScalarExpressionOf<D>;
 	  }
 	| {
+			readonly type: "resembles";
+			readonly left: ScalarExpressionOf<D>;
+			readonly right: ScalarExpressionOf<D>;
+	  }
+	| {
 			readonly type: "startsWith";
 			readonly left: ScalarExpressionOf<D>;
 			readonly right: ScalarExpressionOf<D>;
@@ -198,6 +204,11 @@ export type ScalarExpressionOf<D extends LanguageDialect> =
 	| {
 			readonly type: "coalesce";
 			readonly values: readonly [ScalarExpressionOf<D>, ...ScalarExpressionOf<D>[]];
+	  }
+	| {
+			readonly type: "resemblance";
+			readonly left: ScalarExpressionOf<D>;
+			readonly right: ScalarExpressionOf<D>;
 	  }
 	| {
 			readonly type: "transform";
@@ -387,6 +398,7 @@ export const languageCodecs = <
 			input.exists,
 			input.jsonExists,
 			binary("contains"),
+			binary("resembles"),
 			binary("startsWith"),
 			unary("isNotNull"),
 			strictStruct({
@@ -439,6 +451,7 @@ export const languageCodecs = <
 			unary("integer"),
 			unary("isNotNull"),
 			unary("round"),
+			binary("resemblance"),
 			strictStruct({
 				expr: input.expression,
 				timeZone: input.timeZone,
@@ -735,6 +748,7 @@ export const languageMapper = (input: Partial<LanguageMapping>) => {
 					...(value.where === undefined ? {} : { where: predicate(value.where) }),
 				};
 			case "arithmetic":
+			case "resemblance":
 				return { ...value, left: expression(value.left), right: expression(value.right) };
 			case "conditional":
 				return {
@@ -762,6 +776,7 @@ export const languageMapper = (input: Partial<LanguageMapping>) => {
 			case "exists":
 				return { ...value, query: querySet(value.query) };
 			case "contains":
+			case "resembles":
 			case "comparison":
 			case "startsWith":
 				return { ...value, left: expression(value.left), right: expression(value.right) };
@@ -864,7 +879,12 @@ export const RowsPageInfo = strictStruct({
 }).annotate({ identifier: "RyotQLRowsPageInfo" });
 
 export const rowsResultSchema = <Item extends Schema.Top>(item: Item) =>
-	strictStruct({ pageInfo: RowsPageInfo, items: Schema.Array(item), type: Schema.Literal("rows") });
+	strictStruct({
+		pageInfo: RowsPageInfo,
+		items: Schema.Array(item),
+		type: Schema.Literal("rows"),
+		presentations: Schema.optional(Schema.Array(EntityPresentationSource)),
+	});
 
 export const RowsResult = rowsResultSchema(Schema.Record(Schema.String, ResultValue)).annotate({
 	identifier: "RyotQLRowsResult",

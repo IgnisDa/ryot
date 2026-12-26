@@ -3,7 +3,7 @@ import { createRyotQuery, useRyotQuery } from "@ryot-io/plugin-client-sdk/react"
 import { Array, Effect } from "@ryot-io/plugin-kit/effect";
 import { type PaginationError, readAllPages } from "@ryot-io/plugin-kit/ryotql";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
-import { Select } from "@ryot-io/plugin-ui-sdk";
+import { Field, Select } from "@ryot-io/plugin-ui-sdk";
 import { useEffect, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -129,23 +129,26 @@ export function ReviewAboutSelect(props: {
 		return null;
 	}
 	return (
-		<div className="flex flex-col gap-1.5">
-			<Select
-				disabled={data === undefined}
-				value={value ?? NO_OCCURRENCE}
-				label={copy.text("review.about")}
-				onChange={(choice) => onChange(choice === NO_OCCURRENCE ? null : choice)}
-				choices={[
-					{ value: NO_OCCURRENCE, label: copy.text("review.about-none") },
-					...occurrences.map((occurrence) => ({
-						value: occurrence.id,
-						label: mediaReviewOccurrenceChoiceLabel(copy, occurrence),
-					})),
-				]}
-			/>
-			{props.completion === "pending" ? (
-				<p className="text-micro text-text-muted">{copy.text("review.about-pending")}</p>
-			) : null}
-		</div>
+		<Field
+			label={copy.text("review.about")}
+			hint={props.completion === "pending" ? copy.text("review.about-pending") : undefined}
+		>
+			{(control) => (
+				<Select
+					id={control.id}
+					disabled={data === undefined}
+					value={value ?? NO_OCCURRENCE}
+					label={copy.text("review.about")}
+					onChange={(choice) => onChange(choice === NO_OCCURRENCE ? null : choice)}
+					choices={[
+						{ value: NO_OCCURRENCE, label: copy.text("review.about-none") },
+						...occurrences.map((occurrence) => ({
+							value: occurrence.id,
+							label: mediaReviewOccurrenceChoiceLabel(copy, occurrence),
+						})),
+					]}
+				/>
+			)}
+		</Field>
 	);
 }

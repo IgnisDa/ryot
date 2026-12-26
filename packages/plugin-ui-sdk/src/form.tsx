@@ -249,7 +249,8 @@ const formHook = createFormHook({
 	formComponents: { SubmitButton },
 	defaultFormOptions: {
 		errorVisibility: createErrorVisibility(
-			({ state, fieldState }) => fieldState.meta.isBlurred || state.submissionAttempts > 0,
+			({ state, fieldState }) =>
+				(state.isDirty && fieldState.meta.isBlurred) || state.submissionAttempts > 0,
 		),
 	},
 	fieldComponents: {

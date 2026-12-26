@@ -1,12 +1,5 @@
-import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import { type Compared, type Text, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import {
-	type Metric,
-	metricDelta,
-	MetricGrid,
-	QueryStatus,
-	ReportText,
-} from "@ryot-io/plugin-ui-sdk";
+import { type Metric, metricDelta, MetricGrid, QueryStatus } from "@ryot-io/plugin-ui-sdk";
 
 import type { fitnessMetricDefinitions } from "../../shared/fitness-metrics";
 import { type FitnessText, useCountUnits, useFitnessMessages } from "../messages";
@@ -77,7 +70,6 @@ function SummaryContent({
 }) {
 	const text = useFitnessMessages();
 	const units = useCountUnits();
-	const periodCaption = usePeriodCaption();
 	const current = summary.current;
 	const previous = summary.previous;
 	const processing = processingHint(text, current.processing);
@@ -137,16 +129,6 @@ function SummaryContent({
 			className="flex min-w-0 flex-col gap-3"
 			aria-label={text("client.analytics.summary.label")}
 		>
-			<ReportText>
-				<p className="text-label text-text-muted">
-					{summary.reporting.resolved.previous === null
-						? periodCaption(summary.reporting.resolved.current)
-						: text("client.analytics.summary.compared", {
-								current: periodCaption(summary.reporting.resolved.current),
-								previous: periodCaption(summary.reporting.resolved.previous),
-							})}
-				</p>
-			</ReportText>
 			<MetricGrid
 				variant="tiles"
 				compact={compact}

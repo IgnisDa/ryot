@@ -5,7 +5,7 @@ import { Playwright, PlaywrightSpawner } from "effect-playwright";
 import { createAuthenticatedClient } from "~/fixtures/kernel/auth";
 import { diary } from "~/fixtures/kernel/trackers";
 import { requirePresent } from "~/support/assertions";
-import { signInThroughHostedOAuth } from "~/support/browser";
+import { activePluginIframe, signInThroughHostedOAuth } from "~/support/browser";
 import { expect, it } from "~/support/effect-test";
 import { getFrontendUrl } from "~/support/harness-target";
 import { nowIso } from "~/support/time";
@@ -85,6 +85,7 @@ it.live("logs from a private tracker on the phone and shows the previous answer 
 		const lookup = yield* browser.newPage({ viewport: { width: 1280, height: 844 } });
 		yield* signInThroughHostedOAuth(lookup, email, password, { entryPath: "/home" });
 		yield* lookup.getByTestId("desktop-sidebar").getByText("Dining diary").waitFor();
+		yield* activePluginIframe(lookup).first().waitFor();
 		yield* lookup.keyboard.press("ControlOrMeta+K");
 		const search = lookup.getByRole("dialog", { name: "Command center" });
 		yield* search.getByRole("combobox", { name: "Search commands" }).fill("Soup");

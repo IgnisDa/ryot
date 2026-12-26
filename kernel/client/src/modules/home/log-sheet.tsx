@@ -9,6 +9,7 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import {
+	acceptDecimalComma,
 	Button,
 	Dialog,
 	FieldMessage,
@@ -63,7 +64,6 @@ const failureMessage = (failure: LogFailure, kept: boolean) => {
 
 export function LogShortcutSheet(props: {
 	readonly title: Message;
-	readonly compact: boolean;
 	readonly readOnly: boolean;
 	readonly onClose: () => void;
 	readonly onRemove?: () => void;
@@ -82,7 +82,6 @@ export function LogShortcutSheet(props: {
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
 			title={formatDisplayText(t, props.title)}
-			placement={props.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 		>
 			{content}
@@ -231,7 +230,6 @@ function LogForm(
 			triggerRef={props.triggerRef}
 			dismissible={!mutation.isPending}
 			title={formatDisplayText(t, props.title)}
-			placement={props.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			footer={
 				<>
@@ -292,6 +290,7 @@ function LogForm(
 								aria-describedby={invalid ? errorId : undefined}
 								className="w-full min-w-0 flex-1 bg-transparent font-display text-display text-text tabular-nums outline-none placeholder:text-text-muted disabled:opacity-60"
 								onChange={(event) => {
+									acceptDecimalComma(event);
 									const value = event.currentTarget.value;
 									setText(value);
 									setInvalid(false);

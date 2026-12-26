@@ -69,6 +69,7 @@ export function SessionStart(props: {
 	readonly arrangement: undefined | Arrangement;
 }) {
 	const home = useRyotQuery(homeQuery);
+	const [adding, setAdding] = useState(false);
 	const data = props.arrangement;
 	const pins = data === undefined ? [] : pinnedActions(data);
 	const shortcuts = home.data?.home.length ?? 0;
@@ -87,7 +88,9 @@ export function SessionStart(props: {
 		<div className="grid min-h-[70dvh] grid-rows-[1fr_auto] gap-8">
 			<div className="grid content-start gap-8">
 				{launch}
-				{shortcuts > 0 ? <ShortcutList compact={props.compact} readOnly={props.readOnly} /> : null}
+				{shortcuts > 0 ? (
+					<ShortcutList adding={adding} readOnly={props.readOnly} onAddingChange={setAdding} />
+				) : null}
 				{data !== undefined && home.data !== undefined && pins.length === 0 && shortcuts === 0 ? (
 					<EmptyStart catalog={data.catalog} readOnly={props.readOnly} />
 				) : null}

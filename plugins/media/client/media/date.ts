@@ -5,8 +5,12 @@ import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 export const formatLocalDateKey = (value: string) => localDay(Date.parse(value));
 
-export const localDayCount = (earliest: string, latest: string) =>
-	Math.abs(calendarDaysBetween(formatLocalDateKey(earliest), formatLocalDateKey(latest))) + 1;
+/** The calendar day of a date or of an instant in the user's time zone. */
+export const calendarDateKey = (value: string) =>
+	isCalendarDate(value) ? value : formatLocalDateKey(value);
+
+export const calendarDayCount = (earliest: string, latest: string) =>
+	Math.abs(calendarDaysBetween(earliest, latest)) + 1;
 
 /** A partial provider date such as `1969` stays as written rather than reading as 1 January. */
 export const mediaDateLabel = (formatters: Formatters, value: string) =>

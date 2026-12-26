@@ -17,6 +17,7 @@ type MobileDrawerProps = Omit<SidebarNavProps, "showSearchShortcut"> & {
 	readonly onOpen: () => void;
 	readonly onClose: () => void;
 	readonly swipeToOpen: boolean;
+	readonly onSignOut: () => void;
 	readonly activeSettings: boolean;
 	readonly session: AuthSessionStore;
 	readonly triggerRef: RefObject<null | HTMLElement>;
@@ -77,6 +78,7 @@ export function MobileDrawer(props: MobileDrawerProps) {
 				<footer className="shrink-0 border-t border-border px-3 pt-3">
 					<AccountSummary
 						session={props.session}
+						onSignOut={props.onSignOut}
 						active={props.activeSettings}
 						onNavigate={() => closeThen(props.onNavigateSettings)}
 					/>

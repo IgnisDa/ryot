@@ -4,9 +4,12 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { MediaSandboxError } from "../../../lib/failures";
 import { mediaGenreGroups } from "../../../lib/media-genres";
+import { parsePublishDate } from "../../../lib/publish-date";
+import { positiveInt } from "../../../lib/records";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
 import { createRoleAccumulator, type RoleRelatedEntity } from "../../../lib/role-accumulator";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	getIdentifier,
 	loadMetronJson,
@@ -19,14 +22,6 @@ import {
 } from "../../../lib/vendors/metron";
 
 type SuggestionEntity = { name: string; externalId: string; providerSlug: string };
-
-const parsePublishDate = (value: unknown) => {
-	const date = stringValue(value);
-	if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-		return null;
-	}
-	return date;
-};
 
 const buildPeople = (credits: unknown): RoleRelatedEntity[] => {
 	if (!Array.isArray(credits)) {
@@ -97,46 +92,49 @@ const collectSuggestions = (host: MetronHost, sourceExternalId: string, arcs: un
 	);
 };
 
-export const search = defineProviderOperation("search", (input, host) => {
-	const params = new URLSearchParams({
-		series_name: input.query,
-		page: String(input.page),
-		page_size: String(input.pageSize),
-	});
-	return loadMetronJson(
-		host,
-		`https://metron.cloud/api/issue/?${params.toString()}`,
-		"Metron issue search request failed",
-	).pipe(
-		Effect.map((payloadValue) => {
-			const payload = asRecord(payloadValue);
-			const count = numberValue(payload?.["count"]);
-			const totalItems = count === null ? 0 : Math.max(0, Math.trunc(count));
-			const results = payload?.["results"];
-			const items = asArray(results)
-				.flatMap((issue) => {
-					const record = asRecord(issue);
-					const externalId = getIdentifier(record?.["id"]);
-					const title = metronListedIssueName(record);
-					if (!externalId || !title) {
-						return [];
-					}
-					const image = stringValue(record?.["image"]);
-					const publishYear = parseMetronYear(record?.["cover_date"]);
-					return [
-						{
-							title,
-							externalId,
-							...(image === null ? {} : { imageUrl: image }),
-							...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-						},
-					];
-				})
-				.slice(0, input.pageSize);
-			return { items, details: searchPageDetails(input, totalItems) };
-		}),
-	);
-});
+export const search = defineProviderOperation("search", (input, host) =>
+	searchWithYear(input, ({ page, year, query, pageSize }) => {
+		const params = new URLSearchParams({
+			series_name: query,
+			page: String(page),
+			page_size: String(pageSize),
+			...(year === null ? {} : { cover_year: String(year) }),
+		});
+		return loadMetronJson(
+			host,
+			`https://metron.cloud/api/issue/?${params.toString()}`,
+			"Metron issue search request failed",
+		).pipe(
+			Effect.map((payloadValue) => {
+				const payload = asRecord(payloadValue);
+				const count = numberValue(payload?.["count"]);
+				const totalItems = count === null ? 0 : Math.max(0, Math.trunc(count));
+				const results = payload?.["results"];
+				const items = asArray(results)
+					.flatMap((issue) => {
+						const record = asRecord(issue);
+						const externalId = getIdentifier(record?.["id"]);
+						const title = metronListedIssueName(record);
+						if (!externalId || !title) {
+							return [];
+						}
+						const image = stringValue(record?.["image"]);
+						const publishYear = parseMetronYear(record?.["cover_date"]);
+						return [
+							{
+								title,
+								externalId,
+								...(image === null ? {} : { imageUrl: image }),
+								...(publishYear === null ? {} : { metadata: [publishYear] as const }),
+							},
+						];
+					})
+					.slice(0, pageSize);
+				return { items, details: searchPageDetails({ page, pageSize }, totalItems) };
+			}),
+		);
+	}),
+);
 
 export const details = defineProviderOperation("details", (input, host) =>
 	Effect.gen(function* () {
@@ -153,7 +151,6 @@ export const details = defineProviderOperation("details", (input, host) =>
 			return yield* new MediaSandboxError({ message: "Metron issue is missing its series" });
 		}
 		const format = metronSeriesFormat(seriesRecord["series_type"]);
-		const pageCount = numberValue(payload["page"]);
 		const image = stringValue(payload["image"]);
 		const people = buildPeople(payload["credits"]);
 
@@ -162,10 +159,10 @@ export const details = defineProviderOperation("details", (input, host) =>
 			name: metronIssueName(seriesName, format, payload["number"]),
 			properties: {
 				format,
+				pages: positiveInt(payload["page"]),
 				images: remoteImages([image, "cover"]),
 				publishYear: parseMetronYear(payload["cover_date"]),
 				publishDate: parsePublishDate(payload["cover_date"]),
-				pages: pageCount === null ? null : Math.trunc(pageCount),
 				sourceUrl: `https://metron.cloud/issue/${input.externalId}`,
 				description: yield* normalizeRichDescription(payload["desc"], "https://metron.cloud"),
 			},

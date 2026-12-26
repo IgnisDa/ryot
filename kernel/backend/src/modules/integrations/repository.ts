@@ -1,4 +1,5 @@
 import { DbError } from "@ryot-io/contract/errors";
+import { integrationHealthExcludedFailureCodes } from "@ryot-io/contract/modules/integrations/health";
 import type {
 	IntegrationExtraSettings,
 	IntegrationProvider,
@@ -22,7 +23,6 @@ import { DatabaseSession } from "#platform/db/session";
 import * as schema from "#schema/tables/combined";
 
 import { redactIntegrationForClient } from "./client-redaction";
-import { integrationHealthExcludedFailureCodes } from "./health";
 
 export type IntegrationRecord = IntegrationSnapshot & {
 	readonly userId: UserId;

@@ -29,6 +29,7 @@ import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Layer, ManagedRuntime } from "effect";
+import { useState } from "react";
 
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { ServerOrigin } from "#/api/origin";
@@ -41,6 +42,7 @@ import {
 	makePluginCatalog,
 } from "#/modules/plugins/catalog/service.test-layer";
 import { managedInstallation } from "#/modules/plugins/management/service.test-fixtures";
+import { stubCompactMatchMedia, stubDesktopMatchMedia } from "#/routes/-route-fixtures";
 
 import { AssistantApproval } from "./approval";
 import { AssistantComposer, useAssistantSubmit } from "./composer";
@@ -59,9 +61,12 @@ const catalog: PluginClientCatalog = [
 		isHidden: false,
 		health: "ready",
 		scope: "system",
+		dataAllowed: true,
+		gettingStarted: [],
+		createRoutes: null,
 		contentHash: "hash",
 		hasRootRoute: false,
-		clientEntities: null,
+		activationId: "activation",
 		installationId: "installation",
 		pluginId: PluginId.make("journal"),
 		packageId: PluginPackageId.make("test/journal"),
@@ -74,10 +79,13 @@ const catalog: PluginClientCatalog = [
 		isHidden: true,
 		health: "ready",
 		scope: "system",
+		dataAllowed: true,
+		gettingStarted: [],
+		createRoutes: null,
 		contentHash: "hash",
 		hasRootRoute: false,
-		clientEntities: null,
 		installationId: "hidden",
+		activationId: "activation",
 		pluginId: PluginId.make("tasks"),
 		packageId: PluginPackageId.make("test/tasks"),
 		name: { namespace: "tasks", key: "plugin.name" },
@@ -436,6 +444,46 @@ it.live(
 				yield* Effect.promise(() => screen.findByText("Chatting with Ryo requires Ryot Pro."));
 				expect(screen.queryByRole("textbox")).toBeNull();
 			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
+function LateComposer() {
+	const submit = useAssistantSubmit({});
+	const [ready, setReady] = useState(false);
+	return (
+		<>
+			<button type="button" onClick={() => setReady(true)}>
+				Ready
+			</button>
+			<AssistantComposer submit={submit} disabled={!ready} placeholder={testText("Message Ryo")} />
+		</>
+	);
+}
+
+it.live.each([
+	["a computer", stubDesktopMatchMedia, true],
+	["a phone", stubCompactMatchMedia, false],
+] as const)(
+	"focuses the message box once it can be typed in on %s",
+	([, stubMatchMedia, focuses]) =>
+		Effect.gen(function* () {
+			const restore = stubMatchMedia();
+			const view = mountHostedTestScreen(<LateComposer />, {
+				query: empty,
+				layer: makeAuthenticatedApiStub(),
+			});
+			try {
+				const input = yield* Effect.promise(() =>
+					screen.findByRole("textbox", { name: "Message Ryo" }),
+				);
+				expect(document.activeElement).not.toBe(input);
+				fireEvent.click(screen.getByRole("button", { name: "Ready" }));
+				expect(document.activeElement === input).toBe(focuses);
+			} finally {
+				restore();
 				yield* Effect.promise(view.dispose);
 			}
 		}),

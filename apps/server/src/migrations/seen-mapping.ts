@@ -1,3 +1,5 @@
+import type { TimeZone } from "@ryot-io/contract/schema/time-zone";
+
 import {
 	buildEpisodeAbsentDetailSql,
 	buildEpisodeAmbiguousDetailSql,
@@ -15,6 +17,7 @@ import {
 	buildSeenConsumptionFactsSql,
 	consumptionBasisSql,
 	seenConsumptionPropertiesSql,
+	seenFinishedAtSql,
 } from "./seen-consumption-mapping";
 import {
 	buildAbortOnRowsSql,
@@ -28,7 +31,7 @@ const seenReportPhase = "seen -> event";
 
 const seenCompletesSql = "(f.state = 'completed' OR f.progress = 100)";
 
-export const buildSeenMigrationSql = (mediaPluginId: string) => `
+export const buildSeenMigrationSql = (mediaPluginId: string, reportingTimeZone: TimeZone) => `
 DO $$
 DECLARE
 	prog_inserted int := 0;
@@ -95,7 +98,8 @@ BEGIN
 				))
 			)
 		ELSE ${seenConsumptionPropertiesSql("r", "r.finished_on")} END,
-		r.ordering_time, COALESCE(r.finished_on, r.ordering_time)
+		r.ordering_time,
+		COALESCE(${seenFinishedAtSql("r.finished_on", reportingTimeZone, "started_at")}, r.ordering_time)
 	FROM _legacy_seen_consumption r
 	WHERE (r.state = 'completed' OR (r.state = 'in_progress' AND r.progress = 100))
 		AND (r.entity_schema_slug NOT IN ('show', 'podcast') OR r.episode_entity_id IS NOT NULL);
@@ -141,7 +145,7 @@ BEGIN
 			GROUP BY source.seen_id
 			HAVING count(event.id) <> 1
 				OR bool_or(event.event_schema_slug <> 'item-complete'
-					OR event.properties ?| ARRAY['progressPercent', 'progressPages', 'completionKey',
+					OR event.properties ?| ARRAY['progressPercent', 'completionKey',
 						'sourceProgress'])`,
 	})}
 	SELECT count(*) INTO item_inserted FROM _legacy_seen_events WHERE event_schema_slug = 'item-complete';

@@ -4,8 +4,8 @@ import { useRyot, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-s
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import {
-	type SavedViewRecord,
-	savedViewRecordsRecipe,
+	type LibrarySearchViewRecord,
+	librarySearchViewsRecipe,
 } from "@ryot-io/ryotql-recipes/saved-view-records";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Result } from "effect";
@@ -24,29 +24,31 @@ import {
 	destinationOptions,
 	everyDestination,
 	idleGroups,
-	type LibraryCommit,
-	type LibraryView,
-	libraryViews,
-	runLibrarySearch,
+	loggedOptions,
+	logOptions,
 	scopeCoverage,
 	withinScope,
 } from "#/modules/command-center/model";
 import { type RecentDestination, recordRecent } from "#/modules/command-center/recents";
+import { dailyActions } from "#/modules/home/daily-actions";
+import { recentMomentsQuery } from "#/modules/home/journal-service";
+import { type LibraryCommit, runLibrarySearch } from "#/modules/library-search/search";
+import { type LibraryView, libraryViews } from "#/modules/library-search/views";
 import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/library";
 import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
 
-const SAVED_VIEW_LIMIT = 100;
 const RECORD_QUERY_LIMIT = 120;
 
 type LibraryRecordsState =
 	| { readonly status: "failed" | "pending" }
-	| { readonly status: "ready"; readonly records: readonly SavedViewRecord[] };
+	| { readonly status: "ready"; readonly records: readonly LibrarySearchViewRecord[] };
 
 type CommandCenterProps = {
 	readonly open: boolean;
 	readonly scope: ApiScope;
 	readonly onClose: () => void;
+	readonly onSignOut: () => void;
 	readonly runtime: ClientRuntime;
 	readonly catalog: PluginClientCatalog;
 	readonly onAsk: (text: string) => void;
@@ -67,6 +69,7 @@ export function CommandCenter(props: CommandCenterProps) {
 	const schedule = useRyotSchedule();
 	const arrangement = useRyotQuery(arrangementQuery);
 	const addTypes = useLibraryDestinations(open);
+	const journal = useRyotQuery(recentMomentsQuery, open);
 	const [adding, setAdding] = useState(false);
 	const [query, setQuery] = useState("");
 	const [attempt, setAttempt] = useState(0);
@@ -132,11 +135,7 @@ export function CommandCenter(props: CommandCenterProps) {
 		}
 		return schedule.run(
 			ryot.data
-				.query(
-					savedViewRecordsRecipe,
-					{ includeHidden: true },
-					{ pages: { savedViews: { limit: SAVED_VIEW_LIMIT } } },
-				)
+				.query(librarySearchViewsRecipe, {})
 				.pipe(
 					Effect.match({
 						onFailure: () => setRecordsState({ status: "failed" }),
@@ -203,27 +202,34 @@ export function CommandCenter(props: CommandCenterProps) {
 			groups: idleGroups({
 				t,
 				destinations,
+				logged: loggedOptions(t, journal.data ?? []),
+				log: arranged === undefined ? [] : logOptions(t, dailyActions(arranged)),
 				recents: recents.filter((recent) => withinScope(recent.scope, coverage)).map(recentOption),
 			}),
 		}),
-		[t, recents, coverage, destinations],
-	);
-	const results = useMemo(
-		() =>
-			shown === undefined
-				? idle
-				: commandResults({
-						t,
-						filter,
-						commit: shown,
-						destinations: pages,
-						displayValue: (value) => displayValueText(t, formatters, value),
-					}),
-		[filter, pages, shown, idle, t, formatters],
+		[t, recents, arranged, coverage, destinations, journal.data],
 	);
 	const searching = trimmed !== "";
+	const results = useMemo(
+		() =>
+			searching
+				? commandResults({
+						t,
+						filter,
+						destinations: pages,
+						displayValue: (value) => displayValueText(t, formatters, value),
+						commit: shown ?? { outcomes: [], query: trimmed, complete: false, records: undefined },
+					})
+				: idle,
+		[filter, pages, shown, idle, searching, trimmed, t, formatters],
+	);
 
 	const select = (option: CommandOption) => {
+		if (option.action === "sign-out") {
+			props.onClose();
+			props.onSignOut();
+			return;
+		}
 		const next = recordRecent(recents, {
 			href: option.href,
 			icon: option.icon,
@@ -257,7 +263,7 @@ export function CommandCenter(props: CommandCenterProps) {
 				onClose={close}
 				initialQuery={trimmed}
 				destinations={addTypes.data}
-				onCreate={(href) => {
+				onOpen={(href) => {
 					close();
 					props.onNavigate(href);
 				}}
@@ -279,10 +285,10 @@ export function CommandCenter(props: CommandCenterProps) {
 			query={query}
 			onClosed={reset}
 			onSelect={select}
+			results={results}
 			onClose={props.onClose}
 			onFilterChange={setFilter}
 			stale={searching && !fresh}
-			results={searching ? results : idle}
 			pending={searching && (!fresh || !shown.complete)}
 			onAdd={addTypes.data?.length ? () => setAdding(true) : undefined}
 			ask={searching ? { text: trimmed, onAsk: () => props.onAsk(trimmed) } : undefined}
@@ -296,7 +302,7 @@ export function CommandCenter(props: CommandCenterProps) {
 				...(libraryFailed || addTypes.isError
 					? [t(kernelMessage("client.command-center.library"))]
 					: []),
-				...(searching ? results.failed : []),
+				...results.failed,
 			]}
 			everywhere={
 				searching && widens

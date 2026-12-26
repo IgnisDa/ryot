@@ -43,6 +43,7 @@ export function destinations(
 			href: pluginPath(plugin.packageId),
 			installationId: plugin.installationId,
 			name: stampNamespace(plugin.id, plugin.manifest.metadata.name),
+			plugin: { name: stampNamespace(plugin.id, plugin.manifest.metadata.name) },
 		});
 		if (!Object.keys(client.trackers ?? {}).length) {
 			defaults.push(key);
@@ -83,6 +84,14 @@ export function destinations(
 							actionHref,
 							...(tracker.action ? { action: tracker.action } : {}),
 							...(tracker.suggested ? { suggested: true } : {}),
+						},
+					}
+				: {}),
+			...(plugin && reference.kind === "plugin"
+				? {
+						plugin: {
+							name: stampNamespace(plugin.id, plugin.manifest.metadata.name),
+							...(tracker && !tracker.name ? { secondary: true } : {}),
 						},
 					}
 				: {}),

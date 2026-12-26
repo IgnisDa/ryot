@@ -4,7 +4,10 @@ import { Button, Card } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { ImportRunSummary } from "@ryot-io/ryotql-recipes/import-runs";
 
-import { importRunProvenanceLabel } from "#/modules/imports/run-presentation";
+import {
+	importRunFailureDetail,
+	importRunProvenanceLabel,
+} from "#/modules/imports/run-presentation";
 import { LoadErrorState } from "#/modules/ui/load-error-state";
 
 import { IngestionIssues, useIngestionIssues } from "./ingestion-issues";
@@ -54,10 +57,9 @@ function ImportRunContent(
 						data.reason.detail !== undefined,
 				)
 			: undefined;
-	const runReason = run.failureReason;
 	const leadReason = lead?.data.reason;
 	const failureDetail =
-		(runReason && "detail" in runReason ? runReason.detail : undefined) ??
+		importRunFailureDetail(run.failureReason) ??
 		(leadReason && "detail" in leadReason ? leadReason.detail : undefined);
 	return (
 		<div className="flex flex-col gap-6 pb-4">

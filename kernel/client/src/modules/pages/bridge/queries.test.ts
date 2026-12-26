@@ -1,6 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import type { ContractPayload, ContractSuccess } from "@ryot-io/contract/client";
+import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import { PluginId, PluginPackageId, PluginRevisionId } from "@ryot-io/contract/schema/brands";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { layer } from "@voila.dev/effect-bun-test";
@@ -13,6 +14,22 @@ import type { ApiScope } from "#/api/scope";
 import { pluginQueryOutcome } from "#/modules/pages/bridge/queries";
 
 const scope: ApiScope = { userId: "user-1", serverUrl: ServerOrigin.make("https://ryot.example") };
+const makeStorage = () => {
+	const sent = new Set<string>();
+	return {
+		documentSent: (_scope: ApiScope, fingerprint: string) =>
+			Effect.sync(() => sent.has(fingerprint)),
+		setDocumentSent: (_scope: ApiScope, fingerprint: string, added: boolean) =>
+			Effect.sync(() => {
+				if (added) {
+					sent.add(fingerprint);
+				} else {
+					sent.delete(fingerprint);
+				}
+			}),
+	};
+};
+const storage = makeStorage();
 const document = {
 	parameters: {
 		fields: { title: { type: "string", description: "Title", label: { key: "parameter.title" } } },
@@ -66,6 +83,7 @@ describe("plugin query outcome", () => {
 					const api = yield* AuthenticatedApi;
 					const outcome = yield* pluginQueryOutcome(api, {
 						scope,
+						storage,
 						namespace: "plugin-1",
 						request: { action: "execute", request: { source: { document, kind: "inline" } } },
 					});
@@ -127,6 +145,7 @@ describe("plugin query outcome", () => {
 							pluginQueryOutcome(api, {
 								draft,
 								scope,
+								storage,
 								namespace: draft.pluginId,
 								request: { action: "execute", request: { source } },
 							}),
@@ -143,6 +162,45 @@ describe("plugin query outcome", () => {
 		);
 	});
 
+	const forgotten = Effect.fail(
+		new AuthenticatedApiError({
+			cause: new RyotQLBadRequest({ reason: { code: "document-not-remembered" } }),
+		}),
+	);
+	const replies = [Effect.succeed(response), Effect.succeed(response), forgotten];
+	layer(queriesLayer(() => replies.shift() ?? Effect.succeed(response)))((test) => {
+		test.effect(
+			"uploads a large document once, and again when the server no longer holds it",
+			() =>
+				Effect.gen(function* () {
+					const api = yield* AuthenticatedApi;
+					const kept = makeStorage();
+					const large = {
+						queries: Object.fromEntries(
+							Array.from({ length: 20 }, (_, index) => [`items${index}`, document.queries.items]),
+						),
+					};
+					const read = pluginQueryOutcome(api, {
+						scope,
+						storage: kept,
+						namespace: "plugin-1",
+						request: {
+							action: "execute",
+							request: { source: { kind: "inline", document: large } },
+						},
+					});
+					for (let visit = 0; visit < 3; visit += 1) {
+						expect(yield* read).toEqual({ response, outcome: "success" });
+					}
+					const sources = (yield* (yield* FakeRyotQLApi).requests).map(
+						({ payload }) => payload.source.kind,
+					);
+					expect(sources).toEqual(["inline", "remembered", "remembered", "inline"]);
+				}),
+			testTimeout,
+		);
+	});
+
 	layer(failing(new TypeError("private network detail")))((test) => {
 		test.effect(
 			"maps an unexpected failure to transport without leaking its cause",
@@ -151,6 +209,7 @@ describe("plugin query outcome", () => {
 					const api = yield* AuthenticatedApi;
 					const outcome = yield* pluginQueryOutcome(api, {
 						scope,
+						storage,
 						namespace: "plugin-1",
 						request: { action: "execute", request: { source: { document, kind: "inline" } } },
 					});

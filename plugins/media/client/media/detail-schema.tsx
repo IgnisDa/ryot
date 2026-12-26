@@ -1,4 +1,3 @@
-import type { EntitySettleReason } from "@ryot-io/plugin-client-sdk";
 import type { EntityRendererProps } from "@ryot-io/plugin-client-sdk/plugin";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import type { TabOption } from "@ryot-io/plugin-ui-sdk";
@@ -16,6 +15,7 @@ import {
 	type MediaOverviewSummarySection,
 	type MediaStatusCopy,
 } from "./detail-screen";
+import { useOpenedContainer } from "./opened-container";
 import type { MediaOverviewRelationsRender } from "./overview";
 import type { MediaOverviewState } from "./overview-state";
 import {
@@ -49,6 +49,8 @@ export const defineMediaDetailSchema = <
 	readonly artwork: MediaSummaryArtwork;
 	readonly overviewNoticeTitle: LocalMessage;
 	readonly defaultTab: MediaDetailTab<Panel>;
+	/** The tab that lists what an address inside the title points into. */
+	readonly containerTab?: MediaDetailTab<Panel>;
 	readonly overview: MediaDetailOverviewSource<Overview>;
 	readonly overviewIsEmpty: (overview: Overview) => boolean;
 	readonly ActivityTab: (props: MediaPanelInput) => ReactNode;
@@ -78,10 +80,10 @@ export const defineMediaDetailSchema = <
 		readonly overviewRefreshStatus?: ReactNode;
 		readonly state: MediaSummaryState<Summary>;
 		readonly overview: MediaOverviewState<Overview>;
-		readonly settled: undefined | EntitySettleReason;
 		readonly panels: Readonly<Record<Panel | "activity", ReactNode>>;
 	}) {
 		const text = useMediaMessages();
+		const opened = useOpenedContainer();
 		return (
 			<MediaDetailBody
 				state={props.state}
@@ -90,11 +92,9 @@ export const defineMediaDetailSchema = <
 				tabs={parts.tabs(text)}
 				artwork={parts.artwork}
 				compact={props.compact}
-				settled={props.settled}
 				refresh={props.refresh}
 				tabContent={props.panels}
 				overview={props.overview}
-				defaultTab={parts.defaultTab}
 				loading={summaryState.loading}
 				safeAreaTop={props.safeAreaTop}
 				overviewIsEmpty={parts.overviewIsEmpty}
@@ -108,6 +108,7 @@ export const defineMediaDetailSchema = <
 				summaryRefreshStatus={props.summaryRefreshStatus}
 				overviewRefreshStatus={props.overviewRefreshStatus}
 				summaryUnavailable={summaryState.summaryUnavailable}
+				defaultTab={opened === null ? parts.defaultTab : (parts.containerTab ?? parts.defaultTab)}
 			/>
 		);
 	}

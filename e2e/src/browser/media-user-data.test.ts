@@ -11,6 +11,7 @@ import { logMediaActivity } from "~/fixtures/plugins/media/activity-log";
 import { findMediaEntitySchema } from "~/fixtures/plugins/media/entity-schemas";
 import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
 import {
+	insertLibraryMembership,
 	insertOwnedCopy,
 	queryInMediaLibraryRelationship,
 	seedGlobalMovieWithCollection,
@@ -84,7 +85,10 @@ it.live("deletes media data and preserves metadata after reload", () =>
 			.waitFor({ state: "visible" });
 		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
 		yield* media.getByText("Finished the movie", { exact: true }).waitFor({ state: "visible" });
-		yield* media.getByText("83 / 100", { exact: true }).waitFor({ state: "visible" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("83 / 100", { exact: true })
+			.waitFor({ state: "visible" });
 		const status = media.locator("header").getByText("Completed", { exact: true }).first();
 		yield* status.waitFor({ state: "visible" });
 
@@ -92,9 +96,25 @@ it.live("deletes media data and preserves metadata after reload", () =>
 		const confirmation = media.getByRole("alertdialog", { exact: true, name: "Delete your data?" });
 		yield* confirmation.getByRole("button", { exact: true, name: "Delete data" }).click();
 		yield* confirmation.waitFor({ state: "hidden" });
-		yield* status.waitFor({ state: "hidden" });
+		yield* page
+			.getByText(`Your data for ${name} was deleted.`, { exact: true })
+			.waitFor({ state: "visible" });
+		yield* page
+			.getByLabel("Background activity")
+			.getByText("Saved", { exact: true })
+			.waitFor({ state: "visible" });
+		yield* page.waitForURL((url) => url.pathname.includes("all-movies"));
+		yield* page.goto(`${getFrontendUrl()}/e/${seeded.movie.id}`);
+		yield* media
+			.locator("header")
+			.getByText("Not tracked", { exact: true })
+			.waitFor({ state: "visible" });
+		yield* media.getByRole("tab", { exact: true, name: "Activity" }).click();
 		yield* media.getByText("Finished the movie", { exact: true }).waitFor({ state: "hidden" });
-		yield* media.getByText("83 / 100", { exact: true }).waitFor({ state: "hidden" });
+		yield* media
+			.getByRole("list", { name: "Watch record" })
+			.getByText("83 / 100", { exact: true })
+			.waitFor({ state: "hidden" });
 		expect(yield* listEventsForEntity(client, seeded.movie.id, undefined, 100)).toEqual([]);
 		expect(yield* mediaLibraryRows(client, seeded.movie.id, seeded.schemaSlug)).toEqual([]);
 		expect((yield* getEntity(client, seeded.movie.id)).properties).toMatchObject({
@@ -123,6 +143,7 @@ it.live("merges data through the same-schema entity picker and opens the destina
 			collectionName: `Target collection ${suffix}`,
 			movieProperties: { publishYear: 2021, description: "Target metadata is unchanged." },
 		});
+		yield* insertLibraryMembership(client, { mediaEntityId: target.movie.id });
 		const sourceEvents = yield* listEventsForEntity(client, source.movie.id, undefined, 100);
 		const page = yield* (yield* Playwright.Browser).newPage({
 			viewport: { width: 1280, height: 900 },
@@ -134,9 +155,9 @@ it.live("merges data through the same-schema entity picker and opens the destina
 			.getByRole("heading", { level: 1, exact: true, name: source.movie.name })
 			.waitFor({ state: "visible" });
 		yield* clickYourDataAction(media, "Merge your data into…");
-		const picker = page.getByRole("dialog", { exact: true, name: "Choose Movie" });
-		yield* picker.getByLabel("Search", { exact: true }).fill(target.movie.name);
-		yield* picker.getByRole("button", { exact: true, name: target.movie.name }).click();
+		const picker = page.getByRole("dialog", { name: /^Merge “/ });
+		yield* picker.getByLabel("Search your library", { exact: true }).fill(target.movie.name);
+		yield* picker.getByRole("button", { name: target.movie.name }).click();
 		const confirmation = media.getByRole("alertdialog", { exact: true, name: "Merge your data?" });
 		yield* confirmation.getByRole("button", { exact: true, name: "Merge data" }).click();
 		yield* page.waitForURL(`${getFrontendUrl()}/e/${target.movie.id}`);
@@ -174,7 +195,6 @@ it.live("keeps an episodic mapping conflict visible without changing either show
 			seasons: [{ seasonNumber: 1, episodes: [{ episodeNumber: 1 }, { episodeNumber: 2 }] }],
 		});
 		const target = yield* seedShow(client, {
-			inLibrary: false,
 			name: `Episodic target ${suffix}`,
 			properties: { productionStatus: "Ended" },
 			seasons: [{ seasonNumber: 1, episodes: [{ episodeNumber: 1 }] }],
@@ -188,7 +208,7 @@ it.live("keeps an episodic mapping conflict visible without changing either show
 				kind: "episodes",
 				parentEntityId: source.show.id,
 				episodeEntityIds: [source.episodeId(1, 2)],
-				when: { kind: "date", finishedOn: "2026-04-03T10:00:00.000Z" },
+				when: { kind: "time", finishedOn: "2026-04-03T10:00:00.000Z" },
 			},
 		});
 		yield* waitForEventProjections(client);
@@ -206,9 +226,9 @@ it.live("keeps an episodic mapping conflict visible without changing either show
 			.getByRole("heading", { level: 1, exact: true, name: source.show.name })
 			.waitFor({ state: "visible" });
 		yield* clickYourDataAction(media, "Merge your data into…");
-		const picker = page.getByRole("dialog", { exact: true, name: "Choose Show" });
-		yield* picker.getByLabel("Search", { exact: true }).fill(target.show.name);
-		yield* picker.getByRole("button", { exact: true, name: target.show.name }).click();
+		const picker = page.getByRole("dialog", { name: /^Merge “/ });
+		yield* picker.getByLabel("Search your library", { exact: true }).fill(target.show.name);
+		yield* picker.getByRole("button", { name: target.show.name }).click();
 		const confirmation = media.getByRole("alertdialog", { exact: true, name: "Merge your data?" });
 		yield* confirmation.getByRole("button", { exact: true, name: "Merge data" }).click();
 		yield* confirmation.getByRole("alert").waitFor({ state: "visible" });

@@ -74,6 +74,8 @@ separate.
 - **Sync now:** select **Sync all** to check every scheduled integration right away.
 - **Pause one integration:** open it, turn on **Paused** and select **Save changes**.
 - **Pause all of them:** turn on **Pause integrations** at the top of the page.
+- **Spot a problem:** the list says when an integration's last syncs failed and why, or that
+  nothing has arrived yet.
 - **See what it did:** open an integration to see its **Recent runs**. Each one opens a report like
   an [import report](/importing/overview#read-the-import-report), with what was added and anything
   that didn't come across.
@@ -86,9 +88,10 @@ A run fails when Ryot can't finish it, such as when the other app can't be reach
 expired. A few titles Ryot couldn't recognize don't fail the run; they're listed in its report.
 
 After five failed runs in a row, Ryot pauses the integration and sends you a notification. Add a
-[notification channel](/concepts/notifications) to get it. Fix the problem, then turn off **Paused**
-to start again. Saving an integration also restarts the count. To keep it running however often it
-fails, turn off **Pause after repeated errors**.
+[notification channel](/concepts/notifications) to get it. Home also shows which integration is
+paused. Select **Fix** there, correct the settings and select **Save and resume**, or select
+**Keep paused** to leave it off. Saving an integration also restarts the count. To keep it running
+however often it fails, turn off **Pause after repeated errors**.
 
 While an integration is paused, anything the other app sends is ignored.
 
@@ -156,9 +159,9 @@ The service's page explains what to add, and [Configuration](/self-hosting/confi
 Then select **Check setup again**.
 
 **Nothing arrives from a webhook integration.**
-Open the integration and check **Recent runs**. If there are none, the other app isn't reaching
-Ryot: check the webhook URL, and that the other app can reach your Ryot address. If runs show
-issues, open them to see why.
+If the list says **Nothing received yet**, the other app isn't reaching
+Ryot: check the webhook URL, and that the other app can reach your Ryot address. Otherwise open the
+integration and check its **Recent runs**.
 
 **A scheduled integration shows "Never synced".**
 Select **Sync all**, then open the integration and check its latest run.

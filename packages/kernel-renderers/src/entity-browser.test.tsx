@@ -1,7 +1,10 @@
 import { afterEach, describe, expect } from "bun:test";
+import { strict as assert } from "node:assert";
 
-import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { LibraryBulkAction } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	defineEntityPresentation,
 	type EntityPresentationRegistration,
@@ -14,7 +17,6 @@ import {
 	savedViewPageContext,
 	waitForMessagePortMacrotask,
 } from "@ryot-io/plugin-client-sdk/testing";
-import { assert } from "@ryot-io/testing/assert";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { chooseMenuItem } from "@ryot-io/testing/menus";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -24,13 +26,7 @@ import { Effect, Result, Schema } from "effect";
 
 import CollectionBrowserPage from "./collection-browser";
 import EntityBrowserPage from "./entity-browser";
-import {
-	browserDataSources,
-	browserPage,
-	browserRow,
-	browserSettings,
-	mountBrowsingPage,
-} from "./fixtures/saved-view";
+import { browserPage, browserRow, browserSettings, mountBrowsingPage } from "./fixtures/saved-view";
 
 let views = 0;
 const clocks: Array<ReturnType<typeof createTestRyotClock>> = [];
@@ -41,41 +37,52 @@ const openBrowser = (
 		readonly direct?: boolean;
 		readonly savedViewId?: string;
 		readonly settings?: Record<string, JsonValue>;
+		readonly bulkActions?: readonly LibraryBulkAction[];
 		readonly clock?: ReturnType<typeof createTestRyotClock>;
 		readonly entityPresentations?: readonly EntityPresentationRegistration[];
 	} = {},
 ) => {
 	views += 1;
-	const page = mountBrowsingPage(EntityBrowserPage, {
+	const context = savedViewPageContext({
+		rendererName: "entity-browser",
+		settings: options.settings ?? browserSettings,
+		savedViewId: options.savedViewId ?? `view-${views}`,
+		view: {
+			icon: "book",
+			name: "All Items",
+			...(options.direct
+				? { createRoute: { path: "/items/item-1", packageId: PluginPackageId.make("test/target") } }
+				: {
+						library: {
+							entryActions: [],
+							librarySchemaSlug: "fixture-library",
+							relationshipSlug: "in-fixture-library",
+							...(options.bulkActions === undefined ? {} : { bulkActions: options.bulkActions }),
+						},
+					}),
+		},
+	});
+	return mountBrowsingPage(EntityBrowserPage, {
 		bootstrap: options.clock?.bootstrap,
 		entityPresentations: options.entityPresentations,
 		location: routeLocation("/v/all-items", options.search ?? ""),
-		page: savedViewPageContext({
-			rendererName: "entity-browser",
-			dataSources: browserDataSources,
-			settings: options.settings ?? browserSettings,
-			savedViewId: options.savedViewId ?? `view-${views}`,
-			view: {
-				icon: "book",
-				name: "All Items",
-				...(options.direct
-					? {
-							createRoute: {
-								path: "/items/item-1",
-								packageId: PluginPackageId.make("test/target"),
+		page: {
+			...context,
+			contributors:
+				options.bulkActions === undefined
+					? []
+					: [
+							{
+								kind: "plugin",
+								contentHash: "source",
+								revisionId: "revision",
+								installationId: "installation",
+								pluginId: PluginId.make("fixture"),
+								packageId: PluginPackageId.make("test/fixture"),
 							},
-						}
-					: {
-							library: {
-								entryEvent: null,
-								librarySchemaSlug: "fixture-library",
-								relationshipSlug: "in-fixture-library",
-							},
-						}),
-			},
-		}),
+						],
+		},
 	});
-	return page;
 };
 
 const openCollectionBrowser = () => {
@@ -83,7 +90,6 @@ const openCollectionBrowser = () => {
 	return mountBrowsingPage(CollectionBrowserPage, {
 		location: routeLocation("/v/collections"),
 		page: savedViewPageContext({
-			dataSources: browserDataSources,
 			rendererName: "collection-browser",
 			savedViewId: `collection-view-${views}`,
 			view: { icon: "library", name: "All Collections" },
@@ -153,6 +159,20 @@ const answerBrowser = (
 		}
 	});
 
+const covers = (count: number) => ({
+	type: "rows",
+	pageInfo: { limit: 4, hasMore: false, nextCursor: null },
+	items: Array.from({ length: count }, (_, index) => ({
+		id: `member-${index}`,
+		image: { type: "remote", url: `https://example.com/${index}.jpg` },
+	})),
+});
+
+const selectionButton = (name: string) =>
+	within(screen.getByRole("region", { name: "Selection" })).getByRole("button", { name });
+
+const pictures = (id: string) => document.querySelectorAll(`[data-entity-id="${id}"] img`).length;
+
 describe("entity browser", () => {
 	afterEach(() => {
 		disposePluginBridges();
@@ -197,20 +217,97 @@ describe("entity browser", () => {
 	);
 
 	it.live(
+		"resumes a bulk action at the part that failed and starts over for a new selection",
+		() =>
+			Effect.gen(function* () {
+				const answered = new Set<string>();
+				const page = openBrowser({
+					bulkActions: [
+						{
+							key: "remove",
+							icon: "trash-2",
+							operationSlug: "change-library",
+							label: kernelMessage("common.action.remove"),
+						},
+					],
+				});
+				const ids = Array.from({ length: 21 }, (_, index) => `item-${index}`);
+				const rows = ids.map((id) => browserRow(id, id));
+				const operations = () =>
+					page.clientMessages().filter((message) => message.type === "operation-request");
+				const operation = (index: number) =>
+					Effect.promise(() =>
+						waitFor(() => {
+							const request = operations()[index];
+							assert(request);
+							return request;
+						}),
+					);
+				const succeed = (requestId: string) =>
+					page.send({
+						requestId,
+						value: null,
+						outcome: "success",
+						type: "operation-result",
+						committed: { events: [] },
+					});
+
+				yield* Effect.promise(() => answerBrowser(page, answered, rows));
+				yield* chooseMenuItem("More actions", "Select");
+				fireEvent.click(selectionButton("Select all 21"));
+				fireEvent.click(selectionButton("Remove"));
+				fireEvent.click(selectionButton("Remove"));
+
+				const first = yield* operation(0);
+				expect(first.input).toMatchObject({ entityIds: ids.slice(0, 20) });
+				fireEvent.click(selectionButton("Remove"));
+				succeed(first.requestId);
+				const second = yield* operation(1);
+				expect(second.input).toMatchObject({ entityIds: ["item-20"] });
+				expect(new Set([undefined, first.idempotencyKey, second.idempotencyKey]).size).toBe(3);
+				yield* Effect.promise(() => screen.findByText("20 of 21 done…"));
+				expect(selectionButton("Remove")).toHaveProperty("disabled", true);
+
+				page.send({
+					outcome: "failure",
+					reason: "transport",
+					type: "operation-result",
+					requestId: second.requestId,
+				});
+				yield* Effect.promise(() => answerBrowser(page, answered, rows.slice(20)));
+				yield* Effect.promise(() =>
+					screen.findByText("20 of 21 done. The rest couldn't be changed."),
+				);
+				fireEvent.click(selectionButton("Try again"));
+				const retried = yield* operation(2);
+				expect(retried).toEqual({ ...second, requestId: retried.requestId });
+
+				succeed(retried.requestId);
+				yield* Effect.promise(() => answerBrowser(page, answered, rows.slice(20)));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(screen.queryByRole("region", { name: "Selection" })).toBeNull()),
+				);
+				expect(operations()).toHaveLength(3);
+
+				yield* chooseMenuItem("More actions", "Select");
+				fireEvent.click(selectionButton("Select all 1"));
+				fireEvent.click(selectionButton("Remove"));
+				const again = yield* operation(3);
+				expect(again.input).toEqual(second.input);
+				expect(again.idempotencyKey).not.toBe(second.idempotencyKey);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"offers New collection instead of an online search from an empty collections list",
 		() =>
 			Effect.gen(function* () {
 				const page = openCollectionBrowser();
 				yield* Effect.promise(() => answerBrowser(page, new Set(), []));
-				yield* Effect.promise(() =>
-					screen.findByRole("heading", { name: "All Collections is empty" }),
-				);
+				yield* Effect.promise(() => screen.findByRole("heading", { name: "No collections yet" }));
 				expect(screen.queryByRole("button", { name: "Search online" })).toBeNull();
-				const create = screen.getAllByRole("button", { name: "New collection" });
-				expect(create).toHaveLength(2);
-				const fromEmptyState = create.at(-1);
-				assert(fromEmptyState !== undefined);
-				fireEvent.click(fromEmptyState);
+				fireEvent.click(screen.getByRole("button", { name: "New collection" }));
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(page.clientMessages()).toContainEqual<unknown>(
@@ -218,6 +315,44 @@ describe("entity browser", () => {
 						),
 					),
 				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"covers a collection with its first four pictures, or with one when it has fewer",
+		() =>
+			Effect.gen(function* () {
+				const page = openCollectionBrowser();
+				yield* Effect.promise(() =>
+					answerBrowser(page, new Set(), [
+						browserRow("full", "Full"),
+						browserRow("short", "Short"),
+						browserRow("empty", "Empty"),
+					]),
+				);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(page.queryRequests("collections")).toHaveLength(1)),
+				);
+				page.replyQuery(page.queryRequests("collections")[0]?.requestId ?? "", {
+					outcome: "success",
+					response: {
+						data: {
+							collections: {
+								type: "rows",
+								pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+								items: [
+									{ id: "full", members: covers(4) },
+									{ id: "short", members: covers(2) },
+									{ id: "empty", members: covers(0) },
+								],
+							},
+						},
+					},
+				});
+				yield* Effect.promise(() => waitFor(() => expect(pictures("full")).toBe(4)));
+				expect(pictures("short")).toBe(1);
+				expect(pictures("empty")).toBe(0);
 			}),
 		testTimeout,
 	);
@@ -333,6 +468,20 @@ describe("entity browser", () => {
 	);
 
 	it.live(
+		"never counts results before they arrive",
+		() =>
+			Effect.gen(function* () {
+				const page = openBrowser();
+				yield* browserRequest(page, 0);
+				screen.getByText("Loading…");
+				expect(screen.queryByText(/^0 items/)).toBeNull();
+				yield* Effect.promise(() => answerBrowser(page, new Set(), [browserRow("item-1", "One")]));
+				yield* Effect.promise(() => screen.findByText(/^1 item/));
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"debounces draft search for 300ms instead of querying per keystroke",
 		() =>
 			Effect.gen(function* () {
@@ -375,7 +524,7 @@ describe("entity browser", () => {
 				const clock = testClock();
 				const page = openBrowser({ clock });
 				const initial = yield* browserRequest(page, 0);
-				replyBrowser(page, initial.requestId, []);
+				replyBrowser(page, initial.requestId, [browserRow("item-1", "One")]);
 				const search = yield* Effect.promise(() =>
 					screen.findByRole<HTMLInputElement>("searchbox", { name: "Search All Items" }),
 				);
@@ -411,7 +560,7 @@ describe("entity browser", () => {
 				const clock = testClock();
 				const page = openBrowser({ clock });
 				const initial = yield* browserRequest(page, 0);
-				replyBrowser(page, initial.requestId, []);
+				replyBrowser(page, initial.requestId, [browserRow("item-1", "One")]);
 				const search = yield* Effect.promise(() =>
 					screen.findByRole<HTMLInputElement>("searchbox", { name: "Search All Items" }),
 				);
@@ -528,7 +677,7 @@ describe("entity browser", () => {
 				expect(yield* encodeJson(second.request)).toContain("cursor-1");
 				replyBrowser(page, second.requestId, [browserRow("item-2", "Two")], true, "cursor-2");
 				yield* Effect.promise(() =>
-					waitFor(() => expect(page.container?.textContent).toContain("2+ results")),
+					waitFor(() => expect(page.container?.textContent).toContain("2+ items")),
 				);
 				expect(viewRequests(page)).toHaveLength(2);
 
@@ -803,9 +952,6 @@ describe("entity browser filters", () => {
 				const page = openBrowser({ search });
 				const first = yield* browserRequest(page, 0);
 				replyBrowser(page, first.requestId, [browserRow("item-1", "One")], true, "cursor-1");
-				fireEvent.click(
-					yield* Effect.promise(() => screen.findByRole("button", { name: "Count all" })),
-				);
 				const count = yield* Effect.promise(() =>
 					waitFor(() => {
 						const request = viewRequests(page, "count")[0];
@@ -821,20 +967,20 @@ describe("entity browser filters", () => {
 				yield* waitForMessagePortMacrotask;
 				expect(viewRequests(page)).toHaveLength(1);
 				expect(viewRequests(page, "count")).toHaveLength(1);
-				expect(screen.getByText("Counting…")).toBeTruthy();
+				expect(screen.getByText("1+ results")).toBeTruthy();
 
 				page.replyQuery(count.requestId, {
 					outcome: "success",
 					response: { data: { savedView: { type: "aggregate", items: [{ count: 9 }] } } },
 				});
-				yield* Effect.promise(() => screen.findByText("1 of 9 results"));
+				yield* Effect.promise(() => screen.findByText("9 results"));
 				fireEvent.click(screen.getByRole("button", { name: "Close" }));
 				page.navigate(routeLocation("/v/all-items", search));
 				yield* openFilters();
 				yield* waitForMessagePortMacrotask;
 				expect(viewRequests(page)).toHaveLength(1);
 				expect(viewRequests(page, "count")).toHaveLength(1);
-				expect(screen.getByText("1 of 9 results")).toBeTruthy();
+				expect(screen.getByText("9 results")).toBeTruthy();
 			}),
 		testTimeout,
 	);
@@ -943,7 +1089,7 @@ describe("entity browser filters", () => {
 	);
 
 	it.live(
-		"sends the applied filter with Count all",
+		"counts the matches of the applied filter",
 		() =>
 			Effect.gen(function* () {
 				const answered = new Set<string>();
@@ -951,10 +1097,6 @@ describe("entity browser filters", () => {
 				yield* Effect.promise(() =>
 					answerBrowser(page, answered, [browserRow("item-1", "One")], true, "cursor-1"),
 				);
-				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getByRole("button", { name: "Count all" })).toBeTruthy()),
-				);
-				fireEvent.click(screen.getByRole("button", { name: "Count all" }));
 				yield* Effect.promise(() =>
 					waitFor(() => expect(viewRequests(page, "count")).toHaveLength(1)),
 				);
@@ -996,7 +1138,7 @@ describe("entity browser filters", () => {
 			Effect.gen(function* () {
 				const answered = new Set<string>();
 				const page = openBrowser({
-					search: filtersParam({ field: "authors", operator: "anyOf", values: ["p-1", "p-2"] }),
+					search: filtersParam({ field: "growers", operator: "anyOf", values: ["p-1", "p-2"] }),
 				});
 				yield* Effect.promise(() => answerBrowser(page, answered, [browserRow("item-1", "One")]));
 				const lookup = yield* Effect.promise(() =>
@@ -1012,7 +1154,7 @@ describe("entity browser filters", () => {
 				expect(document).toContain("p-1");
 				expect(document).toContain("p-2");
 				expect(screen.getByRole("group", { name: "Active filters" }).textContent).toContain(
-					"Authors: 2 selected",
+					"Growers: 2 selected",
 				);
 				expect(page.container?.textContent).not.toContain("p-1");
 				replyChoices(page, lookup.requestId, [
@@ -1022,7 +1164,7 @@ describe("entity browser filters", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(screen.getByRole("group", { name: "Active filters" }).textContent).toContain(
-							"Authors includes any of Ann or Bo",
+							"Growers includes any of Ann or Bo",
 						),
 					),
 				);

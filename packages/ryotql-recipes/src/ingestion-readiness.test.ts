@@ -53,6 +53,7 @@ it("uses the same catalog snapshot for unconditional and settings-selected impor
 			},
 		},
 		readinessMetadata: {
+			configLabels: {},
 			oauthProviders: [],
 			availableConfigKeys: [],
 			workflows: [{ slug: "import", scriptSlug: "root" }],
@@ -112,6 +113,14 @@ it("uses the same catalog snapshot for unconditional and settings-selected impor
 		blockReasons: [],
 		plan: { operation: "import", selection: { collector: "export" } },
 	});
+	const { mode } = source.inputSchema.fields;
+	assert(mode?.type === "enum");
+	expect(
+		evaluateImportSourceReadiness(
+			{ ...source, inputSchema: { fields: { mode: { ...mode, defaultValue: undefined } } } },
+			{},
+		),
+	).toEqual({ plan: null, ready: true, blockReasons: [] });
 	expect(evaluateImportSourceReadiness(source, { mode: "api" }).blockReasons).toEqual([
 		{ key: "token", code: "configuration-required" },
 	]);
@@ -150,19 +159,20 @@ it("matches selected OAuth connections to their settings field, provider and int
 							},
 						},
 					},
+					readinessConnections: [
+						{ id: "unbound", field: "account", provider: "remote", integrationId: null },
+						{ id: "bound", field: "account", provider: "remote", integrationId: "integration" },
+						{ field: "account", provider: "other", integrationId: null, id: "wrong-provider" },
+					],
 					readinessMetadata: {
 						workflows: [],
+						configLabels: {},
 						availableConfigKeys: ["id", "secret"],
 						scripts: [{ ...script("root"), oauthConnectionFields: ["account"] }],
 						oauthProviders: [
 							{ slug: "remote", clientIdConfigKey: "id", clientSecretConfigKey: "secret" },
 						],
 					},
-					readinessConnections: [
-						{ id: "unbound", field: "account", provider: "remote", integrationId: null },
-						{ id: "bound", field: "account", provider: "remote", integrationId: "integration" },
-						{ field: "account", provider: "other", integrationId: null, id: "wrong-provider" },
-					],
 				},
 			],
 			{ limit: 1, hasMore: false, nextCursor: null },
@@ -232,6 +242,7 @@ it("uses the provider plan to select settings-dependent executable requirements"
 					},
 					readinessMetadata: {
 						workflows: [],
+						configLabels: {},
 						oauthProviders: [],
 						availableConfigKeys: [],
 						scripts: [

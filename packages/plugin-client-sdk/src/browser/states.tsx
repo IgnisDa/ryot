@@ -1,8 +1,9 @@
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { Button, LoadMoreButton, Spinner } from "@ryot-io/plugin-ui-sdk";
+import { Button, LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import type { ReactNode } from "react";
 
 export type AddAction = {
 	readonly label: Text;
@@ -11,18 +12,6 @@ export type AddAction = {
 };
 
 const panel = "grid min-h-96 place-content-center justify-items-center gap-2 text-center";
-
-export function BrowserSearching() {
-	const t = useT();
-	return (
-		<section role="status" className={panel}>
-			<p className="flex items-center gap-2 text-body text-text-muted">
-				<Spinner />
-				{t(kernelMessage("sdk.browser.searching"))}
-			</p>
-		</section>
-	);
-}
 
 export function BrowserInlineError({
 	title,
@@ -42,59 +31,16 @@ export function BrowserInlineError({
 	);
 }
 
-export function BrowserEmpty({
-	add,
-	name,
-	message,
-}: {
-	readonly name: string;
-	readonly add: undefined | AddAction;
-	readonly message?: Text | undefined;
-}) {
-	const t = useT();
-	return (
-		<section className={panel}>
-			<AppIcon size="2xl" name="library" className="text-text-muted" />
-			<h2 className="text-heading font-semibold">
-				{t(kernelMessage("sdk.browser.empty-title", { name }))}
-			</h2>
-			{message === undefined ? null : <p className="text-body text-text-muted">{message}</p>}
-			{add && (
-				<Button
-					onClick={() => add.open()}
-					className="mt-2 flex items-center gap-2 rounded-pill py-2"
-				>
-					<AppIcon name={add.searchesOnline ? "search" : "plus"} />
-					{add.searchesOnline ? t(kernelMessage("sdk.browser.search-online")) : add.label}
-				</Button>
-			)}
-		</section>
-	);
-}
-
 export function BrowserPagination({
-	name,
-	loaded,
-	hasMore,
 	disabled,
 	onLoadMore,
 	isFetchingNextPage,
 }: {
-	readonly name: string;
-	readonly loaded: number;
-	readonly hasMore: boolean;
 	readonly disabled: boolean;
 	readonly onLoadMore: () => void;
 	readonly isFetchingNextPage: boolean;
 }) {
 	const t = useT();
-	if (!hasMore) {
-		return (
-			<p className="text-center text-label text-text-muted">
-				{t(kernelMessage("sdk.browser.end-of-results", { name, count: loaded }))}
-			</p>
-		);
-	}
 	return (
 		<LoadMoreButton
 			disabled={disabled}
@@ -108,6 +54,38 @@ export function BrowserPagination({
 			)}
 			className="flex h-12 w-full items-center justify-center gap-2 rounded-md bg-surface-2 px-4 text-body text-text disabled:opacity-60 @2xl:h-8.5 @2xl:w-auto @2xl:border @2xl:border-border @2xl:bg-surface @2xl:text-label"
 		/>
+	);
+}
+
+export function BrowserEmpty({
+	add,
+	title,
+	action,
+	message,
+}: {
+	readonly action?: ReactNode;
+	readonly title: Text | undefined;
+	readonly add: undefined | AddAction;
+	readonly message?: Text | undefined;
+}) {
+	const t = useT();
+	return (
+		<section className={panel}>
+			<AppIcon size="2xl" name="library" className="text-text-muted" />
+			<h2 className="text-heading font-semibold">
+				{title ?? t(kernelMessage("sdk.browser.empty-title"))}
+			</h2>
+			{message === undefined ? null : <p className="text-body text-text-muted">{message}</p>}
+			<div className="mt-2 flex flex-wrap justify-center gap-2 empty:hidden">
+				{add && (
+					<Button shortcut="A" onClick={() => add.open()}>
+						<AppIcon name={add.searchesOnline ? "search" : "plus"} />
+						{add.searchesOnline ? t(kernelMessage("sdk.browser.search-online")) : add.label}
+					</Button>
+				)}
+				{action}
+			</div>
+		</section>
 	);
 }
 

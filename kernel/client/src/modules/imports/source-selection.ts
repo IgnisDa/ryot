@@ -40,7 +40,7 @@ const fileShapeLabel = (
 	);
 };
 
-export const importSourceInputShape = (
+const importSourceInputShape = (
 	t: (message: Message) => Text,
 	formatters: Formatters,
 	schema: PropertySchema,

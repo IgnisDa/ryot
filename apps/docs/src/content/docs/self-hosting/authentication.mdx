@@ -36,6 +36,18 @@ USERS_ALLOW_REGISTRATION=false
 This blocks new accounts from both the sign-up page and OpenID Connect. Existing accounts keep
 working.
 
+### Invite someone
+
+You don't have to open registration again to add one more person:
+
+1. In **Settings**, open **Server administration**, choose **Manage this server**, and enter your
+   admin access token.
+2. Under **Users**, select **Invite someone**.
+3. Send the link to the person. They choose their own email address and password.
+
+Each link creates one account and stops working after 7 days. Invitations need passwords, so they
+aren't available when you [turn off passwords](#turn-off-passwords).
+
 ## Sign in with OpenID Connect
 
 <Steps>
@@ -113,7 +125,7 @@ A few things are different:
 ## API keys
 
 API keys let scripts, automations and other apps use an account without signing in. Each person
-creates and revokes their own in **Settings**, under **Access**. When you create a key, you choose
+creates and revokes their own in **Settings**, under **Connected apps and keys**. When you create a key, you choose
 what it may do:
 
 - **Read only**

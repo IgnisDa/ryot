@@ -9,6 +9,7 @@ import { Badge, Card, formatClock } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 
 import { durationDisplayUnit } from "../../shared/workout-units";
+import { useAccountTimeZone } from "../account-time-zone";
 import { WorkoutMediaViewer } from "../media-viewer";
 import { useFitnessMessages } from "../messages";
 import { setLabels, setLotName, setLots } from "../set-lots";
@@ -139,12 +140,65 @@ function ExerciseCardView(props: {
 	const displayText = useDisplayText();
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const t = useT();
 	const { card, compact } = props;
 	const meta = formatExerciseMeta(t, {
 		targets: card.exercise.targets.items,
 		equipment: card.exercise.equipment.items,
 	});
+	const totals =
+		card.total === null && card.comparison === null && card.kind !== "reps_and_weight" ? null : (
+			<div
+				className={clsx(
+					"flex",
+					compact
+						? "flex-wrap items-baseline gap-x-2"
+						: "shrink-0 flex-col items-end gap-0.5 text-right",
+				)}
+			>
+				{card.kind === "reps_and_weight" && card.total === null ? (
+					<span className="text-body text-text-muted">{text("client.editor.stat.unknown")}</span>
+				) : null}
+				{card.total === null ? null : (
+					<span className="text-body font-semibold text-text">
+						{formatMeasure(formatters, text, card.total.value, card.total.measure, props.imperial)}
+					</span>
+				)}
+				{card.comparison === null ? null : (
+					<span
+						className={clsx(
+							"text-label",
+							card.comparison.delta > 0 ? "text-success" : "text-text-muted",
+						)}
+					>
+						{card.comparison.delta === 0
+							? formatSignedMeasure(
+									formatters,
+									text,
+									card.comparison.delta,
+									card.comparison.measure,
+									props.imperial,
+								)
+							: text("client.workout.vs-date", {
+									date: formatShortDate(
+										formatters,
+										card.comparison.previousStartedAt,
+										props.workoutStartedAt,
+										timeZone,
+									),
+									change: formatSignedMeasure(
+										formatters,
+										text,
+										card.comparison.delta,
+										card.comparison.measure,
+										props.imperial,
+									),
+								})}
+					</span>
+				)}
+			</div>
+		);
 	return (
 		<Card padding="none" data-exercise-id={card.exercise.id} className="min-w-0 overflow-hidden">
 			<div className="flex items-start gap-3 px-4 pt-4 pb-3">
@@ -168,54 +222,9 @@ function ExerciseCardView(props: {
 					{meta === "" || card.recordStatus !== "ready" ? null : (
 						<p className="text-label text-text-muted">{meta}</p>
 					)}
+					{compact ? totals : null}
 				</div>
-				<div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
-					{card.kind === "reps_and_weight" && card.total === null ? (
-						<span className="text-body text-text-muted">{text("client.editor.stat.unknown")}</span>
-					) : null}
-					{card.total === null ? null : (
-						<span className="text-body font-semibold text-text">
-							{formatMeasure(
-								formatters,
-								text,
-								card.total.value,
-								card.total.measure,
-								props.imperial,
-							)}
-						</span>
-					)}
-					{card.comparison === null ? null : (
-						<span
-							className={clsx(
-								"text-label",
-								card.comparison.delta > 0 ? "text-success" : "text-text-muted",
-							)}
-						>
-							{card.comparison.delta === 0
-								? formatSignedMeasure(
-										formatters,
-										text,
-										card.comparison.delta,
-										card.comparison.measure,
-										props.imperial,
-									)
-								: text("client.workout.vs-date", {
-										date: formatShortDate(
-											formatters,
-											card.comparison.previousStartedAt,
-											props.workoutStartedAt,
-										),
-										change: formatSignedMeasure(
-											formatters,
-											text,
-											card.comparison.delta,
-											card.comparison.measure,
-											props.imperial,
-										),
-									})}
-						</span>
-					)}
-				</div>
+				{compact ? null : totals}
 			</div>
 			{card.notes.map((note) => (
 				<p
@@ -251,7 +260,7 @@ function SetTable(props: {
 	const showRpe = card.sets.some((set) => set.rpe !== null);
 	const showOneRm =
 		card.kind === "reps_and_weight" && card.sets.some((set) => set.recordStatus === "ready");
-	const columns = compact ? "grid-cols-[2rem_minmax(0,1fr)_auto]" : wideColumns(showOneRm, showRpe);
+	const columns = compact ? "grid-cols-[2rem_minmax(0,1fr)]" : wideColumns(showOneRm, showRpe);
 	return (
 		<div role="table" aria-label={text("client.workout.sets-for", { name: card.exercise.name })}>
 			{compact ? null : (
@@ -340,9 +349,11 @@ function SetTable(props: {
 								</span>
 							</>
 						)}
-						<span role="cell">
-							<RecordBadges set={set} />
-						</span>
+						{compact && !hasRecords ? null : (
+							<span role="cell" className={clsx(compact && "col-start-2")}>
+								<RecordBadges set={set} />
+							</span>
+						)}
 						{set.note === null ? null : (
 							<span className="col-start-2 col-end-[-1] text-label text-text-muted italic">
 								{text("client.exercise.notes.quote", { note: set.note })}

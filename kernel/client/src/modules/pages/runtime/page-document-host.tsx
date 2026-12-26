@@ -28,7 +28,7 @@ import { useShowAssistant } from "#/modules/assistant/panel-context";
 import { resolveBackgroundSubmissionTarget } from "#/modules/background-submissions/service";
 import { useBackgroundSubmissionTray } from "#/modules/background-submissions/tray";
 import { DeviceService } from "#/modules/device/service";
-import { FileDownloads } from "#/modules/downloads/file";
+import { type FileDownloadRequest, FileDownloads } from "#/modules/downloads/file";
 import { useEntitlement } from "#/modules/entitlements/context";
 import { loadEntitlements } from "#/modules/entitlements/service";
 import { EntityWatchService, type WatchEntities } from "#/modules/entity-watches/service";
@@ -36,6 +36,7 @@ import { subscribeNativeResume } from "#/modules/entity-watches/transport";
 import { ExternalLinks } from "#/modules/external-links/service";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
 import type { BackInterceptors } from "#/modules/navigation/back-interceptors";
+import { useStepBack } from "#/modules/navigation/step-back";
 import { calendarSourceVisibilityOutcome } from "#/modules/pages/bridge/calendar-sources";
 import { deviceStorageOutcome } from "#/modules/pages/bridge/device-storage";
 import { enrichmentOutcome } from "#/modules/pages/bridge/enrichment";
@@ -58,11 +59,13 @@ import type {
 	ClientPagePresentationController,
 	ShellChrome,
 } from "#/modules/shell/authenticated-shell-context";
+import { HOME_HREF } from "#/modules/shell/destinations";
 import type { ThemeStore } from "#/modules/theme/store";
 import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";
 
 import { documentOwner } from "./document-key";
+import { useExportedImage } from "./exported-image";
 import { isReadOnlyFrame } from "./page-frame";
 import { navigatePageSearch } from "./page-search";
 import {
@@ -97,6 +100,7 @@ export function PageDocumentHost(props: {
 	const ryot = useRyot();
 	const router = useRouter();
 	const navigate = useNavigate();
+	const stepBack = useStepBack();
 	const active = useRef(props.active);
 	const frameKey = `${props.owner}:${props.navigation.key}`;
 	const flush = useRef<undefined | (() => Effect.Effect<boolean>)>(undefined);
@@ -211,6 +215,7 @@ export function PageDocumentHost(props: {
 			liveFrame.current = undefined;
 		};
 	}, [frameBinding, props.active, props.inert]);
+	const exportedImage = useExportedImage();
 	const current = () => frameScope.current === scope && liveFrame.current === frameBinding;
 	const { review, dialog, authorize } = usePluginPermissions({
 		scope,
@@ -221,13 +226,24 @@ export function PageDocumentHost(props: {
 		embedded: props.embedded,
 		back: props.backInterceptors,
 		permissions: storage.permissions,
-		compact: props.navigation.compact,
 		active: props.active && !props.inert,
-		safeAreaBottom: viewport.safeAreaBottom,
 		decline: () => {
 			void navigate({ href: "/home", replace: true });
 		},
 	});
+	const exportFile = (request: FileDownloadRequest, isAuthorized: () => boolean) =>
+		props.runtime
+			.runSync(FileDownloads)
+			.download(request, isAuthorized)
+			.pipe(
+				Effect.match({
+					onSuccess: () => ({ outcome: "success", value: { status: "done" } }) as const,
+					onFailure: (error) =>
+						error.denied
+							? ({ outcome: "success", value: { status: "denied" } } as const)
+							: ({ outcome: "failure", reason: "transport" } as const),
+				}),
+			);
 	if (review) {
 		return props.embedded === "inline" ? (
 			review
@@ -246,6 +262,7 @@ export function PageDocumentHost(props: {
 	return (
 		<>
 			{dialog}
+			{exportedImage.dialog}
 			<PageIframeHost
 				page={context}
 				{...(servedCatalogs === undefined ? {} : { servedCatalogs })}
@@ -279,15 +296,9 @@ export function PageDocumentHost(props: {
 				onUpload={(request) => props.runtime.runSync(Uploads).outcome(scope, request)}
 				onScreenState={(state) => props.presentation.publishReadiness(props.owner, state)}
 				onExternalLink={(request) => props.runtime.runSync(ExternalLinks).outcome(request)}
-				onOverlayState={(count) => props.presentation.publishOverlayCount(props.owner, count)}
 				onHeader={(publication) => props.presentation.publishHeader(props.owner, publication)}
 				onEnrichment={(request) => enrichmentOutcome(api, scope, identity.contributors, request)}
 				onEntitySave={(request) => entitySaveOutcome(api, scope, identity.contributors, request)}
-				onNavigateBack={() => {
-					if (!props.embedded) {
-						router.history.back();
-					}
-				}}
 				onAssets={(request) =>
 					props.runtime.runSync(ManagedAssetsService).outcome(scope, request.assets)
 				}
@@ -297,8 +308,16 @@ export function PageDocumentHost(props: {
 				onDeviceStorage={(request) =>
 					deviceStorageOutcome(storage, scope, identity.contributors, request)
 				}
+				onOverlayState={({ covering }) => {
+					props.presentation.publishOverlayCount(props.owner, covering);
+				}}
 				onReleaseResources={() => {
 					props.runtime.runFork(props.runtime.runSync(DeviceService).releaseFrame(frameKey));
+				}}
+				onNavigateBack={() => {
+					if (!props.embedded) {
+						stepBack(() => void navigate({ replace: true, href: HOME_HREF }));
+					}
 				}}
 				onLoadDocument={() =>
 					bindAuthenticatedGroup(api, "pages")(scope, (group) =>
@@ -314,20 +333,21 @@ export function PageDocumentHost(props: {
 						currentScope: () => frameScope.current,
 					})
 				}
-				onQuery={(request) =>
-					pluginQueryOutcome(api, {
-						scope,
-						request,
-						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
-						...(draft === undefined ? {} : { draft: draft.identity }),
-					})
-				}
 				onCalendarSourceVisibility={(request) =>
 					calendarSourceVisibilityOutcome(api, scope, identity, request).pipe(
 						Effect.tap((outcome) =>
 							outcome.outcome === "success" ? ryot.mutationCompleted.refresh : Effect.void,
 						),
 					)
+				}
+				onQuery={(request) =>
+					pluginQueryOutcome(api, {
+						scope,
+						storage,
+						request,
+						namespace: renderer.kind === "plugin" ? renderer.pluginId : KERNEL_NAMESPACE,
+						...(draft === undefined ? {} : { draft: draft.identity }),
+					})
 				}
 				onAccount={() =>
 					accountOutcome({
@@ -436,6 +456,14 @@ export function PageDocumentHost(props: {
 								current,
 							);
 						}
+						if (request.action === "export-file" && identity.kind === "kernel-saved-view") {
+							const denied = { outcome: "success", value: { status: "denied" } } as const;
+							if (props.embedded || !current() || request.source.type !== "image/png") {
+								return denied;
+							}
+							const answer = yield* exportedImage.confirm(request);
+							return answer.kind === "save" ? yield* exportFile(request, current) : denied;
+						}
 						const access = yield* authorize(
 							deviceCapability(request),
 							"pluginId" in request ? request.pluginId : undefined,
@@ -454,18 +482,7 @@ export function PageDocumentHost(props: {
 								access.authorized,
 							);
 						}
-						return yield* props.runtime
-							.runSync(FileDownloads)
-							.download(request, access.authorized)
-							.pipe(
-								Effect.match({
-									onSuccess: () => ({ outcome: "success", value: { status: "done" } }) as const,
-									onFailure: (error) =>
-										error.denied
-											? ({ outcome: "success", value: { status: "denied" } } as const)
-											: ({ outcome: "failure", reason: "transport" } as const),
-								}),
-							);
+						return yield* exportFile(request, access.authorized);
 					})
 				}
 			/>

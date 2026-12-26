@@ -6,6 +6,8 @@ import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
+	entityLocation,
+	entityPageContext,
 	mountPluginPage,
 	pluginContributor,
 	routeLocation,
@@ -49,7 +51,17 @@ const summary = (
 	latestValue: number,
 	latestAt: string,
 	pinnedAt: null | string = null,
-) => ({ id, name, unit, key: id, latestAt, pinnedAt, latestValue, firstAt: latestAt });
+) => ({
+	id,
+	name,
+	unit,
+	key: id,
+	latestAt,
+	pinnedAt,
+	latestValue,
+	readingCount: 1,
+	firstAt: latestAt,
+});
 
 const metrics = rows([
 	summary("weight", "Weight", "kg", 73.6, daysAgo(2), daysAgo(30)),
@@ -129,7 +141,14 @@ const queryData = (queries: Record<string, unknown>, metricRows: typeof metrics)
 const logMetrics = [{ unit: "kg", id: "weight", name: "Weight" }];
 
 function ReadingLogPage() {
-	return <ReadingLog metrics={logMetrics} columns={logMetrics} timeZone={TimeZone.make("UTC")} />;
+	return (
+		<ReadingLog
+			compact={false}
+			metrics={logMetrics}
+			columns={logMetrics}
+			timeZone={TimeZone.make("UTC")}
+		/>
+	);
 }
 
 function MeasurementLoggerPage() {
@@ -157,6 +176,7 @@ function MeasurementLoggerPage() {
 const openPage = (
 	metricRows = metrics,
 	options: {
+		readonly metricId?: string;
 		readonly loggerOnly?: boolean;
 		readonly readingsOnly?: boolean;
 		readonly entitlements?: Entitlements;
@@ -178,15 +198,24 @@ const openPage = (
 	const page = mountPluginPage(pageComponent, {
 		catalogs: fitnessCatalogs,
 		bootstrap: options.bootstrap,
-		location: routeLocation("/v/all-measurements"),
+		location:
+			options.metricId === undefined
+				? routeLocation("/v/all-measurements")
+				: entityLocation(options.metricId, "measurement-metric"),
 		page: {
-			...savedViewPageContext({
-				settings: {},
-				dataSources: { queries: {} },
-				rendererName: "measurements",
-				savedViewId: "all-measurements",
-				view: { icon: "ruler", name: "Measurements" },
-			}),
+			...(options.metricId === undefined
+				? savedViewPageContext({
+						settings: {},
+						rendererName: "measurements",
+						savedViewId: "all-measurements",
+						view: { icon: "ruler", name: "Measurements" },
+					})
+				: entityPageContext({
+						pluginId: "fitness-owner",
+						exportName: "measurements",
+						entityId: options.metricId,
+						entitySchemaSlug: "measurement-metric",
+					})),
 			contributors: [
 				pluginContributor({
 					name: "fitness",
@@ -501,6 +530,22 @@ describe("measurements page", () => {
 	);
 
 	it.live(
+		"opens on the metric whose own page it is",
+		() =>
+			Effect.gen(function* () {
+				const { answerPending } = openPage(metrics, { metricId: "waist" });
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						answerPending();
+						const chart = within(document.body).getByRole("region", { name: "Metric chart" });
+						expect(within(chart).getByRole("heading").textContent).toBe("Waist (cm)");
+					}),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"rechecks Pro when a range is refused and falls back to the last 30 days",
 		() =>
 			Effect.gen(function* () {
@@ -604,7 +649,7 @@ describe("measurements page", () => {
 	);
 
 	it.live(
-		"creates a metric from the empty state and refreshes its zero-reading row",
+		"creates a metric from the empty state and offers to log its first reading",
 		() =>
 			Effect.gen(function* () {
 				const clock = yield* Effect.acquireRelease(
@@ -660,6 +705,7 @@ describe("measurements page", () => {
 						firstAt: null,
 						latestAt: null,
 						pinnedAt: null,
+						readingCount: 0,
 						id: "new-metric",
 						latestValue: null,
 						key: "blood_pressure",
@@ -680,10 +726,10 @@ describe("measurements page", () => {
 					waitFor(() => {
 						answerPending();
 						expect(body.queryByRole("dialog")).toBeNull();
-						expect(body.getByRole("button", { name: "Blood Pressure" })).toBeTruthy();
+						expect(body.getByRole("button", { name: "Options for Blood Pressure" })).toBeTruthy();
 					}),
 				);
-				expect(text(body.getByRole("region", { name: "All metrics" }))).toContain("0 readings");
+				expect(body.queryByRole("region", { name: "All metrics" })).toBeNull();
 				yield* Effect.promise(() =>
 					waitFor(() => expect(document.activeElement === trigger).toBe(true)),
 				);
@@ -814,6 +860,7 @@ describe("measurements page", () => {
 					firstAt: null,
 					latestAt: null,
 					pinnedAt: null,
+					readingCount: 1,
 					latestValue: null,
 					id: `metric-${index}`,
 					key: `metric_${index}`,
@@ -1015,7 +1062,7 @@ describe("measurements page", () => {
 				fireEvent.change(dialog.getByLabelText("Date and time"), {
 					target: { value: "2026-05-01T07:30" },
 				});
-				fireEvent.change(dialog.getByLabelText("Comment (optional)"), {
+				fireEvent.change(dialog.getByLabelText("Note (optional)"), {
 					target: { value: " Fasted " },
 				});
 				expect(requests()).toEqual([]);

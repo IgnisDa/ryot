@@ -1,6 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import { UserId } from "@ryot-io/contract/schema/brands";
+import { InstanceAdminRequestFailure } from "@ryot-io/instance-contract/account-admin";
 import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
 import { OverlayBackProvider } from "@ryot-io/plugin-ui-sdk";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -35,6 +36,11 @@ const makeOperations = (users: ReadonlyArray<InstanceAdminUser>, calls: Array<un
 	return {
 		resetUserPassword: () =>
 			Effect.succeed({ email: "reader-0@example.com", resetUrl: "https://example.com/reset" }),
+		createInvitation: () =>
+			Effect.succeed({
+				expiresAt: "2026-09-08T00:00:00.000Z",
+				inviteUrl: "https://example.com/invite?token=one-use",
+			}),
 		impersonateUser: (userId) => {
 			calls.push({ userId, kind: "impersonate" });
 			return Effect.succeed("https://example.com/oauth/impersonate#ticket=one-use");
@@ -114,6 +120,36 @@ const chooseUserAction = (user: ReturnType<typeof userEvent.setup>, name: string
 	});
 
 describe("Server administration users administration", () => {
+	it.live(
+		"hands over a one-time invitation link, and says when passwords are off",
+		() =>
+			Effect.gen(function* () {
+				const user = userEvent.setup();
+				const view = renderUsers([]);
+				yield* Effect.promise(() =>
+					user.click(screen.getByRole("button", { name: "Invite someone" })),
+				);
+				expect(yield* Effect.promise(() => screen.findByText(/works until/))).not.toBeNull();
+				expect(screen.getByDisplayValue("https://example.com/invite?token=one-use")).not.toBeNull();
+				view.unmount();
+
+				renderUsers([], undefined, {
+					createInvitation: () =>
+						Effect.fail(
+							new InstanceAdminRequestFailure({ reason: { code: "local-auth-disabled" } }),
+						),
+				});
+				yield* Effect.promise(() =>
+					user.click(screen.getByRole("button", { name: "Invite someone" })),
+				);
+				expect(yield* Effect.promise(() => screen.findByRole("alert"))).toHaveProperty(
+					"textContent",
+					expect.stringContaining("Passwords are turned off"),
+				);
+			}),
+		testTimeout,
+	);
+
 	for (const outcome of ["failure", "defect", "interruption", "throw"] as const) {
 		it.live(
 			`clears a pending action after ${outcome} and permits retry`,

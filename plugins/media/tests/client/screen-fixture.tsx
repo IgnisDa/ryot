@@ -1,4 +1,3 @@
-import type { EntitySettleReason } from "@ryot-io/plugin-client-sdk";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { ReactNode } from "react";
 
@@ -20,7 +19,6 @@ type MediaScreenBody<Summary, Overview> = (props: {
 	readonly refreshOverview: () => void;
 	readonly state: MediaSummaryState<Summary>;
 	readonly overview: MediaOverviewState<Overview>;
-	readonly settled: undefined | EntitySettleReason;
 	readonly panels: { readonly activity: ReactNode };
 }) => ReactNode;
 
@@ -34,7 +32,6 @@ export const renderMediaScreenBody = <Summary, Overview>(
 		<schema.ScreenBody
 			compact
 			safeAreaTop={0}
-			settled={undefined}
 			refresh={() => undefined}
 			panels={{ activity: null }}
 			refreshOverview={() => undefined}

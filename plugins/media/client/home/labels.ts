@@ -2,8 +2,6 @@ import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import { calendarDaysBetween } from "@ryot-io/plugin-kit/schema";
 import { formatCalendarDate, formatDaysAgo } from "@ryot-io/plugin-ui-sdk/datetime";
 
-import type { MediaPosition } from "../../shared/consumption";
-import { mediaPositionLabel } from "../media/activity-copy";
 import { formatLocalDateKey } from "../media/date";
 import type { MediaText } from "../messages";
 
@@ -17,19 +15,6 @@ export const episodePositionLabel = (
 				season: episode.seasonNumber,
 				episode: episode.episodeNumber,
 			});
-
-export const flatProgressLabel = (
-	text: MediaText,
-	formatters: Formatters,
-	item: { readonly position: null | MediaPosition; readonly progressPercent: null | number },
-) => {
-	if (item.position !== null) {
-		return mediaPositionLabel(text, item.position);
-	}
-	return item.progressPercent === null
-		? undefined
-		: formatters.number({ style: "percent" }).format(Math.round(item.progressPercent) / 100);
-};
 
 export const resumeLabel = (
 	text: MediaText,

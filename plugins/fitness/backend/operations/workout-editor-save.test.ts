@@ -371,7 +371,7 @@ describe("workout editor save", () => {
 			}),
 		));
 
-	it("creates a workout with unconfirmed historical sets at their supplied time", () =>
+	it("creates a past workout completed at its end, with unconfirmed sets at their supplied time", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {
 				const source = yield* input();
@@ -382,6 +382,7 @@ describe("workout editor save", () => {
 						...source,
 						data: {
 							...source.data,
+							endedAt: "2026-10-01T11:00:00.000Z",
 							occurrences: source.data.occurrences.map((occurrence) =>
 								Object.assign({}, occurrence, {
 									sets: occurrence.sets.map((set) =>
@@ -402,6 +403,11 @@ describe("workout editor save", () => {
 									kind: "create",
 									occurredAt: setTime,
 									itemIdentity: "set:client-set-1",
+								}),
+								objectContaining({
+									kind: "create",
+									itemIdentity: "complete",
+									occurredAt: "2026-10-01T11:00:00.000Z",
 								}),
 							]),
 						}),

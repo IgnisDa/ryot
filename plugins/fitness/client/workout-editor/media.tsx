@@ -5,7 +5,7 @@ import {
 	useRyotSchedule,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { EmptyState, FileButton, IconButton, Notice } from "@ryot-io/plugin-ui-sdk";
+import { Dialog, EmptyState, FileButton, IconButton, Notice } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useState } from "react";
 
@@ -13,7 +13,6 @@ import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import type { WorkoutSetAssetLocator } from "../../shared/workout-set";
 import { MediaPreview } from "../media-preview";
 import { useFitnessMessages } from "../messages";
-import { EditorSheet } from "./editor-sheet";
 import { targetMedia, type WorkoutMediaKind, type WorkoutMediaTarget } from "./media-state";
 
 const IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp,image/avif,image/svg+xml";
@@ -58,7 +57,7 @@ export function WorkoutMediaOverlay(props: {
 		...current.videos.map((asset) => ({ asset, kind: "videos" as const })),
 	];
 	return (
-		<EditorSheet
+		<Dialog
 			onClose={props.onClose}
 			closeLabel={text("client.editor-media.close")}
 			title={text("client.editor-media.title", { label: props.label })}
@@ -158,6 +157,6 @@ export function WorkoutMediaOverlay(props: {
 					</Notice>
 				)}
 			</div>
-		</EditorSheet>
+		</Dialog>
 	);
 }

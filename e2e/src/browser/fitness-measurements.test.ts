@@ -21,7 +21,6 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const { email, client, password } = yield* createAuthenticatedClient();
-			yield* createMeasurementMetric(client, { name: "Weight" });
 			yield* createMeasurementMetric(client, { name: "Waist" });
 			const view = yield* findBuiltinSavedView(client, {
 				kind: "plugin",
@@ -39,7 +38,7 @@ it.live(
 			const fillReading = Effect.gen(function* () {
 				yield* dialog.getByLabel("Weight (kg)", { exact: true }).fill("0");
 				yield* dialog.getByLabel("Waist (cm)", { exact: true }).fill("80.5");
-				yield* dialog.getByLabel("Comment (optional)").fill("Morning browser entry");
+				yield* dialog.getByLabel("Note (optional)").fill("Morning browser entry");
 			});
 			yield* fillReading;
 			yield* dialog.getByRole("button", { exact: true, name: "Cancel" }).click();
@@ -52,7 +51,7 @@ it.live(
 			yield* metrics.getByRole("cell", { exact: true, name: "80.5 cm" }).waitFor();
 			yield* frame
 				.getByRole("region", { exact: true, name: "Metric chart" })
-				.getByText("The line is smoothed. Dots and the band show averages.")
+				.getByText("The line is smoothed. Dots show averages.")
 				.waitFor();
 			yield* frame
 				.getByRole("region", { exact: true, name: "Readings" })
@@ -70,15 +69,17 @@ it.live(
 it.live("logs a single value from Home on a phone after the response is lost", () =>
 	Effect.gen(function* () {
 		const { email, client, password } = yield* createAuthenticatedClient();
-		yield* createMeasurementMetric(client, { name: "Weight" });
 		yield* createMeasurementMetric(client, { name: "Waist" });
 		const browser = yield* Playwright.Browser;
 		const page = yield* browser.newPage({ viewport: { width: 390, height: 844 } });
 		yield* signInThroughHostedOAuth(page, email, password);
 		yield* page.goto(`${getFrontendUrl()}/home`);
+		yield* page.getByRole("button", { name: "Log", exact: true }).click();
 		yield* page.getByRole("button", { name: "Log to Measurements" }).click();
-		yield* page.getByRole("radio", { name: /Weight/ }).click();
-		yield* page.getByRole("dialog").getByRole("button", { name: "Log", exact: true }).click();
+		yield* page
+			.getByRole("dialog")
+			.getByRole("button", { name: /^Weight/ })
+			.click();
 		yield* page.getByRole("dialog").getByLabel("Weight", { exact: true }).waitFor();
 		yield* page.getByRole("dialog").getByRole("button", { exact: true, name: "Cancel" }).click();
 		yield* page.getByRole("button", { exact: true, name: "Add shortcut" }).click();

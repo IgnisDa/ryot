@@ -31,6 +31,7 @@ import {
 	exerciseNoteDeleteContract,
 	exerciseNoteUpdateContract,
 } from "../../shared/operation-contracts";
+import { useAccountTimeZone } from "../account-time-zone";
 import { type FitnessText, useFitnessMessages } from "../messages";
 import { formatShortDate, joinMeta } from "../workout/format";
 import type { WorkoutNote } from "./details-model";
@@ -125,6 +126,7 @@ function DeleteNoteConfirmation(props: {
 function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const t = useT();
 	if (props.notes.length === 0) {
 		return null;
@@ -141,7 +143,9 @@ function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
 						<span className="text-label text-text-muted">
 							{joinMeta(t, [
 								note.source.kind === "set" ? text("client.sheet.note") : note.source.name,
-								note.latestAt === null ? null : formatShortDate(formatters, note.latestAt, null),
+								note.latestAt === null
+									? null
+									: formatShortDate(formatters, note.latestAt, null, timeZone),
 								note.count > 1 ? text("client.exercise.notes.times", { count: note.count }) : null,
 							])}
 						</span>
@@ -155,6 +159,7 @@ function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
 function NoteRow(props: { readonly note: Note; readonly ratingScale: RatingScale }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const timeZone = useAccountTimeZone();
 	const { note } = props;
 	const deleteTrigger = useRef<HTMLButtonElement>(null);
 	const [editing, setEditing] = useState(false);
@@ -175,7 +180,7 @@ function NoteRow(props: { readonly note: Note; readonly ratingScale: RatingScale
 	return (
 		<li className="flex flex-col gap-2 py-3">
 			<div className="flex flex-wrap items-center justify-between gap-2 text-label text-text-muted">
-				<span>{formatShortDate(formatters, note.occurredAt, null)}</span>
+				<span>{formatShortDate(formatters, note.occurredAt, null, timeZone)}</span>
 				{note.rating === null ? null : (
 					<RatingValue
 						rating={note.rating}

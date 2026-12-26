@@ -12,13 +12,14 @@ import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError, toMediaSandboxError } from "../../../lib/failures";
 import { collectGenreNames, genreName, mediaGenreGroups } from "../../../lib/media-genres";
 import { originalLanguageProperties } from "../../../lib/original-language";
-import { parsePublishYear } from "../../../lib/parse-publish-year";
 import { normalizePlainDescription } from "../../../lib/plain-description";
+import { parsePublishDate, parsePublishYear } from "../../../lib/publish-date";
 import { recordsValue, type UnknownRecord } from "../../../lib/records";
 import {
 	collectCompanies,
 	collectPeople,
 	collectSuggestions,
+	collectTrailers,
 	collectWatchProviders,
 	primaryTmdbArtwork,
 	type TmdbAccess,
@@ -213,6 +214,8 @@ const buildDetailsResult = (
 			totalSeasons: childEntities.length,
 			productionStatus: stringValue(showData["status"]),
 			...originalLanguageProperties(showData["original_language"], "tmdb"),
+			trailers: collectTrailers(showData["videos"]),
+			publishDate: parsePublishDate(showData["first_air_date"]),
 			publishYear: parsePublishYear(showData["first_air_date"]),
 			watchProviders: collectWatchProviders(watchProvidersData),
 			description: normalizePlainDescription(showData["overview"]),
@@ -271,8 +274,8 @@ export const getTmdbShowDetails = (
 		yield* numericExternalId(input.externalId, "TMDB show");
 		const appended =
 			input.level === "base"
-				? "watch/providers,episode_groups,external_ids"
-				: "watch/providers,episode_groups,external_ids,credits,aggregate_credits,recommendations";
+				? "videos,watch/providers,episode_groups,external_ids"
+				: "videos,watch/providers,episode_groups,external_ids,credits,aggregate_credits,recommendations";
 		const showData = yield* tmdbGet(
 			host,
 			`/tv/${input.externalId}`,

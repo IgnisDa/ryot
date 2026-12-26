@@ -143,7 +143,6 @@ const pageContext: ClientPageContext = {
 	target,
 	view: null,
 	settings: {},
-	dataSources: null,
 	route: { params: {} },
 	renderer: { pluginId, kind: "plugin", exportName: "workout-editor" },
 	contributors: [pluginContributor({ pluginId, name: "Fitness", packageId: PLUGIN_PACKAGE_ID })],
@@ -155,7 +154,12 @@ const rows = (items: readonly Record<string, unknown>[]) => ({
 	pageInfo: { limit: 100, hasMore: false, nextCursor: null },
 });
 
-type EditorStorage = { offline?: boolean; holdWrites?: boolean; value: null | JsonValue };
+type EditorStorage = {
+	offline?: boolean;
+	holdWrites?: boolean;
+	holdCleanup?: boolean;
+	value: null | JsonValue;
+};
 
 const previousWeightSet = {
 	rpe: 8,
@@ -228,7 +232,11 @@ const openEditor = (
 				answered.has(request.requestId) ||
 				(request.type === "device-storage-request" &&
 					request.action === "set" &&
-					storage.holdWrites)
+					storage.holdWrites) ||
+				(request.type === "device-request" &&
+					request.action === "cancel" &&
+					storage.holdCleanup &&
+					storage.value === null)
 			) {
 				continue;
 			}
@@ -707,6 +715,54 @@ describe("WorkoutEditorScreen", () => {
 	);
 
 	it.live(
+		"opens the saved workout after the device is slow to clear its alerts",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				try {
+					yield* Effect.promise(() => clock.setTime(startedAtMillis));
+					const storage: EditorStorage = {
+						value: yield* Effect.fromResult(encodeWorkoutEditorDraft(yield* confirmedDraft())),
+					};
+					const opened: string[] = [];
+					const { page, saveRequested, answerPending } = openEditor(clock, storage, [], {
+						onSaved: (entityId) => opened.push(entityId),
+					});
+					yield* waitForEditor(answerPending);
+					storage.holdCleanup = true;
+					click(screen.getByRole("button", { name: "Finish" }));
+					click(
+						within(screen.getByRole("dialog", { name: "Finish workout?" })).getByRole("button", {
+							name: "Save workout",
+						}),
+					);
+					yield* saveRequested;
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							answerPending();
+							expect(storage.value).toBeNull();
+							expect(screen.getByText("Workout saved")).toBeTruthy();
+						}),
+					);
+					expect(opened).toEqual([]);
+
+					storage.holdCleanup = false;
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							answerPending();
+							expect(opened).toEqual(["saved-workout"]);
+						}),
+					);
+					page.dispose();
+				} finally {
+					disposePluginBridges();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
 		"finishes offline, keeps the finished workout on the device, and sends it once back online",
 		() =>
 			Effect.gen(function* () {
@@ -966,7 +1022,7 @@ describe("WorkoutEditorScreen", () => {
 
 					click(within(set).getByRole("button", { name: "Complete set 1" }));
 					expect(within(set).getByRole("alert").textContent).toBe(
-						"Enter reps and weight to complete this set. Zero is allowed.",
+						"Enter weight and reps to complete this set. Zero is allowed.",
 					);
 					expect(
 						within(set)
@@ -998,6 +1054,23 @@ describe("WorkoutEditorScreen", () => {
 						}),
 					);
 					expect(within(set).queryByRole("alert")).toBeNull();
+
+					click(screen.getByRole("button", { name: "Weight exercise actions" }));
+					click(screen.getByRole("menuitem", { name: "Remove exercise" }));
+					click(yield* Effect.promise(() => screen.findByRole("button", { name: "Undo" })));
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							const restored = screen.getAllByRole("region", { name: "Weight exercise" });
+							expect(restored).toHaveLength(1);
+							expect(
+								inputValue(
+									within(restored[0] ?? document.body).getByRole("textbox", {
+										name: "Set 1 weight (kg)",
+									}),
+								),
+							).toBe("80");
+						}),
+					);
 					page.dispose();
 				} finally {
 					disposePluginBridges();
@@ -1227,9 +1300,9 @@ describe("WorkoutEditorScreen", () => {
 					);
 					expect(
 						within(exercise)
-							.getByRole("button", { name: "Expand Weight exercise" })
+							.getByRole("button", { name: "Collapse Weight exercise" })
 							.getAttribute("aria-expanded"),
-					).toBe("false");
+					).toBe("true");
 					expect(within(exercise).getByText("2/2 done")).toBeTruthy();
 					page.dispose();
 				} finally {

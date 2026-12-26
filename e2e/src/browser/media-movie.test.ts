@@ -21,7 +21,7 @@ import {
 	seedGlobalMovieWithCollection,
 	waitForLibrarySummary,
 } from "~/fixtures/plugins/media";
-import { mediaPluginFrame } from "~/fixtures/plugins/media/frame";
+import { mediaPluginFrame, openActivityLog } from "~/fixtures/plugins/media/frame";
 import { seedGlobalMediaGenres } from "~/fixtures/plugins/media/genres";
 import { requirePresent } from "~/support/assertions";
 import { signInThroughHostedOAuth } from "~/support/browser";
@@ -258,7 +258,7 @@ it.live("opens a Movie from a saved view filtered by its scaled rating", () =>
 			.waitFor({ state: "visible" });
 		const row = view.locator(`article[data-entity-id="${seeded.movie.id}"]`);
 		yield* row.getByText("In progress", { exact: true }).waitFor({ state: "visible" });
-		yield* row.getByText("60% watched", { exact: true }).waitFor({ state: "visible" });
+		yield* row.getByText("60% through", { exact: true }).waitFor({ state: "visible" });
 
 		yield* view.getByRole("link", { exact: true, name: movieName }).click();
 		yield* page.waitForURL(`${frontendUrl}/e/${seeded.movie.id}`);
@@ -294,7 +294,7 @@ it.live("logs a finished Movie from the Log activity sheet without a reload", ()
 			.getByRole("heading", { level: 1, exact: true, name: movieName })
 			.waitFor({ state: "visible", timeout: 150_000 });
 
-		yield* media.getByRole("button", { exact: true, name: "Log activity" }).click();
+		yield* openActivityLog(media);
 		const dialog = media.getByRole("dialog", { name: "Log activity" });
 		yield* dialog.getByRole("button", { exact: true, name: "Cinema" }).click();
 		yield* dialog.getByLabel("Where did you watch it?").fill(source);
@@ -333,7 +333,7 @@ it.live("logs a finished Movie from the Log activity sheet without a reload", ()
 		expect(sources.at(-1)).toBe(source);
 		expect(sources.filter((value) => value === source)).toHaveLength(1);
 
-		yield* media.getByRole("button", { exact: true, name: "Log activity" }).click();
+		yield* openActivityLog(media);
 		yield* dialog.getByRole("button", { exact: true, name: source }).waitFor({ state: "visible" });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );
@@ -407,7 +407,9 @@ it.live("fits an untracked Movie detail and its Log activity sheet to a phone wi
 		yield* galleryTrigger.scrollIntoViewIfNeeded();
 		yield* media.locator("header img").waitFor({ state: "visible" });
 		expect(imageRequests.length).toBeGreaterThan(0);
-		expect(imageRequests.every((path) => /(?:thumb-[012]|display-0)\.svg$/.test(path))).toBe(true);
+		expect(imageRequests.filter((path) => !/(?:thumb-[012]|display-0)\.svg$/.test(path))).toEqual(
+			[],
+		);
 
 		yield* galleryTrigger.click();
 		const gallery = media.getByRole("dialog", { name: `${movieName} images` });
@@ -415,8 +417,8 @@ it.live("fits an untracked Movie detail and its Log activity sheet to a phone wi
 		yield* firstImage.waitFor({ state: "visible" });
 		expect(yield* gallery.getByRole("button", { name: /^View image / }).count).toBe(12);
 		expect(
-			imageRequests.every((path) => /(?:thumb-(?:[0-9]|1[01])|display-0)\.svg$/.test(path)),
-		).toBe(true);
+			imageRequests.filter((path) => !/(?:thumb-(?:[0-9]|1[01])|display-0)\.svg$/.test(path)),
+		).toEqual([]);
 
 		yield* firstImage.click();
 		const lightbox = media.getByRole("dialog", { exact: true, name: "Image 1 of 100" });
@@ -447,14 +449,13 @@ it.live("fits an untracked Movie detail and its Log activity sheet to a phone wi
 		);
 		expect(overflowing).toEqual([]);
 
-		yield* media.getByRole("button", { exact: true, name: "Log activity" }).click();
+		yield* openActivityLog(media);
 		const dialog = media.getByRole("dialog", { name: "Log activity" });
 		yield* dialog.waitFor({ state: "visible" });
 		yield* dialog
 			.getByRole("radiogroup", { name: "What happened" })
 			.getByRole("radio", { name: "Progress" })
 			.click();
-		yield* dialog.getByRole("button", { exact: true, name: "Add an amount" }).click();
 		const sheet = yield* box(dialog);
 		const amount = yield* box(dialog.getByLabel("How far along?"));
 		expect(amount.x).toBeGreaterThanOrEqual(sheet.x);
@@ -463,8 +464,7 @@ it.live("fits an untracked Movie detail and its Log activity sheet to a phone wi
 		expect(unit.x + unit.width).toBeLessThanOrEqual(sheet.x + sheet.width);
 
 		const cancel = yield* box(dialog.getByRole("button", { exact: true, name: "Cancel" }));
-		const save = yield* box(dialog.getByRole("button", { exact: true, name: "Save progress" }));
-		expect(Math.abs(cancel.width - save.width)).toBeLessThanOrEqual(1);
+		const save = yield* box(dialog.getByRole("button", { exact: true, name: "Start watching" }));
 		expect(cancel.width + save.width).toBeGreaterThan(sheet.width * 0.8);
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

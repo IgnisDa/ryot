@@ -192,6 +192,56 @@ describe("SchemaForm", () => {
 		testTimeout,
 	);
 	it.live(
+		"gives a multiline string a box that takes several lines",
+		() =>
+			Effect.gen(function* () {
+				const prose: PropertySchema = {
+					fields: {
+						summary: {
+							type: "string",
+							label: "Summary",
+							description: "Summary",
+							format: { kind: "multiline" },
+						},
+					},
+				};
+				const submitted: SchemaFormValues[] = [];
+				render(<SchemaFormHarness schema={prose} onSubmit={(values) => submitted.push(values)} />);
+				const summary = screen.getByLabelText("Summary");
+				expect(summary.tagName).toBe("TEXTAREA");
+				fireEvent.change(summary, { target: { value: "One\nTwo" } });
+				fireEvent.click(screen.getByRole("button", { name: "Search" }));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(submitted).toEqual([{ summary: "One\nTwo" }])),
+				);
+			}),
+		testTimeout,
+	);
+	it.live(
+		"hides a secret number like secret text and still submits it",
+		() =>
+			Effect.gen(function* () {
+				const pin: PropertySchema = {
+					fields: {
+						port: { label: "Port", type: "integer", description: "Port" },
+						pin: { secret: true, label: "PIN", type: "integer", description: "PIN" },
+					},
+				};
+				const submitted: SchemaFormValues[] = [];
+				render(<SchemaFormHarness schema={pin} onSubmit={(values) => submitted.push(values)} />);
+				const secret = screen.getByLabelText("PIN");
+				expect(secret.getAttribute("type")).toBe("password");
+				expect(secret.getAttribute("autocomplete")).toBe("off");
+				expect(screen.getByLabelText("Port").getAttribute("type")).toBe("text");
+				fireEvent.change(secret, { target: { value: "4821" } });
+				fireEvent.click(screen.getByRole("button", { name: "Search" }));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(submitted).toMatchObject([{ pin: 4821 }])),
+				);
+			}),
+		testTimeout,
+	);
+	it.live(
 		"edits and reorders recursive object lists without replacing the surviving inputs",
 		() =>
 			Effect.gen(function* () {

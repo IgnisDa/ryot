@@ -19,13 +19,12 @@ import type {
 	WorkoutPeriodTotals,
 	WorkoutSummary,
 } from "../../shared/workout-list-recipes";
-import { kilogramsToPounds } from "../../shared/workout-units";
 import type { FitnessText } from "../messages";
 import {
 	type FitnessT,
 	formatNumber,
 	formatSetMain,
-	formatWeightedVolume,
+	formatVolume,
 	joinMeta,
 	parseDate,
 } from "../workout/format";
@@ -75,68 +74,18 @@ const weekRange = (formatters: Formatters, key: string, currentYear: string) =>
 		keyDate(addCalendarDays(key, 6)),
 	);
 
-const formatVolume = (
-	formatters: Formatters,
-	text: FitnessText,
-	kilograms: number,
-	imperial: boolean,
-	compact = false,
-) => {
-	const value = imperial ? kilogramsToPounds(kilograms) : kilograms;
-	return formatWeightedVolume(
-		formatters,
-		text,
-		value,
-		imperial,
-		compact ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 0 },
-	);
-};
+const compactVolume = { notation: "compact", maximumFractionDigits: 1 } as const;
 
 export const cardVolume = (
 	formatters: Formatters,
-	text: FitnessText,
 	card: { readonly imperial: boolean; readonly volume: null | number },
-) => (card.volume === null ? null : formatVolume(formatters, text, card.volume, card.imperial));
+) => (card.volume === null ? null : formatVolume(formatters, card.volume, card.imperial));
 
 export const countLabel = (
 	text: FitnessText,
 	noun: "pr" | "set" | "award" | "workout" | "exercise",
 	count: number,
 ) => text("common.count", { noun, count });
-
-type ListSet = WorkoutListItem["sets"][number];
-
-const setRank = (set: ListSet) => [
-	set.oneRm ?? -1,
-	set.weight ?? -1,
-	set.distance ?? -1,
-	set.duration ?? -1,
-	set.reps ?? -1,
-];
-
-const outranks = (left: ListSet, right: ListSet) => {
-	const leftRank = setRank(left);
-	const rightRank = setRank(right);
-	const index = leftRank.findIndex((value, position) => value !== rightRank[position]);
-	return index !== -1 && (leftRank[index] ?? -1) > (rightRank[index] ?? -1);
-};
-
-const exerciseGroups = (sets: readonly ListSet[]) => {
-	const groups = new Map<
-		string,
-		{ readonly key: string; readonly first: ListSet; readonly sets: ListSet[] }
-	>();
-	for (const set of sets) {
-		const key = `${set.exerciseOrder}:${set.exerciseId}`;
-		const group = groups.get(key);
-		if (group === undefined) {
-			groups.set(key, { key, first: set, sets: [set] });
-		} else {
-			group.sets.push(set);
-		}
-	}
-	return [...groups.values()];
-};
 
 export type PreviousWorkoutComparison = {
 	readonly day: null | string;
@@ -221,11 +170,7 @@ export const workoutMetrics = (
 			text: duration?.value ?? "—",
 			label: duration?.label ?? text("property.duration"),
 		},
-		{
-			key: "volume",
-			label: text("property.volume"),
-			text: cardVolume(formatters, text, card) ?? "—",
-		},
+		{ key: "volume", label: text("property.volume"), text: cardVolume(formatters, card) ?? "—" },
 		{
 			key: "sets",
 			text: formatNumber(formatters, card.sets),
@@ -276,18 +221,16 @@ export const buildWorkoutCards = (
 		};
 	};
 	return input.items.map((item) => {
-		const groups = exerciseGroups(item.sets);
 		const muscles = item.muscles.items;
-		const lines = groups.map(({ key, sets, first }) => {
-			const best = sets.reduce((current, set) => (outranks(set, current) ? set : current), first);
-			return {
-				key,
-				best,
-				sets: sets.length,
-				name: first.exerciseName,
-				record: sets.some((set) => (set.personalBests?.length ?? 0) > 0),
-			};
-		});
+		const lines = item.exercises.flatMap(({ id, best, name, setCount, recordSets }) =>
+			best.items.map((set) => ({
+				name,
+				key: id,
+				best: set,
+				sets: setCount,
+				record: recordSets > 0,
+			})),
+		);
 		return {
 			lines,
 			imperial,
@@ -324,7 +267,7 @@ const formatTotals = (
 					: text("client.workouts.active", {
 							duration: formatDuration(formatters, totals.activeDuration),
 						}),
-				totals.volume > 0 ? formatVolume(formatters, text, totals.volume, imperial, true) : null,
+				totals.volume > 0 ? formatVolume(formatters, totals.volume, imperial, compactVolume) : null,
 				totals.personalBests > 0 ? countLabel(text, "award", totals.personalBests) : null,
 			]);
 
@@ -459,7 +402,7 @@ export const buildSummaryTiles = (
 			key: "volume",
 			hint: volumeDetail,
 			label: text("property.volume"),
-			text: formatVolume(formatters, text, volume, imperial, true),
+			text: formatVolume(formatters, volume, imperial, compactVolume),
 		},
 		{
 			key: "awards",

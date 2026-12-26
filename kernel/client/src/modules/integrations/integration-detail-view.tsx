@@ -2,7 +2,8 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
-import { Button, CopyField, FieldMessage, LoadMoreButton } from "@ryot-io/plugin-ui-sdk";
+import { Button, CopyField, FieldMessage, LoadMoreButton, Notice } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type {
 	SchemaFileUpload,
 	SchemaFormApi,
@@ -15,6 +16,7 @@ import { Link } from "@tanstack/react-router";
 import { useShareAction } from "#/modules/device/share";
 import { IngestionRunReport } from "#/modules/imports/ingestion-run-report";
 import { importRunOutcomeLabel } from "#/modules/imports/run-presentation";
+import { integrationProblem } from "#/modules/integrations/presentation";
 import { SelectedIntegrationReadiness } from "#/modules/integrations/selected-readiness";
 import type {
 	IntegrationClientDetail,
@@ -30,6 +32,7 @@ export function IntegrationDetailView(props: {
 	readonly saving: boolean;
 	readonly onSave: () => void;
 	readonly form: SchemaFormApi;
+	readonly onResume: () => void;
 	readonly hasMoreRuns: boolean;
 	readonly isFetchingRuns: boolean;
 	readonly isFetchingNextRuns: boolean;
@@ -48,8 +51,25 @@ export function IntegrationDetailView(props: {
 	const shareAction = useShareAction();
 	const { webhookUrl, serverAddress } = props.integration;
 	const address = webhookUrl ?? serverAddress;
+	const problem = integrationProblem(props.integration);
 	return (
 		<div className="flex flex-col gap-6 pb-4">
+			{problem === undefined && !props.integration.isDisabled ? null : (
+				<Notice
+					tone="warning"
+					icon={<AppIcon name="circle-alert" />}
+					title={t(problem?.title ?? kernelMessage("client.integrations.problem.paused"))}
+					action={
+						props.integration.isDisabled && props.provider !== undefined ? (
+							<Button size="sm" loading={props.saving} onClick={props.onResume}>
+								{t(kernelMessage("client.integrations.problem.resume"))}
+							</Button>
+						) : undefined
+					}
+				>
+					{problem === undefined ? null : <p>{t(problem.reason)}</p>}
+				</Notice>
+			)}
 			{address === undefined ? null : (
 				<CopyField
 					value={address}

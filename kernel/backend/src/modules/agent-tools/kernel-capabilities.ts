@@ -20,7 +20,7 @@ import {
 	TrackerProposal,
 	TrackerResult,
 } from "@ryot-io/contract/modules/applications/trackers";
-import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { rowsResultSchema, RyotQLResponse } from "@ryot-io/contract/modules/ryotql/language";
 import { bindArguments } from "@ryot-io/contract/modules/ryotql/parameters";

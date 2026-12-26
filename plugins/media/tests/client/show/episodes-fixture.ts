@@ -13,12 +13,14 @@ const showSeasonEpisodesFixtureRecipe = bindRecipe(
 );
 export const showEpisodeRow = {
 	runtime: 66,
+	position: null,
 	airingAt: null,
 	id: "episode-1",
 	seasonNumber: 1,
 	episodeNumber: 1,
 	state: "complete",
 	restriction: null,
+	progressPercent: null,
 	airingSourceUrl: null,
 	publishDate: "2025-03-13",
 	schemaSlug: "show-episode",

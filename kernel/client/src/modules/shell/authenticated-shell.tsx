@@ -7,6 +7,7 @@ import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Button,
 	DestructiveConfirmation,
+	StatusMessage,
 	useShortcut,
 	useValueChange,
 } from "@ryot-io/plugin-ui-sdk";
@@ -25,10 +26,13 @@ import { assistantAttentionEntries, useAssistantActivity } from "#/modules/assis
 import { AssistantPanel, useAssistantPanel } from "#/modules/assistant/panel";
 import { AssistantPanelContext } from "#/modules/assistant/panel-context";
 import { useAuthenticatedSession } from "#/modules/auth/session-boundary";
+import { SessionEndedBar } from "#/modules/auth/session-ended";
+import { useSignOut } from "#/modules/auth/sign-out";
 import { BackgroundSubmissionTrayView } from "#/modules/background-submissions/tray";
 import { CommandCenter } from "#/modules/command-center/command-center";
 import { useIsDemoSession } from "#/modules/demo-protection";
 import { DeviceScope, ReturnShortcutBar } from "#/modules/device/lifecycle";
+import { useHomeProfile } from "#/modules/home/profile";
 import { IosLiveActivityScope } from "#/modules/ios-live-activities/lifecycle";
 import { EdgeGesture } from "#/modules/navigation/edge-gesture";
 import {
@@ -39,6 +43,7 @@ import {
 	resolveEdge,
 } from "#/modules/navigation/edge-intent";
 import { historyEntry } from "#/modules/navigation/history-entry";
+import { useStepBack } from "#/modules/navigation/step-back";
 import { toNavigationRequest } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { SetupChanges } from "#/modules/setup-changes/service";
@@ -78,7 +83,7 @@ import {
 	navigationEditorSection,
 } from "#/modules/shell/navigation-editor/editor-panel";
 import { useNavigationEditor } from "#/modules/shell/navigation-editor/use-navigation-editor";
-import { PhoneBar } from "#/modules/shell/phone-bar";
+import { PHONE_BAR_HEIGHT, PhoneBar } from "#/modules/shell/phone-bar";
 import { useSafeAreaInsets } from "#/modules/shell/safe-area";
 import type { SidebarDestinations } from "#/modules/shell/sidebar-nav";
 import { AddTrackerDialog } from "#/modules/trackers/add-tracker";
@@ -89,6 +94,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	const drawerId = useId();
 	const router = useRouter();
 	const navigate = useNavigate();
+	const stepBack = useStepBack();
 	const activity = useAssistantActivity();
 	const { conversationId: routeConversationId } = useParams({ strict: false });
 	const [dismissedAttention, setDismissedAttention] = useState<ReadonlySet<string>>(new Set());
@@ -106,10 +112,15 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	});
 	const setupChanges = useSetupChangeEntries(runtime.runSync(SetupChanges));
 	const activeApp = useActiveApp(theme);
-	const navigateDeviceTarget = (target: Parameters<typeof toNavigationRequest>[0]["target"]) => {
-		const request = toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog);
-		if (request) {
-			void navigate({ href: request.href });
+	const homeProfile = useHomeProfile(false);
+	const deviceTargetHref = (target: Parameters<typeof toNavigationRequest>[0]["target"]) =>
+		toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog)?.href;
+	const isCurrentDeviceTarget = (target: Parameters<typeof deviceTargetHref>[0]) =>
+		deviceTargetHref(target) === `${pathname}${searchStr}`;
+	const navigateDeviceTarget = (target: Parameters<typeof deviceTargetHref>[0]) => {
+		const href = deviceTargetHref(target);
+		if (href !== undefined && !isCurrentDeviceTarget(target)) {
+			void navigate({ href });
 		}
 	};
 	const [drawerOpen, setDrawerOpen] = useState(false);
@@ -128,6 +139,12 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	const sidebarDestinations = destinationsState(arrangement, destinations);
 	const activeKey = activeDestinationKey(destinations, pathname);
 	const homeActive = isApplicationHomePath(pathname);
+	const onPersonalHome =
+		homeActive &&
+		!homeProfile.isPending &&
+		homeProfile.isPersonal &&
+		homeProfile.start !== "session" &&
+		homeProfile.start !== "photos";
 	const entry = historyEntry(state);
 	const [presentation] = useState(() =>
 		createClientPagePresentationController(setPresentationState),
@@ -150,6 +167,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 		pluginHeader !== null && matchesEntry(pluginHeader, entry) && pluginHeader.title !== null
 			? formatDisplayText(t, pluginHeader.title)
 			: null;
+	const { signOut, error: signOutError } = useSignOut(runtime, server);
 	const { session, stopError, stopPending, authSnapshot, impersonation, stopImpersonation } =
 		useAuthenticatedSession(runtime, server);
 	const isDemo = useIsDemoSession(session);
@@ -180,11 +198,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	};
 	const leaveEditor = () => {
 		setDiscarding(false);
-		if (router.history.canGoBack()) {
-			router.history.back();
-			return;
-		}
-		void navigate({ replace: true, href: HOME_HREF });
+		stepBack(() => void navigate({ replace: true, href: HOME_HREF }));
 	};
 	const requestLeaveEditor = useStableHandler(() => {
 		if (editor.isDirty) {
@@ -213,7 +227,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 			requestLeaveEditor();
 			return;
 		}
-		router.history.back();
+		stepBack(() => void navigate({ replace: true, href: HOME_HREF }));
 	});
 	const editorController = useMemo<NavigationEditorController>(
 		() => ({
@@ -286,11 +300,12 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 		// ancestor would escape their scrollers and make the document scroll.
 		<div
 			data-testid="authenticated-shell"
-			className="relative flex h-dvh min-h-0 flex-col overflow-clip md:flex-row"
+			className="relative flex h-[calc(100dvh-var(--keyboard-inset,0px))] min-h-0 flex-col overflow-clip md:flex-row"
 		>
 			<DesktopSidebar
 				{...navigation}
 				session={session}
+				onSignOut={signOut}
 				shortcutsEnabled={isDesktop}
 				activeSettings={settingsActive}
 				onNavigateSettings={() => navigate({ href: "/settings" })}
@@ -311,6 +326,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 			<MobileDrawer
 				{...navigation}
 				session={session}
+				onSignOut={signOut}
 				drawerId={drawerId}
 				isOpen={drawerOpen}
 				triggerRef={triggerRef}
@@ -324,7 +340,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 				scope={scope}
 				catalog={catalog}
 				runtime={runtime}
-				onNavigate={navigateDeviceTarget}
+				navigation={{ hrefOf: deviceTargetHref, open: navigateDeviceTarget }}
 			/>
 			<IosLiveActivityScope scope={scope} runtime={runtime} catalog={catalog} />
 			<NavigationEditorContext value={editorController}>
@@ -347,6 +363,20 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 											expiresAt={impersonation.expiresAt}
 										/>
 									)}
+									{authSnapshot.status === "missing" && <SessionEndedBar />}
+									{signOutError && (
+										<div className="border-b border-border px-4 py-2">
+											<StatusMessage
+												tone="error"
+												action={{
+													onClick: signOut,
+													label: t(kernelMessage("common.action.try-again")),
+												}}
+											>
+												{formatDisplayText(t, signOutError)}
+											</StatusMessage>
+										</div>
+									)}
 									{activeApp.status === "missing" && <MissingAppNotice />}
 									<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
 										<AssistantPanelContext value={assistantPanel.show}>
@@ -358,10 +388,8 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 										runtime={runtime}
 										safeAreaBottom={safeAreaBottom}
 										onNavigate={navigateDeviceTarget}
-										isCurrent={(target) =>
-											toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog)
-												?.href === `${pathname}${searchStr}`
-										}
+										// A personal Home has its own sections for picking up where someone left off.
+										isCurrent={(target) => onPersonalHome || isCurrentDeviceTarget(target)}
 									/>
 									{phoneBar && (
 										<PhoneBar
@@ -384,7 +412,14 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 				catalog={catalog}
 				compact={!isDesktop}
 				onReload={() => window.location.reload()}
-				safeAreaBottom={safeAreaInsets.safeAreaBottom}
+				edge={
+					pluginOverlayCount > 0
+						? { side: "top", inset: safeAreaInsets.safeAreaTop }
+						: {
+								side: "bottom",
+								inset: safeAreaInsets.safeAreaBottom + (phoneBar ? PHONE_BAR_HEIGHT : 0),
+							}
+				}
 				entries={[
 					...setupChanges,
 					...assistantAttentionEntries({
@@ -410,13 +445,12 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 					actionLabel={t(kernelMessage("client.shell.discard.confirm"))}
 				/>
 			)}
-			{addingTracker && (
-				<AddTrackerDialog compact={!isDesktop} onClose={() => setAddingTracker(false)} />
-			)}
+			{addingTracker && <AddTrackerDialog onClose={() => setAddingTracker(false)} />}
 			<CommandCenter
 				{...hostServices}
 				open={searchOpen}
 				catalog={catalog}
+				onSignOut={signOut}
 				onClose={() => setSearchOpen(false)}
 				onNavigate={(href) => void navigate({ href })}
 				onAsk={(text) => {

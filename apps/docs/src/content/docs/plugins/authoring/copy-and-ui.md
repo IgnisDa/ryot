@@ -32,13 +32,14 @@ carries it out.
 
 - Write errors as "Couldn't _verb_ _thing_. Try again." Retry buttons say **Try again**. Never write
   "Could not", "Unable to" or "Please".
+- Contract "not": "can't", "isn't" and "won't", with a straight apostrophe.
 - Leave out exclamation marks, emoji, slogans and the words "simply", "just" and "easily". Don't use
   hype verbs or adjectives ("unlock", "supercharge", "seamless", "powerful") or "not just X, it's Y"
   phrasing. Say what happens.
 - Don't announce what a screen or page is about ("This page covers…"). Start with the content.
 - Ellipsis is the single character "…": "Loading…", "Sending…".
 - Sentence case covers every label, title, type name, saved view name and property label: "Started
-  at", "All comic book series". Acronyms stay uppercase: "RPE", "1RM", "URL".
+  at", "Comic book series". Acronyms stay uppercase: "RPE", "1RM", "URL".
 - Type names and field labels stand alone in visible text, as a title, heading or label beside a
   plain verb button, never inside a sentence such as "New Show season". Only an accessible name,
   whose letter case isn't heard, may embed one.
@@ -77,6 +78,9 @@ such as a plugin's revision in a collapsed **Technical details** section.
   words.
 - A disabled button keeps its normal label, such as **Import**, never "Choose a file first". If the
   reason isn't obvious, say it in text next to the button.
+- A confirmation before deleting names the thing and says what goes with it: "This deletes the entry
+  for Dune from 3 Mar 2026." Mention photos, reviews or links only when this one has them, and say
+  "This can't be undone" only when nothing brings it back.
 - Don't reassure people that nothing changed ("Your selection is unchanged.") unless a draft could be
   lost.
 
@@ -112,17 +116,17 @@ such as a plugin's revision in a collapsed **Technical details** section.
 
 The Media plugin uses these terms:
 
-| Use                                                          | Not                            | Notes                                                   |
-| ------------------------------------------------------------ | ------------------------------ | ------------------------------------------------------- |
-| Title                                                        | Item, entity                   |                                                         |
-| S1 · E2, E3                                                  | S01E02, Season 1 Episode 2     | Write "Season 1" or "Episode 3" only as a heading       |
-| Movie series                                                 | Collection                     | "All movie series"                                      |
-| Game franchise                                               | Collection                     | "All game franchises"; the credits section "Franchises" |
-| Movies                                                       | Films                          |                                                         |
-| Credited on                                                  |                                | Linking a person to a title                             |
-| Plex playback, Plex library                                  | Plex sink, Plex yank           |                                                         |
-| Jellyfin playback, Jellyfin watched status, Jellyfin library | Jellyfin sink, push, inventory |                                                         |
-| Emby playback, Emby library                                  | Emby, Emby inventory           |                                                         |
+| Use                                                          | Not                            | Notes                                               |
+| ------------------------------------------------------------ | ------------------------------ | --------------------------------------------------- |
+| Title                                                        | Item, entity                   |                                                     |
+| S1 · E2, E3                                                  | S01E02, Season 1 Episode 2     | Write "Season 1" or "Episode 3" only as a heading   |
+| Movie series                                                 | Collection                     | "Movie series"                                      |
+| Game franchise                                               | Collection                     | "Game franchises"; the credits section "Franchises" |
+| Movies                                                       | Films                          |                                                     |
+| Credited on                                                  |                                | Linking a person to a title                         |
+| Plex playback, Plex library                                  | Plex sink, Plex yank           |                                                     |
+| Jellyfin playback, Jellyfin watched status, Jellyfin library | Jellyfin sink, push, inventory |                                                     |
+| Emby playback, Emby library                                  | Emby, Emby inventory           |                                                     |
 
 The Fitness plugin uses these terms:
 
@@ -178,6 +182,7 @@ components instead of styling your own versions:
 | Nothing to show                          | `EmptyState`                                                  |
 | A message inside the content             | `Notice`                                                      |
 | Work in flight                           | One `Spinner` with text, or `Skeleton`                        |
+| A list that is loading                   | `ResultsSkeleton`, in the layout the list will have           |
 | Content that failed to load              | `EmptyState` with `tone="danger"` and a **Try again** action  |
 | Figures, such as totals for a period     | `MetricGrid`: `tiles` on its own, `plain` inside a surface    |
 | A chart or table under its own heading   | `ChartCard`, with controls such as a `SegmentedControl`       |
@@ -229,6 +234,7 @@ short highlight when a value settles.
 - Never pulse or glow an indicator on a static item, such as a "live" dot beside a normal row.
 - Play one-shot motion only when the state changes or the person acts. An error wobble plays once,
   then rests.
+- Fade content in with `animate-appear` when it replaces a placeholder.
 - Never dress up sample data as the person's own. A first-run screen shows an empty state, not a
   made-up activity heatmap.
 - Ryot stops animation when someone asks for reduced motion; keep any motion your screen needs to be understood optional.

@@ -5,8 +5,9 @@ import {
 	type PluginActivationSource,
 } from "@ryot-io/contract/modules/plugins/authority";
 import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
-import { manifestTexts, type PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
+import { manifestTexts } from "@ryot-io/contract/modules/plugins/manifest/texts";
 import {
 	pluginPackageKey,
 	PluginPackageReference,
@@ -19,6 +20,7 @@ import {
 	type PluginMessageCatalogs,
 	PluginNotFoundError,
 	PluginRequestError,
+	type SetPluginDataAccessBody,
 	type UpdatePluginInstallationBody,
 	type UpdatePrivatePluginBody,
 } from "@ryot-io/contract/modules/plugins/schemas";
@@ -2140,6 +2142,16 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				),
 			);
 
+			const setDataAccess = Effect.fn("PluginInstallationService.setDataAccess")(
+				(userId: UserId, payload: SetPluginDataAccessBody) =>
+					transaction(
+						userId,
+						database
+							.acquireUserWriteLock(userId)
+							.pipe(Effect.andThen(installations.setDataAccess(userId, payload))),
+					),
+			);
+
 			const saveUserSettings = Effect.fn("PluginInstallationService.saveUserSettings")(
 				(
 					userId: UserId,
@@ -2153,6 +2165,7 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 				reviewDraft,
 				validateDraft,
 				activateDraft,
+				setDataAccess,
 				uninstallPlugin,
 				saveUserSettings,
 				pushPrivatePlugin,

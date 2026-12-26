@@ -12,8 +12,12 @@ import {
 import {
 	MeasurementMetricCreateInput,
 	MeasurementMetricCreateOutput,
+	MeasurementMetricDeleteInput,
+	MeasurementMetricDeleteOutput,
 	MeasurementMetricPinInput,
 	MeasurementMetricPinOutput,
+	MeasurementMetricUpdateInput,
+	MeasurementMetricUpdateOutput,
 } from "./measurement-metric-operations";
 import {
 	MeasurementReadingDeleteInput,
@@ -65,6 +69,20 @@ export const measurementMetricCreateContract = defineOperationContract({
 	input: MeasurementMetricCreateInput,
 	output: MeasurementMetricCreateOutput,
 	operationSlug: "measurement-metric-create",
+});
+
+export const measurementMetricUpdateContract = defineOperationContract({
+	packageId: PLUGIN_PACKAGE_ID,
+	input: MeasurementMetricUpdateInput,
+	output: MeasurementMetricUpdateOutput,
+	operationSlug: "measurement-metric-update",
+});
+
+export const measurementMetricDeleteContract = defineOperationContract({
+	packageId: PLUGIN_PACKAGE_ID,
+	input: MeasurementMetricDeleteInput,
+	output: MeasurementMetricDeleteOutput,
+	operationSlug: "measurement-metric-delete",
 });
 
 export const measurementMetricPinContract = defineOperationContract({

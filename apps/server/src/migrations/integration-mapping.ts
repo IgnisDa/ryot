@@ -204,7 +204,7 @@ BEGIN
 	FROM "old_integration"
 	WHERE provider IN (${removedProvidersSql});
 	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
-	SELECT oi.user_id, 'integration', oi.id, 'integration', coalesce(oi.name, oi.provider::text),
+	SELECT oi.user_id, 'integration', oi.id, 'integration', coalesce(oi.name, initcap(replace(oi.provider::text, '_', ' '))),
 		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
 		CASE WHEN dest.id IS NOT NULL THEN NULL WHEN oi.provider IN (${removedProvidersSql}) THEN 'unsupported' ELSE 'invalid-url' END, NULL
 	FROM "old_integration" oi

@@ -11,14 +11,13 @@ import {
 	isMediaChildEntitySchemaSlug,
 	mediaEntityCreateRoute,
 	mediaEntityEditorRoutes,
-	mediaEntityEditors,
 } from "../shared/media-entity-editors";
 import {
 	builtinMediaEntitySchemaSlugs,
-	mediaBacklogLibraryMembership,
 	mediaGroupSlugs,
 	mediaLibraryMemberEntitySchemaSlugs,
 	mediaLibraryMembership,
+	mediaTitleLibraryMembership,
 } from "../shared/media-schema-slugs";
 import { catalogMessage } from "../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../shared/plugin-identity";
@@ -33,6 +32,7 @@ import {
 import { mediaBrowse } from "./browse";
 import { mediaCalendarSources } from "./calendar-sources";
 import { mediaConfigSchema } from "./config";
+import { mediaEntityEditor } from "./entity-editors";
 import { mediaDeclaredQueries } from "./queries";
 import { mediaSavedViews, mediaTrackers } from "./saved-views";
 import {
@@ -54,9 +54,7 @@ const entitySchemas = mediaEntitySchemas().map(
 		readonly editor?: PluginEntityEditor;
 		readonly browse?: AuthoredEntitySchemaBrowse;
 	} => {
-		const editor = Object.hasOwn(mediaEntityEditors, schema.slug)
-			? mediaEntityEditors[schema.slug]
-			: undefined;
+		const editor = mediaEntityEditor(schema);
 		const browse = mediaBrowse(schema);
 		const browsed = Object.assign(
 			{},
@@ -66,7 +64,7 @@ const entitySchemas = mediaEntitySchemas().map(
 				!isMediaChildEntitySchemaSlug(schema.slug)
 				? {
 						library: schema.eventSchemas.some((event) => event.slug === "backlog")
-							? mediaBacklogLibraryMembership
+							? mediaTitleLibraryMembership(schema.slug)
 							: mediaLibraryMembership,
 					}
 				: {},
@@ -313,7 +311,13 @@ const creatorClients = ["person", "company"].map((slug) => ({
 	},
 }));
 
-const entityClients = [...schemaClients, ...creatorClients];
+const childClients = ["show-season", "show-episode", "podcast-episode"].map((slug) => ({
+	slug,
+	exports: detailPageExport(slug),
+	entity: { detailPage: `${slug}-detail` },
+}));
+
+const entityClients = [...schemaClients, ...creatorClients, ...childClients];
 
 export const mediaPlugin = definePlugin({
 	entitySchemas,
@@ -481,6 +485,22 @@ export const mediaPlugin = definePlugin({
 				route: COLLECTION_RECOMMENDATIONS_ROUTE,
 				entitySchemaSlugs: [...builtinMediaEntitySchemaSlugs],
 				label: catalogMessage("collection-page.recommendations.label"),
+			},
+		},
+		gettingStarted: {
+			rate: {
+				sortOrder: 20,
+				title: catalogMessage("getting-started.rate.title"),
+				completedBy: { kind: "event", schemaSlug: "review" },
+				action: catalogMessage("getting-started.rate.action"),
+				opens: { step: "add", kind: "item", search: { rate: "1" } },
+			},
+			add: {
+				sortOrder: 10,
+				opens: { kind: "trackers" },
+				title: catalogMessage("getting-started.add.title"),
+				action: catalogMessage("getting-started.add.action"),
+				completedBy: { kind: "relationship", schemaSlug: mediaLibraryMembership.relationshipSlug },
 			},
 		},
 		exports: {

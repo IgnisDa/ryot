@@ -43,6 +43,42 @@
 		"description": "Calendar caption of a workout. {count} is how many exercises it contains."
 	},
 	"calendar-source.workouts.name": "Workouts",
+	"choice.exercise-role.primary": {
+		"message": "Primary",
+		"description": "How a muscle takes part in an exercise."
+	},
+	"choice.exercise-role.secondary": {
+		"message": "Secondary",
+		"description": "How a muscle takes part in an exercise."
+	},
+	"choice.exercise-role.stabilizer": {
+		"message": "Stabilizer",
+		"description": "How a muscle takes part in an exercise."
+	},
+	"choice.exercise-target.fascia": {
+		"message": "Fascia",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.joint": {
+		"message": "Joint",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.muscle": {
+		"message": "Muscle",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.muscle-group": {
+		"message": "Muscle group",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.region": {
+		"message": "Body area",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
+	"choice.exercise-target.tendon": {
+		"message": "Tendon",
+		"description": "Kind of body part an exercise trains, chosen when adding a custom one."
+	},
 	"choice.imperial": { "message": "Imperial", "description": "Display units in pounds and miles." },
 	"choice.metric": {
 		"message": "Metric",
@@ -96,6 +132,15 @@
 	"client.actions.not-added": "This exercise isn't in your library, so it wasn't added.",
 	"client.actions.pro": "This change requires Ryot Pro. Your draft is kept.",
 	"client.actions.reload-blocked": "The saved version has an unavailable exercise or invalid data. Your draft is kept.",
+	"getting-started.workout.action": "Start",
+	"getting-started.workout.title": {
+		"message": "Start a workout",
+		"description": "A first step on Home for a new person."
+	},
+	"home-section.start-workout.name": {
+		"message": "Start workout",
+		"description": "Heading of the Home section that lists ways to start a workout."
+	},
 	"rejection.workout-save.duplicate-id": "Couldn't save: duplicate entry.",
 	"rejection.workout-save.invalid-exercise-kind": "Couldn't save: an exercise isn't tracked the way its sets were recorded.",
 	"rejection.workout-save.invalid-measurement": "Couldn't save: a set has an invalid measurement.",
@@ -171,10 +216,7 @@
 		"message": "{count, plural, one {# reading} other {# readings}}",
 		"description": "Count of readings shown so far."
 	},
-	"client.analytics.measurements.readings-table-label": {
-		"message": "Measurement readings in {timeZone}",
-		"description": "Table label. {timeZone} is the reporting time zone."
-	},
+	"client.analytics.measurements.readings-table-label": "Measurement readings",
 	"client.analytics.measurements.smooth-label": "Smooth line",
 	"client.analytics.measurements.smooth-note": "Smooths short-term swings.",
 	"client.analytics.measurements.trend-heading": "Measurement trend",
@@ -183,8 +225,6 @@
 		"description": "Name of a fitness analytics metric. {metric} is the metric code."
 	},
 	"client.analytics.rankings.append-failed": "Couldn't load more {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}.",
-	"client.analytics.rankings.column-occurrences": "Times done",
-	"client.analytics.rankings.column-workouts": "Workouts",
 	"client.analytics.rankings.count-loaded": {
 		"message": "{count, number} {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}",
 		"description": "Count of ranked rows loaded so far. {kind} is what is ranked."
@@ -201,26 +241,15 @@
 	"client.analytics.rankings.label": "Historical rankings",
 	"client.analytics.rankings.load-failed": "Couldn't load the {kind, select, exercises {exercise} equipment {equipment} targets {muscle} other {muscle}} rankings.",
 	"client.analytics.rankings.loading": "Loading rankings…",
-	"client.analytics.rankings.preview-empty": "No sets to rank yet.",
-	"client.analytics.rankings.preview-note": "Top 10",
-	"client.analytics.rankings.preview-title": "Most sets",
 	"client.analytics.rankings.refresh-failed": "Couldn't refresh the {kind, select, exercises {exercise} equipment {equipment} targets {muscle} other {muscle}} rankings.",
 	"client.analytics.rankings.refreshing": "Refreshing rankings…",
 	"client.analytics.rankings.show-more": "Show more {kind, select, exercises {exercises} equipment {equipment} targets {muscles} other {muscles}}",
-	"client.analytics.rankings.table-label": "{kind, select, exercises {Exercise} equipment {Equipment} targets {Muscle} other {Muscle}} rankings",
-	"client.analytics.rankings.view-workouts": "View workouts",
-	"client.analytics.rankings.view-workouts-label": {
-		"message": "View workouts contributing to {name}",
-		"description": "Button label. {name} is the name of the target, exercise or equipment."
-	},
+	"client.analytics.rankings.list-label": "{kind, select, exercises {Exercise} equipment {Equipment} targets {Muscle} other {Muscle}} rankings",
+	"client.analytics.section.empty-title": "No workouts or measurements yet",
 	"client.analytics.section.preferences-invalid": "Couldn't load your Fitness settings.",
 	"client.analytics.section.tab-rankings": "Rankings",
 	"client.analytics.section.tabs-label": "Fitness analytics",
 	"client.analytics.summary.active-days": "Active days",
-	"client.analytics.summary.compared": {
-		"message": "{current}; compared with {previous}",
-		"description": "Reporting period caption. {current} and {previous} are formatted period captions."
-	},
 	"client.analytics.summary.comparison-tiles": "vs previous period",
 	"client.analytics.summary.coverage": {
 		"message": "{known, number} of {total, plural, one {# workout} other {# workouts}} {qualifier, select, energy {with energy} timed {timed} other {timed}}",
@@ -269,10 +298,6 @@
 	},
 	"client.analytics.workouts.start-times": "Start times",
 	"client.analytics.workouts.start-times-description": "Workout starts by hour",
-	"client.analytics.workouts.start-times-description-zone": {
-		"message": "Workout starts by hour, in {timeZone}",
-		"description": "Chart description. {timeZone} is the reporting time zone."
-	},
 	"client.analytics.workouts.start-times-label": "Workout starts by hour",
 	"client.analytics.workouts.trend": "Workout trend",
 	"client.analytics.workouts.trend-description": "Grouped by workout start date",
@@ -307,7 +332,6 @@
 		"message": "Saving is blocked until it's removed or restored. Its {count, plural, one {# set is} other {# sets are}} kept in the draft.",
 		"description": "{count} is how many sets the unavailable exercise has."
 	},
-	"client.card.collapse": "Collapse",
 	"client.card.cycle": "Go to next in superset",
 	"client.card.defaults": "Units and rest defaults",
 	"client.card.done": {
@@ -315,7 +339,6 @@
 		"description": "Set progress. {done} is how many sets are done and {total} is how many sets the exercise has."
 	},
 	"client.card.edit-superset": "Edit superset",
-	"client.card.expand": "Expand",
 	"client.card.notes": "Instructions and notes",
 	"client.card.planned": {
 		"message": "{count, number} planned",
@@ -367,8 +390,8 @@
 		"description": "The name a new workout template starts with. It is saved as the template's name."
 	},
 	"client.editor.default-name-workout": {
-		"message": "New workout",
-		"description": "The name a new workout starts with. It is saved as the workout's name."
+		"message": "{period, select, morning {Morning workout} afternoon {Afternoon workout} evening {Evening workout} night {Night workout} other {Night workout}}",
+		"description": "The name a new workout starts with, by the time of day it starts. It is saved as the workout's name."
 	},
 	"client.editor.delete-ellipsis": "Remove…",
 	"client.editor.delete-sets": "Remove exercises or sets",
@@ -380,6 +403,10 @@
 	"client.editor.editor-actions": "Editor actions",
 	"client.editor.empty-title": "No workout in progress",
 	"client.editor.exercise": "Exercise",
+	"client.editor.exercise-removed": {
+		"message": "Removed {name}",
+		"description": "{name} is an exercise. Shown for a few seconds with an Undo button."
+	},
 	"client.editor.finish": "Finish",
 	"client.editor.footnote-historical": "Unchecked sets are removed when you save.",
 	"client.editor.footnote-live": "Only completed sets are saved.",
@@ -709,7 +736,6 @@
 	"client.home.muscles-note": "From logged sets. A set counts 1 toward primary muscles and ½ toward secondary; stabilizers excluded.",
 	"client.home.muscles-recent": "Recent",
 	"client.home.never-done": "Never done",
-	"client.home.next-workout-empty": "Templates you save are suggested here, starting with the one you've done least recently.",
 	"client.home.not-logged": "Not logged yet",
 	"client.home.of-goal": {
 		"message": "of {goal, plural, one {# workout} other {# workouts}}",
@@ -744,6 +770,8 @@
 	"client.home.setup.template-action": "New template",
 	"client.home.setup.template-hint": "Save a routine you can start in one tap",
 	"client.home.setup.template-title": "Create a template",
+	"client.home.start-blank": "Blank workout",
+	"client.home.start-blank-hint": "Add exercises as you go",
 	"client.home.start-empty": "Start empty workout",
 	"client.home.template-start": "Start",
 	"client.home.template-start-label": {
@@ -795,11 +823,10 @@
 	"client.live.unsaved": "Workout not saved yet",
 	"client.live.working": "Working",
 	"client.measurements.add-metric": "Add metric",
-	"client.measurements.add.close": "Close add metric",
 	"client.measurements.add.duplicate": "This metric already exists. Choose a different name.",
 	"client.measurements.add.failed": "Couldn't add the metric. Try again.",
 	"client.measurements.add.name": "Name",
-	"client.measurements.add.name-required": "Enter a name with at least one letter from A–Z or a number.",
+	"client.measurements.add.name-required": "Enter a name with a letter or number.",
 	"client.measurements.add.pending": "Adding…",
 	"client.measurements.add.unit-hint": {
 		"message": "This metric uses {unit} to match OpenScale imports.",
@@ -823,7 +850,7 @@
 		"description": "{date} is the date of the most recent reading."
 	},
 	"client.measurements.chart-label": "Metric chart",
-	"client.measurements.chart-note": "The line is smoothed. Dots and the band show averages.",
+	"client.measurements.chart-note": "The line is smoothed. Dots show averages.",
 	"client.measurements.chart-over": {
 		"message": "{name} over {range, select, All {all time} 1M {30 days} 3M {3 months} 1Y {12 months} other {all time}}",
 		"description": "Chart label. {name} is the metric's name and {range} is the selected time range."
@@ -843,6 +870,11 @@
 	"client.measurements.column-other": "Other",
 	"client.measurements.column-pin": "Pin",
 	"client.measurements.column-trend": "Trend",
+	"client.measurements.common": {
+		"message": "{name, select, weight {Weight} body_fat {Body fat} waist {Waist} other {Waist}}",
+		"description": "Name of a common measurement, offered as a button and used as the metric's name."
+	},
+	"client.measurements.common-label": "Common metrics",
 	"client.measurements.compare-nothing": "Nothing",
 	"client.measurements.compare-with": "Compare with",
 	"client.measurements.composer.add-value": "Add metric value",
@@ -859,6 +891,15 @@
 		"message": "Delete measurement from {takenAt}",
 		"description": "Button label. {takenAt} is the date and time of the measurement."
 	},
+	"client.measurements.delete-metric-detail": {
+		"message": "{count, plural, =0 {It has no readings yet.} one {Its # reading is deleted too. You can't undo this.} other {Its # readings are deleted too. You can't undo this.}}",
+		"description": "Warning before deleting a metric. {count} is how many readings it has."
+	},
+	"client.measurements.delete-metric-failed": "Couldn't delete this metric.",
+	"client.measurements.delete-metric-title": {
+		"message": "Delete {name}?",
+		"description": "{name} is a metric such as Weight."
+	},
 	"client.measurements.delete-title": "Delete measurement?",
 	"client.measurements.deleted": "Deleted measurement",
 	"client.measurements.edit-close": "Close edit measurement",
@@ -866,8 +907,11 @@
 		"message": "Edit measurement from {takenAt}",
 		"description": "Button label. {takenAt} is the date and time of the measurement."
 	},
+	"client.measurements.edit-metric": {
+		"message": "Edit {name}",
+		"description": "Title of the form that renames a metric such as Weight. {name} is the metric."
+	},
 	"client.measurements.edit-title": "Edit measurement",
-	"client.measurements.empty-description": "Add a metric to track, or import your history from OpenScale.",
 	"client.measurements.empty-title": "No measurements yet",
 	"client.measurements.failure": "Couldn't {action, select, delete {delete} save {save} other {save}} the measurement. Try again.",
 	"client.measurements.hide": "Hide",
@@ -898,15 +942,27 @@
 		"description": "Label of a logged measurement. {names} is the list of metric names."
 	},
 	"client.measurements.logged-fallback": "measurement",
+	"client.measurements.metric-options": {
+		"message": "Options for {name}",
+		"description": "Accessible name of a metric's menu. {name} is the metric, such as Weight."
+	},
 	"client.format.more-count": {
 		"message": "+{count, number}",
 		"description": "Overflow count after a list of names, such as +3."
+	},
+	"client.format.more-in-list": {
+		"message": "{count, plural, one {# more} other {# more}}",
+		"description": "Last item of a list of names when some are left out, such as \"Chest, Back and 4 more\"."
 	},
 	"client.measurements.name-with-unit": {
 		"message": "{name} ({unit})",
 		"description": "A metric name followed by its unit. {name} is the metric's name and {unit} is its unit symbol."
 	},
 	"client.measurements.no-change": "no change",
+	"client.measurements.options-from": {
+		"message": "Options for the measurement from {takenAt}",
+		"description": "Accessible name of a reading's menu. {takenAt} is its date and time."
+	},
 	"client.measurements.pin-failed": "Couldn't change the pin. Try again.",
 	"client.measurements.pin-hint": {
 		"message": "Star up to {limit, plural, one {# metric} other {# metrics}} below to pin them here",
@@ -945,6 +1001,7 @@
 		"description": "Chart label. {name} is the metric's name."
 	},
 	"client.measurements.trends-failed": "Couldn't load your measurement trends.",
+	"client.measurements.unit-change-hint": "A new unit relabels the values you logged. It doesn't convert them.",
 	"client.measurements.updated": "Updated measurement",
 	"client.measurements.versus": {
 		"message": "vs {name}",
@@ -972,7 +1029,8 @@
 		"description": "Attachment label. {label} is the name of the item and {index} is the video's position."
 	},
 	"client.notices.alerts-inexact": "Timer alerts may arrive late on this device. Rest still ends on time here.",
-	"client.notices.alerts-unavailable": "Some alerts aren't available on this device.",
+	"client.notices.alerts-unavailable": "Timer alerts may not go off. Keep this screen open.",
+	"client.notices.allow-alerts": "Allow",
 	"client.notices.cleanup-unfinished": "Couldn't clear the draft on this device.",
 	"client.notices.conflict-body": "Your draft is kept. Saving won't overwrite the newer version.",
 	"client.notices.conflict-title": "This workout changed elsewhere",
@@ -1003,6 +1061,10 @@
 		"description": "Notice title when a finished draft may or may not have been saved and can no longer be checked safely. {target} says whether the draft is a workout or a template."
 	},
 	"client.notices.save-unfinished": "Waiting to save",
+	"client.notices.saved": {
+		"message": "{target, select, template {Template saved} workout {Workout saved} other {Workout saved}}",
+		"description": "{target} says what was saved."
+	},
 	"client.notices.saving": "Saving…",
 	"client.notices.settings-title": "Couldn't refresh Fitness settings",
 	"client.notices.storage-body": "Keep this page open and retry before leaving.",
@@ -1014,7 +1076,6 @@
 	"client.notices.upload-failed-title": "Couldn't upload an attachment",
 	"client.notices.uploading-body": "Saving and leaving wait until the upload finishes.",
 	"client.notices.uploading-title": "Uploading attachment…",
-	"client.notices.workout-saved": "Workout saved",
 	"client.overlays.delete-exercise": "Remove exercise",
 	"client.overlays.delete-exercise-description": "This removes the exercise and all its sets from this draft. This can't be undone.",
 	"client.overlays.delete-exercise-title": "Remove exercise with completed sets?",
@@ -1031,11 +1092,20 @@
 		"message": "{name} has {done, number} of {total, plural, one {# set} other {# sets}} done. Resume it, or discard it to start the requested workout.{pending, select, yes { Finish the pending save before starting another workout.} no {} other {}}",
 		"description": "{name} is the draft's name, {done} is how many sets are done and {total} is how many sets the draft has. {pending} is yes while a save is still pending, which adds a note that it must finish first."
 	},
+	"client.overlays.existing-edit-description": {
+		"message": "You were editing {name}. Go back to it, or discard those changes to start the new one.",
+		"description": "{name} is the workout or template with unsaved changes."
+	},
+	"client.overlays.existing-edit-title": "You have unsaved changes",
 	"client.overlays.existing-title": "You have a workout in progress",
 	"client.overlays.keep-draft": "Keep draft",
 	"client.overlays.keep-editing": "Keep editing",
 	"client.overlays.keep-exercise": "Keep exercise",
 	"client.overlays.keep-logging": "Keep logging",
+	"client.overlays.leave-description": {
+		"message": "You changed {name}. Discarding puts it back as it was.",
+		"description": "Shown when someone leaves the editor of a saved workout or template. {name} is its name."
+	},
 	"client.overlays.pro-title": "Templates require Ryot Pro",
 	"client.overlays.reload-confirm": "Discard changes and reload",
 	"client.overlays.reload-description": "Your unsaved changes will be discarded. The newer saved record won't be overwritten.",
@@ -1047,6 +1117,13 @@
 	"client.picker.cancel": "Cancel exercise selection",
 	"client.picker.choose-one": "Choose one exercise",
 	"client.picker.collection": "Collection",
+	"client.picker.create": "Create exercise",
+	"client.picker.create-named": {
+		"message": "Create “{name}”",
+		"description": "Button that creates a new exercise with the name the person searched for."
+	},
+	"client.picker.empty": "No exercises yet",
+	"client.picker.empty-hint": "Create one of your own, or search online.",
 	"client.picker.filters": "Filters",
 	"client.picker.filters-failed": "Couldn't load filters.",
 	"client.picker.ineligible": "Added to your library, but it's tracked differently and can't be used here.",
@@ -1055,7 +1132,7 @@
 	"client.picker.loading": "Loading exercises…",
 	"client.picker.mechanics": "Mechanics",
 	"client.picker.no-match-filters": "No exercises match these filters",
-	"client.picker.no-match-hint": "Try another name or clear filters, or search online.",
+	"client.picker.no-match-hint": "Try another name or clear the filters.",
 	"client.picker.no-match-search": {
 		"message": "No exercises match “{search}”",
 		"description": "{search} is the text the user searched for."
@@ -1075,7 +1152,7 @@
 		"description": "Dialog title. {name} is the exercise being replaced."
 	},
 	"client.picker.search": "Search exercises",
-	"client.picker.search-placeholder": "Search your library",
+	"client.picker.search-placeholder": "Search exercises",
 	"client.picker.searching": "Searching online…",
 	"client.picker.selected": {
 		"message": "{count, number} selected",
@@ -1251,10 +1328,6 @@
 	"client.timers.done-now": "Done now",
 	"client.timers.execution-remaining": "Set time remaining",
 	"client.timers.minus-15": "−15s",
-	"client.timers.next-set": {
-		"message": "{name}, set {number, number}",
-		"description": "The next set to do. {name} is the exercise's name and {number} is the set's position."
-	},
 	"client.timers.of-total": {
 		"message": "/ {total}",
 		"description": "Total of a countdown, shown after the remaining time. {total} is minutes and seconds."
@@ -1380,7 +1453,7 @@
 	"client.workouts.duration-caption": "{kind, select, active {active time} elapsed {elapsed} other {active time}}",
 	"client.workouts.elapsed": "Elapsed",
 	"client.workouts.elapsed-caption": "elapsed",
-	"client.workouts.empty": "Start a workout, or import your history from Hevy or Strong, to see it here.",
+	"client.workouts.empty-title": "No workouts yet",
 	"client.workouts.expand": {
 		"message": "Expand {name}",
 		"description": "Button label. {name} is the workout's name."
@@ -1389,7 +1462,7 @@
 	"client.workouts.last-week": "Last week",
 	"client.workouts.load-failed": "Couldn't load your workouts.",
 	"client.workouts.more-exercises": {
-		"message": "{count, plural, one {+# more exercise} other {+# more exercises}}",
+		"message": "{count, plural, one {# more exercise} other {# more exercises}}",
 		"description": "{count} is how many exercises are not listed."
 	},
 	"client.workouts.period": "{period, select, 7D {Last 7 days} 1M {Last 30 days} 3M {Last 90 days} 1Y {Last 12 months} other {Last 30 days}}",
@@ -1417,7 +1490,7 @@
 	},
 	"client.workouts.summary.awards": "Personal bests",
 	"client.workouts.summary.awards-latest": {
-		"message": "latest: {name} {set}",
+		"message": "Latest: {name} {set}",
 		"description": "{name} is the exercise's name and {set} is the formatted record set."
 	},
 	"client.workouts.summary.awards-none": "None in this period",
@@ -1496,7 +1569,10 @@
 		"message": "{kind, select, excluded {{count, plural, one {# excluded set won't} other {# excluded sets won't}}} unfinished {{count, plural, one {# unfinished set won't} other {# unfinished sets won't}}} other {{count, plural, one {# unfinished set won't} other {# unfinished sets won't}}}} be saved",
 		"description": "{count} is how many sets are left out and {kind} says whether they were excluded or unfinished."
 	},
-	"client.wsheets.omitted-live": "Go back to complete or delete them.",
+	"client.wsheets.omitted-live": {
+		"message": "Go back to complete or delete {count, plural, one {it} other {them}}.",
+		"description": "Follows a count of sets that will not be saved. {count} is that number of sets."
+	},
 	"client.wsheets.pro": "Pro",
 	"client.wsheets.reflection": "Reflection",
 	"client.wsheets.reflection-placeholder": "How did it go?",
@@ -1514,6 +1590,7 @@
 	},
 	"client.wsheets.workout-details": "Workout details",
 	"common.action.edit": "Edit",
+	"common.action.undo": "Undo",
 	"common.count": {
 		"message": "{noun, select, set {{count, plural, one {# set} other {# sets}}} exercise {{count, plural, one {# exercise} other {# exercises}}} workout {{count, plural, one {# workout} other {# workouts}}} award {{count, plural, one {# personal best} other {# personal bests}}} pr {{count, plural, one {# PR} other {# PRs}}} other {{count, plural, one {# item} other {# items}}}}",
 		"description": "A counted noun. {noun} names what is counted and {count} is the figure."
@@ -1525,14 +1602,6 @@
 	"common.unit.value": {
 		"message": "{value} {unit}",
 		"description": "A figure with a user-defined unit that has no standard localized form. {value} is the formatted number and {unit} is the unit as the user wrote it."
-	},
-	"common.unit.volume": {
-		"message": "{unit} × reps",
-		"description": "Unit of weighted volume. {unit} is a weight unit symbol such as kg or lb."
-	},
-	"common.unit.weighted-volume": {
-		"message": "{weight} × reps",
-		"description": "Weighted volume, which is weight multiplied by repetitions. {weight} is a formatted weight with its unit."
 	},
 	"entity-schema.exercise-equipment.name": "Equipment",
 	"entity-schema.exercise-target.name": "Muscle",
@@ -1546,10 +1615,18 @@
 	"event-schema.exercise.workout-exercise.name": "Performed exercise",
 	"event-schema.exercise.workout-set.name": "Workout set",
 	"event-schema.measurement-metric.measurement-reading.name": "Measurement reading",
+	"event-schema.measurement-metric.measurement-reading.sentence": {
+		"message": "{value, number, ::.##} {unit}",
+		"description": "A measurement and its unit, such as '72.4 kg', shown under the name of what was measured."
+	},
+	"event-schema.measurement-metric.measurement-reading.sentence-plain": {
+		"message": "{value, number, ::.##}",
+		"description": "A measurement without a unit, shown under the name of what was measured."
+	},
 	"event-schema.workout.workout-completed.name": "Workout completed",
-	"home-section.next-workout.name": {
-		"message": "Next workout",
-		"description": "Heading of the Home section that suggests which workout to start."
+	"event-schema.workout.workout-completed.sentence": {
+		"message": "Finished in {hours, plural, =0 {{minutes, number} min} other {{hours, number} h {minutes, number} min}}",
+		"description": "Shown under a workout's name: how long it took."
 	},
 	"import-source.hevy.description": "Import workouts from a Hevy CSV export",
 	"import-source.hevy.name": {
@@ -1575,7 +1652,6 @@
 	"property.active-duration": "Active time",
 	"property.calories-burnt": "Energy",
 	"property.color": "Color",
-	"property.comment": "Comment",
 	"property.confirmed-at": "Confirmed at",
 	"property.description": "Description",
 	"property.display-units": "Display units",
@@ -1766,6 +1842,7 @@
 		"message": "Order",
 		"description": "Label of a query parameter choosing how exercises are ordered."
 	},
+	"query-parameter.own-only": "Own exercises only",
 	"query-parameter.ranking": {
 		"message": "Ranking",
 		"description": "Label of a query parameter choosing what is ranked."
@@ -1802,14 +1879,15 @@
 	"rejection.exercise-note.missing": "This note no longer exists.",
 	"rejection.exercise-note.missing-exercise": "This exercise no longer exists.",
 	"rejection.measurement-entry.missing": "This measurement no longer exists.",
+	"rejection.measurement-metric.duplicate": "This metric already exists. Choose a different name.",
 	"rejection.measurement-metric.missing": "One or more metrics no longer exist.",
 	"rejection.measurement-metric.pin-limit": {
 		"message": "Only {limit, plural, one {# metric} other {# metrics}} can be pinned. Unpin one first.",
 		"description": "{limit} is the maximum number of pinned metrics."
 	},
-	"rejection.workout-exercise.context-missing": "This exercise is not part of a workout.",
-	"rejection.workout-set.confirmed-at-invalid": "This set's completion time is not valid.",
-	"rejection.workout-set.context-missing": "This set is not part of a workout exercise.",
+	"rejection.workout-exercise.context-missing": "This exercise isn't part of a workout.",
+	"rejection.workout-set.confirmed-at-invalid": "This set's completion time isn't valid.",
+	"rejection.workout-set.context-missing": "This set isn't part of a workout exercise.",
 	"rejection.workout-set.exercise-kind-invalid": "This set's exercise is tracked in a way that isn't supported.",
 	"rejection.workout-set.measurements-invalid": "This set's measurements don't fit how its exercise is tracked.",
 	"relationship-schema.exercise-targets.name": "Muscles",
@@ -1820,11 +1898,12 @@
 	"relationship-schema.workout-to-workout-template.name": "Template",
 	"saved-view.all-exercises.name": "Exercises",
 	"saved-view.all-measurements.name": "Measurements",
-	"saved-view.all-workout-templates.name": "All workout templates",
+	"saved-view.all-workout-templates.name": "Workout templates",
 	"saved-view.all-workouts.name": "Workouts",
 	"signal-schema.workout-created.name": "Workout saved",
 	"table-column.created-at": "Created at",
 	"table-column.name": "Name",
+	"import-failure.empty-file": "The file is empty or has no header row.",
 	"import-failure.missing-value": {
 		"message": "The row has no {field} value.",
 		"description": "{field} is the name of a column in the imported file."
@@ -1833,6 +1912,7 @@
 		"message": "Couldn't read the {field} value.",
 		"description": "{field} is the name of a column in the imported file."
 	},
+	"import-failure.unreadable-file": "Couldn't read the file. Export it again and try again.",
 	"import-failure.weight-unit": {
 		"message": "Weight values need a unit. Use a “Weight (kg)” or “Weight (lbs)” column.",
 		"description": "The quoted column names stay in English because they must match the imported file."
@@ -1868,5 +1948,6 @@
 	"publishing.period.previous-year": "Last year",
 	"publishing.period.all-time": "All time",
 	"publishing.routine.title": "A workout routine",
-	"publishing.routine.description": "The exercises in one of your workout templates, in order"
+	"publishing.routine.description": "The exercises in one of your workout templates, in order",
+	"editor.create.exercise": "New exercise"
 }

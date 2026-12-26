@@ -73,7 +73,7 @@ export function SearchField({
 				}}
 				className={clsx(
 					fieldHeight[density],
-					"w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 text-body text-text outline-none placeholder:text-text-muted hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25",
+					"w-full rounded-md border border-transparent bg-surface-2 pr-9 pl-9 pointer-coarse:pr-11 text-body text-text outline-none placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden hover:border-border-emphasis focus-visible:border-focus focus-visible:bg-surface focus-visible:ring-3 focus-visible:ring-focus/25",
 				)}
 			/>
 			{value === "" && shortcut !== undefined && (
@@ -84,7 +84,7 @@ export function SearchField({
 					type="button"
 					onClick={() => onChange("")}
 					aria-label={t(kernelMessage("ui.search-field.clear"))}
-					className="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted"
+					className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted pointer-coarse:right-0 pointer-coarse:size-11"
 				>
 					<AppIcon name="x" size="sm" />
 				</button>

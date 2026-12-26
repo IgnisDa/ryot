@@ -4,6 +4,7 @@ import {
 	EntityBrowserController,
 } from "@ryot-io/plugin-client-sdk/browser";
 import {
+	PluginLink,
 	useEntitledRange,
 	useEntitlementRecheck,
 	usePageContext,
@@ -19,11 +20,13 @@ import {
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { ReportingCalendar, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { buttonClassName } from "@ryot-io/plugin-ui-sdk";
 import { useMemo } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { fitnessRoute } from "../../../shared/workout-editor-routes";
 import { DisplayPreferences } from "../../display-preferences";
+import { importPage } from "../../home/first-run";
 import { useFitnessMessages } from "../../messages";
 import { WorkoutProcessing } from "../../workout-processing";
 import { workoutFilterFields } from "../../workouts/filters";
@@ -199,12 +202,11 @@ function WorkoutsBody({ timeZone, weekStart }: ReportingCalendar) {
 			filterFields={filterFields}
 			icon={view?.icon ?? "dumbbell"}
 			layouts={["grid", "list", "table"]}
-			emptyMessage={text("client.workouts.empty")}
+			emptyTitle={text("client.workouts.empty-title")}
 			errorTitle={text("client.workouts.load-failed")}
 			name={view ? displayText(view.name) : text("client.workouts.title")}
 			noun={(count) => text("common.unit.count", { count, noun: "workout" })}
 			selection={{ readIds: readWorkoutIds, actions: [addToCollectionAction(ryot)] }}
-			renderSummary={() => <SummaryLoader now={now} timeZone={timeZone} weekStart={weekStart} />}
 			renderResults={(results) => (
 				<WorkoutResults now={now} results={results} timeZone={timeZone} weekStart={weekStart} />
 			)}
@@ -213,6 +215,18 @@ function WorkoutsBody({ timeZone, weekStart }: ReportingCalendar) {
 				label: text("client.workouts.start"),
 				open: () => ryot.navigation.push(fitnessRoute("/workouts/new")),
 			}}
+			emptyAction={
+				<PluginLink to={importPage} className={buttonClassName("secondary")}>
+					{text("client.home.import-history")}
+				</PluginLink>
+			}
+			renderSummary={(state) =>
+				state === "empty" ? null : (
+					<div hidden={state === "loading"}>
+						<SummaryLoader now={now} timeZone={timeZone} weekStart={weekStart} />
+					</div>
+				)
+			}
 		/>
 	);
 }

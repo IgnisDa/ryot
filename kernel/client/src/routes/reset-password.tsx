@@ -8,8 +8,9 @@ import { type ReactNode, useRef, useState } from "react";
 
 import type { ServerOrigin } from "#/api/origin";
 import { AuthForm, AuthTextField, useAuthSubmission } from "#/modules/auth/form-fields";
-import { MINIMUM_PASSWORD_LENGTH, validatePassword } from "#/modules/auth/form-values";
+import { passwordHint, validateNewPassword } from "#/modules/auth/form-values";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
+import { linkTokenSearch } from "#/modules/auth/link-token";
 import { AuthStatus } from "#/modules/auth/status";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { mainContentProps } from "#/modules/navigation/skip-link";
@@ -19,9 +20,7 @@ import type { ClientRuntime } from "#/runtime";
 
 export const Route = createFileRoute("/reset-password")({
 	component: ResetPassword,
-	validateSearch: (search) => ({
-		token: typeof search.token === "string" && search.token !== "" ? search.token : undefined,
-	}),
+	validateSearch: linkTokenSearch,
 	beforeLoad: ({ search, context }) => {
 		if (search.token === undefined) {
 			return { server: null };
@@ -155,18 +154,9 @@ function ResetPasswordForm(props: {
 	return (
 		<ResetPasswordFrame>
 			<AuthCard labelledBy="reset-password-title">
-				<div>
-					<h1 className="ui-heading" id="reset-password-title">
-						{t(kernelMessage("client.route.reset-password.choose-title"))}
-					</h1>
-					<p className="ui-subtitle">
-						{t(
-							kernelMessage("client.route.reset-password.hint", {
-								minimum: MINIMUM_PASSWORD_LENGTH,
-							}),
-						)}
-					</p>
-				</div>
+				<h1 className="ui-heading" id="reset-password-title">
+					{t(kernelMessage("client.route.reset-password.choose-title"))}
+				</h1>
 				<Notice
 					tone="warning"
 					title={t(kernelMessage("client.route.reset-password.consequences-title"))}
@@ -187,7 +177,7 @@ function ResetPasswordForm(props: {
 										{
 											runOnMount: true,
 											triggers: ["change", "blur"],
-											run: ({ value }) => validatePassword(t, value),
+											run: ({ value }) => validateNewPassword(t, value),
 										},
 									]}
 								>
@@ -196,6 +186,7 @@ function ResetPasswordForm(props: {
 											autoFocus
 											field={field}
 											type="password"
+											hint={t(passwordHint)}
 											disabled={isSubmitting}
 											autoComplete="new-password"
 											onEdit={() => setServerError(undefined)}

@@ -7,6 +7,7 @@ import {
 
 import { MediaPosition, mediaPositionError } from "./consumption";
 import { MediaEventSnapshot } from "./media-activity-operations";
+import { mediaItemUnits } from "./media-activity-profiles";
 
 /** The records a review can be about: one occurrence of consuming its subject. */
 export const mediaReviewConsumptionSlugs = [
@@ -37,7 +38,7 @@ export const reviewPositionError = (
 	if (position === undefined || position === null) {
 		return undefined;
 	}
-	return mediaPositionError(entitySchemaSlug, position);
+	return mediaPositionError(mediaItemUnits(entitySchemaSlug), position);
 };
 
 export type MediaReviewCreateInput = Schema.Schema.Type<typeof MediaReviewCreateInput>;

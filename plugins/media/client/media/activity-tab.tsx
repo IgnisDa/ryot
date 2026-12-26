@@ -7,10 +7,10 @@ import { EmptyState, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { useMediaMessages } from "../messages";
 import { MediaHistoryButton } from "./activity-history";
 import { MediaLogActivityButton } from "./activity-log/button";
-import type { MediaActivityLogger } from "./activity-log/state";
 import { MediaActivityActionsContext } from "./activity-row-menu";
 import {
 	type MediaActivityRowRender,
@@ -27,9 +27,9 @@ import {
 } from "./activity-timeline";
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaLoadError, MediaRefreshStatus } from "./primitives";
-import { MediaReviewButton } from "./review";
+import { MediaReviewLink } from "./review";
 
-type MediaActivityEmptyAction = "write-review" | MediaActivityLogger;
+type MediaActivityEmptyAction = "write-review" | MediaActivityProfile;
 
 export function MediaActivityRecord<Row extends MediaActivityRowBase>(props: {
 	readonly compact: boolean;
@@ -96,12 +96,10 @@ function MediaActivityEmpty(props: {
 			title={text("activity.empty-title")}
 			action={
 				props.action === "write-review" ? (
-					<MediaReviewButton link entityId={props.entityId} />
+					<MediaReviewLink entityId={props.entityId} />
 				) : (
 					<MediaLogActivityButton
-						link
 						logger={props.action}
-						compact={props.compact}
 						entityId={props.entityId}
 						onOpenChange={props.onOpenChange}
 					/>
@@ -146,7 +144,6 @@ function MediaActivity<View>(props: {
 	return (
 		<MediaActivityActionsContext
 			value={{
-				compact: props.compact,
 				entityId: props.entityId,
 				logger: props.emptyAction === "write-review" ? undefined : props.emptyAction,
 			}}

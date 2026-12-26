@@ -1,3 +1,6 @@
+import { DateTime } from "@ryot-io/plugin-kit/effect";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+
 import type { ExerciseKind } from "../../shared/exercise-kinds";
 import type {
 	WorkoutEditorDisplay,
@@ -41,8 +44,28 @@ import {
 	unconfirmSet,
 } from "./timers";
 
-export const defaultWorkoutName = (text: FitnessText, template: boolean) =>
-	text(template ? "client.editor.default-name-template" : "client.editor.default-name-workout");
+const timeOfDay = (hour: number) => {
+	if (hour >= 5 && hour < 12) {
+		return "morning";
+	}
+	if (hour >= 12 && hour < 17) {
+		return "afternoon";
+	}
+	return hour >= 17 && hour < 21 ? "evening" : "night";
+};
+
+export const defaultWorkoutName = (
+	text: FitnessText,
+	input: { readonly now: string; readonly template: boolean; readonly timeZone: TimeZone },
+) => {
+	if (input.template) {
+		return text("client.editor.default-name-template");
+	}
+	const { hour } = DateTime.toParts(
+		DateTime.makeZonedUnsafe(input.now, { timeZone: input.timeZone }),
+	);
+	return text("client.editor.default-name-workout", { period: timeOfDay(hour) });
+};
 
 export const emptyWorkoutDraft = (input: {
 	readonly id: string;
@@ -201,6 +224,64 @@ export const removeWorkoutItems = (
 	};
 };
 
+/** Puts a removed exercise back where `before` had it, keeping every change made since. */
+export const restoreWorkoutOccurrence = (
+	draft: WorkoutEditorDraft,
+	before: WorkoutEditorDraft,
+	occurrenceId: string,
+): WorkoutEditorDraft => {
+	const position = before.occurrences.findIndex(({ clientId }) => clientId === occurrenceId);
+	const restored = before.occurrences[position];
+	if (
+		restored === undefined ||
+		draft.occurrences.some(({ clientId }) => clientId === occurrenceId)
+	) {
+		return draft;
+	}
+	const earlier = new Set(before.occurrences.slice(0, position).map(({ clientId }) => clientId));
+	const index = draft.occurrences.reduce(
+		(after, { clientId }, at) => (earlier.has(clientId) ? at + 1 : after),
+		0,
+	);
+	const occurrences = [
+		...draft.occurrences.slice(0, index),
+		restored,
+		...draft.occurrences.slice(index),
+	];
+	const group = supersetOf(before, occurrenceId);
+	if (group === undefined) {
+		return { ...draft, occurrences };
+	}
+	const current = draft.supersets.find(({ clientId }) => clientId === group.clientId);
+	if (current !== undefined) {
+		const rejoined = {
+			...current,
+			occurrenceIds: [
+				...group.occurrenceIds.filter(
+					(id) => id === occurrenceId || current.occurrenceIds.includes(id),
+				),
+				...current.occurrenceIds.filter((id) => !group.occurrenceIds.includes(id)),
+			],
+		};
+		return {
+			...draft,
+			occurrences,
+			supersets: draft.supersets.map((superset) => (superset === current ? rejoined : superset)),
+		};
+	}
+	const occurrenceIds = group.occurrenceIds.filter((id) =>
+		occurrences.some(({ clientId }) => clientId === id),
+	);
+	// A superset with more members left was deleted on purpose, so it stays deleted.
+	const endedByRemoval =
+		occurrenceIds.length === 2 && occurrenceIds.every((id) => supersetOf(draft, id) === undefined);
+	return {
+		...draft,
+		occurrences,
+		supersets: endedByRemoval ? [...draft.supersets, { ...group, occurrenceIds }] : draft.supersets,
+	};
+};
+
 export const cycleWorkoutSuperset = (draft: WorkoutEditorDraft, occurrenceId: string) => {
 	const group = supersetOf(draft, occurrenceId);
 	if (group === undefined) {
@@ -264,7 +345,9 @@ const advanceWorkout = (draft: WorkoutEditorDraft, occurrenceId: string): Workou
 			?.sets.find(({ included }) => !included)?.clientId,
 	);
 	return updateOccurrence(focused, occurrenceId, (occurrence) =>
-		occurrence.sets.length > 0 && occurrence.sets.every(({ included }) => included)
+		target !== undefined &&
+		occurrence.sets.length > 0 &&
+		occurrence.sets.every(({ included }) => included)
 			? { ...occurrence, isCollapsed: true }
 			: occurrence,
 	);

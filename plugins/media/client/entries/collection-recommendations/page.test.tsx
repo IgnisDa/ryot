@@ -33,7 +33,6 @@ const openPage = (search = "", entitlements: readonly Entitlement[] = ["pro"]) =
 		page: {
 			view: null,
 			settings: {},
-			dataSources: null,
 			route: { params: { collectionId: "col-1" } },
 			target: { path, search, kind: "plugin-route", packageId: PLUGIN_PACKAGE_ID },
 			renderer: { pluginId, kind: "plugin", exportName: "media-collection-recommendations" },

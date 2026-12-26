@@ -28,7 +28,7 @@ import { MultiSelect, Select } from "../select";
 import { RowGroup, useInsideCard } from "../surface";
 import { SwitchRow } from "../switch-row";
 import { TagInput } from "../tag-input";
-import { FieldMessage, TextField } from "../text-field";
+import { FieldMessage, TextArea, TextField } from "../text-field";
 import { SchemaAssetField } from "./asset/field";
 import type { SchemaAssetUpload } from "./asset/upload";
 import { DateTimeControl } from "./datetime-control";
@@ -86,6 +86,10 @@ type SchemaFormProps = {
 	readonly uploadAsset?: SchemaAssetUpload;
 	readonly connectOAuth?: SchemaOAuthConnect;
 	readonly renderAsset?: SchemaAssetRenderer;
+	/** Fields left out of the form, which keep the values it was given. */
+	readonly hidden?: undefined | readonly string[];
+	/** Fields shown first, in this order. */
+	readonly leading?: undefined | readonly string[];
 	readonly validationIssues?: readonly ValidationIssue[];
 };
 
@@ -147,6 +151,37 @@ const clearableControls: ReadonlySet<SchemaFormControl> = new Set<SchemaFormCont
 ]);
 const samePath = (left: readonly string[], right: readonly string[]) =>
 	left.length === right.length && left.every((part, index) => part === right[index]);
+
+/** Keeps the text as typed, such as "22." on the way to "22.5", while its number goes to the form. */
+function NumberControl(props: {
+	readonly label: Text;
+	readonly value: string;
+	readonly whole: boolean;
+	readonly secret: boolean;
+	readonly onChange: (value: SchemaFormValue) => void;
+}) {
+	const [draft, setDraft] = useState<string>();
+	return (
+		<TextField
+			density="compact"
+			aria-label={props.label}
+			value={draft ?? props.value}
+			onBlur={() => setDraft(undefined)}
+			type={props.secret ? "password" : "text"}
+			autoComplete={props.secret ? "off" : undefined}
+			inputMode={props.whole ? "numeric" : "decimal"}
+			onChange={(event) => {
+				const text = event.currentTarget.value;
+				setDraft(text);
+				if (text.trim() === "") {
+					props.onChange(null);
+				} else {
+					props.onChange(Number.isFinite(Number(text)) ? Number(text) : text);
+				}
+			}}
+		/>
+	);
+}
 
 function ObjectControl(props: NodeProps & { readonly excluded?: readonly string[] }) {
 	if (props.property.type !== "object") {
@@ -230,6 +265,17 @@ const fieldRuns = (fields: readonly SchemaFormField[]) => {
 	return runs;
 };
 
+const arrangedFields = (
+	fields: readonly SchemaFormField[],
+	{ hidden = [], leading = [] }: Pick<SchemaFormProps, "hidden" | "leading">,
+) => {
+	const shown = fields.filter(({ key }) => !hidden.includes(key));
+	return [
+		...leading.flatMap((key) => shown.filter((field) => field.key === key)),
+		...shown.filter(({ key }) => !leading.includes(key)),
+	];
+};
+
 export function SchemaForm(props: SchemaFormProps) {
 	const t = useT();
 	const insideCard = useInsideCard();
@@ -286,7 +332,7 @@ export function SchemaForm(props: SchemaFormProps) {
 						)}
 						<props.form.Field name="fields">
 							{(formField) =>
-								fieldRuns(description.fields).map((run) => {
+								fieldRuns(arrangedFields(description.fields, props)).map((run) => {
 									const nodes = run.map((field) => (
 										<SchemaNode
 											mode={mode}
@@ -614,11 +660,33 @@ function NodeControl(props: NodeProps) {
 					/>
 				);
 			}
+			if (field.format === "multiline" && !property.secret) {
+				return (
+					<TextArea
+						rows={4}
+						value={value}
+						density="compact"
+						aria-label={field.label}
+						onChange={(event) => props.onChange(event.currentTarget.value)}
+					/>
+				);
+			}
 			let inputType = "text";
 			if (property.secret) {
 				inputType = "password";
 			} else if (field.format !== undefined) {
 				inputType = field.format;
+			}
+			if (numeric) {
+				return (
+					<NumberControl
+						value={value}
+						label={field.label}
+						onChange={props.onChange}
+						secret={property.secret === true}
+						whole={property.type === "integer"}
+					/>
+				);
 			}
 			return (
 				<TextField
@@ -626,17 +694,10 @@ function NodeControl(props: NodeProps) {
 					type={inputType}
 					density="compact"
 					aria-label={field.label}
-					inputMode={numeric ? "decimal" : undefined}
 					autoComplete={property.secret ? "off" : undefined}
 					onChange={(event) => {
 						const text = event.currentTarget.value;
-						if (numeric) {
-							let number: JsonValue = null;
-							if (text.trim() !== "") {
-								number = Number.isFinite(Number(text)) ? Number(text) : text;
-							}
-							props.onChange(number);
-						} else if (field.format === "date") {
+						if (field.format === "date") {
 							props.onChange(text === "" ? null : text);
 						} else {
 							props.onChange(text);

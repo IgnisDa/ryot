@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 
+import { BunCrypto } from "@effect/platform-bun";
 import { SandboxRunError } from "@ryot-io/contract/errors";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import { partialFake } from "@ryot-io/testing/fakes";
@@ -46,6 +47,7 @@ const bootstrapLayer = (options?: {
 	dispatch?: (attempt: number) => Effect.Effect<void, SandboxRunError>;
 }) =>
 	UserBootstrap.layer.pipe(
+		Layer.provide(BunCrypto.layerSecureRandom),
 		Layer.provideMerge(AuthRepository.layer),
 		Layer.provideMerge(
 			Layer.unwrap(

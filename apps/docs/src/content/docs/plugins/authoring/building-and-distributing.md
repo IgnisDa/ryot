@@ -143,7 +143,7 @@ Two kinds of settings are available:
   the person's own server with `format: { kind: "server-url" }` so your scripts may call it (see
   [Network access](/plugins/reference/manifest#network-access)).
 - **`userSettingsSchema`**: everyday preferences, such as a default unit, shown under
-  **Settings → Plugin preferences**. Screens read them with `usePluginUserSettings`, and backend
+  **Settings → Plugins**. Screens read them with `usePluginUserSettings`, and backend
   scripts with `host.getUserSettings`.
 
 [Data contracts](/plugins/reference/data-contracts) lists what each kind supports.

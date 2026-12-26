@@ -1,9 +1,7 @@
-import {
-	DERIVED_MANIFEST_KEYS,
-	type PluginClientEntry,
-	type PluginManifest,
-	PluginScript,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientEntry } from "@ryot-io/contract/modules/plugins/manifest/client";
+import { DERIVED_MANIFEST_KEYS } from "@ryot-io/contract/modules/plugins/manifest/fields";
+import { PluginScript } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
 import type { CompiledMessage } from "@ryot-io/i18n/catalog";

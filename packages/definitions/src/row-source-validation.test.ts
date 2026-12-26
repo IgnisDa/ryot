@@ -1,9 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import type {
-	PluginCalendarSource,
-	PluginSignalSchedule,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginCalendarSource } from "@ryot-io/contract/modules/plugins/manifest/queries";
+import type { PluginSignalSchedule } from "@ryot-io/contract/modules/plugins/manifest/signals";
 import { EntitySchemaSlug, SignalSchemaSlug } from "@ryot-io/contract/schema/brands";
 import { fixtureManifest, testPluginPackageId } from "@ryot-io/contract/testing";
 import {

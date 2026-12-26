@@ -29,7 +29,7 @@ import {
 } from "./catalog";
 import { type KindResolver, scalarExpressionKind, type ScalarKind } from "./expression-kind";
 import { type GroupedAggregate, groupedAggregateResumable } from "./grouped-aggregates";
-import { MAX_PAGE_ROWS } from "./paging";
+import { MAX_DOCUMENT_QUERIES, MAX_PAGE_ROWS } from "./paging";
 import type { QuerySet } from "./query-nodes";
 
 const MAX_QUERY_JOINS = 8;
@@ -37,7 +37,6 @@ const MAX_INCLUDE_DEPTH = 3;
 const MAX_INCLUDE_LIMIT = 100;
 const MAX_CORRELATED_DEPTH = 3;
 const MAX_JSON_ELEMENT_DEPTH = 3;
-const MAX_DOCUMENT_QUERIES = 10;
 
 export const savedViewDataSourceAccess: RyotQLAccess = {
 	type: "user",
@@ -171,6 +170,18 @@ const validateExpression = (
 			validateExpression(expr.whenTrue, scope, correlatedDepth, executionScope, elementDepth) ??
 			validateExpression(expr.whenFalse, scope, correlatedDepth, executionScope, elementDepth)
 		);
+	}
+	if (expr.type === "resemblance") {
+		const expressionError =
+			validateExpression(expr.left, scope, correlatedDepth, executionScope, elementDepth) ??
+			validateExpression(expr.right, scope, correlatedDepth, executionScope, elementDepth);
+		if (expressionError) {
+			return expressionError;
+		}
+		return expressionKind(expr.left, scope, executionScope) === "text" &&
+			expressionKind(expr.right, scope, executionScope) === "text"
+			? null
+			: "Text match operands must both be text";
 	}
 	if (expr.type === "transform") {
 		const expressionError = validateExpression(
@@ -404,7 +415,7 @@ const validatePredicate = (
 			? null
 			: "Containment operands must both be text or JSON";
 	}
-	if (predicate.type === "startsWith") {
+	if (predicate.type === "resembles" || predicate.type === "startsWith") {
 		const expressionError =
 			validateExpression(predicate.left, scope, correlatedDepth, executionScope, elementDepth) ??
 			validateExpression(predicate.right, scope, correlatedDepth, executionScope, elementDepth);
@@ -414,7 +425,7 @@ const validatePredicate = (
 		return expressionKind(predicate.left, scope, executionScope) === "text" &&
 			expressionKind(predicate.right, scope, executionScope) === "text"
 			? null
-			: "Prefix operands must both be text";
+			: "Text match operands must both be text";
 	}
 	const membership = predicate satisfies Extract<Predicate, { type: "in" }>;
 	const expressionError =

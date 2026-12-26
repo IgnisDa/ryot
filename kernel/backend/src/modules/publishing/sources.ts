@@ -37,7 +37,7 @@ import { asSharingError, sharingError } from "./errors";
 import { schemaKey } from "./fields";
 import type { makePageResolver, ResolvedSection, Viewer } from "./resolve";
 
-/** How many measured items, such as body measurements, are offered as numbers. */
+/** How many measured items, such as rain gauges, are offered as numbers. */
 const MAX_MEASURED_ITEMS = 24;
 const PROFILE_LISTS = 3;
 

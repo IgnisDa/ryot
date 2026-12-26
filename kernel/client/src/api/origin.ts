@@ -65,5 +65,10 @@ export const parseServerSelection = (value: string): ServerOriginResult =>
 		onFailure: () => ({ ok: false, reason: "invalid-server-origin" }),
 	});
 
+const withScheme = (address: string) => {
+	const trimmed = address.trim();
+	return trimmed.includes("://") ? trimmed : `https://${trimmed}`;
+};
+
 export const resolveServerOrigin = (mode: ServerMode, value: string): ServerOriginResult =>
-	parseServerSelection(mode === "cloud" ? CLOUD_ORIGIN : value);
+	parseServerSelection(mode === "cloud" ? CLOUD_ORIGIN : withScheme(value));

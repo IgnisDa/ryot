@@ -10,6 +10,7 @@ import { useState } from "react";
 import type { SettledAuthSession } from "#/modules/auth/service";
 import { SettingsSection } from "#/modules/settings/settings-section";
 import { Avatar } from "#/modules/shell/avatar";
+import { UnsavedChanges } from "#/modules/ui/unsaved-changes";
 
 type RenameResult =
 	| { readonly name: string; readonly kind: "saved" }
@@ -127,6 +128,9 @@ function AccountNameForm(props: {
 			className="mt-2 border-t border-border pt-5"
 			label={t(kernelMessage("client.settings.account.profile.title"))}
 		>
+			<form.Subscribe selector={(state) => state.isDirty}>
+				{(isDirty) => <UnsavedChanges dirty={isDirty} />}
+			</form.Subscribe>
 			<form.Subscribe selector={(state) => [state.values.name, state.isSubmitting] as const}>
 				{([draft, saving]) => {
 					const name = draft.trim();

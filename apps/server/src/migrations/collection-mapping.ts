@@ -106,7 +106,7 @@ BEGIN
 
 	GET DIAGNOSTICS events_inserted = ROW_COUNT;
 	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
-	SELECT c.user_id, 'membership', membership.id::text, 'link', concat_ws(' · ', c.name, item.name),
+	SELECT c.user_id, 'membership', membership.id::text, 'link', concat_ws(' · ', item.name, c.name),
 		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
 		CASE WHEN dest.id IS NULL THEN 'missing' END, dest.target_entity_id
 	FROM "collection_to_entity" membership

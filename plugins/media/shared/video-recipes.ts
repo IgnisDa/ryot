@@ -7,6 +7,7 @@ import { VideoChapterListSchema } from "./video-chapters";
 export const videoRecipes = mediaFlatRecipes({
 	slug: "video",
 	alias: "video",
+	summaryIncludes: () => ({}),
 	activityEventFields: () => ({}),
 	extraOverviewQueries: () => ({}),
 	presentationFields: (entity) => ({

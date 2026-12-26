@@ -12,6 +12,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from "react";
 
 import type { MediaPosition } from "../../shared/consumption";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type {
 	MediaReviewCreateInput,
 	MediaReviewUpdateInput,
@@ -23,7 +24,7 @@ import {
 	mediaReviewUpdateContract,
 } from "../../shared/operation-contracts";
 import { useMediaMessages } from "../messages";
-import { eventPrecondition, type MediaActivityLogger } from "./activity-log/state";
+import { eventPrecondition } from "./activity-log/draft-edit";
 import type { MediaActivityEventRef } from "./activity-timeline";
 import { linkedOccurrenceId, ReviewAboutSelect, type ReviewCompletion } from "./review-about";
 import { ReviewSubjectPicker } from "./review-subject";
@@ -33,6 +34,7 @@ import {
 	reviewTarget,
 	WHOLE_REVIEW_SUBJECT,
 } from "./review-subject-state";
+import { useTitleArguments } from "./title-name";
 
 export const RatingOnlyContext = createContext(false);
 
@@ -75,13 +77,15 @@ export const deleteReviewSubmission = createRyotBackgroundSubmission({
 	}),
 });
 
+const hasText = (draft: { readonly text?: null | string }) => (draft.text ?? "").trim() !== "";
+
 type FixedReviewSubject = { readonly entityId: string; readonly label: string | LocalMessage };
 
 type MediaReviewFormProps = {
 	readonly entityId: string;
 	readonly onClose: () => void;
 	readonly fixed?: undefined | FixedReviewSubject;
-	readonly logger?: undefined | MediaActivityLogger;
+	readonly logger?: undefined | MediaActivityProfile;
 	readonly completion?: undefined | ReviewCompletion;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 };
@@ -93,7 +97,7 @@ type MediaReviewEditFormProps = {
 	readonly record: MediaActivityEventRef;
 	readonly position?: undefined | MediaPosition;
 	readonly subjectLabel?: undefined | LocalMessage;
-	readonly logger?: undefined | MediaActivityLogger;
+	readonly logger?: undefined | MediaActivityProfile;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 };
 
@@ -113,60 +117,48 @@ export function MediaReviewEditForm(props: MediaReviewEditFormProps) {
 	);
 }
 
-export function MediaChildReviewButton(props: FixedReviewSubject) {
-	const ratingOnly = useContext(RatingOnlyContext);
-	const text = useMediaMessages();
-	const [open, setOpen] = useState(false);
-	const triggerRef = useRef<HTMLButtonElement>(null);
+export function MediaReviewLink(props: { readonly entityId: string }) {
+	const review = useMediaReviewForm(props);
 	return (
 		<>
-			<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
-				<AppIcon name="star" />
-				{text(ratingOnly ? "review.rate" : "review.button")}
+			<Button variant="link" onClick={(event) => review.openForm(event.currentTarget)}>
+				{review.label}
 			</Button>
-			{open ? (
-				<MediaReviewForm
-					fixed={props}
-					triggerRef={triggerRef}
-					entityId={props.entityId}
-					onClose={() => setOpen(false)}
-				/>
-			) : null}
+			{review.form}
 		</>
 	);
 }
 
-export function MediaReviewButton(props: {
-	readonly link?: boolean;
-	readonly entityId: string;
-	readonly logger?: undefined | MediaActivityLogger;
-}) {
+export function MediaChildReviewButton(props: FixedReviewSubject) {
+	const review = useMediaReviewForm({ fixed: props, entityId: props.entityId });
+	return (
+		<>
+			<Button variant="secondary" onClick={(event) => review.openForm(event.currentTarget)}>
+				<AppIcon name="star" />
+				{review.label}
+			</Button>
+			{review.form}
+		</>
+	);
+}
+
+export function useMediaReviewForm(
+	props: Pick<MediaReviewFormProps, "fixed" | "logger" | "entityId">,
+) {
 	const ratingOnly = useContext(RatingOnlyContext);
 	const text = useMediaMessages();
 	const [open, setOpen] = useState(false);
-	const triggerRef = useRef<HTMLButtonElement>(null);
-	return (
-		<>
-			{props.link ? (
-				<Button variant="link" ref={triggerRef} onClick={() => setOpen(true)}>
-					{text(ratingOnly ? "review.rate" : "review.rate-or-review")}
-				</Button>
-			) : (
-				<Button ref={triggerRef} variant="secondary" onClick={() => setOpen(true)}>
-					<AppIcon name="star" />
-					{text(ratingOnly ? "review.rate" : "review.rate-or-review")}
-				</Button>
-			)}
-			{open ? (
-				<MediaReviewForm
-					logger={props.logger}
-					triggerRef={triggerRef}
-					entityId={props.entityId}
-					onClose={() => setOpen(false)}
-				/>
-			) : null}
-		</>
-	);
+	const openerRef = useRef<null | HTMLButtonElement>(null);
+	return {
+		label: text(ratingOnly ? "review.rate" : "review.rate-or-review"),
+		openForm: (opener: null | HTMLButtonElement) => {
+			openerRef.current = opener;
+			setOpen(true);
+		},
+		form: open ? (
+			<MediaReviewForm {...props} triggerRef={openerRef} onClose={() => setOpen(false)} />
+		) : null,
+	};
 }
 
 function ReviewSubjectAndAbout(props: {
@@ -192,6 +184,7 @@ function MediaReviewFormBody(
 	props: MediaReviewFormProps & { readonly scale: PluginUserPreferences["ratingScale"] },
 ) {
 	const text = useMediaMessages();
+	const title = useTitleArguments();
 	const ratingOnly = useContext(RatingOnlyContext);
 	const review = useBackgroundSubmission(createReview);
 	const { scale } = props;
@@ -227,19 +220,6 @@ function MediaReviewFormBody(
 			canSave={target !== undefined}
 			title={text(ratingOnly ? "review.rate" : "review.rate-or-review")}
 			errorMessage={review.error === null ? undefined : text("review.save-failed")}
-			onSave={(draft) =>
-				target === undefined
-					? undefined
-					: review.submit(
-							{
-								...draft,
-								...target,
-								label: catalogMessage("review.label"),
-								...(about === null ? {} : { consumptionEventId: about }),
-							},
-							{ onAccepted: props.onClose },
-						)
-			}
 			subject={
 				<ReviewSubjectAndAbout picker={picker}>
 					{target === undefined ? null : (
@@ -253,6 +233,22 @@ function MediaReviewFormBody(
 					)}
 				</ReviewSubjectAndAbout>
 			}
+			onSave={(draft) =>
+				target === undefined
+					? undefined
+					: review.submit(
+							{
+								...draft,
+								...target,
+								label: catalogMessage("review.saved", {
+									...title,
+									kind: hasText(draft) ? "review" : "rating",
+								}),
+								...(about === null ? {} : { consumptionEventId: about }),
+							},
+							{ onAccepted: props.onClose },
+						)
+			}
 		/>
 	);
 }
@@ -261,6 +257,7 @@ function MediaReviewEditFormBody(
 	props: MediaReviewEditFormProps & { readonly scale: PluginUserPreferences["ratingScale"] },
 ) {
 	const text = useMediaMessages();
+	const title = useTitleArguments();
 	const ratingOnly = useContext(RatingOnlyContext);
 	const review = useBackgroundSubmission(updateReview);
 	const { scale } = props;
@@ -306,7 +303,10 @@ function MediaReviewEditFormBody(
 						ratingOnly,
 						eventId: props.record.id,
 						consumptionEventId: about,
-						label: catalogMessage("review.edit"),
+						label: catalogMessage("review.saved", {
+							...title,
+							kind: hasText(draft) ? "review" : "rating",
+						}),
 						...(positional ? { position: target?.position ?? null } : {}),
 						expected: eventPrecondition(props.record, [
 							...(ratingOnly ? ["rating"] : reviewPropertyKeys),

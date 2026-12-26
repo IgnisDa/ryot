@@ -39,12 +39,12 @@ const entitySchema = (
 
 it("offers only what a plugin marked, and merges the same field across its types", () => {
 	const offered = offeredFields([
-		entitySchema("book", [
+		entitySchema("bed", [
 			value("year", "number", { as: "year", about: "item", included: true }),
 			value("rating", "number", { about: "owner" }),
 			value("secret", "text"),
 		]),
-		entitySchema("movie", [
+		entitySchema("plant", [
 			value("year", "number", { as: "year", about: "item", included: true }),
 			value("rating", "text", { about: "owner" }),
 		]),
@@ -59,8 +59,8 @@ it("offers only what a plugin marked, and merges the same field across its types
 			[...declarations.keys()],
 		]),
 	).toEqual([
-		[`system:${PACKAGE_ID}/year`, "year", "item", true, ["plugin-id/book", "plugin-id/movie"]],
-		[`system:${PACKAGE_ID}/rating`, "number", "owner", false, ["plugin-id/book"]],
+		[`system:${PACKAGE_ID}/year`, "year", "item", true, ["plugin-id/bed", "plugin-id/plant"]],
+		[`system:${PACKAGE_ID}/rating`, "number", "owner", false, ["plugin-id/bed"]],
 	]);
 });
 

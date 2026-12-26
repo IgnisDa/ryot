@@ -75,7 +75,6 @@ export function EntryForm(props: {
 	readonly onClose: () => void;
 	readonly onSaved: () => void;
 	readonly onReload: () => void;
-	readonly placement: "sheet" | "center";
 	readonly definition: TrackerDefinition;
 	readonly presets: readonly FormPreset[];
 	readonly draft?: undefined | TrackerDraft;
@@ -361,7 +360,6 @@ export function EntryForm(props: {
 	return (
 		<Dialog
 			onClose={props.onClose}
-			placement={props.placement}
 			dismissible={!write.pending}
 			title={formatDisplayText(t, definition.entryName)}
 			closeLabel={t(kernelMessage("common.action.close"))}

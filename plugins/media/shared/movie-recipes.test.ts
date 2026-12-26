@@ -2,21 +2,9 @@ import { describe, expect, it } from "bun:test";
 
 import type { RyotQLDocument as ImportedRyotQLDocument } from "@ryot-io/contract/modules/ryotql/language";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
-import {
-	and,
-	column,
-	descending,
-	eq,
-	first,
-	gt,
-	inArray,
-	isNull,
-	literal,
-	or,
-	type Recipe,
-	table,
-} from "@ryot-io/plugin-kit/ryotql";
+import { column, inArray, isNull, literal, type Recipe, table } from "@ryot-io/plugin-kit/ryotql";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
+import { arrayContaining } from "@ryot-io/testing/matchers";
 
 import { movieRecipes } from "./movie-recipes";
 
@@ -57,61 +45,25 @@ describe("media movie query recipes", () => {
 
 	it("reports progress only after the entity's own latest completion or list-state boundary", () => {
 		const progress = fieldExpr(SUMMARY_RECIPE, "summary", "progressPercent");
-		if (progress.type !== "conditional" || progress.whenFalse.type !== "conditional") {
-			throw new Error("Expected a boundary-gated progress percent");
+		if (progress.type !== "first") {
+			throw new Error("Expected the latest progress event's percent");
 		}
-		const nativeProgress = progress.whenFalse;
-		const entity = table("entity", "entity");
 		const boundary = table("event", "movieSummaryLifecycleProgressBoundary");
-		const latestProgress = table("event", "movieSummaryLifecycleProgress");
-		const boundaryField = (field: string) =>
-			first(boundary, {
-				select: column(boundary, field),
-				orderBy: [
-					descending(column(boundary, "occurredAt")),
-					descending(column(boundary, "orderCreatedAt")),
-					descending(column(boundary, "orderKey")),
-				],
-				where: and(
-					eq(column(boundary, "eventSchemaPluginId"), column(entity, "entitySchemaPluginId")),
-					eq(column(boundary, "entityId"), column(entity, "id")),
+		const [boundaryJoin] = progress.query.joins ?? [];
+		expect(boundaryJoin).toMatchObject({
+			type: "left",
+			table: boundary,
+			on: {
+				predicates: arrayContaining([
 					inArray(column(boundary, "eventSchemaSlug"), [
 						literal("complete"),
 						literal("list-state"),
 					]),
-				),
-			});
-		const progressField = (field: string) =>
-			first(latestProgress, {
-				select: column(latestProgress, field),
-				orderBy: [
-					descending(column(latestProgress, "occurredAt")),
-					descending(column(latestProgress, "orderCreatedAt")),
-					descending(column(latestProgress, "orderKey")),
-				],
-				where: and(
-					eq(column(latestProgress, "eventSchemaPluginId"), column(entity, "entitySchemaPluginId")),
-					eq(column(latestProgress, "entityId"), column(entity, "id")),
-					eq(column(latestProgress, "eventSchemaSlug"), literal("progress")),
-				),
-			});
-		expect(nativeProgress.condition).toEqual<unknown>(
-			or(
-				isNull(boundaryField("orderKey")),
-				gt(progressField("occurredAt"), boundaryField("occurredAt")),
-				and(
-					eq(progressField("occurredAt"), boundaryField("occurredAt")),
-					or(
-						gt(progressField("orderCreatedAt"), boundaryField("orderCreatedAt")),
-						and(
-							eq(progressField("orderCreatedAt"), boundaryField("orderCreatedAt")),
-							gt(progressField("orderKey"), boundaryField("orderKey")),
-						),
-					),
-				),
-			),
-		);
-		expect(progress.whenTrue).toEqual({ value: null, type: "literal" });
-		expect(nativeProgress.whenFalse).toEqual({ value: null, type: "literal" });
+				]),
+			},
+		});
+		expect(progress.query.where).toMatchObject({
+			predicates: arrayContaining([isNull(column(boundary, "id"))]),
+		});
 	});
 });

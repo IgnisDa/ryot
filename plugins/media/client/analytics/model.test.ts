@@ -16,7 +16,7 @@ import {
 	zeroMeasures,
 } from "../../tests/client/analytics-fixture";
 import { servedEventName, servedTypeName } from "../../tests/client/served-names";
-import { testMediaText } from "../../tests/client/test-text";
+import { testMediaCopy } from "../../tests/client/test-text";
 import {
 	hourlyModel,
 	type MediaAnalyticsTrend,
@@ -211,7 +211,7 @@ describe("Media analytics presentation model", () => {
 				episodes: { recorded: 1, estimated: 0, missing: false, supersededEstimate: false },
 			},
 		} as const;
-		const model = recordModel(testMediaText, row);
+		const model = recordModel(testMediaCopy, row);
 		expect<null | string>(model.position).toBe("E12");
 		expect<null | string>(model.sourceProgress).toBe("Progress: E12, 50%");
 		expect(model.manualMinutes).toBe(0);

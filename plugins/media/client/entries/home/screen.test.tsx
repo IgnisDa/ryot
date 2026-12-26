@@ -399,10 +399,18 @@ describe("add title", () => {
 				library: {
 					librarySchemaSlug: "media-library",
 					relationshipSlug: "in-media-library",
-					entryEvent: {
-						eventSchemaSlug: "backlog",
-						label: { namespace: "media-owner", key: "library.add-to-backlog" },
-					},
+					entryActions: [
+						{
+							icon: "bookmark",
+							eventSchemaSlug: "backlog",
+							label: { namespace: "media-owner", key: "library.add-to-backlog" },
+						},
+						{
+							icon: "check",
+							eventSchemaSlug: "complete",
+							label: { namespace: "media-owner", key: "library.mark-finished" },
+						},
+					],
 				},
 			},
 		]);

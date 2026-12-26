@@ -6,17 +6,16 @@ import {
 	castText,
 	coalesce,
 	column,
-	concat,
 	conditional,
 	count,
 	eq,
 	first,
-	isNotNull,
 	jsonArrayCount,
 	jsonArrayFirst,
 	jsonElement,
 	jsonPath,
 	literal,
+	NullableNumber,
 	propertyJson,
 	propertyNumber,
 	propertyText,
@@ -32,6 +31,7 @@ import {
 	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
+import { mediaActivityProfile } from "./media-activity-profiles";
 import { type MediaImage, MediaImageAssetSchema, MediaImageSchema } from "./media-image";
 import { averageUserRating } from "./user-rating";
 
@@ -134,53 +134,38 @@ export const mediaDetailArtworkSelection = (entity: Table, purpose: MediaImage["
 	};
 };
 
-const withUnit = (media: Table, property: string, unit: string) => {
-	const value = castText(propertyNumber(media, property));
-	return conditional(isNotNull(value), concat(value, literal(unit)), literal(null));
+const NOTE_PROPERTY: Readonly<Record<string, string>> = {
+	person: "birthPlace",
+	video: "creatorName",
+	book: "productionStatus",
+	show: "productionStatus",
 };
 
-const primaryExpression = (media: Table, slug: string) => {
-	if (slug === "person") {
-		return propertyText(media, "birthPlace");
-	}
-	if (slug === "company") {
-		return castText(propertyNumber(media, "foundedYear"));
-	}
-	return castText(propertyNumber(media, "publishYear"));
+const mediaEntitySelection = (media: Table, slug: string) => {
+	const amount = mediaActivityProfile(slug)?.size?.property;
+	const note = NOTE_PROPERTY[slug];
+	return {
+		...syncedMediaPresentationSelection(media, mediaArtworkPurpose(slug)),
+		amount: selectedField(
+			amount === undefined ? literal(null) : propertyNumber(media, amount),
+			NullableNumber,
+		),
+		note: selectedField(
+			note === undefined ? literal(null) : propertyText(media, note),
+			Schema.NullOr(Schema.String),
+		),
+		birthDate: selectedField(
+			slug === "person" ? propertyText(media, "birthDate") : literal(null),
+			Schema.NullOr(Schema.String),
+		),
+		year: selectedField(
+			slug === "person"
+				? literal(null)
+				: propertyNumber(media, slug === "company" ? "foundedYear" : "publishYear"),
+			NullableNumber,
+		),
+	};
 };
-
-const secondaryExpression = (media: Table, slug: string) => {
-	switch (slug) {
-		case "book":
-		case "show":
-			return propertyText(media, "productionStatus");
-		case "movie":
-		case "audiobook":
-			return withUnit(media, "runtime", " min");
-		case "manga":
-			return withUnit(media, "chapters", " ch");
-		case "anime":
-			return withUnit(media, "episodes", " eps");
-		case "video":
-			return propertyText(media, "creatorName");
-		case "person":
-			return propertyText(media, "birthDate");
-		case "podcast":
-			return withUnit(media, "totalEpisodes", " eps");
-		case "comic-book":
-			return withUnit(media, "pages", " pages");
-		case "visual-novel":
-			return withUnit(media, "lengthMinutes", " min");
-		default:
-			return literal(null);
-	}
-};
-
-const mediaEntitySelection = (media: Table, slug: string) => ({
-	...syncedMediaPresentationSelection(media, mediaArtworkPurpose(slug)),
-	primary: selectedField(primaryExpression(media, slug), Schema.NullOr(Schema.String)),
-	secondary: selectedField(secondaryExpression(media, slug), Schema.NullOr(Schema.String)),
-});
 export const mediaEntityPresentationSource = (slug: string) => {
 	const media = table("entity", "entity");
 	return selectedRowsSource(media, { selection: mediaEntitySelection(media, slug) });

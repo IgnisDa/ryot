@@ -112,20 +112,16 @@ const turnFailureMessages: Record<AssistantTurnFailure["code"], Message> = {
 export const turnFailureMessage = (failure: null | AssistantTurnFailure) =>
 	failure === null ? retryMessage : turnFailureMessages[failure.code];
 
+/** What to ask first: questions about the person's data, or how to begin while there is none. */
 export const assistantStarters = (
 	catalog: PluginClientCatalog,
-	t: (message: Message) => Text,
-): ReadonlyArray<{ readonly text: string; readonly source: string }> => [
-	...catalog.flatMap((entry) =>
-		entry.isHidden
-			? []
-			: (entry.assistantStarters ?? []).map((starter) => ({
-					text: t(starter),
-					source: t(entry.name),
-				})),
-	),
-	{
-		source: t(kernelMessage("client.settings.section.plugins")),
-		text: t(kernelMessage("client.assistant.starter.build-plugin")),
-	},
+	hasActivity: boolean,
+): readonly Message[] => [
+	...(hasActivity
+		? catalog.flatMap((entry) => (entry.isHidden ? [] : (entry.assistantStarters ?? [])))
+		: [
+				kernelMessage("client.assistant.starter.import"),
+				kernelMessage("client.assistant.starter.explore"),
+			]),
+	kernelMessage("client.assistant.starter.build-plugin"),
 ];

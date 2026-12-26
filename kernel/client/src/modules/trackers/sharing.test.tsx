@@ -100,7 +100,6 @@ const mountSharing = (options: {
 		) : (
 			<EntrySharing
 				entry={entry}
-				placement="center"
 				definition={definition}
 				onClose={() => {
 					closed += 1;

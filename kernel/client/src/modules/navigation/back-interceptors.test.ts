@@ -49,6 +49,48 @@ describe("createBackInterceptors", () => {
 		expect(calls).toBe(0);
 	});
 
+	it("lets a step back close one overlay, and an app's own step or an overlay's own entry through", () => {
+		const steps: string[] = [];
+		const interceptors = createBackInterceptors();
+		const back = () => {
+			steps.push("back");
+			expect(interceptors.stopsStepBack()).toBe(false);
+		};
+		const close = interceptors.register(() => {
+			close();
+			return true;
+		});
+		expect(interceptors.stopsStepBack()).toBe(true);
+		expect(interceptors.stopsStepBack()).toBe(false);
+
+		interceptors.register(() => {
+			interceptors.leave(back);
+			return true;
+		});
+		expect(interceptors.stopsStepBack()).toBe(false);
+		expect(steps).toEqual([]);
+
+		expect(interceptors.run()).toBe(true);
+		interceptors.leave(back);
+		expect(steps).toEqual(["back", "back"]);
+	});
+
+	it("still makes the app's next step back after an overlay fails to close", () => {
+		const steps: string[] = [];
+		const interceptors = createBackInterceptors();
+		const remove = interceptors.register(() => {
+			interceptors.leave(() => steps.push("failed"));
+			throw new Error("Could not close");
+		});
+		expect(() => interceptors.stopsStepBack()).toThrow("Could not close");
+		remove();
+
+		interceptors.register(() => true);
+		expect(interceptors.stopsStepBack()).toBe(true);
+		interceptors.leave(() => steps.push("back"));
+		expect(steps).toEqual(["back"]);
+	});
+
 	it("runs kernel overlays before iframe overlays regardless of registration order", () => {
 		const calls: string[] = [];
 		const interceptors = createBackInterceptors();

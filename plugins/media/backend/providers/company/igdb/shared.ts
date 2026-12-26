@@ -7,15 +7,12 @@ import { numericExternalId } from "../../../lib/external-id";
 import { normalizePlainDescription } from "../../../lib/plain-description";
 import { createRoleAccumulator } from "../../../lib/role-accumulator";
 import {
-	buildIgdbImageUrl,
 	buildPagination,
+	igdbImage,
+	igdbThumbnailUrl,
 	makeIgdbRequest,
 	readTotalItems,
 } from "../../../lib/vendors/igdb";
-
-const IMAGE_BASE_URL = "https://images.igdb.com/igdb/image/upload/t_logo_med";
-
-const getImageUrl = (imageId: string) => buildIgdbImageUrl(IMAGE_BASE_URL, imageId);
 
 export const search = defineProviderOperation("search", (input, host) => {
 	const offset = (input.page - 1) * input.pageSize;
@@ -36,7 +33,7 @@ export const search = defineProviderOperation("search", (input, host) => {
 					return [];
 				}
 				const imageId = stringValue(asRecord(record?.["logo"])?.["image_id"]);
-				const image = imageId ? getImageUrl(imageId) : null;
+				const image = imageId ? igdbThumbnailUrl(imageId, "logo") : null;
 				return [
 					{ title: name, externalId: String(id), ...(image === null ? {} : { imageUrl: image }) },
 				];
@@ -63,11 +60,8 @@ export const details = defineProviderOperation("details", (input, host) => {
 				throw new Error("IGDB company payload is missing name");
 			}
 
-			const images: Array<{ url: string; type: "remote"; purpose: "logo" }> = [];
 			const logoImageId = stringValue(asRecord(company?.["logo"])?.["image_id"]);
-			if (logoImageId) {
-				images.push({ type: "remote", purpose: "logo", url: getImageUrl(logoImageId) });
-			}
+			const images = logoImageId === null ? [] : [igdbImage(logoImageId, "logo")];
 
 			const startDate = numberValue(company?.["start_date"]);
 			const foundedYear =

@@ -11,9 +11,10 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type RefObject, useRef } from "react";
+import { type RefObject, useRef, useState } from "react";
 
 import type { MeasurementEntry } from "../../shared/measurement-reading-operations";
+import { useAccountTimeZone } from "../account-time-zone";
 import {
 	dateTimeDraft,
 	DateTimeDraftField,
@@ -69,11 +70,12 @@ export function MeasurementDialog(props: {
 		errorMessage,
 		pendingLabel,
 	} = props;
-	const occurredAtRef = useRef<HTMLInputElement>(null);
+	const [timeZone] = useState(useAccountTimeZone());
+	const firstValueRef = useRef<HTMLInputElement>(null);
 	const form = useAppForm({
 		defaultValues: {
 			comment: initial.comment ?? "",
-			occurredAt: dateTimeDraft(initial.occurredAt),
+			occurredAt: dateTimeDraft(initial.occurredAt, timeZone),
 			entries: initial.values.map(({ value, metricId }) => ({
 				metricId,
 				text: value === null ? "" : String(value),
@@ -104,7 +106,7 @@ export function MeasurementDialog(props: {
 				dismissible={!pending}
 				triggerRef={triggerRef}
 				closeLabel={closeLabel}
-				initialFocusRef={occurredAtRef}
+				initialFocusRef={firstValueRef}
 				footer={
 					<>
 						<Button type="button" onClick={onClose} disabled={pending} variant="secondary">
@@ -125,7 +127,6 @@ export function MeasurementDialog(props: {
 							{(field) => (
 								<DateTimeDraftField
 									value={field.value}
-									inputRef={occurredAtRef}
 									onBlur={field.handleBlur}
 									original={initial.occurredAt}
 									onChange={field.handleChange}
@@ -169,6 +170,7 @@ export function MeasurementDialog(props: {
 																		onChange={field.handleChange}
 																		error={field.errors.at(0)?.message}
 																		onRemove={() => entries.removeValue(index)}
+																		inputRef={index === 0 ? firstValueRef : undefined}
 																	/>
 																)}
 															</form.Field>,
@@ -191,7 +193,7 @@ export function MeasurementDialog(props: {
 							}}
 						</form.Field>
 						<form.Field name="comment">
-							{(field) => <field.TextArea optional rows={2} label={text("property.comment")} />}
+							{(field) => <field.TextArea optional rows={2} label={text("property.note")} />}
 						</form.Field>
 					</fieldset>
 					<form.Subscribe selector={(state) => state.errors.at(0)?.message}>
@@ -213,6 +215,7 @@ function MetricValueField(props: {
 	readonly metric: ComposerMetric;
 	readonly error: string | undefined;
 	readonly onChange: (text: string) => void;
+	readonly inputRef: undefined | RefObject<null | HTMLInputElement>;
 }) {
 	const messages = useFitnessMessages();
 	const { text, metric } = props;
@@ -225,6 +228,7 @@ function MetricValueField(props: {
 							{...control}
 							value={text}
 							inputMode="decimal"
+							ref={props.inputRef}
 							onBlur={props.onBlur}
 							className="min-w-0 flex-1"
 							onChange={(event) => props.onChange(event.target.value)}

@@ -13,6 +13,7 @@ import {
 	entityIdentitySelection,
 	entitySchemaPredicate,
 	eq,
+	exists,
 	first,
 	groupAscending,
 	join,
@@ -21,6 +22,7 @@ import {
 	jsonElementsJoin,
 	jsonPath,
 	literal,
+	not,
 	NullableNumber,
 	parameters,
 	property,
@@ -250,6 +252,71 @@ export const homeTemplatesRecipe = (input: { readonly reference: Reference }) =>
 		},
 	});
 };
+
+const START_CHOICES = 4;
+/** What a workout can start from: templates and workouts without one, each latest done first. */
+export const startChoicesRecipe = (input: { readonly reference: Reference }) => {
+	const template = table("entity", "startTemplate");
+	const templateLink = table("relationship", "startTemplateLink");
+	const templateWorkout = table("entity", "startTemplateWorkout");
+	const workout = table("entity", "startWorkout");
+	const workoutLink = table("relationship", "startWorkoutLink");
+	const lastDone = first(templateLink, {
+		joins: linkedTo(templateLink, templateWorkout),
+		select: propertyDate(templateWorkout, "startedAt"),
+		orderBy: [descending(propertyDate(templateWorkout, "startedAt"))],
+		where: and(
+			relationshipSchemaPredicate(templateLink, templateSlug, input.reference),
+			entitySchemaPredicate(templateWorkout, "workout", input.reference),
+			eq(column(templateLink, "targetEntityId"), column(template, "id")),
+		),
+	});
+	return defineRecipe({
+		map: ({ workouts, templates }) =>
+			Result.succeed({ workouts: workouts.items, templates: templates.items }),
+		queries: {
+			templates: selectedRows(template, {
+				limit: START_CHOICES,
+				where: entitySchemaPredicate(template, "workout-template", input.reference),
+				orderBy: [
+					descending(coalesce(lastDone, epoch)),
+					ascending(column(template, "name")),
+					ascending(column(template, "id")),
+				],
+				selection: {
+					lastDoneAt: selectedField(lastDone, nullableString),
+					id: selectedField(column(template, "id"), Schema.String),
+					name: selectedField(column(template, "name"), Schema.String),
+					exerciseCount: selectedField(
+						jsonArrayCount(property(template, "exercises")),
+						Schema.Finite,
+					),
+				},
+			}),
+			workouts: selectedRows(workout, {
+				limit: START_CHOICES * 2,
+				orderBy: [descending(propertyDate(workout, "startedAt")), ascending(column(workout, "id"))],
+				selection: {
+					id: selectedField(column(workout, "id"), Schema.String),
+					name: selectedField(column(workout, "name"), Schema.String),
+					lastDoneAt: selectedField(propertyDate(workout, "startedAt"), nullableString),
+				},
+				where: and(
+					entitySchemaPredicate(workout, "workout", input.reference),
+					not(
+						exists(workoutLink, {
+							where: and(
+								relationshipSchemaPredicate(workoutLink, templateSlug, input.reference),
+								eq(column(workoutLink, "sourceEntityId"), column(workout, "id")),
+							),
+						}),
+					),
+				),
+			}),
+		},
+	});
+};
+export type StartChoices = Recipe.Success<ReturnType<typeof startChoicesRecipe>>;
 export type HomeTemplate = Recipe.Success<ReturnType<typeof homeTemplatesRecipe>>[number];
 export type MuscleActivity = Recipe.Success<ReturnType<typeof muscleActivityRecipe>>[number];
 export type HomePersonalBest = Recipe.Success<

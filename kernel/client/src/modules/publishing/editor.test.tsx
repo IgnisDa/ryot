@@ -13,6 +13,7 @@ import { mountHostedTestScreen } from "#/host-screen.test-support";
 import { PageTitleProvider } from "#/modules/navigation/page-title";
 import { EdgeContext, ShellChromeContext } from "#/modules/shell/authenticated-shell-context";
 
+import { blankPage } from "./draft";
 import { type EditorSearch, PageEditor } from "./editor";
 import { createTestPublishing, listDraft } from "./publishing.test-support";
 import { pageQuery, pagesQuery, previewQuery } from "./service";
@@ -36,6 +37,22 @@ const chrome = {
 	onKernelShortcut: () => undefined,
 };
 
+function NewEditor() {
+	const [id, setId] = useState<string>();
+	const [search, setSearch] = useState<EditorSearch>({});
+	const pages = useRyotQuery(pagesQuery);
+	return pages.data ? (
+		<PageEditor
+			onCreated={setId}
+			pages={pages.data.pages}
+			origin={pages.data.origin}
+			page={{ revision: 0, id: undefined, draft: blankPage }}
+			summary={pages.data.pages.find(({ page }) => page === id)}
+			panels={{ ...search, open: setSearch, swap: setSearch, close: () => setSearch({}) }}
+		/>
+	) : null;
+}
+
 function Editor() {
 	const [search, setSearch] = useState<EditorSearch>({});
 	const page = useRyotQuery(pageQuery, "page", { refreshOnMutation: false });
@@ -43,10 +60,10 @@ function Editor() {
 	const summary = pages.data?.pages.at(0);
 	return page.data && pages.data && summary ? (
 		<PageEditor
-			page={page.data}
 			summary={summary}
 			pages={pages.data.pages}
 			origin={pages.data.origin}
+			page={{ ...page.data, id: "page" }}
 			panels={{ ...search, open: setSearch, swap: setSearch, close: () => setSearch({}) }}
 		/>
 	) : null;
@@ -54,14 +71,14 @@ function Editor() {
 
 const edge = { compact: false, intent: "none", owner: "kernel" } as const;
 
-const mount = (published = draft) => {
-	const publishing = createTestPublishing({ page: { draft, published } });
+const mount = (
+	content = <Editor />,
+	publishing = createTestPublishing({ page: { draft, published: draft } }),
+) => {
 	const { advance } = mountHostedTestScreen(
 		<EdgeContext.Provider value={edge}>
 			<ShellChromeContext.Provider value={chrome}>
-				<PageTitleProvider>
-					<Editor />
-				</PageTitleProvider>
+				<PageTitleProvider>{content}</PageTitleProvider>
 			</ShellChromeContext.Provider>
 		</EdgeContext.Provider>,
 		{ layer: publishing.layer, query: () => Effect.die("unused") },
@@ -105,19 +122,19 @@ it.live(
 			assert(stored);
 
 			stored.revision = 1;
-			stored.draft = { ...draft, title: "Spring books" };
+			stored.draft = { ...draft, title: "Spring beds" };
 			fireEvent.change(title, { target: { value: "Local edit" } });
 			yield* pause;
 
 			const openNewer = yield* Effect.promise(() =>
 				screen.findByRole("button", { name: "Open the newer version" }),
 			);
-			expect(stored.draft.title).toBe("Spring books");
+			expect(stored.draft.title).toBe("Spring beds");
 
 			stored.revision = 2;
-			stored.draft = { ...stored.draft, title: "Summer books" };
+			stored.draft = { ...stored.draft, title: "Summer beds" };
 			fireEvent.click(openNewer);
-			yield* Effect.promise(() => screen.findByDisplayValue("Summer books"));
+			yield* Effect.promise(() => screen.findByDisplayValue("Summer beds"));
 			expect(screen.queryByRole("button", { name: "Open the newer version" })).toBeNull();
 
 			fireEvent.change(title, { target: { value: "Summer reading" } });
@@ -129,6 +146,50 @@ it.live(
 				}),
 			);
 			expect(calls).toEqual(["save Local edit", "save Summer reading"]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"stores a new page only once it is written, and asks who can see it before publishing",
+	() =>
+		Effect.gen(function* () {
+			const { calls, pages, pause } = mount(<NewEditor />, createTestPublishing());
+			const title = yield* Effect.promise(() => screen.findByRole("textbox", { name: "Title" }));
+			yield* pause;
+			expect(calls).toEqual([]);
+			expect(screen.queryByText("Saved")).toBeNull();
+			expect(screen.getByRole<HTMLButtonElement>("button", { name: "Share" }).disabled).toBe(true);
+
+			fireEvent.change(title, { target: { value: "Summer beds" } });
+			yield* pause;
+			yield* Effect.promise(() => waitFor(() => expect(calls).toEqual(["save Summer beds"])));
+			fireEvent.change(title, { target: { value: "Summer reading" } });
+			yield* pause;
+			yield* Effect.promise(() =>
+				waitFor(() => expect(calls).toEqual(["save Summer beds", "save Summer reading"])),
+			);
+			expect(pages.size).toBe(1);
+			yield* Effect.promise(() => screen.findByText("Saved"));
+
+			fireEvent.click(screen.getByRole("button", { name: "Share" }));
+			const dialog = yield* Effect.promise(() =>
+				screen.findByRole("dialog", { name: "Share Summer reading" }),
+			);
+			expect(
+				within(dialog)
+					.getByRole("radio", { name: "Anyone with the link" })
+					.getAttribute("aria-checked"),
+			).toBe("true");
+			expect(pages.get("page-1")?.published).toBeNull();
+
+			fireEvent.click(within(dialog).getByRole("button", { name: "Publish" }));
+			yield* Effect.promise(() =>
+				waitFor(() => expect(pages.get("page-1")?.published?.title).toBe("Summer reading")),
+			);
+			yield* Effect.promise(() =>
+				screen.findByDisplayValue("https://example.test/s/page-1#secret"),
+			);
 		}),
 	testTimeout,
 );

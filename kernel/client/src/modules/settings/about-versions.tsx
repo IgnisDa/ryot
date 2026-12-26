@@ -39,7 +39,7 @@ function VersionRow(props: { readonly label: string; readonly version: string })
 						href={url}
 						target="_blank"
 						rel="noreferrer"
-						className="truncate text-label tabular-nums text-accent-text hover:underline"
+						className="truncate pointer-coarse:-my-3 pointer-coarse:py-3 text-label tabular-nums text-accent-text hover:underline"
 					>
 						{props.version}
 					</a>

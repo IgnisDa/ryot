@@ -4,10 +4,28 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/ht
 
 import { AuthMiddleware } from "../../auth-middleware";
 import { BadRequest } from "../../errors";
-import { MutationPolicy } from "../../http-annotations";
+import { LogRouteTemplate, MutationPolicy } from "../../http-annotations";
 import { ApiKeyId, ConnectedAppId, UserId } from "../../schema/brands";
 import { UserPreferencesPatch } from "../../schema/user-preferences";
-import { AccountName, CreateApiKeyBody, CreatedApiKey } from "./schemas";
+import {
+	AccountName,
+	ChangePasswordBody,
+	ChangePasswordState,
+	CreateApiKeyBody,
+	CreatedApiKey,
+} from "./schemas";
+
+export const avatarPath = (seed: string) => `/api/avatars/${seed}`;
+
+export const AvatarsGroup = HttpApiGroup.make("avatars")
+	.annotate(OpenApi.Description, "Serves generated profile pictures.")
+	.add(
+		HttpApiEndpoint.get("image", "/avatars/:seed", {
+			params: { seed: Schema.String.check(Schema.isUUID()) },
+		})
+			.annotate(LogRouteTemplate, true)
+			.annotate(OpenApi.Description, "Serves the picture drawn from one seed. It never changes."),
+	);
 
 export const usageCountries =
 	"AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(
@@ -78,6 +96,15 @@ export const AccountGroup = HttpApiGroup.make("account")
 		}).annotate(OpenApi.Description, "Change the current user's display name."),
 	)
 	.add(
+		HttpApiEndpoint.post("changePassword", "/account/password", {
+			payload: ChangePasswordBody,
+			success: Schema.Struct({ state: ChangePasswordState }),
+		}).annotate(
+			OpenApi.Description,
+			"Change the current user's password and sign out their other devices.",
+		),
+	)
+	.add(
 		HttpApiEndpoint.patch("updatePreferences", "/account/preferences", {
 			payload: UserPreferencesPatch,
 			error: BadRequest.pipe(HttpApiSchema.status(400)),
@@ -89,6 +116,13 @@ export const AccountGroup = HttpApiGroup.make("account")
 			payload: Schema.Struct({ locale: LocaleTag }),
 			success: Schema.Void.pipe(HttpApiSchema.status(204)),
 		}).annotate(OpenApi.Description, "Set the current user's interface locale if it is unset."),
+	)
+	.add(
+		HttpApiEndpoint.post("dismissGettingStarted", "/account/getting-started/dismiss", {
+			success: Schema.Void.pipe(HttpApiSchema.status(204)),
+		})
+			.annotate(MutationPolicy, "demo-write")
+			.annotate(OpenApi.Description, "Stop showing the current user the first steps on Home."),
 	)
 	.add(
 		HttpApiEndpoint.post("refreshAvatar", "/account/avatar", {

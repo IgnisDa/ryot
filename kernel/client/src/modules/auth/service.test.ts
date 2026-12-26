@@ -19,9 +19,9 @@ const origin = ServerOrigin.make("https://example.com");
 const userInfoResponse = {
 	sub: "user-1",
 	name: "Test User",
+	picture: "/avatar.png",
 	email: "user@example.com",
 	accessClass: "standard" as const,
-	picture: "https://example.com/avatar.png",
 };
 
 const authenticatedUser = {

@@ -1,9 +1,9 @@
+import { isIntegrationSourceFailure } from "@ryot-io/contract/modules/integrations/health";
 import type { ImportRunId } from "@ryot-io/contract/schema/brands";
 import { DateTime, Effect } from "effect";
 
 import { IntegrationIngestion } from "#modules/imports/integration-ingestion";
 
-import { isIntegrationSourceFailure } from "./health";
 import { type IntegrationRecord, IntegrationsRepository } from "./repository";
 import { IntegrationsService } from "./service";
 

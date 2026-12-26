@@ -168,7 +168,6 @@ const mount = (clock: ReturnType<typeof createTestRyotClock>, Probe: ComponentTy
 				settings: {},
 				savedViewId: "analytics",
 				rendererName: "analytics",
-				dataSources: { queries: {} },
 				view: { icon: "chart", name: "Analytics" },
 			}),
 			contributors: ["media-owner", "media-other"].map((pluginId) =>

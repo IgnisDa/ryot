@@ -5,10 +5,12 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { requestContentRestricted } from "#platform/http/content-restriction";
 
+import { makeRememberedDocuments } from "./remembered-documents";
 import { RyotQLService } from "./service";
 
-export const RyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "ryotql", (handlers) =>
-	handlers
+export const RyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "ryotql", (handlers) => {
+	const documents = makeRememberedDocuments();
+	return handlers
 		.handle("describe", ({ payload }) =>
 			Effect.gen(function* () {
 				const user = yield* CurrentUser;
@@ -55,13 +57,13 @@ export const RyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "ryotql", (han
 				const service = yield* RyotQLService;
 				return yield* service.executeForPluginAudience(
 					user,
-					payload,
+					yield* documents.resolve(user.id, payload),
 					authorization,
 					yield* requestContentRestricted,
 				);
 			}),
-		),
-);
+		);
+});
 
 export const AdminRyotQLRoutesLive = HttpApiBuilder.group(RyotHttpApi, "adminRyotql", (handlers) =>
 	handlers

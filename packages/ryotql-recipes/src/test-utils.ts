@@ -27,7 +27,7 @@ import {
 	validateAuthoredDocument,
 } from "@ryot-io/ryotql/binding";
 import { MAX_PAGE_ROWS, queryPaging } from "@ryot-io/ryotql/paging";
-import { Effect, Result, Schema } from "effect";
+import { Array, Effect, Order, Result, Schema } from "effect";
 
 export const rowsResult = (items: readonly unknown[], pageInfo: RowsResult["pageInfo"]) => ({
 	items,
@@ -176,7 +176,7 @@ type JoinedRows = Readonly<Record<string, StoredRow>>;
 type Store = { readonly pluginId: string; readonly tables: StoredTables };
 
 const aliasesOf = (node: unknown, aliases = new Set<string>()): ReadonlySet<string> => {
-	if (Array.isArray(node)) {
+	if (globalThis.Array.isArray(node)) {
 		for (const item of node) {
 			aliasesOf(item, aliases);
 		}
@@ -242,6 +242,24 @@ const correlatedMatches = (
 	);
 };
 
+const compareValues = (left: unknown, right: unknown) => {
+	if (left === right) {
+		return 0;
+	}
+	if (left == null || right == null) {
+		return left == null ? 1 : -1;
+	}
+	return left < right ? -1 : 1;
+};
+
+const comparisonHolds = {
+	gt: (order: number) => order > 0,
+	lt: (order: number) => order < 0,
+	gte: (order: number) => order >= 0,
+	lte: (order: number) => order <= 0,
+	neq: (order: number) => order !== 0,
+};
+
 const evaluate = (
 	expression: Predicate | ScalarExpression,
 	rows: JoinedRows,
@@ -267,7 +285,7 @@ const evaluate = (
 			}
 			value = Object.entries(value).find(([name]) => name === String(key))?.[1];
 		}
-		return value;
+		return value ?? null;
 	}
 	if (expression.type === "aggregate") {
 		return correlatedMatches(expression.query, rows, store).length;
@@ -287,55 +305,114 @@ const evaluate = (
 	if (expression.type === "or") {
 		return expression.predicates.some((predicate) => evaluate(predicate, rows, store) === true);
 	}
+	if (expression.type === "not") {
+		return evaluate(expression.predicate, rows, store) !== true;
+	}
 	if (expression.type === "in") {
 		const value = evaluate(expression.expr, rows, store);
 		return expression.values.some((candidate) => evaluate(candidate, rows, store) === value);
 	}
-	if (expression.type === "comparison" && expression.operator === "eq") {
-		return evaluate(expression.left, rows, store) === evaluate(expression.right, rows, store);
+	if (expression.type === "isNull") {
+		return evaluate(expression.expr, rows, store) == null;
+	}
+	if (expression.type === "localDate") {
+		return String(evaluate(expression.expr, rows, store)).slice(0, 10);
+	}
+	if (expression.type === "dateAdd" && expression.unit === "day") {
+		const day = Date.parse(String(evaluate(expression.expr, rows, store)));
+		return new Date(day + expression.amount * 86_400_000).toISOString().slice(0, 10);
+	}
+	if (expression.type === "coalesce") {
+		return (
+			expression.values
+				.map((value) => evaluate(value, rows, store))
+				.find((value) => value != null) ?? null
+		);
+	}
+	if (expression.type === "first") {
+		const [first] = inOrder(
+			correlatedMatches(expression.query, rows, store),
+			expression.orderBy,
+			store,
+		);
+		return first === undefined ? null : evaluate(expression.select, first, store);
+	}
+	if (expression.type === "conditional") {
+		const matched = evaluate(expression.condition, rows, store) === true;
+		return evaluate(matched ? expression.whenTrue : expression.whenFalse, rows, store);
+	}
+	if (expression.type === "comparison") {
+		const left = evaluate(expression.left, rows, store);
+		const right = evaluate(expression.right, rows, store);
+		return expression.operator === "eq"
+			? left === right
+			: left != null &&
+					right != null &&
+					comparisonHolds[expression.operator](compareValues(left, right));
 	}
 	throw new Error(`Unsupported RyotQL expression '${expression.type}'`);
 };
 
 /**
- * Answers a request's single rows query from `tables`, keyed by catalog table name, with `pluginId`
- * as the requesting plugin. It evaluates inner joins, equality, `in`, `and`, `or`, null checks, JSON
- * paths, casts, `exists` and counting aggregates, and pages by row `id`; anything else throws.
+ * Answers a request's rows queries from `tables`, keyed by catalog table name, with `pluginId` as the
+ * requesting plugin. It evaluates inner joins, comparisons, `in`, `and`, `or`, null checks,
+ * conditionals, JSON paths, casts, `exists` and counting aggregates, orders by those expressions, and
+ * pages by row `id`; anything else throws.
  */
 export const inMemoryRyotql = (store: Store) => (request: TestRequest) =>
-	Effect.sync(() => {
-		const [[key, query] = []] = Object.entries(bindTestRequest(request).queries);
-		if (key === undefined || query?.output.type !== "rows") {
-			throw new Error("Expected a single rows query");
+	Effect.sync(() => ({
+		data: Object.fromEntries(
+			Object.entries(bindTestRequest(request).queries).map(([key, query]) => [
+				key,
+				rowsPage(query, store),
+			]),
+		),
+	}));
+
+const inOrder = (
+	rows: readonly JoinedRows[],
+	orderBy: readonly { readonly expr: ScalarExpression; readonly direction: "asc" | "desc" }[],
+	store: Store,
+) =>
+	Array.sort(
+		rows.map((row) => ({ row, keys: orderBy.map(({ expr }) => evaluate(expr, row, store)) })),
+		Order.combineAll(
+			orderBy.map(({ direction }, index) => {
+				const order = Order.make<{ readonly keys: readonly unknown[] }>((left, right) =>
+					compareValues(left.keys[index], right.keys[index]),
+				);
+				return direction === "desc" ? Order.flip(order) : order;
+			}),
+		),
+	).map(({ row }) => row);
+
+const rowsPage = (query: NamedQuery, store: Store) => {
+	const { output } = query;
+	if (output.type !== "rows") {
+		throw new Error("Expected a rows query");
+	}
+	const { after, limit } = output.pagination;
+	const selected = output.fields.map((selection) => {
+		if (!("key" in selection)) {
+			throw new Error("Unsupported RyotQL selection");
 		}
-		const { output } = query;
-		const matches = correlatedMatches(query, {}, store).map((row) =>
-			Object.fromEntries(
-				output.fields.map((selection) => {
-					if (!("key" in selection)) {
-						throw new Error("Unsupported RyotQL selection");
-					}
-					return [selection.key, evaluate(selection.expr, row, store)];
-				}),
-			),
-		);
-		const offset =
-			output.pagination.after === undefined
-				? 0
-				: matches.findIndex(({ id }) => id === output.pagination.after) + 1;
-		const items = matches.slice(offset, offset + output.pagination.limit);
-		const hasMore = offset + items.length < matches.length;
-		return {
-			data: {
-				[key]: {
-					items,
-					type: "rows",
-					pageInfo: {
-						hasMore,
-						limit: output.pagination.limit,
-						nextCursor: hasMore ? items.at(-1)?.id : null,
-					},
-				},
-			},
-		};
+		return selection;
 	});
+	const id = selected.find(({ key }) => key === "id");
+	const matches = inOrder(correlatedMatches(query, {}, store), output.orderBy, store);
+	const offset =
+		after === undefined || id === undefined
+			? 0
+			: matches.findIndex((row) => evaluate(id.expr, row, store) === after) + 1;
+	const items = matches
+		.slice(offset, offset + limit)
+		.map((row) =>
+			Object.fromEntries(selected.map(({ key, expr }) => [key, evaluate(expr, row, store)])),
+		);
+	const hasMore = offset + items.length < matches.length;
+	return {
+		items,
+		type: "rows",
+		pageInfo: { limit, hasMore, nextCursor: hasMore ? items.at(-1)?.["id"] : null },
+	};
+};

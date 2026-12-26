@@ -1,5 +1,8 @@
 import type { ContractSuccess } from "@ryot-io/contract/client";
-import type { TwoFactorStatus } from "@ryot-io/contract/modules/account/schemas";
+import type {
+	ChangePasswordBody,
+	TwoFactorStatus,
+} from "@ryot-io/contract/modules/account/schemas";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RyotClientError } from "@ryot-io/plugin-client-sdk";
@@ -9,7 +12,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { passkeyCountRecipe, twoFactorStatusRecipe } from "@ryot-io/ryotql-recipes/user-settings";
 import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Effect, Fiber } from "effect";
+import { Effect } from "effect";
 import { useState } from "react";
 
 import { PublicApi } from "#/api/public";
@@ -24,9 +27,11 @@ import { deriveAuthMethods } from "#/modules/auth/config";
 import { HostedAuthService } from "#/modules/auth/hosted-service";
 import { RuntimeOAuthClientService } from "#/modules/auth/runtime-client";
 import { AuthService } from "#/modules/auth/service";
+import { useSignOut } from "#/modules/auth/sign-out";
 import { useIsDemoSession } from "#/modules/demo-protection";
 import { ExternalLinks } from "#/modules/external-links/service";
 import { AccountPasskeys } from "#/modules/settings/account-passkeys";
+import { AccountPassword } from "#/modules/settings/account-password";
 import { AccountProfile } from "#/modules/settings/account-profile";
 import { AccountSession } from "#/modules/settings/account-session";
 import { AccountTwoFactor } from "#/modules/settings/account-two-factor";
@@ -46,6 +51,22 @@ const accountIdentityQuery = defineKernelQuery(({ hostServices }) =>
 const twoFactorStatusQuery = createRyotQuery<void, TwoFactorStatus>(
 	({ client }) => client.data.query(twoFactorStatusRecipe, {}),
 	{ cancelOnUnmount: true },
+);
+
+const canChangePasswordQuery = defineKernelQuery(({ client, hostServices }) =>
+	hostServices.runtime
+		.runSync(PublicApi)
+		.getSystemConfig(hostServices.scope.serverUrl)
+		.pipe(
+			Effect.mapError(() => new RyotClientError({ reason: "transport" })),
+			Effect.flatMap((config) =>
+				deriveAuthMethods(config).emailSignIn
+					? client.data
+							.query(twoFactorStatusRecipe, {})
+							.pipe(Effect.map(({ available }) => available))
+					: Effect.succeed(false),
+			),
+		),
 );
 
 const passkeyCountQuery = defineKernelQuery(({ client, hostServices }) =>
@@ -87,10 +108,12 @@ const renameMutation = defineKernelMutation(
 		),
 );
 
-const signOutMutation = defineKernelMutation(({ hostServices: { scope, runtime } }) => {
-	const signOut = Effect.flatMap(AuthService, (auth) => auth.signOut(scope.serverUrl));
-	return Fiber.join(runtime.runFork(signOut));
-});
+const changePasswordMutation = defineKernelMutation(
+	({ input, hostServices }: KernelOperationContext<ChangePasswordBody>) =>
+		runHostGroup(hostServices, "account", (group) => group.changePassword({ payload: input })).pipe(
+			Effect.map(({ state }) => state),
+		),
+);
 
 type Deletion = ContractSuccess<"account", "selfDeletion">;
 const deletionMutation = defineKernelMutation(
@@ -113,11 +136,13 @@ function AccountRoute() {
 	const identity = useRyotQuery(accountIdentityQuery);
 	const twoFactorStatus = useRyotQuery(twoFactorStatusQuery);
 	const passkeyCount = useRyotQuery(passkeyCountQuery);
+	const canChangePassword = useRyotQuery(canChangePasswordQuery);
 	const passkeysSupported = isNative || browserSupportsWebAuthn();
 	const isDemo = useIsDemoSession(runtime.runSync(AuthService).session(server));
 	const refreshAvatar = useRyotMutation(refreshAvatarMutation);
 	const rename = useRyotMutation(renameMutation);
-	const signOut = useRyotMutation(signOutMutation);
+	const changePassword = useRyotMutation(changePasswordMutation);
+	const { error, signOut, pending } = useSignOut(runtime, server);
 
 	return (
 		<SettingsFrame
@@ -135,6 +160,14 @@ function AccountRoute() {
 					onRename={(name) => rename.mutateEffect(name)}
 					onGenerateAvatar={() => refreshAvatar.mutate()}
 				/>
+				{!isDemo &&
+					canChangePassword.data === true &&
+					identity.data?.status === "authenticated" && (
+						<AccountPassword
+							email={identity.data.user.email}
+							onChangePassword={(input) => changePassword.mutateEffect(input)}
+						/>
+					)}
 				<AccountTwoFactor
 					isDemo={isDemo}
 					status={twoFactorStatus.data}
@@ -176,11 +209,7 @@ function AccountRoute() {
 					}
 				/>
 				<UsageSettings />
-				<AccountSession
-					error={signOut.error}
-					isPending={signOut.isPending}
-					onSignOut={() => signOut.mutateEffect()}
-				>
+				<AccountSession error={error} pending={pending} onSignOut={signOut}>
 					{!isDemo && <AccountDeletion />}
 				</AccountSession>
 			</div>

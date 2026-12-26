@@ -93,7 +93,7 @@ export const storedValidationBranches = (
 							if (query.output.type !== "rows") {
 								continue;
 							}
-							const orderBy = decodeSampleOrderBy(order.success);
+							const orderBy = decodeSampleOrderBy(order.success.orderBy);
 							if (Result.isFailure(orderBy)) {
 								return Result.fail(executableIssue(orderBy.failure));
 							}

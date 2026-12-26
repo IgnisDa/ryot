@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect } from "bun:test";
 
+import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { getByRole, queryByText } from "@testing-library/dom";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { findByRole, getAllByRole, getByRole, queryByText, waitFor } from "@testing-library/dom";
+import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
 import {
@@ -9,8 +13,14 @@ import {
 	episodicFirstWatchDayRow,
 } from "../../tests/client/episodic/activity-fixture";
 import { episodicFixtureSchema } from "../../tests/client/episodic/schema-fixture";
+import {
+	WATCH_RECORDS,
+	watchRecordRow,
+	watchRecordsData,
+} from "../../tests/client/episodic/watch-records-fixture";
 import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
+import { readsTableAlias } from "../../tests/ryotql-test-utils";
 import { type MediaActivityRowRender, MediaActivityRows } from "./activity-rows";
 import type { MediaActivityRowBase } from "./activity-timeline";
 
@@ -58,6 +68,71 @@ describe("activity timeline rendering", () => {
 		expect(container.textContent).toContain("Episode 3");
 		unmount();
 	});
+});
+
+const mountWatchDays = (stored: readonly Record<string, unknown>[]) => {
+	const background = createTestBackgroundSubmissions();
+	const { container } = mountRyotClient(
+		{
+			...background.adapter,
+			watchEntities: () => ({ update: () => undefined, dispose: () => undefined }),
+			query: (request) =>
+				Effect.succeed(
+					readsTableAlias(bindTestRequest(request), WATCH_RECORDS) ? watchRecordsData(stored) : {},
+				),
+		},
+		<episodicFixtureSchema.Activity
+			compact
+			entityId="media-1"
+			refresh={() => undefined}
+			state={episodicFixtureSchema.mapActivity(
+				readyQueryResult(
+					decodeEpisodicActivity({
+						parentEvents: [],
+						episodeEvents: [],
+						episodeProgress: [],
+						collectionEvents: [],
+						watchDays: [watchDay(2), watchDay(1)],
+					}),
+				),
+			)}
+		/>,
+	);
+	return { container, background };
+};
+
+describe("grouped watch records", () => {
+	it.live(
+		"deletes one episode's watch of that day and leaves its other days alone",
+		() =>
+			Effect.gen(function* () {
+				const { day } = episodicFirstWatchDayRow;
+				const { container, background } = mountWatchDays([
+					watchRecordRow({ id: "later", entityId: "episode-2", day: "2025-12-01T00:00:00.000Z" }),
+					watchRecordRow({ day, id: "that-day", entityId: "episode-2" }),
+					watchRecordRow({
+						day: null,
+						id: "progress",
+						entityId: "episode-2",
+						eventSchemaSlug: "progress",
+					}),
+				]);
+				const [, , second] = getAllByRole(container, "button", { name: "Record actions" });
+				if (second === undefined) {
+					throw new Error("Expected a menu for the group and for each episode");
+				}
+				clickRyotElement(second);
+				clickRyotElement(getByRole(document.body, "menuitem", { name: "Delete" }));
+				const dialog = yield* Effect.promise(() => findByRole(document.body, "alertdialog"));
+				clickRyotElement(getByRole(dialog, "button", { name: /^Delete/ }));
+				yield* Effect.promise(() => waitFor(() => expect(background.requests).toHaveLength(1)));
+				expect(background.requests[0]).toMatchObject({
+					slug: "media-activity-delete",
+					input: { eventIds: ["that-day"] },
+				});
+			}),
+		testTimeout,
+	);
 });
 
 type Row = MediaActivityRowBase & { readonly label: string };

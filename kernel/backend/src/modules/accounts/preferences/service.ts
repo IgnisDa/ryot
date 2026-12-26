@@ -1,5 +1,6 @@
 import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
 import { badRequest } from "@ryot-io/contract/errors";
+import { avatarPath } from "@ryot-io/contract/modules/account/contract";
 import type { CreateApiKeyBody } from "@ryot-io/contract/modules/account/schemas";
 import type { ApiKeyId, ConnectedAppId } from "@ryot-io/contract/schema/brands";
 import type { UserPreferencesPatch } from "@ryot-io/contract/schema/user-preferences";
@@ -10,7 +11,6 @@ import { Effect } from "effect";
 import { SecureRandom } from "effect/crypto";
 
 import { AuthService } from "#modules/accounts/auth/service";
-import { generateUserAvatar } from "#modules/accounts/auth/user-avatar";
 import { FoldMarks } from "#modules/derived-values/marks";
 import { DatabaseSession } from "#platform/db/session";
 
@@ -58,9 +58,9 @@ export const makeUserSettingsService = Effect.gen(function* () {
 	const refreshAvatar = Effect.fn("UserSettingsService.refreshAvatar")(function* (
 		user: CurrentUserValue,
 	) {
-		const image = generateUserAvatar(yield* random.uuidV4());
-		yield* auth.updateUserImage(user.id, image);
+		yield* auth.updateUserImage(user.id, avatarPath(yield* random.uuidV4()));
 	});
+	const dismissGettingStarted = (user: CurrentUserValue) => auth.dismissGettingStarted(user.id);
 	const createApiKey = Effect.fn("UserSettingsService.createApiKey")(function* (
 		user: CurrentUserValue,
 		input: CreateApiKeyBody,
@@ -86,6 +86,7 @@ export const makeUserSettingsService = Effect.gen(function* () {
 		refreshAvatar,
 		updatePreferences,
 		revokeConnectedApp,
+		dismissGettingStarted,
 		initializeInterfaceLocale,
 	};
 });

@@ -5,6 +5,7 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { numericExternalId } from "../../../lib/external-id";
 import { MediaSandboxError } from "../../../lib/failures";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	bcp47ToTvdb,
 	buildTranslationResult,
@@ -55,7 +56,9 @@ const getTranslationRequest = Effect.fnUntraced(function* (
 });
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchTvdb(host, input, { type: "series", nameKeys: ["name", "title"] }),
+	searchWithYear(input, (request) =>
+		searchTvdb(host, request, { type: "series", year: request.year, nameKeys: ["name", "title"] }),
+	),
 );
 
 export const details = defineProviderOperation("details", (input, host) =>

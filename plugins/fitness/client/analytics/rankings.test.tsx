@@ -48,7 +48,7 @@ const itemAt = <Item,>(items: readonly Item[], index: number): Item => {
 	}
 	return item;
 };
-const targetTable = () => screen.getByRole("table", { name: "Muscle rankings" });
+const targetTable = () => screen.getByRole("list", { name: "Muscle rankings" });
 
 const rankingRow = (
 	id: string,
@@ -73,7 +73,6 @@ const mountPage = (clock: ReturnType<typeof createTestRyotClock>, Component: Com
 				settings: {},
 				savedViewId: "analytics",
 				rendererName: "analytics",
-				dataSources: { queries: {} },
 				view: { icon: "chart", name: "Analytics" },
 			}),
 			contributors: [
@@ -116,14 +115,14 @@ describe("Fitness analytics rankings", () => {
 					yield* Effect.promise(() =>
 						waitFor(() => expect(screen.getByText("2 muscles")).toBeDefined()),
 					);
-					const table = screen.getByRole("table", { name: "Muscle rankings" });
+					const table = screen.getByRole("list", { name: "Muscle rankings" });
 					expect(within(table).getByText("No activity root")).toBeDefined();
 					expect(within(table).getByText("Known zero")).toBeDefined();
 					expect(within(table).getByText("Unknown")).toBeDefined();
-					const preview = screen.getByRole("region", { name: "Most sets" });
-					expect(within(preview).getByText("Known zero")).toBeDefined();
-					expect(within(preview).queryByText("No activity root")).toBeNull();
-					expect(within(preview).getAllByRole("listitem")).toHaveLength(1);
+					const ranked = within(table).getAllByRole("listitem");
+					expect(ranked).toHaveLength(2);
+					expect(ranked[0]?.textContent).toContain("Known zero");
+					expect(ranked[1]?.textContent).toContain("No activity root");
 				} finally {
 					page.dispose();
 					yield* Effect.promise(() => clock.dispose());
@@ -201,7 +200,7 @@ describe("Fitness analytics rankings", () => {
 						outcome: "success",
 						response: rankingResponse(null, [rankingRow("target-back", "Upper back", 2, 4, 3, 2)]),
 					});
-					const buttonName = "View workouts contributing to Upper back";
+					const buttonName = /^Upper back/;
 					yield* Effect.promise(() =>
 						waitFor(() => expect(screen.getByRole("button", { name: buttonName })).toBeDefined()),
 					);

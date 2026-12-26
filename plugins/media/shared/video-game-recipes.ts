@@ -18,7 +18,12 @@ import { EntityId, type PluginIdentityReference } from "@ryot-io/plugin-kit/sche
 import { mediaPresentationImageSelection } from "./entity-presentations";
 import { entitySyncSelection, mediaLibrarySelection, type Table } from "./entity-selections";
 import type { ScalarExpression } from "./lifecycle-expressions";
-import { type MediaFlatOverviewInput, mediaFlatRecipes, relatedRows } from "./media-recipes";
+import {
+	type MediaFlatOverviewInput,
+	mediaFlatRecipes,
+	mediaTrailerSelection,
+	relatedRows,
+} from "./media-recipes";
 import { mediaEntityParameters } from "./query-parameters";
 import {
 	PlatformReleaseListSchema,
@@ -107,6 +112,7 @@ export const videoGameDerivativesRecipe = (input: {
 export const videoGameRecipes = mediaFlatRecipes({
 	slug: "video-game",
 	alias: "videoGame",
+	summaryIncludes: () => ({}),
 	groupSlug: "video-game-group",
 	activityEventFields: () => ({}),
 	extraOverviewQueries: videoGameRelatedOverviewQueries,
@@ -117,6 +123,7 @@ export const videoGameRecipes = mediaFlatRecipes({
 		),
 	}),
 	summaryFields: (entity) => ({
+		...mediaTrailerSelection(entity),
 		timeToBeat: selectedField(propertyJson(entity, "timeToBeat"), TimeToBeatValueSchema),
 		gameType: selectedField(propertyText(entity, "gameType"), Schema.NullOr(Schema.String)),
 		platformReleases: selectedField(

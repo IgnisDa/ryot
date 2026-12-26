@@ -5,33 +5,32 @@ import type { SelectedRow } from "@ryot-io/plugin-kit/ryotql";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { formatClock, formatDuration } from "@ryot-io/plugin-ui-sdk";
 
+import type { MediaProgress } from "../../shared/consumption";
 import type { EntityAssetFields } from "../../shared/entity-selections";
 import type {
 	EpisodicLifecycleState,
 	MediaLifecycleState,
 } from "../../shared/lifecycle-expressions";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type {
 	MediaEntitySummarySelection,
 	MediaGenresList,
 	MediaSummarySelection,
 } from "../../shared/media-recipes";
 import type { CountKind, MediaCopy, MediaText } from "../messages";
-import type { MediaActivityLogger } from "./activity-log/state";
+import type { MarkableTitle } from "./activity-log/title-mark";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "./query-state";
 
 export type MediaSummaryFields = SelectedRow<MediaSummarySelection>;
 
 export type MediaSummaryUnavailableReason = "missing" | "unsupported";
 
+export type MediaSummaryArtwork = { readonly aspect: EntityArtworkShape };
+
 export type MediaSummaryLink = { readonly href: string; readonly label: string };
 
 export type MediaEntitySummaryValue = MediaEntitySummaryFields & {
 	readonly collections: MediaCollectionList;
-};
-
-export type MediaSummaryArtwork = {
-	readonly aspect: EntityArtworkShape;
-	readonly fit?: "cover" | "contain" | undefined;
 };
 
 export type MediaCollectionList = {
@@ -82,7 +81,10 @@ export const mediaSourceLinks = (
 export type MediaStatusTone = "danger" | "neutral" | "success" | "warning";
 
 export type MediaSummaryHeaderDetail = {
+	/** The tags are still being fetched, so the header holds their line. */
+	readonly tagsPending?: boolean;
 	readonly tags: readonly string[];
+	readonly userRating?: null | number;
 	readonly rail: MediaStatusRailConfig;
 	readonly links: readonly MediaSummaryLink[];
 	readonly facts: readonly MediaSummaryFact[];
@@ -90,14 +92,16 @@ export type MediaSummaryHeaderDetail = {
 };
 
 export type MediaStatusRailConfig = {
-	readonly logActivity: undefined | MediaActivityLogger;
-	readonly ownership?: undefined | { readonly owned: boolean };
+	readonly ownable?: boolean | undefined;
+	/** What the title's marks are worked out from; set with `logActivity`. */
+	readonly markable?: undefined | MarkableTitle;
+	readonly logActivity: undefined | MediaActivityProfile;
 	readonly status?:
 		| undefined
 		| {
 				readonly label: string;
 				readonly tone: MediaStatusTone;
-				readonly progress: undefined | { readonly percent: number };
+				readonly progress: undefined | MediaProgress;
 		  };
 };
 
@@ -109,6 +113,16 @@ export const awaitsLocalizedArtwork = (
 	media.translationStatus.availability === "missing" &&
 	media.translationStatus.state !== "failed" &&
 	media.translationStatus.state !== "cancelled";
+
+export const awaitsGenres = (
+	media: Pick<MediaSummaryValue, "genres" | "restriction" | "relatedPopulationStatus">,
+) =>
+	media.restriction === null &&
+	media.genres.items.length === 0 &&
+	(media.relatedPopulationStatus.availability === "missing" ||
+		media.relatedPopulationStatus.availability === "partial") &&
+	media.relatedPopulationStatus.state !== "failed" &&
+	media.relatedPopulationStatus.state !== "cancelled";
 
 export const mediaSummaryArtworkAsset = (
 	media: Pick<MediaEntitySummaryFields, "image" | "translationStatus">,
@@ -289,6 +303,17 @@ export const mediaEpisodicAiredFact = (
 export const mediaCountLabels = (text: MediaText, count: null | number, kind: CountKind) =>
 	count === null ? [] : [mediaCountLabel(text, count, kind)];
 
+export const mediaLanguageFact = (
+	{ text, formatters }: MediaCopy,
+	code: null | string,
+): undefined | MediaSummaryFact => {
+	const value =
+		code === null
+			? undefined
+			: formatters.displayNames({ type: "language", fallback: "none" }).of(code);
+	return value === undefined ? undefined : { value, label: text("property.original-language") };
+};
+
 export const mediaDurationFact = (
 	{ formatters }: MediaCopy,
 	duration: null | number,
@@ -315,24 +340,31 @@ export const mediaCollectionsLabel = (
 	{ items, pageInfo }: MediaCollectionList,
 ) => {
 	if (items.length === 0) {
-		return text("collections.add");
+		return undefined;
 	}
 	return pageInfo.hasMore
 		? text("collections.more", { count: items.length })
 		: text("collections.count", { count: items.length });
 };
 
+const mediaOwnedFact = ({ text }: MediaCopy): MediaSummaryFact => ({
+	inline: true,
+	label: text("property.owned"),
+	value: text("property.owned"),
+});
+
 /** The media header: rating first and production status last around the descriptor's facts, genres as tags. */
 export const mediaSummaryHeaderDetail =
 	<Summary extends MediaSummaryValue & { readonly state: EpisodicLifecycleState }>(input: {
-		readonly logActivity: MediaActivityLogger;
+		readonly logActivity: MediaActivityProfile;
+		readonly progress?: undefined | ((summary: Summary) => undefined | MediaProgress);
 		readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
-		readonly progress?:
-			undefined | ((summary: Summary) => undefined | { readonly percent: number });
 		readonly links?:
 			undefined | ((copy: MediaCopy, summary: Summary) => readonly MediaSummaryLink[]);
 	}) =>
 	(summary: Summary, copy: MediaCopy): MediaSummaryHeaderDetail => ({
+		userRating: summary.userRating,
+		tagsPending: awaitsGenres(summary),
 		links: input.links?.(copy, summary) ?? [],
 		identityDetail: mediaReleaseLabel(summary),
 		tags: summary.genres.items.map(({ name }) => name),
@@ -340,17 +372,16 @@ export const mediaSummaryHeaderDetail =
 			mediaRatingFact(copy, summary),
 			...input.facts(summary, copy),
 			mediaProductionStatusFact(copy.text, summary),
+			summary.owned ? mediaOwnedFact(copy) : undefined,
 		].filter((fact) => fact !== undefined),
 		rail: {
+			ownable: true,
+			markable: summary,
 			logActivity: input.logActivity,
-			ownership: { owned: summary.owned },
-			status:
-				summary.state === "untracked"
-					? undefined
-					: {
-							progress: input.progress?.(summary),
-							tone: MEDIA_LIFECYCLE_TONES[summary.state],
-							label: mediaEpisodicLifecycleLabel(copy.text, summary.state),
-						},
+			status: {
+				progress: input.progress?.(summary),
+				tone: MEDIA_LIFECYCLE_TONES[summary.state],
+				label: mediaEpisodicLifecycleLabel(copy.text, summary.state),
+			},
 		},
 	});

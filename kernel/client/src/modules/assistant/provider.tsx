@@ -19,6 +19,8 @@ import {
 import { Effect } from "effect";
 import { useState } from "react";
 
+import { UnsavedChanges } from "#/modules/ui/unsaved-changes";
+
 import { ASSISTANT_NAME } from "./presentation";
 import {
 	assistantFailureMessage,
@@ -49,16 +51,39 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 	const [imageInput, setImageInput] = useState<boolean | undefined>(undefined);
 	const [apiKey, setApiKey] = useState("");
 	const [saved, setSaved] = useState(false);
-	const currentApi = api ?? provider.data?.api ?? "openai-compatible";
-	const currentBaseUrl = baseUrl ?? provider.data?.baseUrl ?? "";
-	const currentModel = model ?? provider.data?.model ?? "";
-	const currentContextWindow =
-		contextWindow ??
-		String(provider.data?.contextWindow ?? ASSISTANT_DEFAULT_MODEL_LIMITS.contextWindow);
-	const currentMaxOutputTokens =
-		maxOutputTokens ??
-		String(provider.data?.maxOutputTokens ?? ASSISTANT_DEFAULT_MODEL_LIMITS.maxOutputTokens);
-	const currentImageInput = imageInput ?? provider.data?.imageInput ?? false;
+	// The server's provider stays out of the form: its key is not the person's to save again.
+	const own = provider.data?.source === "user" ? provider.data : undefined;
+	const stored = {
+		model: own?.model ?? "",
+		baseUrl: own?.baseUrl ?? "",
+		api: own?.api ?? "openai-compatible",
+		imageInput: own?.imageInput ?? false,
+		contextWindow: String(own?.contextWindow ?? ASSISTANT_DEFAULT_MODEL_LIMITS.contextWindow),
+		maxOutputTokens: String(own?.maxOutputTokens ?? ASSISTANT_DEFAULT_MODEL_LIMITS.maxOutputTokens),
+	};
+	const currentApi = api ?? stored.api;
+	const currentBaseUrl = baseUrl ?? stored.baseUrl;
+	const currentModel = model ?? stored.model;
+	const currentContextWindow = contextWindow ?? stored.contextWindow;
+	const currentMaxOutputTokens = maxOutputTokens ?? stored.maxOutputTokens;
+	const currentImageInput = imageInput ?? stored.imageInput;
+	const changed =
+		apiKey !== "" ||
+		currentApi !== stored.api ||
+		currentModel !== stored.model ||
+		currentBaseUrl !== stored.baseUrl ||
+		currentImageInput !== stored.imageInput ||
+		currentContextWindow !== stored.contextWindow ||
+		currentMaxOutputTokens !== stored.maxOutputTokens;
+	const resetForm = () => {
+		setApiKey("");
+		setApi(undefined);
+		setModel(undefined);
+		setBaseUrl(undefined);
+		setImageInput(undefined);
+		setContextWindow(undefined);
+		setMaxOutputTokens(undefined);
+	};
 	const pending = configure.isPending || remove.isPending;
 	return (
 		<Card className="@container grid min-w-0 grid-cols-1 gap-4">
@@ -109,6 +134,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 			{props.disabled ? (
 				<Notice tone="info">{t(kernelMessage("client.assistant.provider.demo-disabled"))}</Notice>
 			) : null}
+			<UnsavedChanges dirty={changed && !configure.isPending} />
 			<form
 				className="grid min-w-0 gap-4"
 				onSubmit={(event) => {
@@ -129,7 +155,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 								Effect.match({
 									onFailure: () => undefined,
 									onSuccess: () => {
-										setApiKey("");
+										resetForm();
 										setSaved(true);
 									},
 								}),
@@ -234,7 +260,7 @@ export function AssistantProviderForm(props: { readonly disabled: boolean }) {
 						)}
 					</Field>
 					<div className="flex flex-wrap gap-2">
-						<Button type="submit">
+						<Button type="submit" disabled={!changed}>
 							{t(
 								pending
 									? kernelMessage("common.status.saving")

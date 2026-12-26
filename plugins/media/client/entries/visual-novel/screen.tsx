@@ -1,9 +1,9 @@
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { visualNovelRecipes } from "../../../shared/visual-novel-recipes";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLogger } from "../../media/activity-log/state";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import {
@@ -21,22 +21,22 @@ const visualNovelSummaryFacts = (
 	visualNovel: VisualNovelSummary,
 	copy: MediaCopy,
 ): readonly MediaSummaryFact[] =>
-	[mediaDurationFact(copy, visualNovel.lengthMinutes, copy.text("fact.length"))].filter(
+	[mediaDurationFact(copy, visualNovel.runtime, copy.text("fact.length"))].filter(
 		(fact) => fact !== undefined,
 	);
 
 const visualNovelPresentationFacts = (
 	visualNovel: VisualNovelPresentation,
 	{ formatters }: MediaCopy,
-) => mediaDurationLabels(formatters, visualNovel.lengthMinutes);
+) => mediaDurationLabels(formatters, visualNovel.runtime);
 
 export const visualNovelSchema = defineFlatMediaSchema({
 	recipes: visualNovelRecipes,
 	facts: visualNovelSummaryFacts,
 	aspect: mediaSchemaAspects["visual-novel"],
 	presentationFacts: visualNovelPresentationFacts,
-	logActivity: mediaActivityLogger("visual-novel", { verb: "read", kind: "visual_novel" }),
-	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "read", kind: "visual_novel" }),
+	logActivity: mediaActivityProfiles["visual-novel"],
+	activityCopy: (copy) => mediaFlatActivityCopy(copy, mediaActivityProfiles["visual-novel"]),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
 		people: catalogMessage("credits.developers"),

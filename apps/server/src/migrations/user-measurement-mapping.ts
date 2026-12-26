@@ -312,8 +312,8 @@ BEGIN
 	);
 
 	INSERT INTO "upgrade_outcome" (user_id, source_kind, source_id, category, name, status, reason, entity_id)
-	SELECT um.user_id, 'measurement', um.timestamp::text, 'measurement',
-		to_char(um.timestamp AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI "UTC"'),
+	SELECT um.user_id, 'measurement', um.timestamp::text, 'entry',
+		to_char(um.timestamp AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
 		CASE WHEN dest.id IS NULL THEN 'omitted' ELSE 'transferred' END,
 		CASE WHEN dest.id IS NULL THEN 'missing' END, dest.id
 	FROM "user_measurement" um

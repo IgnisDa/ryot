@@ -19,7 +19,6 @@ const renderOverview = () =>
 		<podcastSchema.ScreenBody
 			compact
 			safeAreaTop={0}
-			settled={undefined}
 			refresh={() => undefined}
 			refreshOverview={() => undefined}
 			panels={{ episodes: null, activity: null }}
@@ -39,7 +38,6 @@ describe("podcast schema", () => {
 			<podcastSchema.ScreenBody
 				compact
 				safeAreaTop={0}
-				settled={undefined}
 				refresh={() => undefined}
 				refreshOverview={() => undefined}
 				panels={{ episodes: null, activity: null }}

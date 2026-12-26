@@ -91,6 +91,7 @@ const mountView = (
 	userSettingsLayer: AuthenticatedApiOverrides["account"] = {},
 	oauthLayer = OAuthRouteStubs,
 	settingsQueries: AuthenticatedApiOverrides["ryotql"] = makeUserSettingsQueries(),
+	pluginRequests: AuthenticatedApiOverrides["plugins"] = {},
 ) => {
 	const interestEvents: string[] = [];
 	const view = mountRoute(initialEntry, {
@@ -114,7 +115,7 @@ const mountView = (
 			makeRouteApiStubs({
 				ryotql: settingsQueries,
 				account: userSettingsLayer,
-				plugins: pluginMessages(testMessageCatalog("Journal")),
+				plugins: { ...pluginMessages(testMessageCatalog("Journal")), ...pluginRequests },
 			}),
 		),
 	});
@@ -238,7 +239,7 @@ describe("settings navigation", () => {
 	);
 
 	it.live(
-		"replaces between desktop sidebar sections but returns to settings from Apps",
+		"replaces between desktop sidebar sections but returns to settings from the apps page",
 		() =>
 			Effect.gen(function* () {
 				const view = mountView(["/p/test/plugin-1", "/settings/preferences"]);
@@ -250,7 +251,9 @@ describe("settings navigation", () => {
 				);
 
 				fireEvent.click(
-					within(screen.getByTestId("settings-sidebar")).getByRole("link", { name: "Apps" }),
+					within(screen.getByTestId("settings-sidebar")).getByRole("link", {
+						name: "Your Ryot apps",
+					}),
 				);
 				yield* Effect.promise(() =>
 					waitFor(() => expect(view.router.state.location.pathname).toBe("/applications")),
@@ -996,6 +999,9 @@ const pluginSettingsQueries = {
 		}),
 } satisfies AuthenticatedApiOverrides["ryotql"];
 
+const dataAccessChecked = () =>
+	screen.getByRole("switch", { name: "Data access" }).getAttribute("aria-checked");
+
 describe("plugin preferences", () => {
 	it.live(
 		"lists a plugin without preferences and changes its permissions",
@@ -1005,10 +1011,10 @@ describe("plugin preferences", () => {
 				yield* Effect.addFinalizer(() => Effect.sync(() => localStorage.clear()));
 				const permissions = createPluginPermissions(localStorage);
 				const awake = devicePermissionKey("installation-1", "keep-awake");
-				permissions.allowData(scope, ["installation-1", "installation-2"]);
 				permissions.decide(scope, awake, false);
+				const saved: unknown[] = [];
 				mountView(
-					"/settings/plugin-preferences",
+					"/settings/plugin-preferences/installation-1",
 					[{ ...catalog[0], capabilities: ["keep-awake", "scheduled-alerts"] }],
 					undefined,
 					undefined,
@@ -1016,10 +1022,14 @@ describe("plugin preferences", () => {
 					undefined,
 					undefined,
 					pluginSettingsQueries,
+					{
+						setDataAccess: (_scope, { payload }) =>
+							Effect.sync(() => {
+								saved.push(payload);
+							}),
+					},
 				);
 
-				const main = within(yield* Effect.promise(() => screen.findByRole("main")));
-				fireEvent.click(yield* Effect.promise(() => main.findByRole("link", { name: "Fixture" })));
 				const access = yield* Effect.promise(() =>
 					screen.findByRole("switch", { name: "Data access" }),
 				);
@@ -1028,13 +1038,43 @@ describe("plugin preferences", () => {
 
 				fireEvent.click(access);
 				expect(access.getAttribute("aria-checked")).toBe("false");
-				expect(permissions.allowsData(scope, ["installation-1"])).toBe(false);
-				expect(permissions.allowsData(scope, ["installation-2"])).toBe(true);
-				fireEvent.click(access);
-				expect(permissions.allowsData(scope, ["installation-1"])).toBe(true);
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(saved).toEqual([
+							{
+								allowed: false,
+								installations: [{ activationId: "activation-1", installationId: "installation-1" }],
+							},
+						]),
+					),
+				);
+				expect(access.getAttribute("aria-checked")).toBe("false");
 
 				fireEvent.click(screen.getByRole("switch", { name: "Keep the screen awake" }));
 				expect(permissions.decision(scope, awake)).toBe(true);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows each plugin's own data access when going from one to the next",
+		() =>
+			Effect.gen(function* () {
+				const view = mountView(
+					"/settings/plugin-preferences/installation-1",
+					[catalog[0], { ...catalog[0], dataAllowed: false, installationId: "installation-2" }],
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					undefined,
+					pluginSettingsQueries,
+				);
+				yield* Effect.promise(() => waitFor(() => expect(dataAccessChecked()).toBe("true")));
+				yield* Effect.promise(() =>
+					view.router.navigate({ href: "/settings/plugin-preferences/installation-2" }),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(dataAccessChecked()).toBe("false")));
 			}),
 		testTimeout,
 	);

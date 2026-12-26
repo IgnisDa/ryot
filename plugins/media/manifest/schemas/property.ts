@@ -1,3 +1,4 @@
+import { canonicalLanguagePattern } from "@ryot-io/plugin-kit/languages";
 import type { AuthoredSchemaText, ManifestText } from "@ryot-io/plugin-kit/manifest";
 import {
 	integerField,
@@ -14,12 +15,29 @@ import { comicBookFormatMessage, comicBookFormats } from "../../shared/comic-boo
 import { creditRoleCodes } from "../../shared/credit-roles";
 import { mediaImagePurposes } from "../../shared/media-image";
 import { catalogMessage } from "../../shared/messages.generated";
-import { originalLanguageFields } from "../../shared/original-language";
 import { showEpisodeOrderTypes } from "../../shared/show-episode-order";
 import { watchProviderOffers } from "../../shared/watch-provider";
 
+const descriptionField = (description: string) =>
+	({
+		...translatableStringField(catalogMessage("property.description"), description),
+		format: { kind: "multiline" },
+	}) as const;
+
+const originalLanguageFields = {
+	originalLanguage: {
+		type: "string",
+		validation: { pattern: canonicalLanguagePattern },
+		label: catalogMessage("property.original-language"),
+		description: "Original language code supplied by the movie or show provider",
+	},
+} as const;
+
 const booleanField = (label: ManifestText, description: string) =>
 	({ label, description, type: "boolean" }) as const;
+
+const dateField = (label: ManifestText, description: string) =>
+	({ label, description, type: "date" }) as const;
 
 const required = <Field extends AppPropertyDefinition<AuthoredSchemaText>>(field: Field) => ({
 	...field,
@@ -105,6 +123,16 @@ const watchProvidersField = (description: string) =>
 		}),
 	}) satisfies AppPropertyDefinition<AuthoredSchemaText>;
 
+const trailersField = {
+	type: "array",
+	description: "Trailers on YouTube",
+	label: catalogMessage("property.trailers"),
+	items: objectItems({
+		name: stringField(catalogMessage("property.name"), "Name"),
+		youtubeId: required(stringField(catalogMessage("property.item"), "YouTube video identifier")),
+	}),
+} satisfies AppPropertyDefinition<AuthoredSchemaText>;
+
 const sexualContentField = (description: string) =>
 	booleanField(catalogMessage("property.sexual-content"), description);
 
@@ -115,6 +143,11 @@ const explicitLanguageField = booleanField(
 
 const mediaBaseFields = {
 	sexualContent: sexualContentField("Whether this media contains sexually explicit content"),
+	description: descriptionField("Synopsis. Supports basic Markdown formatting and spoilers"),
+	publishDate: dateField(
+		catalogMessage("property.publish-date"),
+		"Date this media was first published or released",
+	),
 	publishYear: integerField(
 		catalogMessage("property.publish-year"),
 		"Year this media was first published or released",
@@ -122,14 +155,6 @@ const mediaBaseFields = {
 	sourceUrl: stringField(
 		catalogMessage("property.source-link"),
 		"Link to the original source or external provider page",
-	),
-	publishDate: stringField(
-		catalogMessage("property.publish-date"),
-		"Date this media was first published or released, as YYYY-MM-DD",
-	),
-	description: translatableStringField(
-		catalogMessage("property.description"),
-		"Synopsis. Supports basic Markdown formatting and spoilers",
 	),
 	productionStatus: stringField(
 		catalogMessage("property.production-status"),
@@ -167,6 +192,7 @@ export const moviePropertiesSchema: AuthoredPropertySchema = {
 		...originalLanguageFields,
 		...mediaBaseFields,
 		localizedArtwork,
+		trailers: trailersField,
 		images: mediaImagesField("Cover and promotional images for this movie"),
 		watchProviders: watchProvidersField("Where to watch this movie, by country"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),
@@ -178,6 +204,7 @@ export const showPropertiesSchema: AuthoredPropertySchema = {
 		...originalLanguageFields,
 		...mediaBaseFields,
 		localizedArtwork,
+		trailers: trailersField,
 		images: mediaImagesField("Cover and promotional images for this show"),
 		watchProviders: watchProvidersField("Where to watch this show, by country"),
 		totalSeasons: integerField(
@@ -239,18 +266,14 @@ export const showSeasonPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		images: mediaImagesField("Cover and promotional images for this season"),
+		releaseDate: dateField(catalogMessage("property.release-date"), "Season release date"),
 		sexualContent: sexualContentField("Whether the show contains sexually explicit content"),
-		releaseDate: stringField(
-			catalogMessage("property.release-date"),
-			"Season release date, as YYYY-MM-DD",
+		description: descriptionField(
+			"Season summary. Supports basic Markdown formatting and spoilers",
 		),
 		parentShowExternalId: stringField(
 			catalogMessage("property.parent-show-external-id"),
 			"Provider external id of the parent show",
-		),
-		description: translatableStringField(
-			catalogMessage("property.description"),
-			"Season summary. Supports basic Markdown formatting and spoilers",
 		),
 		seasonNumber: {
 			immutable: true,
@@ -275,10 +298,10 @@ export const showEpisodePropertiesSchema: AuthoredPropertySchema = {
 		airingAt: episodeAiringAt,
 		images: mediaImagesField("Cover and promotional images for this episode"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),
+		publishDate: dateField(catalogMessage("property.publish-date"), "Episode air date"),
 		sexualContent: sexualContentField("Whether the show contains sexually explicit content"),
-		publishDate: stringField(
-			catalogMessage("property.publish-date"),
-			"Episode air date, as YYYY-MM-DD",
+		description: descriptionField(
+			"Episode summary. Supports basic Markdown formatting and spoilers",
 		),
 		airingSourceUrl: stringField(
 			catalogMessage("property.source-link"),
@@ -287,10 +310,6 @@ export const showEpisodePropertiesSchema: AuthoredPropertySchema = {
 		parentShowExternalId: stringField(
 			catalogMessage("property.parent-show-external-id"),
 			"Provider external id of the parent show",
-		),
-		description: translatableStringField(
-			catalogMessage("property.description"),
-			"Episode summary. Supports basic Markdown formatting and spoilers",
 		),
 		airingConfirmedAt: {
 			type: "datetime",
@@ -320,17 +339,13 @@ export const podcastEpisodePropertiesSchema: AuthoredPropertySchema = {
 		airingAt: episodeAiringAt,
 		images: mediaImagesField("Cover and promotional images for this episode"),
 		runtime: integerField(catalogMessage("property.runtime"), "Runtime in minutes"),
-		publishDate: stringField(
-			catalogMessage("property.publish-date"),
-			"Episode publish date, as YYYY-MM-DD",
+		publishDate: dateField(catalogMessage("property.publish-date"), "Episode publish date"),
+		description: descriptionField(
+			"Episode summary. Supports basic Markdown formatting and spoilers",
 		),
 		parentPodcastExternalId: stringField(
 			catalogMessage("property.parent-podcast-external-id"),
 			"Provider external id of the parent podcast",
-		),
-		description: translatableStringField(
-			catalogMessage("property.description"),
-			"Episode summary. Supports basic Markdown formatting and spoilers",
 		),
 		episodeNumber: {
 			type: "integer",
@@ -345,6 +360,7 @@ export const animePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
+		trailers: trailersField,
 		images: mediaImagesField("Cover and promotional images for this anime"),
 		episodes: integerField(
 			catalogMessage("property.episodes"),
@@ -504,6 +520,7 @@ export const videoGamePropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		...mediaBaseFields,
 		localizedArtwork,
+		trailers: trailersField,
 		images: mediaImagesField("Cover and promotional images for this video game"),
 		gameType: stringField(
 			catalogMessage("property.game-type"),
@@ -551,6 +568,7 @@ export const personPropertiesSchema: AuthoredPropertySchema = {
 		images: mediaImagesField("Photos or profile images of this person"),
 		birthDate: stringField(catalogMessage("property.birth-date"), "Date of birth"),
 		gender: stringField(catalogMessage("property.gender"), "Reported gender of this person"),
+		description: descriptionField("Biography. Supports basic Markdown formatting and spoilers"),
 		sexualContent: sexualContentField("Whether this person is known for sexually explicit work"),
 		deathDate: stringField(catalogMessage("property.death-date"), "Date of death, if applicable"),
 		birthPlace: stringField(
@@ -569,10 +587,6 @@ export const personPropertiesSchema: AuthoredPropertySchema = {
 			catalogMessage("property.alternate-names"),
 			"Other names or aliases this person is known by",
 		),
-		description: translatableStringField(
-			catalogMessage("property.description"),
-			"Biography. Supports basic Markdown formatting and spoilers",
-		),
 	},
 };
 
@@ -580,6 +594,7 @@ export const companyPropertiesSchema: AuthoredPropertySchema = {
 	fields: {
 		localizedArtwork,
 		images: mediaImagesField("Logos or images associated with this company"),
+		description: descriptionField("Overview. Supports basic Markdown formatting and spoilers"),
 		website: stringField(catalogMessage("property.website"), "Official website of this company"),
 		foundedYear: integerField(
 			catalogMessage("property.founded-year"),
@@ -597,10 +612,6 @@ export const companyPropertiesSchema: AuthoredPropertySchema = {
 			catalogMessage("property.alternate-names"),
 			"Other names or aliases this company is known by",
 		),
-		description: translatableStringField(
-			catalogMessage("property.description"),
-			"Overview. Supports basic Markdown formatting and spoilers",
-		),
 	},
 };
 
@@ -609,13 +620,12 @@ export const mediaGroupPropertiesSchema: AuthoredPropertySchema = {
 		localizedArtwork,
 		images: mediaImagesField("Cover and promotional images for this group"),
 		parts: integerField(catalogMessage("property.parts"), "Number of items in this group"),
+		description: descriptionField(
+			"Group overview. Supports basic Markdown formatting and spoilers",
+		),
 		sourceUrl: stringField(
 			catalogMessage("property.source-link"),
 			"Link to the original source or external provider page",
-		),
-		description: translatableStringField(
-			catalogMessage("property.description"),
-			"Group overview. Supports basic Markdown formatting and spoilers",
 		),
 	},
 };

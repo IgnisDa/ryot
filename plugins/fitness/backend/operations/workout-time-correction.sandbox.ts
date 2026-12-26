@@ -7,12 +7,12 @@ import {
 import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { entityEventScopeRevisionRecipe } from "@ryot-io/plugin-kit/ryotql";
-import { EventId } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
 import { workoutTimeCorrectionContract } from "../../shared/operation-contracts";
 import { applyWorkoutTimes } from "../../shared/workout-editor-properties";
 import { decodeWorkoutEditorBaseline } from "../../shared/workout-editor-recipes";
+import { workoutCompletionRecipe } from "../../shared/workout-taxonomy-recipes";
 import { readWorkoutOccurrences } from "./workout-occurrences";
 
 export default defineOperation({
@@ -41,6 +41,17 @@ export default defineOperation({
 				{ entityId: input.entityId },
 			);
 			const occurrences = yield* readWorkoutOccurrences(host, input.entityId);
+			const completion = yield* executeRyotqlRecipe(
+				host.executeRyotql,
+				workoutCompletionRecipe({ reference: { kind: "self" } }),
+				{ workoutId: input.entityId },
+			);
+			const moved = [
+				...occurrences.map((event) => ({ event, occurredAt: input.startedAt })),
+				...(completion === undefined || input.endedAt === undefined
+					? []
+					: [{ event: completion, occurredAt: input.endedAt }]),
+			].filter(({ event, occurredAt }) => Date.parse(event.occurredAt) !== Date.parse(occurredAt));
 			const { entity } = decoded.success;
 			return {
 				output: { entityId: input.entityId },
@@ -53,15 +64,9 @@ export default defineOperation({
 					},
 					events: {
 						baselines: [{ revision, entityId: input.entityId }],
-						changes: occurrences
-							.filter(({ occurredAt }) => Date.parse(occurredAt) !== Date.parse(input.startedAt))
-							.map((occurrence) =>
-								updateEventChange(
-									EventId.make(occurrence.id),
-									{ occurredAt: input.startedAt },
-									expectedEventFields(occurrence),
-								),
-							),
+						changes: moved.map(({ event, occurredAt }) =>
+							updateEventChange(event.id, { occurredAt }, expectedEventFields(event)),
+						),
 					},
 				},
 			};

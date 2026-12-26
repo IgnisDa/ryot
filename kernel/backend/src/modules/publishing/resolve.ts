@@ -790,7 +790,7 @@ export const makePageResolver = Effect.gen(function* () {
 		} satisfies Draft;
 	});
 
-	/** Related items in their own order, such as the exercises of a routine. */
+	/** Related items in their own order, such as the steps of a recipe. */
 	const readParts = Effect.fnUntraced(function* (
 		viewer: Viewer,
 		current: Library,

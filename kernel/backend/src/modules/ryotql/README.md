@@ -24,6 +24,14 @@ with the run's catalog namespace (`principalMessageNamespace`); other scripts se
 query identified by scoped package ID and declaration name. A document declaration executes its
 whole named document; a script declaration is a computed query (see below).
 
+A plugin frame's documents are large and seldom change, so `/ryotql/plugin/execute` also takes a
+`FrameExecutionRequest`. `remember` gives an inline document a fingerprint, and a later request
+sends `{ kind: "remembered", fingerprint, query? }` instead of the document.
+`remembered-documents.ts` keeps them in memory per account, least recently used out first, up to
+one shared capacity, and does not keep a document larger than that capacity. A client that gets
+`document-not-remembered`, for example after a restart, sends the document again. The request is
+authorized and run exactly as if it had carried the document.
+
 `RyotQLService` is the single entry point for HTTP, agent and kernel reads. It authorizes a request,
 then hands it to `RyotQLEngine`, which resolves the source and executes documents. The sandbox
 `executeRyotql` host reads through `RyotQLEngine` directly, so a script reaching a computed query
@@ -166,11 +174,11 @@ System-plugin ownership checks use the exact local plugin ID and pinned declarat
 
 Expression kinds are text, date, number, boolean, JSON, and null. Kind inference is shared by validation and compilation; unknown aliases or fields are validation errors.
 
-Scalar expressions include columns, JSON literals, `jsonPath`, casts, `coalesce`, `concat`, conditionals, `kebabCase`/`titleCase` transforms, `floor`, `round`, integer conversion, null checks, arithmetic, `dateBucket`, `localHour`, `localDate`, `currentDate`, and correlated `exists`, `first`, or aggregate queries. Correlated aliases are lexical: ancestors are visible, siblings and forward joins are not. `first` requires ordering and receives primary-key tie breakers. A cast evaluates its operand once, so casting a correlated value does not repeat its query.
+Scalar expressions include columns, JSON literals, `jsonPath`, casts, `coalesce`, `concat`, conditionals, `kebabCase`/`titleCase` transforms, `floor`, `round`, `resemblance`, integer conversion, null checks, arithmetic, `dateBucket`, `localHour`, `localDate`, `currentDate`, and correlated `exists`, `first`, or aggregate queries. Correlated aliases are lexical: ancestors are visible, siblings and forward joins are not. `first` requires ordering and receives primary-key tie breakers. A cast evaluates its operand once, so casting a correlated value does not repeat its query.
 
 `pluginId` selects an exact local owner as text through a typed `self`, `local`, or scoped `package` reference. Binding uses one persisted identity catalog inside the execution transaction. User identities include ready hidden installations, but not quarantined, uninstalled, or another user's private installations. This does not change definition visibility or execution authority. `self` requires a trusted plugin context; admin queries cannot select a user-scoped package. Unresolved references return `unresolved-query-owner`, never SQL null or kernel ownership. Ordinary JSON literals are unchanged. Cursors include the resolved owner identity.
 
-Predicates include `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `contains`, `startsWith`, `in`, `isNull`, `isNotNull`, `and`, `or`, `not`, and `exists`. Null comparisons are false before `not`; empty `and` is true, while empty `or` and `in` are false. Text uses deterministic C collation. `contains` is escaped case-insensitive substring matching for text and structural containment for JSON. `startsWith` is the matching escaped case-insensitive prefix test and accepts only text operands. JSON equality is structural.
+Predicates include `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `contains`, `startsWith`, `resembles`, `in`, `isNull`, `isNotNull`, `and`, `or`, `not`, and `exists`. Null comparisons are false before `not`; empty `and` is true, while empty `or` and `in` are false. Text uses deterministic C collation. `contains` is escaped case-insensitive substring matching for text and structural containment for JSON. `startsWith` is the matching escaped case-insensitive prefix test and accepts only text operands. `resembles` is true for text that probably misspells its right operand, by the letter groups `pg_trgm` counts; `resemblance` scores the same likeness from 0 to 1, so the closest text can be ordered first. JSON equality is structural.
 
 `jsonPath` traverses public JSON object keys or array indexes. Missing paths and JSON null produce null. It does not consult property definitions. Casts to text, number, boolean, date, or JSON return null for incompatible, malformed, or out-of-range values instead of failing SQL. Arithmetic uses safe numeric values; invalid operands and division by zero return null.
 
@@ -203,11 +211,11 @@ use `sandbox`, and kernel reads that consume every row use
 measures each whole entry, then splits what the response envelope and those entries leave evenly
 across its pageable queries. Each pageable query runs with its share as a coarse SQL cut, which keeps
 rows while the JSON text of the rows before them stays under the share. Presentation enrichment runs
-in chunks of 100 rows and stops once the presented rows pass the share, and `page-cut.ts` keeps the
-longest leading page whose final rows and cursor fit the share, setting `nextCursor` from the last
-row kept. Only a row, an empty page, or an unpageable entry that cannot fit on its own fails, with
-`row-too-large` naming the query and, as `limitBytes`, the bytes its entry had. Stale pages pass
-through uncut.
+in chunks of 100 rows and stops once the presented rows, as they are sent, pass the share, and
+`page-cut.ts` keeps the longest leading page whose final rows, the presentation sources those rows
+use, and cursor fit the share, setting `nextCursor` from the last row kept. Only a row, an empty
+page, or an unpageable entry that cannot fit on its own fails, with `row-too-large` naming the query
+and, as `limitBytes`, the bytes its entry had. Stale pages pass through uncut.
 
 ## Derived Fields
 

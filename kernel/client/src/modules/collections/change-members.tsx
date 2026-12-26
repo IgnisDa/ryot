@@ -15,7 +15,7 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { CollectionHeaderResult } from "@ryot-io/ryotql-recipes/collections";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { collectionHeaderQuery } from "#/modules/collections/collection-header";
 import { CollectionLoadDialog } from "#/modules/collections/collection-load-dialog";
@@ -31,6 +31,7 @@ import {
 	type MembershipRun,
 	useMembershipRun,
 } from "#/modules/collections/membership-run";
+import { LibraryPicker } from "#/modules/library-search/library-picker";
 
 type Complete = (outcome: ChangeCollectionMembersOutcome) => void;
 
@@ -41,18 +42,31 @@ export function ChangeCollectionMembers(props: {
 	const t = useT();
 	const { request } = props;
 	const [collectionId, setCollectionId] = useState(
-		request.kind === "remove" ? request.collectionId : undefined,
+		request.kind === "add" ? undefined : request.collectionId,
+	);
+	const [entityIds, setEntityIds] = useState(
+		request.kind === "fill" ? undefined : request.entityIds,
 	);
 	const cancel = () => props.complete({ kind: "cancelled" });
+	if (entityIds === undefined) {
+		return (
+			<LibraryPicker
+				onClose={cancel}
+				onChosen={setEntityIds}
+				title={t(kernelMessage("client.collections.fill.title"))}
+				several={{
+					submit: (count) => t(kernelMessage("client.collections.fill.submit", { count })),
+				}}
+			/>
+		);
+	}
 	if (collectionId === undefined) {
 		return (
 			<CollectionPicker
 				onClose={cancel}
-				onChosen={setCollectionId}
+				onChosen={({ id }) => setCollectionId(id)}
 				closeLabel={t(kernelMessage("client.collections.picker.close"))}
-				title={t(
-					kernelMessage("client.collections.change.add-title", { count: request.entityIds.length }),
-				)}
+				title={t(kernelMessage("client.collections.change.add-title", { count: entityIds.length }))}
 				footer={
 					<Button variant="ghost" onClick={cancel}>
 						{t(kernelMessage("common.action.cancel"))}
@@ -61,13 +75,18 @@ export function ChangeCollectionMembers(props: {
 			/>
 		);
 	}
+	const backFrom = {
+		remove: undefined,
+		fill: () => setEntityIds(undefined),
+		add: () => setCollectionId(undefined),
+	};
 	return (
 		<ChosenCollection
-			kind={request.kind}
+			entityIds={entityIds}
 			complete={props.complete}
 			collectionId={collectionId}
-			entityIds={request.entityIds}
-			onBack={request.kind === "add" ? () => setCollectionId(undefined) : undefined}
+			onBack={backFrom[request.kind]}
+			kind={request.kind === "remove" ? "remove" : "add"}
 		/>
 	);
 }
@@ -109,7 +128,6 @@ function AddConfirmation(props: {
 }) {
 	const t = useT();
 	const schema = membershipSchema(props.header);
-	const hasFields = hasMembershipFields(schema);
 	const form = useMembershipForm({
 		schema,
 		properties: undefined,
@@ -120,16 +138,14 @@ function AddConfirmation(props: {
 		<Dialog
 			onClose={props.onClose}
 			closeLabel={t(kernelMessage("client.collections.close"))}
+			description={t(
+				kernelMessage("client.collections.change.add-details", { count: props.count }),
+			)}
 			title={t(
 				kernelMessage("client.collections.change.add-confirm-title", {
 					count: props.count,
 					name: props.header.name,
 				}),
-			)}
-			description={t(
-				hasFields
-					? kernelMessage("client.collections.change.add-details", { count: props.count })
-					: kernelMessage("client.collections.change.add-no-details"),
 			)}
 			footer={
 				<>
@@ -150,7 +166,7 @@ function AddConfirmation(props: {
 				</>
 			}
 		>
-			{hasFields ? <MembershipFields form={form} schema={schema} disabled={false} /> : undefined}
+			<MembershipFields form={form} schema={schema} disabled={false} />
 		</Dialog>
 	);
 }
@@ -171,6 +187,22 @@ function ChosenCollection(props: {
 		membership.stop();
 		props.complete({ kind: membership.changed() ? "changed" : "cancelled" });
 	};
+	const add = (properties: unknown) =>
+		membership.start(
+			{ properties, kind: "add", collectionId: props.collectionId },
+			props.entityIds,
+		);
+	const addNow = useEffectEvent(() => add({}));
+	const nothingToAsk =
+		props.kind === "add" &&
+		header.data !== undefined &&
+		header.data !== null &&
+		!hasMembershipFields(membershipSchema(header.data));
+	useEffect(() => {
+		if (nothingToAsk) {
+			addNow();
+		}
+	}, [nothingToAsk]);
 	if (!header.data) {
 		return (
 			<CollectionLoadDialog
@@ -194,18 +226,16 @@ function ChosenCollection(props: {
 			/>
 		);
 	}
+	if (nothingToAsk) {
+		return null;
+	}
 	return props.kind === "add" ? (
 		<AddConfirmation
 			onClose={close}
+			onConfirm={add}
 			header={header.data}
 			onBack={props.onBack}
 			count={props.entityIds.length}
-			onConfirm={(properties) =>
-				membership.start(
-					{ properties, kind: "add", collectionId: props.collectionId },
-					props.entityIds,
-				)
-			}
 		/>
 	) : (
 		<RemoveConfirmation

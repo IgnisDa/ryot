@@ -1,4 +1,5 @@
-import type { PluginClientEntry, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientEntry } from "@ryot-io/contract/modules/plugins/manifest/client";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { manifestCatalogs } from "@ryot-io/contract/testing";
 import { pluginSourceHash } from "@ryot-io/plugin-archive/source";

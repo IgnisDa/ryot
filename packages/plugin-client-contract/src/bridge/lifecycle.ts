@@ -110,7 +110,10 @@ export type PluginBridgeNavigateBack = Schema.Schema.Type<typeof PluginBridgeNav
 
 export const PluginBridgeOverlayState = strictStruct({
 	type: Schema.Literal("overlay-state"),
+	/** Every open overlay, each of which one Back closes. */
 	count: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
+	/** How many of them cover the screen, unlike a menu. */
+	covering: Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0))),
 });
 
 export type PluginBridgeOverlayState = Schema.Schema.Type<typeof PluginBridgeOverlayState>;
@@ -210,6 +213,8 @@ export const PickEntityRequest = strictStruct({
 	schema: EntitySchemaReference,
 	initialQuery: Schema.optional(Schema.String),
 	library: Schema.optional(ProviderLibraryMembership),
+	/** Chooses only among the person's own items of the schema, under this title. */
+	own: Schema.optional(strictStruct({ title: Message, excluding: Schema.Array(EntityId) })),
 });
 
 export type PickEntityRequest = Schema.Schema.Type<typeof PickEntityRequest>;
@@ -506,6 +511,11 @@ const AddCollectionMembersRequest = strictStruct({
 	entityIds: Schema.NonEmptyArray(EntityId),
 });
 
+const FillCollectionRequest = strictStruct({
+	collectionId: EntityId,
+	kind: Schema.Literal("fill"),
+});
+
 const RemoveCollectionMembersRequest = strictStruct({
 	collectionId: EntityId,
 	kind: Schema.Literal("remove"),
@@ -514,6 +524,7 @@ const RemoveCollectionMembersRequest = strictStruct({
 
 export const ChangeCollectionMembersRequest = Schema.Union([
 	AddCollectionMembersRequest,
+	FillCollectionRequest,
 	RemoveCollectionMembersRequest,
 ]);
 
@@ -528,6 +539,7 @@ const changeCollectionMembersScreenFields = {
 
 export const PluginBridgeChangeCollectionMembersScreen = Schema.Union([
 	strictStruct({ ...AddCollectionMembersRequest.fields, ...changeCollectionMembersScreenFields }),
+	strictStruct({ ...FillCollectionRequest.fields, ...changeCollectionMembersScreenFields }),
 	strictStruct({
 		...RemoveCollectionMembersRequest.fields,
 		...changeCollectionMembersScreenFields,
@@ -602,10 +614,27 @@ export const PluginBridgeHeader = strictStruct({
 
 export type PluginBridgeHeader = Schema.Schema.Type<typeof PluginBridgeHeader>;
 
+/**
+ * Where an inline frame sits in the window. The host sends it while an open overlay lends the frame
+ * the whole window, so the content keeps its place behind the overlay. Everything outside the
+ * visible band is scrolled out of view in the host page.
+ */
+export const PluginBridgeInlineBox = strictStruct({
+	top: Schema.Finite,
+	left: Schema.Finite,
+	width: Schema.Finite,
+	height: Schema.Finite,
+	visibleTop: Schema.Finite,
+	visibleBottom: Schema.Finite,
+});
+
+export type PluginBridgeInlineBox = Schema.Schema.Type<typeof PluginBridgeInlineBox>;
+
 export const PluginBridgeViewport = strictStruct({
 	type: Schema.Literal("viewport"),
 	safeAreaTop: pluginSafeAreaInset,
 	safeAreaBottom: pluginSafeAreaInset,
+	inlineBox: Schema.optional(PluginBridgeInlineBox),
 });
 
 export type PluginBridgeViewport = Schema.Schema.Type<typeof PluginBridgeViewport>;

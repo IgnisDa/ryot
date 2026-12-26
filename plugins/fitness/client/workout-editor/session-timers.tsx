@@ -1,4 +1,4 @@
-import { useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotSchedule, useT } from "@ryot-io/plugin-client-sdk/react";
 import {
 	Badge,
 	Button,
@@ -14,37 +14,44 @@ import clsx from "clsx";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { type FitnessText, useFitnessMessages } from "../messages";
-import type { DraftChange } from "./draft-ops";
+import { setTitles } from "../set-lots";
+import { joinMeta } from "../workout/format";
+import { workoutProgressTarget } from "./actions";
+import { focusOccurrence } from "./draft-ops";
 import {
 	activeDurationSeconds,
 	pauseCountdown,
 	remainingSeconds,
-	resetStopwatch,
 	resumeCountdown,
 	shiftCountdown,
 	stopwatchSeconds,
-	toggleStopwatch,
-	toggleWorkoutPause,
 } from "./timers";
+import type { EditorModel } from "./use-editor-model";
 
 type CountdownKey = "restCountdown" | "executionCountdown";
 type Countdown = NonNullable<WorkoutEditorDraft["restCountdown"]>;
 
-type NextSet = { readonly name: string; readonly setId: string; readonly number: number };
+type TimerProps = { readonly editor: EditorModel; readonly draft: WorkoutEditorDraft };
 
 const timeClass = (dock: boolean) =>
 	clsx("font-display tabular-nums", dock ? "text-metric" : "text-timer");
 
-type TimerProps = {
-	readonly now: number;
-	readonly disabled: boolean;
-	readonly onChange: DraftChange;
-	readonly onSkipRest: () => void;
-	readonly onStartRest: () => void;
-	readonly draft: WorkoutEditorDraft;
-	readonly nextSet: NextSet | undefined;
-	readonly onFinishExecution: () => void;
-	readonly names: ReadonlyMap<string, string>;
+const upNext = (text: FitnessText, { draft, editor }: TimerProps) => {
+	const target = workoutProgressTarget(draft);
+	if (target === undefined) {
+		return undefined;
+	}
+	const { set, occurrence } = target;
+	const titles = setTitles(
+		text,
+		occurrence.sets.map(({ setLot }) => setLot),
+	);
+	return {
+		setId: set.clientId,
+		occurrenceId: occurrence.clientId,
+		title: titles[occurrence.sets.indexOf(set)] ?? "",
+		name: editor.exercises.names.get(occurrence.exerciseId) ?? text("client.editor.exercise"),
+	};
 };
 
 function PendingRestPrompt(props: {
@@ -78,16 +85,11 @@ function PendingRestPrompt(props: {
 	);
 }
 
-function StopwatchControls(props: {
-	readonly now: number;
-	readonly disabled: boolean;
-	readonly onChange: DraftChange;
-	readonly draft: WorkoutEditorDraft;
-}) {
+function StopwatchControls({ draft, editor }: TimerProps) {
 	const text = useFitnessMessages();
-	const schedule = useRyotSchedule();
-	const running = props.draft.stopwatchStartedAt !== undefined;
-	const seconds = stopwatchSeconds(props.draft, props.now);
+	const { clock, status } = editor;
+	const running = draft.stopwatchStartedAt !== undefined;
+	const seconds = stopwatchSeconds(draft, clock.now);
 	return (
 		<div className="flex items-center gap-2">
 			<div className="min-w-0 flex-1">
@@ -104,8 +106,8 @@ function StopwatchControls(props: {
 			</div>
 			<IconButton
 				tone="filled"
-				disabled={props.disabled}
-				onClick={() => props.onChange((draft) => toggleStopwatch(draft, schedule.now()).draft)}
+				disabled={status.locked}
+				onClick={clock.toggleStopwatch}
 				label={
 					running ? text("client.timers.pause-stopwatch") : text("client.timers.start-stopwatch")
 				}
@@ -115,8 +117,8 @@ function StopwatchControls(props: {
 			<Button
 				size="sm"
 				variant="ghost"
-				disabled={props.disabled || seconds === 0}
-				onClick={() => props.onChange((draft) => resetStopwatch(draft).draft)}
+				onClick={clock.resetStopwatch}
+				disabled={status.locked || seconds === 0}
 			>
 				{text("client.timers.reset-stopwatch")}
 			</Button>
@@ -125,24 +127,23 @@ function StopwatchControls(props: {
 }
 
 function CountdownBlock(props: {
-	readonly now: number;
 	readonly dock: boolean;
 	readonly heading: string;
-	readonly disabled: boolean;
 	readonly kind: CountdownKey;
+	readonly editor: EditorModel;
 	readonly countdown: Countdown;
-	readonly onFinish: () => void;
-	readonly onChange: DraftChange;
 }) {
 	const text = useFitnessMessages();
 	const schedule = useRyotSchedule();
-	const { onChange, countdown } = props;
+	const { countdown } = props;
+	const { clock, actions } = props.editor;
+	const disabled = props.editor.status.locked;
 	const rest = props.kind === "restCountdown";
 	const paused = countdown.pausedRemainingSeconds !== undefined;
-	const remaining = remainingSeconds(countdown, props.now);
+	const remaining = remainingSeconds(countdown, clock.now);
 	const total = Math.max(countdown.durationSeconds, remaining);
 	const toggle = () =>
-		onChange(
+		actions.change(
 			(draft) =>
 				(paused ? resumeCountdown : pauseCountdown)(
 					draft,
@@ -152,13 +153,13 @@ function CountdownBlock(props: {
 				).draft,
 		);
 	const shift = (seconds: number) =>
-		onChange((draft) =>
+		actions.change((draft) =>
 			shiftCountdown(draft, props.kind, countdown.clientId, seconds, schedule.now()),
 		);
-	const skip = () => onChange((draft) => ({ ...draft, [props.kind]: undefined }));
+	const skip = () => actions.change((draft) => ({ ...draft, [props.kind]: undefined }));
 	return (
-		<div className="grid gap-2">
-			<div className="flex items-center gap-2">
+		<div className="grid min-w-0 grid-cols-1 gap-2">
+			<div className="flex min-w-0 items-center gap-2">
 				<div className="min-w-0 flex-1">
 					<p
 						className={clsx(
@@ -189,7 +190,7 @@ function CountdownBlock(props: {
 					<IconButton
 						tone="filled"
 						onClick={toggle}
-						disabled={props.disabled}
+						disabled={disabled}
 						label={text("client.timers.toggle", {
 							action: paused ? "resume" : "pause",
 							subject: rest ? "rest" : "set_timer",
@@ -199,7 +200,7 @@ function CountdownBlock(props: {
 					</IconButton>
 				) : null}
 				{props.dock && !rest ? (
-					<Button onClick={props.onFinish} disabled={props.disabled}>
+					<Button disabled={disabled} onClick={actions.finishExecution}>
 						{text("common.action.done")}
 					</Button>
 				) : null}
@@ -211,9 +212,11 @@ function CountdownBlock(props: {
 				fillClassName="duration-1000 ease-linear"
 				label={rest ? text("client.timers.rest-progress") : text("client.timers.timer-progress")}
 			/>
-			<div className={clsx("flex flex-wrap items-center gap-1.5", props.dock && "*:flex-1")}>
+			<div
+				className={clsx("flex flex-wrap items-center gap-1.5", props.dock && "*:min-w-0 *:flex-1")}
+			>
 				{props.dock ? null : (
-					<Button size="sm" onClick={toggle} variant="secondary" disabled={props.disabled}>
+					<Button size="sm" onClick={toggle} variant="secondary" disabled={disabled}>
 						<AppIcon name={paused ? "play" : "pause"} />
 						{paused ? text("client.timers.resume") : text("client.timers.pause")}
 					</Button>
@@ -222,7 +225,7 @@ function CountdownBlock(props: {
 					<Button
 						size="sm"
 						variant="secondary"
-						disabled={props.disabled}
+						disabled={disabled}
 						onClick={() => shift(-15)}
 						aria-label={text("client.timers.subtract")}
 					>
@@ -232,17 +235,22 @@ function CountdownBlock(props: {
 				<Button
 					size="sm"
 					variant="secondary"
+					disabled={disabled}
 					onClick={() => shift(15)}
-					disabled={props.disabled}
 					aria-label={text("client.timers.add")}
 				>
 					{text("client.timers.plus-15")}
 				</Button>
-				<Button size="sm" onClick={skip} variant="ghost" disabled={props.disabled}>
+				<Button size="sm" onClick={skip} variant="ghost" disabled={disabled}>
 					{rest ? text("client.timers.skip-rest") : text("client.timers.skip-timer")}
 				</Button>
 				{!props.dock && !rest ? (
-					<Button size="sm" className="ml-auto" onClick={props.onFinish} disabled={props.disabled}>
+					<Button
+						size="sm"
+						className="ml-auto"
+						disabled={disabled}
+						onClick={actions.finishExecution}
+					>
 						{text("client.timers.done-now")}
 					</Button>
 				) : null}
@@ -252,21 +260,18 @@ function CountdownBlock(props: {
 }
 
 const activeTimer = (text: FitnessText, props: TimerProps, dock: boolean) => {
-	const { draft } = props;
+	const { draft, editor } = props;
 	if (draft.executionCountdown !== undefined) {
 		const countdown = draft.executionCountdown;
 		return (
 			<CountdownBlock
 				dock={dock}
-				now={props.now}
+				editor={editor}
 				countdown={countdown}
 				kind="executionCountdown"
-				disabled={props.disabled}
-				onChange={props.onChange}
-				onFinish={props.onFinishExecution}
 				heading={text("client.timers.working", {
 					state: countdown.pausedRemainingSeconds === undefined ? "running" : "paused",
-					name: props.names.get(countdown.exerciseId) ?? text("client.editor.exercise"),
+					name: editor.exercises.names.get(countdown.exerciseId) ?? text("client.editor.exercise"),
 				})}
 			/>
 		);
@@ -274,33 +279,27 @@ const activeTimer = (text: FitnessText, props: TimerProps, dock: boolean) => {
 	if (draft.pendingRest !== undefined) {
 		return (
 			<PendingRestPrompt
-				disabled={props.disabled}
-				onSkipRest={props.onSkipRest}
-				onStartRest={props.onStartRest}
+				disabled={editor.status.locked}
 				seconds={draft.pendingRest.seconds}
+				onSkipRest={editor.actions.skipRest}
+				onStartRest={editor.actions.startRest}
 			/>
 		);
 	}
 	if (draft.restCountdown !== undefined) {
 		const countdown = draft.restCountdown;
+		const next = upNext(text, props);
+		const state = countdown.pausedRemainingSeconds === undefined ? "running" : "paused";
 		return (
 			<CountdownBlock
 				dock={dock}
-				now={props.now}
+				editor={editor}
 				kind="restCountdown"
 				countdown={countdown}
-				disabled={props.disabled}
-				onChange={props.onChange}
-				onFinish={props.onFinishExecution}
 				heading={
-					props.nextSet === undefined
-						? text("client.timers.resting", {
-								state: countdown.pausedRemainingSeconds === undefined ? "running" : "paused",
-							})
-						: text("client.timers.resting-next", {
-								next: props.nextSet.name,
-								state: countdown.pausedRemainingSeconds === undefined ? "running" : "paused",
-							})
+					next === undefined
+						? text("client.timers.resting", { state })
+						: text("client.timers.resting-next", { state, next: next.name })
 				}
 			/>
 		);
@@ -320,8 +319,8 @@ const timerStateKey = (draft: WorkoutEditorDraft) => {
 
 export function RailTimers(props: TimerProps & { readonly startedAt: string | undefined }) {
 	const text = useFitnessMessages();
-	const schedule = useRyotSchedule();
-	const { draft } = props;
+	const { draft, editor } = props;
+	const { clock, status } = editor;
 	const paused = draft.activeDurationStartedAt === undefined;
 	const active = activeTimer(text, props, false);
 	return (
@@ -341,69 +340,49 @@ export function RailTimers(props: TimerProps & { readonly startedAt: string | un
 					className="font-display text-timer tabular-nums"
 					aria-label={text("client.workout.active-duration")}
 				>
-					{formatClock(activeDurationSeconds(draft, props.now) ?? 0)}
+					{formatClock(activeDurationSeconds(draft, clock.now) ?? 0)}
 				</p>
-				<Button
-					size="sm"
-					variant="secondary"
-					disabled={props.disabled}
-					onClick={() =>
-						props.onChange((current) => toggleWorkoutPause(current, schedule.now()).draft)
-					}
-				>
+				<Button size="sm" variant="secondary" disabled={status.locked} onClick={clock.togglePause}>
 					<AppIcon name={paused ? "play" : "pause"} />
 					{paused ? text("client.home.draft-live-resume") : text("client.editor.pause")}
 				</Button>
 			</Card>
 			<Card className="p-3.5">
 				<MotionSwap stateKey={timerStateKey(draft)}>
-					{active ?? (
-						<StopwatchControls
-							draft={draft}
-							now={props.now}
-							disabled={props.disabled}
-							onChange={props.onChange}
-						/>
-					)}
+					{active ?? <StopwatchControls draft={draft} editor={editor} />}
 				</MotionSwap>
 			</Card>
 			{active === undefined ? null : (
 				<Card className="p-3.5">
-					<StopwatchControls
-						draft={draft}
-						now={props.now}
-						disabled={props.disabled}
-						onChange={props.onChange}
-					/>
+					<StopwatchControls draft={draft} editor={editor} />
 				</Card>
 			)}
 		</>
 	);
 }
 
-export function DockTimers(
-	props: TimerProps & {
-		readonly onAddExercises: () => void;
-		readonly onJumpToSet: (setId: string) => void;
-	},
-) {
+export function DockTimers(props: TimerProps) {
+	const t = useT();
 	const text = useFitnessMessages();
-	const schedule = useRyotSchedule();
+	const { draft, editor } = props;
+	const { clock, status } = editor;
 	const active = activeTimer(text, props, true);
 	if (active !== undefined) {
-		return <MotionSwap stateKey={timerStateKey(props.draft)}>{active}</MotionSwap>;
+		return <MotionSwap stateKey={timerStateKey(draft)}>{active}</MotionSwap>;
 	}
-	const running = props.draft.stopwatchStartedAt !== undefined;
-	const stopwatch = stopwatchSeconds(props.draft, props.now);
+	const running = draft.stopwatchStartedAt !== undefined;
+	const stopwatch = stopwatchSeconds(draft, clock.now);
+	const next = upNext(text, props);
+	const hasSets = draft.occurrences.some(({ sets }) => sets.length > 0);
 	return (
 		<MotionSwap stateKey="idle">
 			<div className="flex items-center gap-2">
 				{running || stopwatch > 0 ? (
 					<ChipButton
 						className="tabular-nums"
-						disabled={props.disabled}
+						disabled={status.locked}
+						onClick={clock.toggleStopwatch}
 						icon={<AppIcon name={running ? "pause" : "timer"} />}
-						onClick={() => props.onChange((draft) => toggleStopwatch(draft, schedule.now()).draft)}
 						aria-label={text("client.timers.stopwatch-toggle", {
 							time: formatClock(stopwatch),
 							action: running ? "pause" : "resume",
@@ -412,30 +391,34 @@ export function DockTimers(
 						{formatClock(stopwatch)}
 					</ChipButton>
 				) : null}
-				{props.nextSet === undefined ? (
-					<p className="min-w-0 flex-1 text-body font-semibold">{text("client.timers.all-done")}</p>
+				{next === undefined ? (
+					<p className="min-w-0 flex-1 text-body font-semibold">
+						{hasSets ? text("client.timers.all-done") : null}
+					</p>
 				) : (
 					<button
 						type="button"
 						className="min-w-0 flex-1 py-0.5 text-left"
 						onClick={() => {
-							if (props.nextSet !== undefined) {
-								props.onJumpToSet(props.nextSet.setId);
-							}
+							editor.actions.change((current) =>
+								focusOccurrence(current, next.occurrenceId, next.setId),
+							);
+							editor.scrollTo(`set-${next.setId}`);
 						}}
 					>
 						<span className="block text-label text-text-muted">
 							{text("client.timers.up-next")}
 						</span>
 						<span className="block truncate text-body font-semibold">
-							{text("client.timers.next-set", {
-								name: props.nextSet.name,
-								number: props.nextSet.number,
-							})}
+							{joinMeta(t, [next.name, next.title])}
 						</span>
 					</button>
 				)}
-				<Button variant="secondary" disabled={props.disabled} onClick={props.onAddExercises}>
+				<Button
+					variant="secondary"
+					disabled={status.locked}
+					onClick={() => editor.overlays.open("picker")}
+				>
 					<AppIcon name="plus" />
 					{text("client.editor.exercise")}
 				</Button>

@@ -48,7 +48,6 @@ describe("show refresh failures", () => {
 					compact
 					safeAreaTop={0}
 					refresh={retry}
-					settled={undefined}
 					refreshOverview={retry}
 					overview={mapMediaOverview(overview)}
 					state={showSchema.mapSummary(summary)}

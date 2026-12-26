@@ -26,6 +26,8 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
+import { UnsavedChanges } from "#/modules/ui/unsaved-changes";
+
 import { TrackerDesignAccess } from "./design-access";
 import {
 	designOf,
@@ -76,7 +78,8 @@ export function TrackerEditor(props: {
 	const [draft, setDraft] = useState<TrackerDesign>(() =>
 		props.latest === null ? newDraft(createUuid) : draftOf(props.latest),
 	);
-	const [ownItemTypeId] = useState(() => draft.itemTypeId);
+	const [blank] = useState(draft);
+	const ownItemTypeId = blank.itemTypeId;
 	const [step, setStep] = useState<Step>({ kind: "edit" });
 	const [failure, setFailure] = useState<null | Failure>(null);
 	const [showIssues, setShowIssues] = useState(false);
@@ -108,6 +111,8 @@ export function TrackerEditor(props: {
 			);
 	const savedFields = new Map((base?.fields ?? []).map((field) => [field.id, field]));
 	const dirty = base === null || !sameDesign(draft, draftOf(base));
+	const edited = !sameDesign(draft, base === null ? blank : draftOf(base));
+	const guard = <UnsavedChanges dirty={edited && !applying.isPending} />;
 	const activeFields = draft.fields.filter((field) => !field.retired);
 	const archivedFields = draft.fields.filter((field) => field.retired);
 	const filterChoices = filterFields(draft.fields);
@@ -211,6 +216,7 @@ export function TrackerEditor(props: {
 		}
 		return (
 			<div className="grid gap-6">
+				{guard}
 				<h2
 					tabIndex={-1}
 					ref={reviewHeading}
@@ -256,6 +262,7 @@ export function TrackerEditor(props: {
 
 	return (
 		<div className="grid gap-8">
+			{guard}
 			{base?.retired === true ? (
 				<Notice
 					tone="warning"

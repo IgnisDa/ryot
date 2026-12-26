@@ -18,6 +18,7 @@ export const showSummaryRow = {
 	ownedEpisodes: 0,
 	totalEpisodes: 4,
 	airedEpisodes: 4,
+	userRating: null,
 	state: "complete",
 	publishYear: 2025,
 	restriction: null,
@@ -54,6 +55,7 @@ export const showSummaryRow = {
 		{ type: "remote", purpose: "backdrop", url: "https://images.test/backdrop.jpg" },
 		{ type: "remote", purpose: "cover", url: "https://images.test/cover.jpg" },
 	]),
+	trailers: null,
 	watchProviders: [
 		{
 			link: null,

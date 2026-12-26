@@ -19,7 +19,6 @@ import {
 	videoHistoryResponse,
 } from "../../../tests/backend/youtube-history-fixtures";
 import { mediaFilesystem, resetMediaFilesystem } from "../../imports/ingestion.test-support";
-import { MediaSandboxError } from "../../lib/failures";
 import { confirmIntegrationSource } from "../source-state";
 import definition, { runYoutubeYank } from "./youtube.sandbox";
 
@@ -385,7 +384,7 @@ describe("YouTube yank", () => {
 				history.videos = signedOut;
 				client.getMusicHistory = () => Effect.succeed({});
 				const error = yield* Effect.flip(collect("2026-01-01T06:00:00Z"));
-				expect(error).toBeInstanceOf(MediaSandboxError);
+				expect(error).toMatchObject({ reason: { key: "service-failure.refused-cookie" } });
 			}),
 		testTimeout,
 	);

@@ -136,6 +136,13 @@ function InstanceAdminTokenGate(props: {
 			)}
 		>
 			<Card padding="lg">
+				<a
+					href="/settings/administration"
+					className="mb-4 inline-flex items-center gap-1.5 text-body font-medium text-accent-text hover:underline"
+				>
+					<AppIcon size="sm" name="chevron-left" />
+					{t(kernelMessage("client.instance-admin.shell.back"))}
+				</a>
 				<Form
 					form={form}
 					className="grid gap-4"
@@ -198,7 +205,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 				className="hidden w-64 shrink-0 flex-col border-r border-border bg-surface px-4 py-6 md:flex"
 			>
 				<Link
-					to="/"
+					to="/settings/administration"
 					className="mb-8 flex min-h-11 items-center gap-2 px-3 text-body text-text-muted"
 				>
 					<AppIcon name="chevron-left" />
@@ -230,7 +237,7 @@ function InstanceAdminWorkspace({ onLock }: { readonly onLock: () => void }) {
 			<div className="min-w-0 flex-1">
 				<header className="flex min-h-16 items-center gap-2 border-b border-border bg-surface px-3 pt-[env(safe-area-inset-top)] md:px-6">
 					<Link
-						to="/"
+						to="/settings/administration"
 						className="flex size-11 items-center justify-center md:hidden"
 						aria-label={t(kernelMessage("client.instance-admin.shell.back"))}
 					>

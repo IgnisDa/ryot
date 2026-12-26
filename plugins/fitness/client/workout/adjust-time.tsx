@@ -64,7 +64,8 @@ const timeSourceQuery = () =>
 			const properties = yield* Schema.decodeUnknownEffect(WorkoutPropertiesSchema)(
 				entity.properties,
 			).pipe(Effect.mapError(() => new RyotClientError({ reason: "malformed-result" })));
-			return { entity, properties };
+			const { preferences } = yield* client.account;
+			return { entity, properties, timeZone: preferences.timeZone };
 		}),
 	);
 
@@ -80,6 +81,7 @@ export function AdjustWorkoutTime(props: {
 			<TimeForm
 				onClose={props.onClose}
 				entity={source.data.entity}
+				timeZone={source.data.timeZone}
 				properties={source.data.properties}
 			/>
 		);
@@ -111,13 +113,14 @@ export function AdjustWorkoutTime(props: {
 }
 
 function TimeForm(props: {
+	readonly timeZone: string;
 	readonly onClose: () => void;
 	readonly properties: WorkoutProperties;
 	readonly entity: WorkoutEditorBaseline["entity"];
 }) {
 	const t = useT();
 	const text = useFitnessMessages();
-	const { entity, onClose, properties } = props;
+	const { entity, onClose, timeZone, properties } = props;
 	const save = useRyotSubmission(correctTime);
 	useEffect(() => {
 		if (save.data !== undefined) {
@@ -127,9 +130,9 @@ function TimeForm(props: {
 	const form = useAppForm({
 		defaultValues: {
 			intent: "preserve",
-			end: dateTimeDraft(properties.endedAt),
-			start: dateTimeDraft(properties.startedAt),
+			end: dateTimeDraft(properties.endedAt, timeZone),
 			seconds: String(properties.activeDuration ?? ""),
+			start: dateTimeDraft(properties.startedAt, timeZone),
 		},
 		onSubmit: ({ value, createValidationError }) => {
 			const startedAt = resolveDateTimeDraft(value.start, properties.startedAt).iso;

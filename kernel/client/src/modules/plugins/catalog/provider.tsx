@@ -10,6 +10,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from "react";
 
 import type { ApiScope } from "#/api/scope";
@@ -17,6 +18,7 @@ import { PluginCatalogEventsService } from "#/modules/plugins/catalog/events";
 import { type LoadedPluginCatalog, pluginCatalogQuery } from "#/modules/plugins/catalog/service";
 
 type PluginCatalogContextValue = {
+	readonly version: string;
 	readonly refetch: () => void;
 	readonly catalog: PluginClientCatalog;
 	readonly invalidationRevision: number;
@@ -51,6 +53,13 @@ export function useIngestionCatalogRefresh(refetch: () => void) {
 	}, [invalidationRevision]);
 }
 
+const subscribeVisibility = (changed: () => void) => {
+	document.addEventListener("visibilitychange", changed);
+	return () => document.removeEventListener("visibilitychange", changed);
+};
+
+const documentVisible = () => document.visibilityState === "visible";
+
 export function PluginCatalogProvider(props: {
 	readonly scope: ApiScope;
 	readonly children: ReactNode;
@@ -63,6 +72,7 @@ export function PluginCatalogProvider(props: {
 		props.initialCatalog,
 		{ refreshOnMutation: false },
 	);
+	const visible = useSyncExternalStore(subscribeVisibility, documentVisible);
 	const [invalidationRevision, setInvalidationRevision] = useState(0);
 	const onInvalidated = useEffectEvent(() => {
 		setInvalidationRevision((revision) => revision + 1);
@@ -74,7 +84,11 @@ export function PluginCatalogProvider(props: {
 		}
 	});
 
+	// Browsers open at most six connections to an HTTP/1.1 server, so background tabs give theirs back.
 	useEffect(() => {
+		if (!visible) {
+			return undefined;
+		}
 		const subscription = props.runtime.runFork(
 			Effect.flatMap(PluginCatalogEventsService, (service) =>
 				service.subscribe({ userId, serverUrl }, { onConnected, onInvalidated }),
@@ -83,12 +97,12 @@ export function PluginCatalogProvider(props: {
 		return () => {
 			Effect.runFork(Fiber.interrupt(subscription));
 		};
-	}, [props.runtime, serverUrl, userId]);
+	}, [props.runtime, serverUrl, userId, visible]);
 
-	const catalog = data.entries;
+	const { version, entries: catalog } = data;
 	const value = useMemo(
-		() => ({ catalog, refetch, invalidationRevision }),
-		[catalog, refetch, invalidationRevision],
+		() => ({ catalog, refetch, version, invalidationRevision }),
+		[catalog, refetch, version, invalidationRevision],
 	);
 
 	return (

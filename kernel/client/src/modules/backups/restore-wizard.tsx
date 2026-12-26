@@ -1,10 +1,12 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
+import type { SchemaFileUpload } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { Cause, Effect, Match } from "effect";
 import { useState } from "react";
 
 import { defineKernelMutation, type KernelOperationContext, runHostGroup } from "#/host-services";
+import { isBackupFile } from "#/modules/backups/archive-file";
 import { BackupRestoreConfirmStep } from "#/modules/backups/restore-confirm-step";
 import {
 	BACKUP_RESTORE_STEPS,
@@ -29,7 +31,18 @@ export function BackupRestoreWizard(props: {
 	readonly onClose: () => void;
 }) {
 	const t = useT();
-	const uploadFile = useSchemaFileUpload();
+	const upload = useSchemaFileUpload();
+	const uploadFile: SchemaFileUpload = (request) =>
+		Effect.runPromise(
+			Effect.flatMap(isBackupFile(request.source), (valid) =>
+				valid
+					? Effect.promise(() => upload(request))
+					: Effect.succeed({
+							kind: "failed" as const,
+							message: t(kernelMessage("client.backups.file.not-a-backup")),
+						}),
+			),
+		);
 	const mutation = useRyotMutation(createRestoreMutation);
 	const [step, setStep] = useState<BackupRestoreStep>("choose");
 	const [uploadToken, setUploadToken] = useState<string | undefined>();

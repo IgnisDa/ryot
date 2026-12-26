@@ -1,4 +1,4 @@
-import { asArray, asRecord, integerValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { asArray, asRecord, integerValue, numberValue } from "@ryot-io/plugin-backend-sdk/wire";
 import { isJsonObject, type JsonValue } from "@ryot-io/plugin-kit/schema";
 
 export type UnknownRecord = Record<string, unknown>;
@@ -15,6 +15,12 @@ export const recordsValue = (value: unknown) =>
 		const record = asRecord(item);
 		return record ? [record] : [];
 	});
+
+/** A count providers report as zero when they do not know it. */
+export const positiveNumber = (value: unknown) => {
+	const parsed = numberValue(value);
+	return parsed === null || parsed <= 0 ? null : parsed;
+};
 
 export const positiveInt = (value: unknown) => {
 	const parsed = integerValue(value);

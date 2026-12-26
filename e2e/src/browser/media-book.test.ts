@@ -225,20 +225,22 @@ it.live("logs Book progress from the empty Activity tab without a reload", () =>
 			.getByRole("radiogroup", { name: "What happened" })
 			.getByRole("radio", { name: "Progress" })
 			.click();
-		yield* dialog.getByRole("button", { exact: true, name: "Add an amount" }).click();
-		yield* dialog.getByLabel("How far along?").fill("40");
+		yield* dialog.getByLabel("How far along?").fill("120");
 		yield* dialog.getByRole("button", { exact: true, name: "Save progress" }).click();
 		yield* dialog.waitFor({ state: "hidden" });
 		yield* page
 			.getByRole("region", { name: "Background activity" })
-			.getByText("Progress saved at 40%.", { exact: true })
+			.getByText("Progress saved at page 120.", { exact: true })
 			.waitFor({ state: "visible" });
 
 		const progress = yield* waitForEventWithSchema(client, seeded.book.id, events.progress);
-		expect(progress.properties.progressPercent).toBe(40);
+		expect(progress.properties.position).toEqual({ position: 120, unit: "pages" });
 
 		const body = media.locator("body");
-		yield* body.getByText("40%", { exact: false }).first().waitFor({ state: "visible" });
+		yield* body
+			.getByText("Page 120 of 300", { exact: false })
+			.first()
+			.waitFor({ state: "visible" });
 		yield* body.getByText("No activity yet", { exact: true }).waitFor({ state: "hidden" });
 	}).pipe(PlaywrightSpawner.withBrowser),
 );

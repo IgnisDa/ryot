@@ -18,7 +18,9 @@ export const httpCallFailureDetailsSchema = Schema.Union([
 		headers: Schema.Record(Schema.String, Schema.String),
 		status: Schema.Number.pipe(Schema.check(Schema.isInt())),
 	}),
-	strictStruct({ code: Schema.Literals(["destination-denied", "external-uncertain"]) }),
+	strictStruct({
+		code: Schema.Literals(["destination-denied", "destination-unresolved", "external-uncertain"]),
+	}),
 	strictStruct({ origin: Schema.String, code: Schema.Literal("origin-not-declared") }),
 ]);
 export const httpCallArgsSchema = Schema.Tuple([

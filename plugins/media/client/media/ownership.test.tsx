@@ -3,10 +3,29 @@ import { expect } from "bun:test";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { fireEvent, getByLabelText, getByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
-import { act } from "react";
+import { act, useRef } from "react";
 
 import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
-import { MediaOwnershipControl } from "./ownership";
+import { useMediaCopies } from "./ownership";
+
+function Copies() {
+	const triggerRef = useRef<null | HTMLButtonElement>(null);
+	const { item, dialogs } = useMediaCopies({
+		triggerRef,
+		compact: false,
+		entityId: "title",
+		entityName: "Title",
+		entitySchemaSlug: "movie",
+	});
+	return (
+		<>
+			<button type="button" ref={triggerRef} onClick={item.onSelect}>
+				{item.label}
+			</button>
+			{dialogs}
+		</>
+	);
+}
 
 const copies = (items: readonly { readonly id: string; readonly properties: object }[]) => () =>
 	Effect.succeed({
@@ -26,7 +45,7 @@ const copies = (items: readonly { readonly id: string; readonly properties: obje
 
 const editFirstCopy = (mounted: ReturnType<typeof mountRyotClient>) =>
 	Effect.gen(function* () {
-		clickRyotElement(getByRole(mounted.container, "button", { name: "Owned" }));
+		clickRyotElement(getByRole(mounted.container, "button", { name: "Owned copies" }));
 		yield* Effect.promise(() => mounted.advance(0));
 		const dialog = getByRole(document.body, "dialog", { name: "Owned copies" });
 		clickRyotElement(getByRole(dialog, "button", { name: "Copy options" }));
@@ -55,7 +74,7 @@ it.live("saves an edited copy's details without its provenance", () =>
 					},
 				]),
 			},
-			<MediaOwnershipControl owned compact={false} entityId="title" entityName="Title" />,
+			<Copies />,
 		);
 		try {
 			yield* editFirstCopy(mounted);

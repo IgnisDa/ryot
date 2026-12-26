@@ -40,6 +40,7 @@ type WorkoutEditorController = {
 	readonly subscribe: (listener: () => void) => () => void;
 	readonly getSnapshot: () => WorkoutEditorControllerSnapshot;
 	readonly refreshContext: () => Effect.Effect<void, unknown>;
+	readonly allowExactAlerts: () => Effect.Effect<void, unknown>;
 	readonly start: (draft: WorkoutEditorDraft) => Effect.Effect<boolean, unknown>;
 	readonly reconcile: (expected?: ExpectedCountdowns) => Effect.Effect<void, unknown>;
 	readonly change: (transform: (draft: WorkoutEditorDraft) => WorkoutEditorDraft) => boolean;
@@ -107,6 +108,7 @@ export const createWorkoutEditorController = (
 ): WorkoutEditorController => {
 	const listeners = new Set<() => void>();
 	const loadSemaphore = Semaphore.makeUnsafe(1);
+	const deviceSemaphore = Semaphore.makeUnsafe(1);
 	const persistenceSemaphore = Semaphore.makeUnsafe(1);
 	const mediaSemaphore = Semaphore.makeUnsafe(1);
 	let snapshot: WorkoutEditorControllerSnapshot = initialSnapshot;
@@ -151,6 +153,7 @@ export const createWorkoutEditorController = (
 		uploading: false,
 		timerError: undefined,
 		deviceError: undefined,
+		canAllowExactAlerts: false,
 		persistenceError: undefined,
 		...contextState(),
 	});
@@ -175,55 +178,64 @@ export const createWorkoutEditorController = (
 			),
 		);
 
-	const flushDraft = () =>
-		persistenceSemaphore.withPermit(
-			Effect.gen(function* () {
-				for (;;) {
-					if (!isReady(snapshot)) {
-						return;
-					}
-					const current = snapshot;
-					if (revision <= persistedRevision) {
-						yield* alerts.synchronize(current.draft);
-						iosActivity.synchronize(
-							current.draft,
-							exerciseNames,
-							snapshot.context?.settings.unitSystem === "imperial",
-						);
-						return;
-					}
-					const writingRevision = revision;
-					yield* persistDraft(current.draft);
-					persistedRevision = Math.max(persistedRevision, writingRevision);
-					updateReady((latest) => ({
-						...latest,
-						persistenceError: undefined,
-						dirty: revision > persistedRevision,
-					}));
-					if (revision <= persistedRevision) {
-						yield* alerts.synchronize(isReady(snapshot) ? snapshot.draft : undefined);
-						iosActivity.synchronize(
-							isReady(snapshot) ? snapshot.draft : undefined,
-							exerciseNames,
-							snapshot.context?.settings.unitSystem === "imperial",
-						);
-						return;
-					}
-				}
-			}),
-		);
+	const writeDraft = persistenceSemaphore.withPermit(
+		Effect.gen(function* () {
+			while (isReady(snapshot) && revision > persistedRevision) {
+				const writingRevision = revision;
+				yield* persistDraft(snapshot.draft);
+				persistedRevision = Math.max(persistedRevision, writingRevision);
+				updateReady((latest) => ({
+					...latest,
+					persistenceError: undefined,
+					dirty: revision > persistedRevision,
+				}));
+			}
+		}),
+	);
 
-	const flush = () => mediaSemaphore.withPermit(flushDraft());
+	/** Apart from saving, because the device can wait on the person before it answers. */
+	const syncDevice = deviceSemaphore.withPermit(
+		Effect.gen(function* () {
+			if (!isReady(snapshot)) {
+				return;
+			}
+			yield* alerts.synchronize(snapshot.draft);
+			if (isReady(snapshot)) {
+				iosActivity.synchronize(
+					snapshot.draft,
+					exerciseNames,
+					snapshot.context?.settings.unitSystem === "imperial",
+				);
+			}
+		}),
+	);
+
+	const allowExactAlerts = () =>
+		Effect.gen(function* () {
+			if (yield* alerts.allowExact) {
+				yield* deviceSemaphore.withPermit(Effect.sync(alerts.forgetAttempts));
+				yield* syncDevice;
+			}
+		});
+
+	const flushDraft = writeDraft.pipe(Effect.andThen(syncDevice));
+
+	const flush = () => mediaSemaphore.withPermit(writeDraft).pipe(Effect.andThen(syncDevice));
 
 	const startFlush = () => {
 		if (disposed || flushRunning || !isReady(snapshot) || !snapshot.dirty) {
 			return;
 		}
 		flushRunning = true;
-		ports.schedule.run(flush().pipe(Effect.ignore), () => {
+		ports.schedule.run(writeDraft.pipe(Effect.ignore), () => {
 			flushRunning = false;
-			if (isReady(snapshot) && snapshot.dirty && snapshot.persistenceError === undefined) {
+			if (!isReady(snapshot) || snapshot.persistenceError !== undefined) {
+				return;
+			}
+			if (snapshot.dirty) {
 				startFlush();
+			} else {
+				ports.schedule.run(syncDevice.pipe(Effect.ignore), () => undefined);
 			}
 		});
 	};
@@ -392,7 +404,7 @@ export const createWorkoutEditorController = (
 					loadFailed = false;
 					loaded = true;
 					publish({ status: "empty", ...contextState() });
-					yield* alerts.synchronize(undefined, removedDraftId);
+					yield* deviceSemaphore.withPermit(alerts.synchronize(undefined, removedDraftId));
 					iosActivity.finish(
 						removedDraft,
 						exerciseNames,
@@ -413,6 +425,7 @@ export const createWorkoutEditorController = (
 		reconcile,
 		getSnapshot,
 		refreshContext,
+		allowExactAlerts,
 		discard: () => removeDraft(false),
 		dispose: () => {
 			disposed = true;
@@ -459,7 +472,7 @@ export const createWorkoutEditorController = (
 				return;
 			}
 			exerciseNames = next;
-			ports.schedule.run(flushDraft().pipe(Effect.ignore), () => undefined);
+			ports.schedule.run(flushDraft.pipe(Effect.ignore), () => undefined);
 		},
 		release: () =>
 			Effect.gen(function* () {
@@ -519,7 +532,7 @@ export const createWorkoutEditorController = (
 							return;
 						}
 						setDraft(attachDraftMedia(snapshot.draft, target, kind, asset));
-						yield* flushDraft();
+						yield* flushDraft;
 					}).pipe(
 						Effect.tapError((error) =>
 							Effect.sync(() => updateReady((current) => ({ ...current, uploadError: error }))),

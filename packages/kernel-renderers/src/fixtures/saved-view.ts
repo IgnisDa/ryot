@@ -2,27 +2,14 @@ import { EntitySchemaBrowse } from "@ryot-io/contract/modules/filters/browse";
 import { FilterField } from "@ryot-io/contract/modules/filters/schemas";
 import { controlTargets } from "@ryot-io/contract/modules/ryotql/authored";
 import type { DescribeResponse } from "@ryot-io/contract/modules/ryotql/request";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import type { PluginBridgeCatalog } from "@ryot-io/plugin-client-contract";
 import { mountPluginPage, testCatalog } from "@ryot-io/plugin-client-sdk/testing";
-import { ascending, column, document, field, jsonPath, rows, table } from "@ryot-io/ryotql";
+import { column, jsonPath, table } from "@ryot-io/ryotql";
+import { browseValueType } from "@ryot-io/ryotql-recipes/controls";
 import { collectionsFilterField } from "@ryot-io/ryotql-recipes/filters";
 import { requireInlineDocument } from "@ryot-io/ryotql-recipes/test-utils";
 import { Result, Schema } from "effect";
-
-const entity = table("entity", "entity");
-
-export const browserDataSources = document({
-	savedView: rows(entity, {
-		limit: 2,
-		orderBy: [ascending(column(entity, "name"))],
-		fields: [
-			field("name", column(entity, "name")),
-			field("year", jsonPath(column(entity, "properties"), "year")),
-			field("status", jsonPath(column(entity, "properties"), "status")),
-			field("image", jsonPath(column(entity, "properties"), "images", 0)),
-		],
-	}),
-});
 
 export const browserSettings = {
 	pageSize: 2,
@@ -48,7 +35,7 @@ const browseMessages = {
 	"browse.year": "Year",
 	"browse.status": "Status",
 	"browse.current": "Current",
-	"browse.authors": "Authors",
+	"browse.growers": "Growers",
 	"browse.archived": "Archived",
 	"browse.start-year": "Start year",
 	"browse.oldest-first": "Oldest first",
@@ -100,10 +87,10 @@ const browserBrowse = {
 				},
 			},
 			{
-				key: "authors",
+				key: "growers",
 				kind: "relationship",
 				direction: "outgoing",
-				label: browseText("authors"),
+				label: browseText("growers"),
 				relationship: { slug: "item-to-person", owner: { kind: "plugin", pluginId: "fixture" } },
 			},
 		],
@@ -151,6 +138,7 @@ export const mountBrowsingPage = (
 				).flatMap((target) =>
 					target.kind === "outputs"
 						? target.fields.map((entry) => ({
+								type: null,
 								key: entry.key,
 								...(entry.sort ?? {
 									label: entry.label,
@@ -167,6 +155,7 @@ export const mountBrowsingPage = (
 						parameters: { fields: {} },
 						sort: [
 							{
+								type: null,
 								key: "name",
 								label: "Name",
 								ascending: "A–Z",
@@ -175,7 +164,16 @@ export const mountBrowsingPage = (
 							},
 							...fields.flatMap((browseField) =>
 								(browseField.kind === "value" || browseField.kind === "sort") && browseField.sort
-									? [{ ...browseField.sort, key: browseField.key }]
+									? [
+											{
+												...browseField.sort,
+												key: browseField.key,
+												type:
+													browseField.kind === "sort"
+														? browseField.type
+														: browseValueType(browseField),
+											},
+										]
 									: [],
 							),
 							...outputSorts,
@@ -225,15 +223,9 @@ export const browserRow = (entityId: string, name: string) => ({
 	__entityBrowserRestriction: null,
 	__entityBrowserSchemaSlug: "item",
 	__entityBrowserOwnerPluginId: "fixture",
+	__entityPresentation: { source: 0, data: { name } },
 	__entityBrowserPopulationStatus: { state: "succeeded", availability: "complete" },
 	__entityBrowserTranslationStatus: { state: "succeeded", availability: "complete" },
-	__entityPresentation: {
-		data: { name },
-		scope: "owner",
-		schemaSlug: "item",
-		pluginId: "fixture",
-		context: { now: 0, weekStart: 1, settings: null, timeZone: "UTC" },
-	},
 });
 
 export const browserPage = (
@@ -242,22 +234,26 @@ export const browserPage = (
 	nextCursor: null | string = null,
 ) => ({
 	data: {
-		savedView: { items, type: "rows" as const, pageInfo: { hasMore, limit: 2, nextCursor } },
+		savedView: {
+			items,
+			type: "rows" as const,
+			pageInfo: { hasMore, limit: 2, nextCursor },
+			presentations: [
+				{
+					rowFields: {},
+					schemaSlug: "item",
+					pluginId: "fixture",
+					scope: "owner" as const,
+					context: {
+						now: 0,
+						settings: null,
+						weekStart: 1 as const,
+						timeZone: TimeZone.make("UTC"),
+					},
+				},
+			],
+		},
 	},
-});
-
-const event = table("event", "event");
-
-export const resultsDataSources = document({
-	entryLog: rows(event, {
-		limit: 10,
-		orderBy: [ascending(column(event, "occurredAt"))],
-		fields: [
-			field("entityId", column(event, "entityId")),
-			field("occurredAt", column(event, "occurredAt")),
-			field("note", jsonPath(column(event, "properties"), "note")),
-		],
-	}),
 });
 
 export const resultsSettings = {

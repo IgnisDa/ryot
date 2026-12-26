@@ -18,7 +18,7 @@ describe("music.music-brainz sandbox script", () => {
 			return {
 				length: 245000,
 				title: "Song One",
-				"first-release-date": "2001",
+				"first-release-date": "2001-03-05",
 				"artist-credit": [
 					{ artist: { id: "a1", name: "Artist One" } },
 					{ artist: { id: "a2", name: "Artist Two" } },
@@ -84,6 +84,7 @@ describe("music.music-brainz sandbox script", () => {
 						duration: 245,
 						publishYear: 2001,
 						byVariousArtists: true,
+						publishDate: "2001-03-05",
 						sourceUrl: "https://musicbrainz.org/recording/r1",
 					});
 					expect(result.assets).toMatchObject([]);

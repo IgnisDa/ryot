@@ -3,17 +3,18 @@ import type { AuthoredPropertySchema } from "@ryot-io/plugin-kit/schema";
 import { reviewPropertyFields } from "@ryot-io/plugin-kit/schema";
 
 import { mediaActivityDetailFields } from "../../shared/activity-details";
-import type { MediaPositionUnit } from "../../shared/consumption";
+import type { MediaItemUnit } from "../../shared/consumption";
 import {
 	isEpisodicParent,
-	mediaPositionUnits,
-	mediaSupportsPageProgress,
+	mediaItemUnits,
+	mediaProgressUnits,
 } from "../../shared/media-activity-profiles";
 import type { MediaGroupSlug } from "../../shared/media-schema-slugs";
-import { catalogMessage } from "../../shared/messages.generated";
+import { catalogMessage, catalogRowText } from "../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../shared/schema-aspects";
 import { shortVideosEventSchemaSlug } from "../../shared/short-videos";
 import { calendarDateField, mediaPositionField, withConsumptionFacts } from "./consumption";
+import { completionSentences, progressSentences } from "./history";
 import {
 	animePropertiesSchema,
 	audiobookPropertiesSchema,
@@ -72,27 +73,16 @@ const progressPercentPropertiesSchema = (): AuthoredPropertySchema => ({
 	},
 });
 
-const positionUnitsOf = (entitySchemaSlug: string | undefined) =>
-	entitySchemaSlug === undefined ? undefined : mediaPositionUnits(entitySchemaSlug);
+const itemUnitsOf = (entitySchemaSlug: string | undefined) =>
+	entitySchemaSlug === undefined ? undefined : mediaItemUnits(entitySchemaSlug);
 
 const progressPropertiesSchemaByEntity = (
 	entitySchemaSlug: string | undefined,
 ): AuthoredPropertySchema => {
-	const units = positionUnitsOf(entitySchemaSlug);
-	const pages = entitySchemaSlug !== undefined && mediaSupportsPageProgress(entitySchemaSlug);
+	const units = entitySchemaSlug === undefined ? undefined : mediaProgressUnits(entitySchemaSlug);
 	return {
 		fields: {
 			...progressPercentPropertiesSchema().fields,
-			...(pages
-				? {
-						progressPages: {
-							type: "number",
-							validation: { minimum: 0 },
-							label: catalogMessage("property.pages-reached"),
-							description: "Exact cumulative pages in this run",
-						},
-					}
-				: {}),
 			...(units === undefined
 				? {}
 				: {
@@ -136,7 +126,7 @@ const listStateDateField = (label: ManifestText, description: string, position: 
 	},
 });
 
-const listStateEventSchema = (units: readonly MediaPositionUnit[]) => ({
+const listStateEventSchema = (units: readonly MediaItemUnit[]) => ({
 	slug: "list-state",
 	name: catalogMessage("event-schema.list-state.name"),
 	propertiesSchema: {
@@ -219,8 +209,10 @@ const listStateEventSchema = (units: readonly MediaPositionUnit[]) => ({
 	},
 });
 
-const lifecycleEventSchemaBySlug = (slug: string) => {
-	const eventSchema = mediaLifecycleEventSchemas().find((schema) => schema.slug === slug);
+const lifecycleEventSchemaBySlug = (slug: string, entitySchemaSlug?: string) => {
+	const eventSchema = mediaLifecycleEventSchemas(entitySchemaSlug).find(
+		(schema) => schema.slug === slug,
+	);
 	if (!eventSchema) {
 		throw new Error(`Missing builtin lifecycle event schema: ${slug}`);
 	}
@@ -245,7 +237,7 @@ const reviewPropertiesSchemaByEntity = (
 			description: "The completion, progress or status record this review is about",
 		},
 	};
-	const units = positionUnitsOf(entitySchemaSlug);
+	const units = itemUnitsOf(entitySchemaSlug);
 	return units === undefined
 		? { fields }
 		: {
@@ -259,8 +251,16 @@ const reviewPropertiesSchemaByEntity = (
 			};
 };
 
+const episodeTotalNames: Readonly<Record<string, ManifestText>> = {
+	"show-episode": catalogMessage("event-schema.total.show-episodes"),
+	"podcast-episode": catalogMessage("event-schema.total.podcast-episodes"),
+};
+
 const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
-	const units = positionUnitsOf(entitySchemaSlug);
+	const units = itemUnitsOf(entitySchemaSlug);
+	const totalName =
+		entitySchemaSlug === undefined ? undefined : episodeTotalNames[entitySchemaSlug];
+	const totals = totalName === undefined ? {} : { totalName };
 	return [
 		libraryEventSchema(),
 		{
@@ -271,13 +271,6 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 		{
 			slug: "progress",
 			name: catalogMessage("event-schema.progress.name"),
-			history: {
-				importedBy: "sourceRun",
-				unknownDate: "dateUnknown",
-				calendarDate: "calendarDate",
-				percentage: "progressPercent",
-				details: ["progressPercent", "progressPages"],
-			},
 			propertiesSchema: withConsumptionFacts(
 				withStartedOn(
 					withActivityDetails(entitySchemaSlug, "progress", {
@@ -288,6 +281,16 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 					}),
 				),
 			),
+			history: {
+				...totals,
+				importedBy: "sourceRun",
+				unknownDate: "dateUnknown",
+				calendarDate: "calendarDate",
+				sentences: progressSentences(
+					entitySchemaSlug,
+					entitySchemaSlug === undefined ? undefined : mediaProgressUnits(entitySchemaSlug),
+				),
+			},
 		},
 		{
 			slug: "review",
@@ -320,11 +323,16 @@ const mediaLifecycleEventSchemas = (entitySchemaSlug?: string) => {
 			slug: "complete",
 			name: catalogMessage("event-schema.complete.name"),
 			history: {
+				...totals,
 				importedBy: "sourceRun",
 				unknownDate: "dateUnknown",
 				role: "completion" as const,
 				calendarDate: "calendarDate",
 				calculatedBy: "completionKey",
+				sentences: completionSentences(entitySchemaSlug),
+				...(entitySchemaSlug === "music"
+					? { together: catalogRowText("event-schema.complete.together-songs", { count: "count" }) }
+					: {}),
 			},
 			propertiesSchema: withConsumptionFacts(
 				withActivityDetails(entitySchemaSlug, "complete", {
@@ -598,9 +606,9 @@ export const mediaEntitySchemas = () => [
 			"publishDate",
 		]),
 		eventSchemas: [
-			lifecycleEventSchemaBySlug("progress"),
+			lifecycleEventSchemaBySlug("progress", "show-episode"),
 			lifecycleEventSchemaBySlug("review"),
-			lifecycleEventSchemaBySlug("complete"),
+			lifecycleEventSchemaBySlug("complete", "show-episode"),
 			lifecycleEventSchemaBySlug("add-to-media-library"),
 		],
 	},
@@ -658,9 +666,9 @@ export const mediaEntitySchemas = () => [
 		propertiesSchema: podcastEpisodePropertiesSchema,
 		name: catalogMessage("entity-schema.podcast-episode.name"),
 		eventSchemas: [
-			lifecycleEventSchemaBySlug("progress"),
+			lifecycleEventSchemaBySlug("progress", "podcast-episode"),
 			lifecycleEventSchemaBySlug("review"),
-			lifecycleEventSchemaBySlug("complete"),
+			lifecycleEventSchemaBySlug("complete", "podcast-episode"),
 			lifecycleEventSchemaBySlug("add-to-media-library"),
 		],
 	},

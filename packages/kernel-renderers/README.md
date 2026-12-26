@@ -94,8 +94,8 @@ longer exist, a chip shows the count form (for example "<Field>: 2 selected") in
 Count all, the pages, and the filter-aware empty state all use the applied filter; the query Effect
 reads `now` from the Effect clock for relative-date rules.
 
-Collection detail loads the browse fields of its member types (from the grouped aggregate) and
-builds its controls with `collectionMemberControls`: Type, Also in collection, Date added,
+Collection detail passes its member types (from the grouped aggregate) to `collectionMembersRecipe`
+and describes that recipe for its controls: Type, Also in collection, Date added,
 the merged browse fields, and one `membership.<key>` field per supported membership
 property; sorts are Name, Date added to collection, and browse sorts. Date added to library remains a
 separate browse field. **Collection order** retains manual ranks and disables direction.

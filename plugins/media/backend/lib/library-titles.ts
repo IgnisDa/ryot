@@ -15,13 +15,9 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
+import { mediaContainmentSlugs } from "../../shared/media-entity-editors";
 import { catalogMessage } from "../../shared/messages.generated";
 
-const containmentSlugs = [
-	"show-to-show-season",
-	"show-season-to-show-episode",
-	"podcast-to-podcast-episode",
-];
 const containersRecipe = (() => {
 	const inputParameters = parameters({
 		fields: {
@@ -54,7 +50,7 @@ const containersRecipe = (() => {
 					inArray(column(relationship, "targetEntityId"), inputParameters.list("entityIds")),
 					inArray(
 						column(relationship, "relationshipSchemaSlug"),
-						containmentSlugs.map((slug) => literal(slug)),
+						mediaContainmentSlugs.map((slug) => literal(slug)),
 					),
 				),
 			}),

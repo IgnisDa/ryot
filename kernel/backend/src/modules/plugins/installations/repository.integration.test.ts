@@ -322,6 +322,83 @@ describe("installation revision persistence", () => {
 	});
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
+			"allows data access only on the account's own installations, as installed when it answered",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const plugins = yield* PluginRepository;
+					const installations = yield* PluginInstallationRepository;
+					const dataPackage = revisionPackage("data-access");
+					const installation = yield* session.transaction(
+						Effect.gen(function* () {
+							yield* plugins.lockIngestion();
+							const pluginId = yield* plugins.persist(dataPackage, {
+								scope: "user",
+								ownerId: owner,
+							});
+							return yield* installations.create({
+								pluginId,
+								config: {},
+								sortOrder: 0,
+								userId: owner,
+								health: "ready",
+								isHidden: false,
+							});
+						}),
+					);
+					assert(installation);
+					const activation = Effect.gen(function* () {
+						const plugin = yield* plugins.findPrivateTargetForUser(installation.pluginId, owner);
+						assert(plugin);
+						return plugin.activationId;
+					});
+					const answered = yield* activation;
+					const allow = (userId: UserId, activationId = answered) =>
+						installations
+							.setDataAccess(userId, {
+								allowed: true,
+								installations: [{ activationId, installationId: installation.id }],
+							})
+							.pipe(
+								Effect.andThen(installations.findById(installation.id)),
+								Effect.map((row) => row?.dataAllowed),
+							);
+					expect(yield* allow(UserId.make("someone-else"))).toBe(false);
+					expect(yield* allow(owner)).toBe(true);
+					yield* session.transaction(
+						Effect.gen(function* () {
+							yield* plugins.lockIngestion();
+							yield* installations.remove(installation.id);
+							yield* plugins.deactivate(installation.pluginId);
+						}),
+					);
+					expect(yield* allow(owner)).toBeUndefined();
+					const reinstalled = yield* session.transaction(
+						Effect.gen(function* () {
+							yield* plugins.lockIngestion();
+							const pluginId = yield* plugins.persist(dataPackage, {
+								scope: "user",
+								ownerId: owner,
+							});
+							return yield* installations.upsertState({
+								pluginId,
+								config: {},
+								sortOrder: 0,
+								userId: owner,
+								health: "ready",
+								isHidden: false,
+							});
+						}),
+					);
+					expect(reinstalled).toMatchObject({ dataAllowed: false, id: installation.id });
+					expect(yield* allow(owner)).toBe(false);
+					expect(yield* allow(owner, yield* activation)).toBe(true);
+				}),
+			testTimeout,
+		);
+	});
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
 			"turns off the installations of a private plugin built by a newer release",
 			() =>
 				Effect.gen(function* () {

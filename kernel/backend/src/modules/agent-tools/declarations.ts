@@ -1,4 +1,4 @@
-import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOperationJsonSchema } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { operationJsonSchemaSchema } from "@ryot-io/contract/modules/plugins/query-rows";
 import type { Capability } from "@ryot-io/contract/schema/capability";
 import { isObjectRecord } from "@ryot-io/ts-utils/predicates";

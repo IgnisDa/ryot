@@ -26,7 +26,6 @@ import {
 	type KernelOperationContext,
 	runHostGroup,
 } from "#/host-services";
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 import { recordFailureMessage } from "./records-write";
 import { type TrackerEditFailure, trackerEditFailure } from "./service";
@@ -146,7 +145,6 @@ function DesignAccessDialog(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const access = useRyotQuery(designAccessQuery, props.tracker.id);
 	const mutation = useRyotMutation(setDesignAccessMutation);
 	const formId = useId();
@@ -226,7 +224,6 @@ function DesignAccessDialog(props: {
 			dismissible={!pending}
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
-			placement={edge.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			title={t(kernelMessage("client.trackers.access.title"))}
 			description={t(

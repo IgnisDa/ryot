@@ -11,15 +11,11 @@ const CREATE_TRACKER_HREF = "/trackers/new";
 
 const CHOOSE_PAGES_HREF = "/navigation?section=add";
 
-export function AddTrackerDialog(props: {
-	readonly compact: boolean;
-	readonly onClose: () => void;
-}) {
+export function AddTrackerDialog(props: { readonly onClose: () => void }) {
 	const t = useT();
 	return (
 		<Dialog
 			onClose={props.onClose}
-			placement={props.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			title={t(kernelMessage("client.trackers.add.title"))}
 		>

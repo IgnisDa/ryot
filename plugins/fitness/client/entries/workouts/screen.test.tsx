@@ -50,19 +50,14 @@ const processingPoll = (queries: Record<string, unknown>) =>
 	Object.keys(queries).join() === "processing";
 const totals = { workouts: 1, timedWorkouts: 1, activeDuration: 3600 };
 
-const listSet = (exerciseId: string, exerciseName: string, exerciseOrder: number) => ({
-	reps: 5,
-	exerciseId,
-	oneRm: null,
-	weight: 100,
-	setOrder: 0,
-	exerciseName,
-	exerciseOrder,
-	duration: null,
-	distance: null,
-	personalBests: null,
-	id: `${exerciseId}-set`,
-	exerciseKind: "reps_and_weight",
+const listExercise = (id: string, name: string) => ({
+	id,
+	name,
+	setCount: 1,
+	recordSets: 0,
+	best: rows([
+		{ reps: 5, weight: 100, duration: null, distance: null, exerciseKind: "reps_and_weight" },
+	]),
 });
 
 const listWorkout = (entityId: string, name: string, startedAt: string) => ({
@@ -81,7 +76,7 @@ const listWorkout = (entityId: string, name: string, startedAt: string) => ({
 	repeatedFromId: "prior",
 	previousTemplateWorkoutId: null,
 	comparisons: rows([{ id: "prior", volume: 800, startedAt: hoursAgo(24 * 7) }]),
-	sets: rows([listSet("squat", "Back Squat", 0), listSet("press", "Leg Press", 1)]),
+	exercises: rows([listExercise("squat", "Back Squat"), listExercise("press", "Leg Press")]),
 	muscles: rows([
 		{ sets: 1, id: "quadriceps", name: "Quadriceps" },
 		{ sets: 0.5, id: "glutes", name: "Glutes" },
@@ -154,7 +149,6 @@ const openPage = (answers: Answers = {}, search = "") => {
 				settings: {},
 				rendererName: "workouts",
 				savedViewId: "all-workouts",
-				dataSources: { queries: {} },
 				view: { icon: "dumbbell", name: "Workouts" },
 			}),
 			contributors: [

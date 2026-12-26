@@ -6,9 +6,11 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
 
 import {
+	oauthQueryRenewsAt,
 	parseTotpEnrollment,
 	requestConsentDetails,
 	requestDemoSignIn,
+	requestFreshOAuthQuery,
 	requestImpersonationRedeem,
 	requestInitializationStatus,
 } from "#/modules/auth/hosted-service";
@@ -207,5 +209,26 @@ describe("hosted consent details", () => {
 				expect(error.code).toBe(code);
 			}),
 		testTimeout,
+	);
+});
+
+describe("hosted sign-in request renewal", () => {
+	it.effect("asks for the same request again without its old signature", () =>
+		Effect.gen(function* () {
+			let asked: URL | undefined;
+			const fresh = yield* requestFreshOAuthQuery(
+				(input) => {
+					asked = new URL(input instanceof Request ? input.url : input);
+					return Promise.resolve(
+						Response.json({ redirect: true, url: "/oauth/login?client_id=web&exp=900&sig=new" }),
+					);
+				},
+				"https://ryot.example",
+				"client_id=web&resource=a&resource=b&exp=300&ba_iat=1&sig=old",
+			);
+			expect(asked?.search).toBe("?client_id=web&resource=a&resource=b");
+			expect(fresh).toBe("client_id=web&exp=900&sig=new");
+			expect(oauthQueryRenewsAt(fresh)).toBe(840_000);
+		}),
 	);
 });

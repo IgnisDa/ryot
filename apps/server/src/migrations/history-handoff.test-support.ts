@@ -1,3 +1,4 @@
+import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { Effect } from "effect";
 import type * as SqlConnection from "effect/sql/SqlConnection";
 
@@ -47,7 +48,7 @@ export const seedLegacyHistory = (connection: SqlConnection.Connection) =>
 
 export const migrateLegacyHistory = (connection: SqlConnection.Connection) =>
 	Effect.forEach(
-		[buildReviewMigrationSql(mediaPluginId), buildSeenMigrationSql(mediaPluginId)],
+		[buildReviewMigrationSql(mediaPluginId), buildSeenMigrationSql(mediaPluginId, UTC)],
 		(statement) => connection.executeRaw(statement, []),
 		{ discard: true },
 	);

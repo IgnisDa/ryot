@@ -33,6 +33,7 @@ export const animeDetailsMedia = (
 ): Media<typeof anilistQueries.animeDetails> => ({
 	...mediaDetails,
 	type: "ANIME",
+	trailer: null,
 	episodes: null,
 	studios: { nodes: [] },
 	nextAiringEpisode: null,

@@ -44,6 +44,10 @@ checkout or doesn't know its release.
 The client rule depends on one promise about this contract: patch releases never add an endpoint or a
 response field that clients rely on. New client-facing API ships in minor releases.
 
+`modules/plugins/manifest` assembles `PluginManifest` and `AuthoredPluginManifest`. Each part of a
+manifest is declared in its own file under `modules/plugins/manifest/`, `fields` collects them, and
+the `*validation` files hold the rules between parts.
+
 The built `PluginManifest` records `ryotRelease`, the version of the `@ryot-io/cli` that built it;
 authored manifests never declare it. `modules/plugins/manifest-upgrade` owns the one decode of a
 manifest kept outside the database (archives, retained plugin revisions, backups):
@@ -68,8 +72,8 @@ use the grant and immutable artifact hash; plugin catalog entries do not select 
 ### Display text
 
 - `modules/plugins/manifest-text` defines `ManifestText`, the only schema for manifest display
-  fields: a `{ key }` reference without arguments into the declaring catalog. `manifestTexts`
-  lists every display field of a manifest with its path, and with the argument names its message
+  fields: a `{ key }` reference without arguments into the declaring catalog.
+  `manifestTexts` in `modules/plugins/manifest/texts` lists every display field of a manifest with its path, and with the argument names its message
   must declare exactly (none unless listed); `manifestKernelMessages` lists the kernel messages that
   kernel-provided schema building blocks embed. `modules/plugins/manifest-text-issues` exports
   `manifestTextIssues(manifest, englishCatalog)`, the one check shared by `ryot plugin build` and
@@ -107,7 +111,7 @@ use the grant and immutable artifact hash; plugin catalog entries do not select 
 - Served definition names are stamped `Message`s (`@ryot-io/i18n`): the plugin ID, or `kernel` for
   kernel definitions, is the namespace. Text a user can rename, such as saved view names, is
   `DisplayText`: a message until the user renames it, then user-authored text.
-- `GET /plugins/messages/:locale` returns one locale's catalogs of the caller's listed plugins;
+- `GET /plugins/messages/:locale/:catalogVersion/:clientBuild` returns one locale's catalogs of the caller's listed plugins;
   a plugin inspection's review returns the archive's catalogs for its manifest text.
 - `modules/plugins/activation-review` turns a `PluginActivationReview` into rows of text wherever a
   review is shown. `registerReviewCatalogs` registers the candidate's catalogs, and

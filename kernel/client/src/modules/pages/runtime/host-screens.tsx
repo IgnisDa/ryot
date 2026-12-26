@@ -1,3 +1,4 @@
+import { useT } from "@ryot-io/i18n/react";
 import type {
 	HostScreenOutcome,
 	HostScreenRequest,
@@ -11,6 +12,7 @@ import { Match } from "effect";
 import { useCollectionReviewScreen } from "#/modules/collections/review-screen";
 import { useCollectionScreens } from "#/modules/collections/screens";
 import { useReportEntityScreen } from "#/modules/content-reports/screens";
+import { LibraryPicker } from "#/modules/library-search/library-picker";
 import type { SavedViewDocument } from "#/modules/pages/preparation/saved-view";
 import { EntityPickerModal } from "#/modules/provider-add/modal";
 import { useShareScreen } from "#/modules/publishing/share";
@@ -23,6 +25,8 @@ export function useHostScreens(savedView: undefined | SavedViewDocument, locatio
 	const navigate = useNavigate();
 	const library = useSavedViewPicker(savedView, location);
 	const picker = useHostScreenSession<PickEntityRequest, PickEntityOutcome>({ kind: "cancelled" });
+	const own = picker.session?.request.own;
+	const t = useT();
 	const collections = useCollectionScreens();
 	const reminders = useReminderScreen();
 	const reports = useReportEntityScreen();
@@ -30,7 +34,9 @@ export function useHostScreens(savedView: undefined | SavedViewDocument, locatio
 	const sharing = useShareScreen();
 	const open = (request: HostScreenRequest): Effect.Effect<HostScreenOutcome> =>
 		Match.value(request).pipe(
-			Match.when({ type: "pick-entity-screen" }, savedView ? library.open : picker.open),
+			Match.when({ type: "pick-entity-screen" }, (pick) =>
+				savedView && pick.own === undefined ? library.open(pick) : picker.open(pick),
+			),
 			Match.when({ type: "share-screen" }, sharing.onShare),
 			Match.when({ type: "report-entity-screen" }, reports.onReportEntity),
 			Match.when({ type: "edit-collection-screen" }, collections.onEditCollection),
@@ -59,12 +65,21 @@ export function useHostScreens(savedView: undefined | SavedViewDocument, locatio
 		screen: (
 			<>
 				{library.screen}
-				{picker.session === null ? null : (
+				{own === undefined ? null : (
+					<LibraryPicker
+						title={t(own.title)}
+						excluding={own.excluding}
+						schema={picker.session?.request.schema}
+						onClose={() => picker.session?.complete({ kind: "cancelled" })}
+						onChosen={(entityIds) => picker.session?.complete({ entityIds, kind: "selected" })}
+					/>
+				)}
+				{picker.session === null || own !== undefined ? null : (
 					<EntityPickerModal
 						onComplete={picker.session.complete}
 						schema={picker.session.request.schema}
 						library={picker.session.request.library}
-						onCreate={(href) => void navigate({ href })}
+						onOpen={(href) => void navigate({ href })}
 						initialQuery={picker.session.request.initialQuery}
 						onClose={() => picker.session?.complete({ kind: "cancelled" })}
 					/>

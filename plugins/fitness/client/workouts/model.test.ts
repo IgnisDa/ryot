@@ -17,31 +17,28 @@ import {
 
 const now = Date.parse("2026-10-18T12:00:00.000Z");
 
-const set = (
-	exerciseId: string,
-	exerciseOrder: number,
-	overrides: Partial<WorkoutListItem["sets"][number]> = {},
-): WorkoutListItem["sets"][number] => ({
-	reps: 5,
-	exerciseId,
-	oneRm: null,
-	weight: 100,
-	setOrder: 0,
-	exerciseOrder,
-	duration: null,
-	distance: null,
-	personalBests: null,
-	exerciseName: exerciseId,
-	exerciseKind: "reps_and_weight",
-	id: `${exerciseId}-${exerciseOrder}-${overrides.setOrder ?? 0}`,
-	...overrides,
+const exercise = (
+	name: string,
+	weight: number,
+	reps: number,
+	counts: Partial<Pick<WorkoutListItem["exercises"][number], "setCount" | "recordSets">> = {},
+): WorkoutListItem["exercises"][number] => ({
+	name,
+	id: name,
+	setCount: 1,
+	recordSets: 0,
+	best: {
+		pageInfo: { limit: 1, hasMore: false },
+		items: [{ reps, weight, duration: null, distance: null, exerciseKind: "reps_and_weight" }],
+	},
+	...counts,
 });
 
 const workout = (overrides: Partial<WorkoutListItem> = {}): WorkoutListItem => ({
-	sets: [],
 	setCount: 0,
 	name: "Legs",
 	volume: 1000,
+	exercises: [],
 	entityId: "w1",
 	template: null,
 	muscleCount: 0,
@@ -109,18 +106,11 @@ describe("buildWorkoutCards", () => {
 			workout({
 				setCount: 5,
 				exerciseCount: 4,
-				sets: [
-					set("squat", 0, { reps: 5, oneRm: 116, weight: 100 }),
-					set("squat", 0, {
-						reps: 3,
-						oneRm: 120,
-						setOrder: 1,
-						weight: 110,
-						personalBests: ["weight"],
-					}),
-					set("press", 1, { reps: 10, weight: 200 }),
-					set("lunge", 2, { reps: 12, weight: 20 }),
-					set("curl", 3, { reps: 12, weight: 50 }),
+				exercises: [
+					exercise("squat", 110, 3, { setCount: 2, recordSets: 1 }),
+					exercise("press", 200, 10),
+					exercise("lunge", 20, 12),
+					exercise("curl", 50, 12),
 				],
 			}),
 		]);
@@ -137,9 +127,9 @@ describe("buildWorkoutCards", () => {
 				),
 			})),
 		).toEqual([
-			{ sets: 2, record: true, name: "squat", key: "0:squat", best: "110 kg × 3" },
-			{ sets: 1, name: "press", record: false, key: "1:press", best: "200 kg × 10" },
-			{ sets: 1, name: "lunge", record: false, key: "2:lunge", best: "20 kg × 12" },
+			{ sets: 2, record: true, key: "squat", name: "squat", best: "110 kg × 3" },
+			{ sets: 1, key: "press", name: "press", record: false, best: "200 kg × 10" },
+			{ sets: 1, key: "lunge", name: "lunge", record: false, best: "20 kg × 12" },
 		]);
 		expect(card?.moreExercises).toBe(1);
 	});
@@ -188,7 +178,7 @@ describe("groupByWeek", () => {
 				{
 					title: "This week",
 					range: stringMatching(/^Oct 12\s–\s18$/u),
-					totals: "3 workouts · 4h 43m active · 34.7K kg × reps · 1 personal best",
+					totals: "3 workouts · 4h 43m active · 34.7K kg · 1 personal best",
 				},
 				{ totals: null, title: "Last week", range: stringMatching(/^Oct 5\s–\s11$/u) },
 				{ range: null, totals: null, title: stringMatching(/^Sep 28\s–\sOct 4$/u) },

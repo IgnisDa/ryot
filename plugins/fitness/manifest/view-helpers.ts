@@ -26,6 +26,7 @@ const date = (expression: ScalarExpression) => ({ expression, displayKind: "date
 
 const tableColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 	const name = {
+		sort: "name",
 		field: "name",
 		label: catalogMessage("table-column.name"),
 		...text(entityColumn("name")),
@@ -49,7 +50,7 @@ const tableColumns = (slug: string): ViewExpressions["table"]["columns"] => {
 		},
 		{
 			field: "comment",
-			label: catalogMessage("property.comment"),
+			label: catalogMessage("property.note"),
 			...text(property(entity, "comment")),
 		},
 	];

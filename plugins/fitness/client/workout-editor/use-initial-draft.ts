@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
@@ -30,12 +30,12 @@ const startInitialDraft = (input: {
 	readonly onStarted: () => void;
 	readonly onSettled: () => void;
 	readonly schedule: RyotSchedule;
-	readonly onPrepared: () => void;
 	readonly isActive: () => boolean;
 	readonly context: WorkoutEditorContext;
 	readonly starting: { current: boolean };
 	readonly setMessage: (message: Text) => void;
 	readonly local: (message: LocalMessage) => Text;
+	readonly onPrepared: (draft: WorkoutEditorDraft) => void;
 	readonly controller: ReturnType<typeof useWorkoutEditor>["controller"];
 }) => {
 	input.starting.current = true;
@@ -64,7 +64,7 @@ const startInitialDraft = (input: {
 			if (!input.isActive()) {
 				return;
 			}
-			input.onPrepared();
+			input.onPrepared(initial);
 			yield* Effect.gen(function* () {
 				if ((yield* input.controller.start(initial)) && input.isActive()) {
 					input.onStarted();
@@ -92,17 +92,22 @@ export function useInitialDraft(input: {
 	readonly saving: boolean;
 	readonly isActive: boolean;
 	readonly message: Text | undefined;
+	/** The saved workout or template this screen was opened to edit. */
+	readonly editingId: string | undefined;
 	readonly requiresPro: boolean | undefined;
 	readonly onStarted: undefined | (() => void);
 	readonly setMessage: (message: Text) => void;
 	readonly draft: undefined | WorkoutEditorDraft;
 	readonly prepareDraft: undefined | PrepareDraft;
 	readonly context: undefined | WorkoutEditorContext;
+	readonly onPrepared: (draft: WorkoutEditorDraft) => void;
 	readonly controller: ReturnType<typeof useWorkoutEditor>["controller"];
 	readonly snapshotStatus: ReturnType<typeof useWorkoutEditor>["snapshot"]["status"];
 }) {
 	const { saving, context, message, isActive, onStarted, controller, setMessage, prepareDraft } =
 		input;
+	const { draft, editingId } = input;
+	const onPrepared = useEffectEvent(input.onPrepared);
 	const text = useFitnessMessages();
 	const local = useLocalMessage(PLUGIN_PACKAGE_ID);
 	const client = useRyot();
@@ -152,7 +157,8 @@ export function useInitialDraft(input: {
 			onStarted: finishRequest,
 			isActive: () => active.current,
 			onSettled: () => setStartingDraft(false),
-			onPrepared: () => {
+			onPrepared: (initial) => {
+				onPrepared(initial);
 				setUseExisting(true);
 				setStartingDraft(true);
 			},
@@ -175,14 +181,38 @@ export function useInitialDraft(input: {
 		input.snapshotStatus,
 	]);
 
+	const resumesEdit =
+		draft !== undefined &&
+		editingId !== undefined &&
+		(draft.mode.kind === "historical" || draft.mode.kind === "template-edit") &&
+		draft.mode.entityId === editingId;
+	const [resumed, setResumed] = useState(false);
+	if (isActive && resumesEdit && !requestHandled && prepareDraft !== undefined && !useExisting) {
+		setResumed(true);
+		setRequestHandled(true);
+	}
+	useEffect(() => {
+		if (resumed) {
+			onStarted?.();
+		}
+	}, [onStarted, resumed]);
+
 	return {
 		finishRequest,
 		requestBlocked,
 		requestHandled,
 		starting: startingDraft,
+		requested: prepareDraft !== undefined,
 		markStarted: () => setUseExisting(true),
+		preparing:
+			input.snapshotStatus === "empty" &&
+			prepareDraft !== undefined &&
+			!requestHandled &&
+			message === undefined &&
+			!requestBlocked,
 		existingGuard:
-			input.draft !== undefined &&
+			draft !== undefined &&
+			!resumesEdit &&
 			prepareDraft !== undefined &&
 			!requestBlocked &&
 			!requestHandled &&

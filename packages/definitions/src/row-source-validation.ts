@@ -112,6 +112,7 @@ export const calendarSourceIssue = (source: CalendarSourceDefinition) =>
 		["instantAt", source.instantAt ?? null, "date"],
 		["art", source.art, "json"],
 		["done", source.done, "boolean"],
+		["opens", source.opens, "text"],
 		...Object.entries(source.caption?.params ?? {}).map(
 			([name, key]) => [`caption argument ${name}`, key, null] as const,
 		),

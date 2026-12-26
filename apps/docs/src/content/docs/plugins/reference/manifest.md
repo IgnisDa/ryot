@@ -150,6 +150,7 @@ to each user-owned link, such as a library item's status.
 | `trackers`               | Trackers built on plugin-owned saved views (see below)                                                                                                                                                              |
 | `collectionPages`        | Actions on kernel collection detail (see below)                                                                                                                                                                     |
 | `assistantStarters`      | Up to three example prompts that Ryo offers when a person starts a new chat. Keep each prompt specific to the plugin's data.                                                                                        |
+| `gettingStarted`         | First steps that Home lists for a new person (see below)                                                                                                                                                            |
 
 A `client` entry must declare at least one export. Add an optional `routes` list to each page
 export that has an address. One page can serve several paths, such as `/plants/new` and
@@ -196,6 +197,31 @@ plugin declares trackers, only the `suggested` ones join a new account's navigat
 route and other views wait under **More pages**. Without trackers, the `/` route and every view
 join it.
 
+### First steps
+
+Home lists **Get started** for a new person until every step is done or they dismiss it. Ryot
+collects the steps of every active plugin, sorts them by `sortOrder` and ends with importing
+history. Declare one or two steps in `gettingStarted`, by slug:
+
+```ts
+gettingStarted: {
+	add: {
+		sortOrder: 10,
+		opens: { kind: "trackers" },
+		title: catalogMessage("getting-started.add.title"),
+		action: catalogMessage("getting-started.add.action"),
+		completedBy: { kind: "entity", schemaSlug: "plant" },
+	},
+},
+```
+
+| Field         | Value                                                                                                                                                                                                                                                                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | What the person does, such as "Add a plant"                                                                                                                                                                                                                                                                                                                      |
+| `action`      | The button's label, in one word if possible                                                                                                                                                                                                                                                                                                                      |
+| `completedBy` | The schema whose first record finishes the step: `kind` is `entity` for an item the person owns, `event`, or `relationship`                                                                                                                                                                                                                                      |
+| `opens`       | `{ kind: "trackers" }` lists your [trackers](#trackers) to choose from, `{ kind: "route", path }` opens a page of your plugin, and `{ kind: "item", step }` opens the newest item that finished another step. That step shows no button until then. An item's optional `search` is a record of query parameters added to its address, which your page can act on |
+
 ### Collection pages
 
 `collectionPages` adds actions to the **More actions** menu on kernel collection detail. Each entry
@@ -223,8 +249,11 @@ search:
 | `image`    | A projected managed-asset field, or `null`                                                     |
 | `subtitle` | A projected field with a `text`, `date`, `number`, `year` or `boolean` display kind, or `null` |
 
-- Table columns additionally support the `rating` display kind: a nullable stored 0–100 rating shown
-  in the viewer's rating scale.
+- Table columns additionally support the `rating` display kind, a nullable stored 0–100 rating shown
+  in the viewer's rating scale, and `duration`, a nullable number of minutes shown as hours and
+  minutes.
+- A column's `sort` names the sort its header applies: a browse field's key, or `name`.
+- A `text` column that holds one of a fixed set can list `choices` to show each value's label.
 - Installation rejects search, column and summary fields that the source query does not project.
 - Filters and sorts come from the subject schemas' [browse fields](#browse-fields), not view
   settings. The view query's `orderBy` is the default order.
@@ -238,7 +267,7 @@ avoid the reserved `collections` and `name`.
 | `kind`          | Declares                                                                                                 |
 | --------------- | -------------------------------------------------------------------------------------------------------- |
 | `value`         | A typed filter with a RyotQL `expression`. Add `sort` to also offer it as a sort; list types can't sort. |
-| `sort`          | A sort-only `expression` with the same `sort` metadata                                                   |
+| `sort`          | A sort-only `expression` with a `type` and the same `sort` metadata                                      |
 | `relationship`  | The linked-entity filter shape                                                                           |
 | `session-event` | The session-event filter shape                                                                           |
 
@@ -246,6 +275,12 @@ avoid the reserved `collections` and `name`.
 `text-list`. Enum types list unique `choices`. A `rating` expression is a stored 0–100 number:
 browsers accept and summarize its bounds in the user's rating scale (a three-point choice covers its
 whole bucket) and offer range operators but not equality.
+
+A `sort` field's `type` is `text`, `date`, `year`, `number`, `rating` or `boolean`. While a list is
+sorted by a field, each item shows that value.
+
+Set `filter: false` on a `value` field that is there only to sort by or to [share](#fields), so it
+isn't offered as a filter.
 
 ### Sort metadata
 
@@ -267,6 +302,8 @@ whole bucket) and offer range operators but not equality.
 
 - `label` names the sort field independently of its filter label.
 - `defaultDirection` is `"asc"` or `"desc"`.
+- Add `sortExpression` to a `value` field to order its sort by something other than what items show.
+  For example, a release date can order a title by the start of its year when only the year is known.
 - `ascending` and `descending` are direction labels, such as "Lowest first" and "Highest first".
 - Each field contributes one sort choice with a separate direction control.
 - Field, choice and sort labels are manifest text (`catalogMessage("…")`, see
@@ -306,7 +343,9 @@ whole bucket) and offer range operators but not equality.
 | `instantAt` | No       | Date precision only: a projected field that supplies the occurrence time when non-null                                |
 | `art`       | No       | A projected JSON field                                                                                                |
 | `done`      | No       | A projected boolean field                                                                                             |
+| `opens`     | No       | A projected text field with the ID of the item a row opens, when that isn't the subject                               |
 | `caption`   | No       | Row text from `catalogRowText(key, params)`                                                                           |
+| `together`  | No       | Text with a `count` argument that joins one subject's occurrences on a day into one row                               |
 
 The kernel owns ordering, paging and the calendar window, so a query can't declare `orderBy` or
 `pagination`.
@@ -325,6 +364,15 @@ caption: catalogRowText("calendar-source.deadlines.caption", { kind: "kind" }),
 {
   "calendar-source.deadlines.caption": "{kind, select, task {Task due} course {Course due} other {Due}}"
 }
+```
+
+### Several in a day
+
+A show can release a whole season at once. With `together`, Ryot lists a subject's occurrences on one
+day as a single row that opens the subject, and shows `together` in place of the caption.
+
+```ts title="manifest/calendar-sources.ts"
+together: catalogRowText("calendar-source.deadlines.together", { count: "count" }),
 ```
 
 ### Timed rows

@@ -53,7 +53,6 @@ const open = (occurredAt: string) => {
 			location: routeLocation("/v/all-measurements"),
 			page: fitnessSavedViewPage({
 				settings: {},
-				dataSources: { queries: {} },
 				rendererName: "measurements",
 				savedViewId: "all-measurements",
 				view: { icon: "ruler", name: "Measurements" },

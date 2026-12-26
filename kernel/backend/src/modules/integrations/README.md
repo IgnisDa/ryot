@@ -26,6 +26,10 @@ An integration that opts in is disabled after five source failures in a row. Sav
 count: only runs created after `failuresCountedFrom` count, and only such a run can disable it, so a
 run that began before the save cannot undo it.
 
+`integrationsRecipe` derives each integration's `health` from the same runs, so the list counts
+failures as this rule does. `pausedItself` tells an integration this rule disabled from one a person
+paused, until it is saved again; Home lists those through `selfPausedIntegrationsRecipe`.
+
 ## Delivery Admission
 
 The contract accepts one text payload per declared content type. Plugin sink ingress captures

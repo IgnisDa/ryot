@@ -3,15 +3,23 @@ import { DateTimeField } from "@ryot-io/plugin-ui-sdk";
 import { resolveDateTimeInput, toDateTimeInput } from "@ryot-io/plugin-ui-sdk/datetime";
 import type { Ref } from "react";
 
-type DateTimeDraft = { readonly input: string; readonly occurrence: string | undefined };
+type DateTimeDraft = {
+	readonly input: string;
+	readonly timeZone: string;
+	readonly occurrence: string | undefined;
+};
 
-export const dateTimeDraft = (original: null | string | undefined): DateTimeDraft => ({
+export const dateTimeDraft = (
+	original: null | string | undefined,
+	timeZone: string,
+): DateTimeDraft => ({
+	timeZone,
 	occurrence: undefined,
-	input: original ? toDateTimeInput(original) : "",
+	input: original ? toDateTimeInput(original, timeZone) : "",
 });
 
 export const resolveDateTimeDraft = (draft: DateTimeDraft, original: null | string | undefined) =>
-	resolveDateTimeInput(draft.input, original, draft.occurrence);
+	resolveDateTimeInput(draft.input, original, draft.occurrence, draft.timeZone);
 
 export const dateTimeDraftValidator = (
 	t: ReturnType<typeof useT>,
@@ -43,8 +51,8 @@ export function DateTimeDraftField(props: {
 				showError={props.showError}
 				inputRef={props.inputRef ?? null}
 				resolution={resolveDateTimeDraft(value, props.original)}
-				onChange={(input) => onChange({ input, occurrence: undefined })}
 				onOccurrenceChange={(occurrence) => onChange({ ...value, occurrence })}
+				onChange={(input) => onChange({ ...value, input, occurrence: undefined })}
 			/>
 		</div>
 	);

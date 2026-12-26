@@ -49,6 +49,7 @@ import {
 	integrationRunsQuery,
 	updateIntegrationMutation,
 } from "#/modules/integrations/service";
+import { useStepBack } from "#/modules/navigation/step-back";
 import { useIngestionCatalogRefresh } from "#/modules/plugins/catalog/provider";
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
@@ -56,6 +57,7 @@ import { LoadErrorState } from "#/modules/ui/load-error-state";
 import { isTerminalRunStatus } from "#/modules/ui/run/run-status";
 import { RUN_LIST_POLL_MS, useRunPolling } from "#/modules/ui/run/use-run-polling";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
+import { UnsavedChanges } from "#/modules/ui/unsaved-changes";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 import { useLatestDefined } from "#/modules/ui/use-latest-defined";
 
@@ -157,7 +159,7 @@ function IntegrationNotFound() {
 }
 
 function StandardIntegrationDetail(props: { readonly integration: IntegrationClientDetail }) {
-	const router = useRouter();
+	const stepBack = useStepBack();
 	const navigate = Route.useNavigate();
 	const uploadFile = useSchemaFileUpload();
 	const menuTrigger = useRef<HTMLButtonElement>(null);
@@ -241,15 +243,14 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 				Effect.tap(() =>
 					Effect.sync(() => {
 						setIsConfirming(false);
-						if (router.history.canGoBack()) {
-							router.history.back();
-							return;
-						}
-						void navigate({
-							replace: true,
-							to: "/settings/integrations",
-							search: { create: undefined },
-						});
+						stepBack(
+							() =>
+								void navigate({
+									replace: true,
+									to: "/settings/integrations",
+									search: { create: undefined },
+								}),
+						);
 					}),
 				),
 				Effect.catchCause(() => Effect.sync(() => setDeleteFailed(true))),
@@ -309,7 +310,14 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 				oauthDisabledReason={oauth.disabledReason}
 				isFetchingNextRuns={runs.isFetchingNextPage}
 				saveDetail={saveDetail === undefined ? undefined : t(saveDetail)}
+				onResume={() => {
+					form.setFieldValue("fields", (fields) => ({ ...fields, isDisabled: false }));
+					void form.handleSubmit();
+				}}
 			/>
+			<form.Subscribe selector={(state) => state.isDirty}>
+				{(isDirty) => <UnsavedChanges dirty={isDirty && !isConfirming} />}
+			</form.Subscribe>
 			{isConfirming && (
 				<DestructiveConfirmation
 					triggerRef={menuTrigger}

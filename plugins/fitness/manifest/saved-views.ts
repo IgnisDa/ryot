@@ -58,13 +58,10 @@ export const fitnessSavedViews = () => {
 	const entityBrowserViews = inputs.map((input) => {
 		const { summary, table: tableExpressions } = buildViewExpressions(input.entitySchemaSlug);
 		const fields = [
-			field("entityId", column(entity, "id")),
 			...(tableExpressions.image === null ? [] : [field("image", tableExpressions.image)]),
 			...tableExpressions.columns.map((tableColumn) =>
 				field(tableColumn.field, tableColumn.expression),
 			),
-			field("ownerPluginId", column(entity, "entitySchemaPluginId")),
-			field("entitySchemaSlug", column(entity, "entitySchemaSlug")),
 		];
 		const where = and(
 			entitySchemaPredicate(entity, input.entitySchemaSlug, { kind: "self" }),

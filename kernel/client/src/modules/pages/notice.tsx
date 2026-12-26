@@ -1,8 +1,8 @@
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { buttonClassName, EmptyState } from "@ryot-io/plugin-ui-sdk";
-import { Link } from "@tanstack/react-router";
+import { Button, buttonClassName, EmptyState } from "@ryot-io/plugin-ui-sdk";
+import { Link, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { AppScreen } from "#/modules/shell/app-screen";
@@ -44,5 +44,25 @@ export function PageRecovery() {
 				))}
 			</div>
 		</div>
+	);
+}
+
+export function PageLoadError() {
+	const t = useT();
+	const router = useRouter();
+	return (
+		<ClientPageNotice
+			title={kernelMessage("client.route.page-load-failed")}
+			action={
+				<div className="flex flex-wrap justify-center gap-2">
+					<Button onClick={() => void router.invalidate()}>
+						{t(kernelMessage("common.action.try-again"))}
+					</Button>
+					<Link to="/home" className={buttonClassName("secondary", "md")}>
+						{t(kernelMessage("client.shell.home"))}
+					</Link>
+				</div>
+			}
+		/>
 	);
 }

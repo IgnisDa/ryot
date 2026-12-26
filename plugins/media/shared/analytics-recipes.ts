@@ -2,6 +2,7 @@ import { Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { Message } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
+	ascending,
 	castBoolean,
 	castDate,
 	castJson,
@@ -40,6 +41,7 @@ import {
 	selectedAggregate,
 	selectedField,
 	selectedMeasure,
+	selectedOptionalRow,
 	selectedRow,
 	selectedRows,
 	sumOf,
@@ -50,7 +52,7 @@ import { REPORTING_BUCKET_LIMIT, staticChoices, UTC } from "@ryot-io/plugin-kit/
 
 import { MediaActivityDetails } from "./activity-details";
 import { ConsumptionBasis, MediaPosition, SourceProgress } from "./consumption";
-import { ConsumptionContribution } from "./consumption-projection";
+import { ConsumptionContribution, consumptionEventSlugs } from "./consumption-projection";
 import {
 	consumptionDetail,
 	consumptionRollupDetail,
@@ -65,6 +67,7 @@ import {
 } from "./consumption-recipes";
 import type { Table } from "./entity-selections";
 import type { Predicate, ScalarExpression } from "./lifecycle-expressions";
+import { eventSlugIsOneOf } from "./lifecycle-expressions";
 import { mediaFolds } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
 import { reviewRating } from "./user-rating";
@@ -108,25 +111,20 @@ const consumptionMeasures = (rows: ConsumptionRows) => ({
 	pagesMissing: sumOf(rows.measure("pagesMissing")),
 	volumesKnown: sumOf(rows.measure("volumesKnown")),
 	pagesRecorded: sumOf(rows.measure("pagesRecorded")),
-	episodesKnown: sumOf(rows.measure("episodesKnown")),
 	chaptersKnown: sumOf(rows.measure("chaptersKnown")),
 	minutesMissing: sumOf(rows.measure("minutesMissing")),
 	pagesEstimated: sumOf(rows.measure("pagesEstimated")),
 	volumesMissing: sumOf(rows.measure("volumesMissing")),
 	minutesRecorded: sumOf(rows.measure("minutesRecorded")),
 	pagesSuperseded: sumOf(rows.measure("pagesSuperseded")),
-	episodesMissing: sumOf(rows.measure("episodesMissing")),
 	chaptersMissing: sumOf(rows.measure("chaptersMissing")),
 	volumesRecorded: sumOf(rows.measure("volumesRecorded")),
 	minutesEstimated: sumOf(rows.measure("minutesEstimated")),
-	episodesRecorded: sumOf(rows.measure("episodesRecorded")),
 	chaptersRecorded: sumOf(rows.measure("chaptersRecorded")),
 	volumesEstimated: sumOf(rows.measure("volumesEstimated")),
 	minutesSuperseded: sumOf(rows.measure("minutesSuperseded")),
-	episodesEstimated: sumOf(rows.measure("episodesEstimated")),
 	chaptersEstimated: sumOf(rows.measure("chaptersEstimated")),
 	volumesSuperseded: sumOf(rows.measure("volumesSuperseded")),
-	episodesSuperseded: sumOf(rows.measure("episodesSuperseded")),
 	chaptersSuperseded: sumOf(rows.measure("chaptersSuperseded")),
 	...completionMeasures(rows),
 });
@@ -549,12 +547,28 @@ const MediaConsumptionFacts = Schema.Struct({
 	sourceRun: Schema.optionalKey(Schema.String),
 	calendarDate: Schema.optionalKey(Schema.String),
 	dateUnknown: Schema.optionalKey(Schema.Boolean),
-	progressPages: Schema.optionalKey(Schema.Finite),
 	completionKey: Schema.optionalKey(Schema.String),
 	progressPercent: Schema.optionalKey(Schema.Finite),
 	sourceProgress: Schema.optionalKey(SourceProgress),
 	consumptionBasis: Schema.optionalKey(ConsumptionBasis),
 });
+/** Whether the person ever logged a title, whatever the period. */
+export const mediaRecordedRecipe = (reference: PluginIdentityReference) => {
+	const event = table("event", "recordedActivity");
+	return defineRecipe({
+		map: (data) => Result.succeed(data.event !== undefined),
+		queries: {
+			event: selectedOptionalRow(event, {
+				orderBy: [ascending(column(event, "id"))],
+				selection: { id: selectedField(column(event, "id"), Schema.String) },
+				where: and(
+					schemaOwnerPredicate(event, "eventSchemaPluginId", reference),
+					eventSlugIsOneOf(event, consumptionEventSlugs),
+				),
+			}),
+		},
+	});
+};
 export const mediaAnalyticsRecordsRecipe = (structural: {
 	readonly reference: PluginIdentityReference;
 }) => {

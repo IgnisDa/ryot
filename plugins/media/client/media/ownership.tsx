@@ -6,12 +6,17 @@ import {
 	useRyotSubmission,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
-import { Button, ChipButton, Dialog, MenuButton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Button, Dialog, MenuButton, type MenuItem, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type RefObject, useState } from "react";
 
-import { MediaCopyDetails, mediaCopyFields } from "../../shared/media-copy";
+import {
+	hasMediaCopySpecifications,
+	MediaCopyDetails,
+	mediaCopyFields,
+	mediaCopyFormats,
+} from "../../shared/media-copy";
 import { mediaCopiesRecipe, type MediaCopyRow } from "../../shared/media-copy-recipes";
 import type {
 	MediaCopyWriteInput,
@@ -55,14 +60,15 @@ type CopyAction = { action: "add" } | { row: MediaCopyRow; action: "edit" | "rem
 
 type CopyDialog = Pick<
 	ComponentProps<typeof Dialog>,
-	"size" | "onClose" | "placement" | "closeLabel" | "description" | "dismissible"
+	"size" | "onClose" | "closeLabel" | "triggerRef" | "description" | "dismissible"
 >;
 
-export function MediaOwnershipControl(props: {
+export function useMediaCopies(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly entityName: string;
-	readonly owned: null | boolean;
+	readonly entitySchemaSlug: string;
+	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const { text, display } = useMediaCopy();
 	const [open, setOpen] = useState(false);
@@ -85,10 +91,10 @@ export function MediaOwnershipControl(props: {
 	}
 	const dialog: CopyDialog = {
 		size: "lg",
+		triggerRef: props.triggerRef,
 		dismissible: !submission.isPending,
 		closeLabel: text("ownership.close"),
 		description: display(props.entityName),
-		placement: props.compact ? "sheet" : "center",
 		onClose: () => {
 			abandon();
 			setOpen(false);
@@ -114,15 +120,13 @@ export function MediaOwnershipControl(props: {
 			submission.submit({ details, action: "update", copyId: action.row.id });
 		}
 	};
-	return (
+	const item: MenuItem = {
+		key: "copies",
+		onSelect: () => setOpen(true),
+		label: text("ownership.copies"),
+	};
+	const dialogs = (
 		<>
-			<ChipButton
-				onClick={() => setOpen(true)}
-				icon={<AppIcon name="box" />}
-				pressed={props.owned === true}
-			>
-				{text(props.owned === true ? "property.owned" : "ownership.copies")}
-			</ChipButton>
 			{open && action === undefined && (
 				<Dialog
 					{...dialog}
@@ -175,12 +179,14 @@ export function MediaOwnershipControl(props: {
 					onCancel={abandon}
 					compact={props.compact}
 					pending={submission.isPending}
+					entitySchemaSlug={props.entitySchemaSlug}
 					initial={action.action === "add" ? {} : action.row.properties}
 					title={text(action.action === "add" ? "ownership.add-copy" : "ownership.edit-copy")}
 				/>
 			)}
 		</>
 	);
+	return { item, dialogs };
 }
 
 function TitleCopies(props: {
@@ -272,12 +278,22 @@ function CopyEditor(props: {
 	readonly pending: boolean;
 	readonly dialog: CopyDialog;
 	readonly onCancel: () => void;
+	readonly entitySchemaSlug: string;
 	readonly initial: MediaCopyDetails;
 	readonly failure: Text | undefined;
 	readonly onSave: (details: MediaCopyDetails) => void;
 }) {
 	const copy = useMediaCopy();
 	const { text, local } = copy;
+	const { initial, entitySchemaSlug } = props;
+	const formats: readonly string[] = mediaCopyFormats(entitySchemaSlug);
+	const offered = (key: string, value: string) =>
+		key !== "format" || value === initial.format || formats.includes(value);
+	const sections = copySections.filter(
+		({ fields }) =>
+			hasMediaCopySpecifications(entitySchemaSlug) ||
+			fields.some((key) => key === "format" || initial[key] !== undefined),
+	);
 	const form = useAppForm({
 		defaultValues: Object.fromEntries(
 			copySections.flatMap(({ fields }) =>
@@ -307,20 +323,16 @@ function CopyEditor(props: {
 							selector={(state) => Result.isFailure(copyDetails(props.initial, state.values))}
 						>
 							{(invalid) => (
-								<Button
-									disabled={invalid}
-									loading={props.pending}
-									onClick={() => Effect.runFork(Effect.promise(() => form.handleSubmit()))}
-								>
+								<form.SubmitButton disabled={invalid || props.pending}>
 									{text("common.action.save")}
-								</Button>
+								</form.SubmitButton>
 							)}
 						</form.Subscribe>
 					</>
 				}
 			>
 				<Form form={form} label={props.title} className="grid gap-4">
-					{copySections.map(({ title, fields }) => (
+					{sections.map(({ title, fields }) => (
 						<fieldset key={title} disabled={props.pending} className="grid min-w-0 gap-3">
 							<legend className="mb-3 text-label font-semibold text-text-muted">
 								{text(title)}
@@ -332,7 +344,9 @@ function CopyEditor(props: {
 									if (field.type === "enum" || field.type === "boolean") {
 										const choices =
 											field.type === "enum"
-												? field.choices.values.map((choice) => mediaCopyOption(choice, copy))
+												? field.choices.values
+														.filter(({ value }) => offered(key, value))
+														.map((choice) => mediaCopyOption(choice, copy))
 												: mediaCopyBooleanOptions(text);
 										return (
 											<form.Field key={key} name={key}>

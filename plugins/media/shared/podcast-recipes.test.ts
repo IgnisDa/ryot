@@ -9,11 +9,13 @@ const rows = (items: readonly Record<string, unknown>[]) =>
 
 const PODCAST_EPISODE_ROW = {
 	runtime: 52,
+	position: null,
 	airingAt: null,
 	id: "episode-9",
 	episodeNumber: 9,
 	restriction: null,
 	state: "untracked",
+	progressPercent: null,
 	name: "The Interview",
 	airingSourceUrl: null,
 	publishDate: "2025-03-13",
@@ -63,6 +65,8 @@ describe("media podcast query recipes", () => {
 			"relatedPopulationStatus",
 			"image",
 			"assetStatus",
+			"position",
+			"progressPercent",
 			"episodeNumber",
 			"runtime",
 			"airingAt",

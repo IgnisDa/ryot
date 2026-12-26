@@ -665,7 +665,7 @@ function RuleRow({
 					onClick={onRemove}
 					label={t(kernelMessage("sdk.filters.remove-rule", { position }))}
 				>
-					<AppIcon name="x" />
+					<AppIcon name="trash-2" />
 				</IconButton>
 			</div>
 		</div>
@@ -712,7 +712,11 @@ function FilterChipsList({
 		chips = (
 			<>
 				{group.match === "any" && group.rules.length > 1 && (
-					<button type="button" onClick={onOpen} className="min-w-0 rounded-pill">
+					<button
+						type="button"
+						onClick={onOpen}
+						className="touch-target relative min-w-0 rounded-pill"
+					>
 						<Chip checked label={t(kernelMessage("sdk.filters.match", { match: "any" }))} />
 					</button>
 				)}
@@ -792,12 +796,13 @@ function FilterRulesPanel({
 	};
 	const pro = useEntitlement("pro");
 	const allowed = (operator: FilterOperator) =>
-		pro.granted || filterOperatorEntitlement(operator) === undefined;
+		pro.granted === true || filterOperatorEntitlement(operator) === undefined;
 	const draftFor = (field: ViewFilterField) => {
 		const operator = filterOperatorsFor(field).find(allowed);
 		return operator === undefined ? undefined : { ...newFilterDraft(field), operator };
 	};
-	const canAdd = pro.granted || filterRuleCountEntitlement(state.rows.length + 1) === undefined;
+	const canAdd =
+		pro.granted === true || filterRuleCountEntitlement(state.rows.length + 1) === undefined;
 	if (group === null) {
 		return (
 			<div className="mt-4 grid gap-2">

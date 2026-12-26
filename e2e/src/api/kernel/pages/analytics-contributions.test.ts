@@ -1,5 +1,5 @@
 import type { ClientCompositionDocument } from "@ryot-io/contract/modules/pages/schemas";
-import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest/client";
 import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { objectContaining } from "@ryot-io/testing/matchers";
 import { webRequest } from "@ryot-io/testing/web-request";

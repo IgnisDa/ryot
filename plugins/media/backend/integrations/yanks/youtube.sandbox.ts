@@ -4,7 +4,7 @@ import {
 	type ScriptHost,
 } from "@ryot-io/plugin-backend-sdk/core";
 import { readImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
-import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { defineOperation, OperationRejectedError } from "@ryot-io/plugin-backend-sdk/operation";
 import { DateTime, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 
@@ -83,7 +83,9 @@ const collect = Effect.fn(function* (
 			: null;
 	const songsFailure = music !== null && Result.isFailure(music) ? music.failure : undefined;
 	const videosFailure = videos !== null && Result.isFailure(videos) ? videos.failure : undefined;
-	const failure = songsFailure ?? videosFailure;
+	const failures = [songsFailure, videosFailure].filter((failure) => failure !== undefined);
+	const failure =
+		failures.find((entry) => entry instanceof OperationRejectedError) ?? failures.at(0);
 	const nothingRead =
 		(music === null || songsFailure !== undefined) &&
 		(videos === null || videosFailure !== undefined);
@@ -94,8 +96,10 @@ const collect = Effect.fn(function* (
 		yield* host.log([
 			{
 				level: "warning",
-				attributes: { reason: failure.message },
 				message: "Only one of the YouTube histories could be read",
+				attributes: {
+					reason: failure instanceof OperationRejectedError ? failure.reason.key : failure.message,
+				},
 			},
 		]);
 	}

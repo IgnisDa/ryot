@@ -175,6 +175,7 @@ const localPredicate = (predicate: Predicate, alias: string): boolean => {
 	return (
 		(predicate.type === "comparison" ||
 			predicate.type === "contains" ||
+			predicate.type === "resembles" ||
 			predicate.type === "startsWith") &&
 		localExpression(predicate.left, alias) &&
 		localExpression(predicate.right, alias)

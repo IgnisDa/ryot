@@ -6,6 +6,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/automation";
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -24,6 +25,8 @@ const harness = (properties: Readonly<Record<string, Schema.Json>> = {}) => {
 			reads += 1;
 			return Effect.succeed(ryotqlRows("target", [{ properties }]));
 		},
+		getUserPreferences: () =>
+			Effect.succeed({ disableIntegrations: false, timeZone: TimeZone.make("America/New_York") }),
 	});
 	return {
 		reads: () => reads,
@@ -42,6 +45,11 @@ const gameProgress = (properties: Readonly<Record<string, Schema.Json>>) =>
 		eventSchemaSlug: "progress",
 		entitySchemaSlug: "video-game",
 	});
+
+const pagesRead = (position: number) => ({
+	position: { position, unit: "pages" },
+	consumptionBasis: { total: 100, unit: "pages", property: "pages" },
+});
 
 describe("consumption policy", () => {
 	it.effect(
@@ -157,7 +165,7 @@ describe("consumption policy", () => {
 						yield* policyAutomationContext({
 							entitySchemaSlug: "book",
 							eventSchemaSlug: "progress",
-							properties: { progressPages: 40, calendarDate: "2025-12-31" },
+							properties: { calendarDate: "2025-12-31", position: { position: 40, unit: "pages" } },
 						}),
 					),
 				).toEqual({
@@ -320,7 +328,10 @@ describe("consumption policy", () => {
 				const test = harness();
 				const inputs: Parameters<typeof policyAutomationContext>[0][] = [
 					{ properties: { sourceRun: "seen:missing-basis" } },
-					{ entitySchemaSlug: "book", properties: { progressPages: 40, progressPercent: 40 } },
+					{
+						entitySchemaSlug: "book",
+						properties: { progressPercent: 40, position: { position: 40, unit: "pages" } },
+					},
 					{ properties: { dateUnknown: true, calendarDate: "2026-01-01" } },
 					{ properties: { calendarDate: "2026-01-03" } },
 					{ properties: { calendarDate: "2025-12-30" } },
@@ -335,6 +346,69 @@ describe("consumption policy", () => {
 					});
 				}
 				expect(test.reads()).toBe(0);
+			}),
+		testTimeout,
+	);
+
+	const day = { calendarDate: "2025-12-30" };
+	const midnight = "2025-12-30T00:00:00.000Z";
+	const endOfDay = "2025-12-31T04:59:59.999Z";
+	const book = { entitySchemaSlug: "book", eventSchemaSlug: "progress" } as const;
+	it.effect.each([
+		{
+			name: "a finish known only by its day",
+			input: { properties: day, occurredAt: midnight, eventSchemaSlug: "complete" },
+		},
+		{
+			name: "progress that reaches the end on a day",
+			input: { ...book, occurredAt: midnight, properties: { ...day, ...pagesRead(100) } },
+		},
+	] as const)(
+		"places $name at the end of that day",
+		({ input }) =>
+			Effect.gen(function* () {
+				expect(yield* harness().run(yield* policyAutomationContext(input))).toMatchObject({
+					action: "transform",
+					patch: { draft: { occurredAt: endOfDay } },
+				});
+			}),
+		testTimeout,
+	);
+	it.effect(
+		"never places a finish after the write, and keeps a time or unfinished progress as written",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const occurredAt = (input: Parameters<typeof policyAutomationContext>[0]) =>
+					Effect.gen(function* () {
+						const decision = yield* test.run(yield* policyAutomationContext(input));
+						return decision?.action === "transform" && decision.patch.resource === "event"
+							? decision.patch.draft.occurredAt
+							: undefined;
+					});
+				const complete = { eventSchemaSlug: "complete" };
+				expect(
+					yield* occurredAt({
+						...complete,
+						occurredAt: "2025-12-31T00:00:00.000Z",
+						properties: { calendarDate: "2025-12-31" },
+					}),
+				).toBe("2026-01-01T00:00:00.000Z");
+				expect(
+					yield* occurredAt({
+						...complete,
+						properties: day,
+						occurredAt: "2025-12-30T09:00:00.000Z",
+					}),
+				).toBeUndefined();
+				expect(yield* occurredAt({ ...complete, occurredAt: midnight })).toBeUndefined();
+				expect(
+					yield* occurredAt({
+						...book,
+						occurredAt: midnight,
+						properties: { ...day, ...pagesRead(40) },
+					}),
+				).toBeUndefined();
 			}),
 		testTimeout,
 	);

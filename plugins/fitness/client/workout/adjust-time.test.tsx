@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect } from "bun:test";
+import { afterEach, describe, expect } from "bun:test";
 
 import { testText } from "@ryot-io/kernel-messages/testing";
 import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
@@ -9,7 +9,7 @@ import {
 	routeLocation,
 } from "@ryot-io/plugin-client-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
-import { PluginId } from "@ryot-io/plugin-kit/schema";
+import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { fireEvent, screen, waitFor } from "@testing-library/dom";
@@ -44,7 +44,6 @@ const openWorkout = (
 				page: {
 					view: null,
 					settings: {},
-					dataSources: null,
 					route: { params: {} },
 					renderer: { pluginId, kind: "plugin", exportName: "workout-detail" },
 					target: { path: "/", search: "", kind: "plugin-route", packageId: PLUGIN_PACKAGE_ID },
@@ -80,6 +79,26 @@ const openWorkout = (
 				},
 			},
 		});
+		const account = yield* Effect.promise(() =>
+			waitFor(() => {
+				const message = page.clientMessages().find(({ type }) => type === "account-request");
+				assert(message?.type === "account-request");
+				return message;
+			}),
+		);
+		page.send({
+			outcome: "success",
+			type: "account-result",
+			requestId: account.requestId,
+			account: {
+				entitlements: [],
+				preferences: {
+					weekStart: 1,
+					ratingScale: "hundred",
+					timeZone: TimeZone.make("America/New_York"),
+				},
+			},
+		});
 		return page;
 	});
 
@@ -101,6 +120,7 @@ it.live(
 			yield* Effect.promise(() =>
 				waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeTruthy()),
 			);
+			expect(screen.getByLabelText<HTMLInputElement>("Start time").value).toBe("2026-10-16T06:00");
 			act(() => {
 				fireEvent.click(screen.getByRole("button", { name: "Save" }));
 			});
@@ -199,21 +219,6 @@ it.live(
 );
 
 describe("DST workout time corrections", () => {
-	let previousZone: string | undefined;
-
-	beforeEach(() => {
-		previousZone = process.env["TZ"];
-		process.env["TZ"] = "America/New_York";
-	});
-
-	afterEach(() => {
-		if (previousZone === undefined) {
-			delete process.env["TZ"];
-		} else {
-			process.env["TZ"] = previousZone;
-		}
-	});
-
 	it.live(
 		"requires an occurrence choice for a repeated local time",
 		() =>

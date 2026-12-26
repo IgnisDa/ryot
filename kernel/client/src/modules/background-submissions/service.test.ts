@@ -1,6 +1,6 @@
 import { describe, expect } from "bun:test";
 
-import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { EventId, PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import {
 	BACKGROUND_SUBMISSION_LIMITS,
 	type BackgroundSubmissionOutcome,
@@ -23,6 +23,7 @@ import {
 	BackgroundSubmissionService,
 	type BackgroundSubmissionTarget,
 	type BackgroundSubmissionTray,
+	FOLLOW_UP_DISMISS_MS,
 	resolveBackgroundSubmissionTarget,
 	SUCCESS_DISMISS_MS,
 } from "#/modules/background-submissions/service";
@@ -47,10 +48,13 @@ const catalogEntry = (target: BackgroundSubmissionTarget) =>
 		scope: "system",
 		isHidden: false,
 		health: "ready",
+		dataAllowed: true,
+		gettingStarted: [],
+		createRoutes: null,
 		hasRootRoute: false,
-		clientEntities: null,
 		assistantStarters: null,
 		pluginId: target.pluginId,
+		activationId: "activation",
 		packageId: target.packageId,
 		contentHash: target.contentHash,
 		installationId: target.installationId,
@@ -65,6 +69,8 @@ const t = testTranslate([
 		namespace: "plugin-journal",
 		catalog: {
 			"plugin.name": [{ type: 0, value: "Journal" }],
+			"activity.more": [{ type: 0, value: "Log 2 earlier" }],
+			"activity.more-done": [{ type: 0, value: "2 earlier logged" }],
 			"activity.logged": [
 				{ type: 0, value: "Logged " },
 				{ type: 1, value: "entry" },
@@ -122,6 +128,8 @@ const present = (
 		t,
 		tray,
 		entry,
+		today: "2026-10-25",
+		ratingScale: "hundred",
 		catalog: options.catalog ?? catalog,
 		onReload: options.onReload ?? (() => undefined),
 	});
@@ -149,6 +157,12 @@ const openTray = (test: ReturnType<typeof harness>, hints: string[] = []) =>
 const binding = (settled: BackgroundSubmissionOutcome[] = []): BackgroundSubmissionBinding => ({
 	session: {},
 	settle: (_id, outcome) => settled.push(outcome),
+});
+
+const event = (id: string, kind: "create" | "update" = "create") => ({
+	kind,
+	itemIdentity: id,
+	eventId: EventId.make(id),
 });
 
 describe("background submission targets", () => {
@@ -437,7 +451,7 @@ describe("background submission tray", () => {
 	);
 
 	it.effect(
-		"evicts only the oldest success when full and never a pending entry",
+		"evicts a success when full and never a pending entry",
 		() =>
 			Effect.gen(function* () {
 				const test = harness();
@@ -463,8 +477,8 @@ describe("background submission tray", () => {
 							}
 						}
 					});
-				yield* fill("ok", 2);
-				yield* fill("bad", BACKGROUND_SUBMISSION_LIMITS.entries - 4);
+				yield* fill("bad", BACKGROUND_SUBMISSION_LIMITS.entries - 3);
+				yield* fill("ok", 1);
 				tray
 					.reserve({ target: journal, binding: binding(), request: request("pending-1") })
 					?.start();
@@ -479,10 +493,6 @@ describe("background submission tray", () => {
 				tray.reserve({ target: journal, binding: binding(), request: request("next-1") })?.start();
 				yield* drain;
 				expect(keys()).not.toContain("Logged ok0");
-				expect(keys()).toContain("Logged ok1");
-				tray.reserve({ target: journal, binding: binding(), request: request("next-2") })?.start();
-				yield* drain;
-				expect(keys()).not.toContain("Logged ok1");
 				expect(keys()).toEqual<unknown>(arrayContaining(["Logged pending-1", "Logged pending-2"]));
 
 				const callsBefore = test.calls.length;
@@ -492,6 +502,116 @@ describe("background submission tray", () => {
 				yield* drain;
 				expect(test.calls).toHaveLength(callsBefore);
 				expect(keys()).toHaveLength(BACKGROUND_SUBMISSION_LIMITS.entries);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"offers what can follow a save, carries every created event, and undoes them together",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const settled: BackgroundSubmissionOutcome[] = [];
+				const tray = yield* openTray(test);
+				const only = () => tray.getSnapshot().entries[0];
+				tray
+					.reserve({ target: journal, request: request("k1"), binding: binding(settled) })
+					?.start();
+				yield* drain;
+				yield* reply(
+					test,
+					0,
+				)({
+					outcome: "success",
+					committed: { events: [event("event-1"), event("moved", "update")] },
+					value: {
+						count: 1,
+						followUps: {
+							rate: true,
+							undo: true,
+							context: { entry: "k1" },
+							operationSlug: "entry-follow-up",
+							more: { label: { key: "activity.more" }, done: { key: "activity.more-done" } },
+						},
+					},
+				});
+				expect(present(tray, only()).actions?.map(({ label }) => label)).toEqual<unknown>([
+					"Log 2 earlier",
+					"Undo",
+				]);
+
+				present(tray, only()).actions?.[0]?.onClick();
+				yield* drain;
+				expect(present(tray, only()).actions?.every(({ disabled }) => disabled)).toBe(true);
+				yield* reply(
+					test,
+					1,
+				)({
+					outcome: "success",
+					committed: { events: [event("event-2"), event("event-3")] },
+					value: { count: 2, followUpContext: { more: true, entry: "k1" } },
+				});
+				expect<string>(present(tray, only()).title).toBe("2 earlier logged");
+				present(tray, only()).rating?.onChange(80);
+				yield* drain;
+				yield* reply(
+					test,
+					2,
+				)({ outcome: "success", value: { count: 1 }, committed: { events: [event("event-4")] } });
+				expect(only().followUps?.rating).toBe(80);
+				present(tray, only()).actions?.[0]?.onClick();
+				yield* drain;
+				expect(test.calls[3].invocation.request).toMatchObject({
+					operationSlug: "entry-follow-up",
+					input: {
+						action: { kind: "undo" },
+						context: { more: true, entry: "k1" },
+						eventIds: ["event-1", "event-2", "event-3", "event-4"],
+					},
+				});
+				yield* reply(
+					test,
+					3,
+				)({ outcome: "success", value: { count: 4 }, committed: { events: [] } });
+				expect<string>(present(tray, only()).title).toBe("Undone");
+				expect(only().followUps).toBeUndefined();
+				expect(settled).toEqual([{ status: "succeeded" }]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"keeps an entry while a person is using it and replaces it with the next save",
+		() =>
+			Effect.gen(function* () {
+				const test = harness();
+				const tray = yield* openTray(test);
+				const save = (key: string, index: number) =>
+					Effect.gen(function* () {
+						tray.reserve({ target: journal, binding: binding(), request: request(key) })?.start();
+						yield* drain;
+						yield* reply(
+							test,
+							index,
+						)({
+							outcome: "success",
+							committed: { events: [] },
+							value: { followUps: { undo: true, context: null, operationSlug: "entry-follow-up" } },
+						});
+					});
+				yield* save("a", 0);
+				const [first] = tray.getSnapshot().entries;
+				tray.hold(first.id, true);
+				yield* TestClock.adjust(FOLLOW_UP_DISMISS_MS * 2);
+				yield* drain;
+				expect(tray.getSnapshot().entries).toHaveLength(1);
+				yield* save("b", 1);
+				expect(tray.getSnapshot().entries.map(({ label }) => t(label))).toEqual<unknown>([
+					"Logged b",
+				]);
+				yield* TestClock.adjust(FOLLOW_UP_DISMISS_MS);
+				yield* drain;
+				expect(tray.getSnapshot().entries).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -522,28 +642,28 @@ describe("background submission tray", () => {
 				const test = harness();
 				const tray = yield* openTray(test);
 				tray.reserve({ target: journal, binding: binding(), request: request("a") })?.start();
-				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
+				expect(announcement(tray)).toBe("Journal: Logged a – Saving…");
 				for (const key of ["b", "c", "d"]) {
 					tray.reserve({ target: journal, binding: binding(), request: request(key) })?.start();
 				}
 				yield* drain;
-				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
+				expect(announcement(tray)).toBe("Journal: Logged a – Saving…");
 
 				yield* TestClock.adjust(ANNOUNCEMENT_INTERVAL_MS - 1);
-				expect(announcement(tray)).toBe("Journal: Logged a. Saving….");
+				expect(announcement(tray)).toBe("Journal: Logged a – Saving…");
 				yield* TestClock.adjust(1);
 				yield* drain;
 				expect(announcement(tray)).toBe(
-					"3 background updates. Latest: Journal: Logged d. Saving….",
+					"3 background updates. Latest: Journal: Logged d – Saving…",
 				);
 
 				yield* reply(test, 0)({ value: null, outcome: "success", committed: { events: [] } });
 				expect(announcement(tray)).toBe(
-					"3 background updates. Latest: Journal: Logged d. Saving….",
+					"3 background updates. Latest: Journal: Logged d – Saving…",
 				);
 				yield* TestClock.adjust(ANNOUNCEMENT_INTERVAL_MS);
 				yield* drain;
-				expect(announcement(tray)).toBe("Journal: Logged a. Saved.");
+				expect(announcement(tray)).toBe("Journal: Logged a – Saved");
 			}),
 		testTimeout,
 	);

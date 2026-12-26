@@ -6,7 +6,7 @@ import {
 	PluginDraftRevision,
 	PluginTemplateName,
 } from "../modules/plugins/drafts";
-import { PluginOperationJsonSchema } from "../modules/plugins/manifest";
+import { PluginOperationJsonSchema } from "../modules/plugins/manifest/scripts";
 import { QueryPage } from "../modules/ryotql/request";
 import { PluginPackageSegment } from "./brands";
 import { CapabilityHints, readHints, writeHints } from "./capability";

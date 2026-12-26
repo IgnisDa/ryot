@@ -39,10 +39,13 @@ const targetRow = (overrides: Record<string, unknown> = {}) => ({
 	chapters: null,
 	episodes: null,
 	position: null,
+	timeSpent: null,
 	restriction: null,
 	state: "untracked",
 	schemaSlug: "movie",
+	positionTotal: null,
 	progressPercent: null,
+	latestActivityAt: null,
 	platformReleases: null,
 	seasons: includeRows([]),
 	showNextUp: includeRows([]),
@@ -52,6 +55,8 @@ const targetRow = (overrides: Record<string, unknown> = {}) => ({
 	relatedPopulationStatus: { state: "succeeded", availability: "complete" },
 	...overrides,
 });
+
+const unplayed = { runtime: 58, position: null, progressPercent: null };
 
 const decodeContext = (
 	target: undefined | Record<string, unknown>,
@@ -140,7 +145,13 @@ describe("media activity log context recipe", () => {
 	});
 
 	it("returns position, percent and the show's next-up episode with its seasons", () => {
-		const nextUp = { name: "Four", id: "episode-4", seasonNumber: 2, episodeNumber: 4 };
+		const nextUp = {
+			...unplayed,
+			name: "Four",
+			id: "episode-4",
+			seasonNumber: 2,
+			episodeNumber: 4,
+		};
 		const context = Result.getOrThrow(
 			decodeContext(
 				targetRow({
@@ -162,7 +173,13 @@ describe("media activity log context recipe", () => {
 	});
 
 	it("falls back to the podcast next-up episode", () => {
-		const nextUp = { name: "Nine", id: "episode-9", episodeNumber: 9, seasonNumber: null };
+		const nextUp = {
+			...unplayed,
+			name: "Nine",
+			id: "episode-9",
+			episodeNumber: 9,
+			seasonNumber: null,
+		};
 		const context = Result.getOrThrow(
 			decodeContext(targetRow({ schemaSlug: "podcast", podcastNextUp: includeRows([nextUp]) })),
 		);

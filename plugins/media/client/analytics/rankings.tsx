@@ -1,13 +1,13 @@
-import { PluginLink, usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import {
+	joinMetadata,
 	paginationItems,
 	useDisplayText,
 	useReportedPages,
 	useT,
 } from "@ryot-io/plugin-client-sdk/react";
-import { Button, type MetricFormat, Select, useMetricFormat } from "@ryot-io/plugin-ui-sdk";
+import { Button, Select, useMetricFormat } from "@ryot-io/plugin-ui-sdk";
 import { RankingReport } from "@ryot-io/plugin-ui-sdk/charts";
-import { type DataTableColumn, metricColumn } from "@ryot-io/plugin-ui-sdk/table";
 import { useMemo, useState } from "react";
 
 import { type MediaText, useMediaMessages } from "../messages";
@@ -29,12 +29,6 @@ type RankingRow = MediaAnalyticsRanking["items"][number];
 const rankedTitle = (row: Pick<RankingRow, "name">, text: MediaText) =>
 	row.name === null || row.name === "" ? text("summary.unavailable-title") : row.name;
 
-type RankingDrill = {
-	readonly onDrill: (request: RecordsDrillRequest) => void;
-	readonly request: (
-		row: Pick<RankingRow, "name" | "label" | "entityId" | "mediaType">,
-	) => null | RecordsDrillRequest;
-};
 export function MediaAnalyticsRankings(props: RankingsRecordsProps) {
 	const viewport = useRyotViewport();
 	const t = useT();
@@ -66,80 +60,6 @@ export function MediaAnalyticsRankings(props: RankingsRecordsProps) {
 		</section>
 	);
 }
-
-const rankingColumns = (
-	{ request, onDrill }: RankingDrill,
-	t: ReturnType<typeof useT>,
-	text: MediaText,
-	units: ReturnType<typeof useAnalyticsUnits>,
-	format: MetricFormat,
-): DataTableColumn<RankingRow>[] => [
-	{
-		id: "name",
-		header: text("property.name"),
-		cell: (row) => (
-			<PluginLink
-				className="font-medium text-accent-text"
-				to={{ kind: "entity", entityId: row.entityId }}
-			>
-				{rankedTitle(row, text)}
-			</PluginLink>
-		),
-	},
-	{
-		id: "category",
-		cell: (row) => t(row.label),
-		header: text("property.type"),
-		cellClassName: "text-text-muted",
-	},
-	metricColumn(
-		format,
-		"active",
-		text("analytics.metric.activity-entries"),
-		units.entryUnit,
-		(row) => row.activeObservations,
-	),
-	metricColumn(
-		format,
-		"titles",
-		text("analytics.metric.titles-completed"),
-		units.titleUnit,
-		(row) => row.titleCompletions,
-	),
-	metricColumn(
-		format,
-		"episodes",
-		text("analytics.metric.episodes-finished"),
-		units.episodeUnit,
-		(row) => row.episodeCompletions,
-	),
-	{
-		align: "end",
-		id: "actions",
-		report: false,
-		header: <span className="sr-only">{text("analytics.rankings.actions")}</span>,
-		cell: (row) => {
-			const drill = request(row);
-			return (
-				<Button
-					size="sm"
-					variant="link"
-					disabled={drill === null}
-					onClick={() => {
-						if (drill !== null) {
-							onDrill(drill);
-						}
-					}}
-					aria-label={text("analytics.rankings.view-records-label", {
-						name: rankedTitle(row, text),
-					})}
-				>
-					{text("analytics.rankings.view-records")}
-				</Button>
-			);
-		},
-	},
-];
 
 function RankingResults(props: {
 	readonly input: RankingsRecordsProps["input"];
@@ -200,29 +120,12 @@ function RankingResults(props: {
 				};
 	return (
 		<RankingReport
-			rows={rows}
 			result={result}
 			headingLevel={2}
 			caption={loadedCaption}
-			getRowId={(row) => row.entityId}
+			listLabel={text("analytics.rankings.list-label")}
 			title={text("analytics.rankings.ranked-entities")}
-			table={{
-				label: text("analytics.rankings.table-label"),
-				columns: rankingColumns(
-					{ request: requestFor, onDrill: props.onDrill },
-					t,
-					text,
-					units,
-					format,
-				),
-			}}
-			preview={{
-				title: text("analytics.rankings.top-title"),
-				value: (row) => row.activeObservations ?? 0,
-				label: (row) => displayText(rankedTitle(row, text)),
-				formatValue: (value) => format.formatMetric(value, units.entryUnit),
-				note: rows.length > 10 ? text("analytics.rankings.top-caption") : null,
-			}}
+			formatValue={(value) => format.formatMetric(value, units.entryUnit)}
 			footer={
 				<div className="flex justify-end">
 					<Button
@@ -249,6 +152,24 @@ function RankingResults(props: {
 				refreshFailed: text("analytics.rankings.refresh-failed"),
 				appendFailed: text("analytics.rankings.load-more-failed"),
 			}}
+			rows={rows.map((row) => {
+				const request = requestFor(row);
+				return {
+					key: row.entityId,
+					value: row.activeObservations ?? 0,
+					label: displayText(rankedTitle(row, text)),
+					onOpen: request === null ? undefined : () => props.onDrill(request),
+					detail: joinMetadata(t, [
+						t(row.label),
+						...((row.titleCompletions ?? 0) === 0
+							? []
+							: [format.formatMetric(row.titleCompletions, units.completionUnit)]),
+						...((row.episodeCompletions ?? 0) === 0
+							? []
+							: [format.formatMetric(row.episodeCompletions, units.episodeUnit)]),
+					]),
+				};
+			})}
 		/>
 	);
 }

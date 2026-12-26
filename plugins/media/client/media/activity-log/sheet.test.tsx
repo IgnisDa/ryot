@@ -23,6 +23,10 @@ import { Deferred } from "effect";
 import { act, createRef } from "react";
 
 import {
+	type MediaActivityProfile,
+	mediaActivityProfiles,
+} from "../../../shared/media-activity-profiles";
+import {
 	type ActivityLogFake,
 	activityLogQuery,
 	choiceRow,
@@ -30,6 +34,7 @@ import {
 	earlierRow,
 	podcastRow,
 	seasonRow,
+	unplayed,
 } from "../../../tests/client/activity-log/fixtures";
 import { fixtureSchema } from "../../../tests/client/flat-media/schema-fixture";
 import {
@@ -41,7 +46,6 @@ import { testMediaCopy } from "../../../tests/client/test-text";
 import { holdsLiteral, readsTableAlias } from "../../../tests/ryotql-test-utils";
 import { MediaLogActivityButton } from "./button";
 import { MediaActivityEditSheet } from "./edit-sheet";
-import { type MediaActivityLogger, mediaActivityLogger } from "./state";
 
 afterEach(() => {
 	document.body.innerHTML = "";
@@ -50,14 +54,12 @@ afterEach(() => {
 const NOW = DateTime.toEpochMillis(localDateTime({ day: 20, hour: 9, month: 10, year: 2026 }));
 const SUBMITTED_AT = new Date(NOW).toISOString();
 
-const watchCopy = { verb: "watch", kind: "movie" } as const;
-
-const movie = mediaActivityLogger("movie", watchCopy);
-const book = mediaActivityLogger("book", { verb: "read", kind: "book" });
-const game = mediaActivityLogger("video-game", { verb: "play", kind: "video_game" });
-const anime = mediaActivityLogger("anime", { ...watchCopy, kind: "anime" });
-const show = mediaActivityLogger("show", { ...watchCopy, kind: "show" });
-const podcast = mediaActivityLogger("podcast", { verb: "listen", kind: "podcast" });
+const movie = mediaActivityProfiles.movie;
+const book = mediaActivityProfiles.book;
+const game = mediaActivityProfiles["video-game"];
+const manga = mediaActivityProfiles.manga;
+const show = mediaActivityProfiles.show;
+const podcast = mediaActivityProfiles.podcast;
 
 const input = (element: HTMLElement, value: string) =>
 	act(() => {
@@ -69,6 +71,12 @@ const addSource = (element: HTMLElement, value: string) => {
 	act(() => {
 		fireEvent.keyDown(element, { key: "Enter" });
 	});
+};
+
+const chooseSeason = (name: string) => {
+	const option = getByRole(document.body, "option", { name });
+	void act(() => fireEvent.pointerDown(option, { pointerType: "mouse" }));
+	clickRyotElement(option);
 };
 
 const dialogOf = () => getByRole(document.body, "dialog", { name: "Log activity" });
@@ -83,12 +91,10 @@ const releaseQuery = (release: Deferred.Deferred<void>) =>
 const watchEntities = () => ({ update: () => undefined, dispose: () => undefined });
 
 const mountLog = (options: {
-	readonly compact?: boolean;
 	readonly fake?: ActivityLogFake;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly settings?: (read: number) => Record<string, unknown>;
 	readonly accept?: (attempt: number) => Effect.Effect<string, RyotClientError>;
-	readonly refresh?: (request: PluginExecutionRequest) => Effect.Effect<unknown, RyotClientError>;
 	readonly query?: (
 		request: PluginExecutionRequest,
 	) => undefined | Effect.Effect<unknown, RyotClientError>;
@@ -110,41 +116,20 @@ const mountLog = (options: {
 					return options.settings?.(settingsReads) ?? {};
 				}),
 			...background.adapter,
-			query: (request) => {
-				if (
-					options.refresh !== undefined &&
-					readsTableAlias(request, "logEntity") &&
-					queries.includes("context")
-				) {
-					queries.push("context");
-					return options.refresh(request);
-				}
-				return options.query?.(request) ?? answer(request);
-			},
+			query: (request) => options.query?.(request) ?? answer(request),
 		},
-		<MediaLogActivityButton
-			entityId="entity-1"
-			logger={options.logger}
-			compact={options.compact ?? true}
-		/>,
+		<MediaLogActivityButton entityId="entity-1" logger={options.logger} />,
 	);
-	return {
-		view,
-		queries,
-		requests: background.requests,
-		settingsReads: () => settingsReads,
-		saved: () =>
-			background.settle(`submission-${background.requests.length}`, { status: "succeeded" }),
-	};
+	return { view, queries, requests: background.requests, settingsReads: () => settingsReads };
 };
 
-const mountPageEdit = (progressPages: number, pagesTotal: null | number = null) => {
+const mountPageEdit = (pagesReached: number, pagesTotal: null | number = null) => {
 	const background = createTestBackgroundSubmissions();
 	const properties = {
-		progressPages,
 		consumedOn: ["Kindle"],
 		calendarDate: "2026-10-10",
 		sourceRun: "import:original",
+		position: { unit: "pages", position: pagesReached },
 		consumptionBasis: { unit: "pages", property: "pages" },
 	};
 	const record = {
@@ -162,7 +147,6 @@ const mountPageEdit = (progressPages: number, pagesTotal: null | number = null) 
 			query: activityLogQuery({ target: contextTarget({ pages: pagesTotal, schemaSlug: "book" }) }),
 		},
 		<MediaActivityEditSheet
-			compact
 			logger={book}
 			record={record}
 			intent="progress"
@@ -179,7 +163,7 @@ const edit = () => getByRole(document.body, "dialog", { name: "Edit activity" })
 const mountEpisodeEdit = (options: {
 	readonly episodeId: string;
 	readonly fake: ActivityLogFake;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 }) => {
 	const background = createTestBackgroundSubmissions();
 	const record = {
@@ -197,7 +181,6 @@ const mountEpisodeEdit = (options: {
 			readUserSettings: () => Effect.succeed({}),
 		},
 		<MediaActivityEditSheet
-			compact
 			record={record}
 			intent="episode"
 			entityId="entity-1"
@@ -212,10 +195,7 @@ const mountEpisodeEdit = (options: {
 const openLog = (mounted: ReturnType<typeof mountLog>) =>
 	Effect.gen(function* () {
 		yield* Effect.promise(() => mounted.view.setTime(NOW));
-		clickRyotElement(
-			queryByRole(mounted.view.container, "button", { name: "Log activity" }) ??
-				getByRole(mounted.view.container, "button", { name: "More logging options" }),
-		);
+		clickRyotElement(getByRole(mounted.view.container, "button", { name: "Log activity" }));
 		yield* eventually(() =>
 			expect(queryByRole(dialogOf(), "radiogroup", { name: "What happened" })).not.toBeNull(),
 		);
@@ -368,12 +348,7 @@ it.live(
 					operation({
 						kind: "complete",
 						entityId: "entity-1",
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-20",
-							startedOn: "2026-10-20T00:00:00.000Z",
-							finishedOn: "2026-10-20T00:00:00.000Z",
-						},
+						when: { kind: "day", startedOn: "2026-10-20", finishedOn: "2026-10-20" },
 					}),
 				]);
 			} finally {
@@ -404,7 +379,7 @@ it.live(
 						kind: "progress",
 						entityId: "entity-1",
 						when: {
-							kind: "date",
+							kind: "time",
 							startedOn: "2026-10-17T08:05:00.000Z",
 							finishedOn: "2026-10-19T21:30:00.000Z",
 						},
@@ -517,7 +492,7 @@ it.live(
 			try {
 				const dialog = yield* openLog(started);
 				clickRyotElement(radio(dialog, "Progress"));
-				expect(getByText(dialog, /Marks it as in progress without an amount/)).toBeDefined();
+				expect(getByText(dialog, "Leave this empty to only mark it as started.")).toBeDefined();
 				press(dialog, "Start reading");
 				yield* submitted(started);
 				expect(started.requests).toEqual<unknown>([
@@ -534,27 +509,25 @@ it.live(
 			try {
 				const dialog = yield* openLog(amount);
 				clickRyotElement(radio(dialog, "Progress"));
-				press(dialog, "Add an amount");
 				const field = () => getByLabelText(dialog, "How far along?");
-				expect(field()).toHaveProperty("value", "30");
-				expect(getByText(dialog, "300 pages in total")).toBeDefined();
-				clickRyotElement(radio(dialog, "Pages"));
-				expect(field()).toHaveProperty("value", "90");
+				expect(field()).toHaveProperty("value", "");
 				expect(getByText(dialog, "of 300 pages")).toBeDefined();
 				input(field(), "120");
 				clickRyotElement(radio(dialog, "Percent"));
 				expect(field()).toHaveProperty("value", "40");
+				expect(getByText(dialog, "300 pages in total")).toBeDefined();
 				clickRyotElement(radio(dialog, "Pages"));
+				expect(field()).toHaveProperty("value", "120");
 				press(dialog, "Kindle");
 				press(dialog, "Save progress");
 				yield* submitted(amount);
 				expect(amount.requests).toEqual<unknown>([
 					operation({
 						kind: "progress",
-						progressPages: 120,
 						entityId: "entity-1",
 						when: { kind: "now" },
 						details: { consumedOn: ["Kindle"] },
+						position: { unit: "pages", position: 120 },
 					}),
 				]);
 			} finally {
@@ -577,7 +550,7 @@ it.live(
 				const dialog = getByRole(document.body, "dialog", { name: "Edit activity" });
 				expect(getByLabelText(dialog, "How far along?")).toHaveProperty("value", "0");
 				expect(getByText(dialog, "pages")).toBeDefined();
-				expect(queryByText(dialog, "%")).toBeNull();
+				expect(radio(dialog, "Pages").getAttribute("aria-checked")).toBe("true");
 				input(getByLabelText(dialog, "Finished"), "2026-10-11");
 				addSource(getByLabelText(dialog, /Where did you read it/), "Libby");
 				press(dialog, "Save changes");
@@ -591,11 +564,7 @@ it.live(
 							eventId: "event-1",
 							patch: objectContaining({
 								details: { consumedOn: ["Kindle", "Libby"] },
-								when: objectContaining({
-									kind: "date",
-									calendarDate: "2026-10-11",
-									finishedOn: "2026-10-11T00:00:00.000Z",
-								}),
+								when: objectContaining({ kind: "day", finishedOn: "2026-10-11" }),
 							}),
 							expected: objectContaining({
 								entityId: "entity-1",
@@ -609,11 +578,7 @@ it.live(
 				);
 				expect(request?.input).toHaveProperty("patch", {
 					details: { consumedOn: ["Kindle", "Libby"] },
-					when: {
-						kind: "date",
-						calendarDate: "2026-10-11",
-						finishedOn: "2026-10-11T00:00:00.000Z",
-					},
+					when: { kind: "day", finishedOn: "2026-10-11" },
 				});
 			} finally {
 				mounted.view.unmount();
@@ -635,7 +600,7 @@ it.live(
 				const dialog = getByRole(document.body, "dialog", { name: "Edit activity" });
 				expect(getByLabelText(dialog, "How far along?")).toHaveProperty("value", "250");
 				expect(getByText(dialog, "Listed as 100 pages")).toBeDefined();
-				expect(queryByText(dialog, "%")).toBeNull();
+				expect(radio(dialog, "Pages").getAttribute("aria-checked")).toBe("true");
 				expect(getByRole(dialog, "button", { name: "Save changes" }).hasAttribute("disabled")).toBe(
 					true,
 				);
@@ -661,7 +626,7 @@ it.live(
 			try {
 				const dialog = yield* openLog(mounted);
 				clickRyotElement(radio(dialog, "Progress"));
-				press(dialog, "Skip amount");
+				input(getByLabelText(dialog, "How far along?"), "");
 				press(dialog, "Start playing");
 				yield* submitted(mounted);
 				expect(mounted.requests).toEqual<unknown>([
@@ -722,7 +687,7 @@ const showFake = (overrides: Partial<ActivityLogFake> = {}): ActivityLogFake => 
 		},
 		showNextUp: {
 			pageInfo: { limit: 1, hasMore: false },
-			items: [{ id: "s2e5", name: "Five", seasonNumber: 2, episodeNumber: 5 }],
+			items: [{ ...unplayed, id: "s2e5", name: "Five", seasonNumber: 2, episodeNumber: 5 }],
 		},
 	}),
 	...overrides,
@@ -770,18 +735,14 @@ it.live(
 				addSource(source, "Living room");
 				act(() => source.focus());
 				const form = getByRole(dialog, "form", { name: "Log activity" });
-				act(() => {
-					fireEvent.keyDown(source, { key: "Enter" });
-				});
-				expect(mounted.requests).toEqual([]);
 				yield* releaseQuery(releaseB);
-				yield* eventually(() =>
-					expect(
-						getByRole(dialog, "button", { name: "Mark 2 episodes watched" }).hasAttribute(
-							"disabled",
-						),
-					).toBe(false),
+				const toggle = yield* Effect.promise(() =>
+					waitFor(() =>
+						getByRole(dialog, "switch", { name: "Also mark 1 earlier unwatched episode" }),
+					),
 				);
+				clickRyotElement(toggle);
+				act(() => source.focus());
 				yield* releaseQuery(releaseA);
 				yield* Deferred.await(finishedA);
 				yield* eventually(() => {
@@ -803,11 +764,7 @@ it.live(
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s2e5", "s2e6"],
 						details: { consumedOn: ["Living room"] },
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-18",
-							finishedOn: "2026-10-18T00:00:00.000Z",
-						},
+						when: { kind: "day", finishedOn: "2026-10-18" },
 					}),
 				]);
 			} finally {
@@ -905,35 +862,21 @@ it.live(
 				act(() => source.focus());
 				expect(
 					getByRole(dialog, "button", { name: "Mark S2 · E5 watched" }).hasAttribute("disabled"),
-				).toBe(true);
-				act(() => {
-					fireEvent.keyDown(source, { key: "Enter" });
-				});
-				expect(mounted.requests).toEqual([]);
+				).toBe(false);
 				yield* releaseQuery(failure);
 				yield* eventually(() =>
 					expect(getByText(dialog, "Couldn't check earlier episodes.")).toBeDefined(),
 				);
 				expect(document.activeElement).toBe(source);
-				act(() => {
-					fireEvent.keyDown(source, { key: "Enter" });
-				});
-				expect(mounted.requests).toEqual([]);
 				press(dialog, "Try again");
 				yield* eventually(() => expect(attempts).toBe(2));
-				act(() => source.focus());
-				act(() => {
-					fireEvent.keyDown(source, { key: "Enter" });
-				});
-				expect(mounted.requests).toEqual([]);
 				yield* releaseQuery(retry);
 				const toggle = yield* Effect.promise(() =>
 					waitFor(() =>
 						getByRole(dialog, "switch", { name: "Also mark 2 earlier unwatched episodes" }),
 					),
 				);
-				expect(toggle.getAttribute("aria-checked")).toBe("true");
-				clickRyotElement(toggle);
+				expect(toggle.getAttribute("aria-checked")).toBe("false");
 				expect(dialogOf()).toBe(dialog);
 				expect(getByRole(dialog, "form", { name: "Log activity" })).toBe(form);
 				expect(getByRole(dialog, "textbox", { name: /Where did you watch it/ })).toBe(source);
@@ -946,11 +889,7 @@ it.live(
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s2e5"],
 						details: { consumedOn: ["Living room"] },
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-18",
-							finishedOn: "2026-10-18T00:00:00.000Z",
-						},
+						when: { kind: "day", finishedOn: "2026-10-18" },
 					}),
 				]);
 			} finally {
@@ -984,6 +923,9 @@ it.live(
 						getByText(dialog, "S1 · E8, S1 · E9, S2 · E5, and 1 more. Specials aren't included."),
 					).toBeDefined(),
 				);
+				clickRyotElement(
+					getByRole(dialog, "switch", { name: "Also mark 4 earlier unwatched episodes" }),
+				);
 				expect(getByRole(dialog, "button", { name: "Mark 5 episodes watched" })).toBeDefined();
 				clickRyotElement(radio(dialog, "S2 · E1 · Watched"));
 				expect(getByText(dialog, /logged again/)).toBeDefined();
@@ -991,9 +933,7 @@ it.live(
 				addSource(source, "Living room");
 				const form = getByRole(dialog, "form", { name: "Log activity" });
 				clickRyotElement(getByRole(dialog, "combobox", { name: "Season: Season 2" }));
-				const option = getByRole(document.body, "option", { name: "Specials" });
-				void act(() => fireEvent.pointerDown(option, { pointerType: "mouse" }));
-				clickRyotElement(option);
+				chooseSeason("Specials");
 				yield* eventually(() => expect(radio(dialog, "S0 · E1")).toBeDefined());
 				expect(dialogOf()).toBe(dialog);
 				expect(getByRole(dialog, "form", { name: "Log activity" })).toBe(form);
@@ -1011,6 +951,30 @@ it.live(
 						details: { consumedOn: ["Living room"] },
 					}),
 				]);
+			} finally {
+				mounted.view.unmount();
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
+	"starts an episode of another season from its own saved amount",
+	() =>
+		Effect.gen(function* () {
+			const mounted = mountLog({ logger: show, fake: showFake() });
+			try {
+				const dialog = yield* openLog(mounted);
+				clickRyotElement(radio(dialog, "Progress"));
+				const amount = () => getByLabelText(dialog, "How far along?");
+				clickRyotElement(radio(dialog, "Percent"));
+				input(amount(), "30");
+				expect(amount()).toHaveProperty("value", "30");
+				clickRyotElement(getByRole(dialog, "combobox", { name: "Season: Season 2" }));
+				chooseSeason("Season 1");
+				yield* eventually(() => expect(radio(dialog, "S1 · E1")).toBeDefined());
+				clickRyotElement(radio(dialog, "Percent"));
+				expect(amount()).toHaveProperty("value", "");
 			} finally {
 				mounted.view.unmount();
 			}
@@ -1082,18 +1046,21 @@ it.live(
 			});
 			try {
 				const dialog = yield* openLog(mounted);
-				const submit = yield* Effect.promise(() =>
-					waitFor(() => getByRole(dialog, "button", { name: "Mark 601 episodes watched" })),
+				const toggle = yield* Effect.promise(() =>
+					waitFor(() =>
+						getByRole(dialog, "switch", { name: "Also mark 600 earlier unwatched episodes" }),
+					),
 				);
 				expect(mounted.queries.filter((name) => name === "earlier")).toHaveLength(6);
-				clickRyotElement(submit);
+				clickRyotElement(toggle);
+				press(dialog, "Mark 601 episodes watched");
 				yield* eventually(() => expect(mounted.requests).toHaveLength(2));
 				const earlier = Array.from({ length: 600 }, (_, index) => `s1e${index + 1}`);
 				expect(mounted.requests).toMatchObject([
-					{ input: { entry: { kind: "episodes", episodeEntityIds: earlier.slice(0, 500) } } },
+					{ input: { entry: { kind: "episodes", episodeEntityIds: earlier.slice(0, 490) } } },
 					{
 						input: {
-							entry: { kind: "episodes", episodeEntityIds: [...earlier.slice(500), "s2e5"] },
+							entry: { kind: "episodes", episodeEntityIds: [...earlier.slice(490), "s2e5"] },
 						},
 					},
 				]);
@@ -1121,7 +1088,15 @@ it.live(
 						schemaSlug: "podcast",
 						podcastNextUp: {
 							pageInfo: { limit: 1, hasMore: false },
-							items: [{ id: "p71", episodeNumber: 71, name: "Podcast 71", seasonNumber: null }],
+							items: [
+								{
+									...unplayed,
+									id: "p71",
+									episodeNumber: 71,
+									name: "Podcast 71",
+									seasonNumber: null,
+								},
+							],
 						},
 					}),
 				},
@@ -1136,11 +1111,12 @@ it.live(
 				yield* eventually(() => expect(radio(dialog, "E70 · Listened")).toBeDefined());
 				expect(radio(dialog, "E71 · Next up").getAttribute("aria-checked")).toBe("true");
 				clickRyotElement(radio(dialog, "E72"));
-				yield* eventually(() =>
-					expect(
+				const toggle = yield* Effect.promise(() =>
+					waitFor(() =>
 						getByRole(dialog, "switch", { name: "Also mark 1 earlier unlistened episode" }),
-					).toBeDefined(),
+					),
 				);
+				clickRyotElement(toggle);
 				expect(getByText(dialog, "E71. Specials aren't included.")).toBeDefined();
 				press(dialog, "Mark 2 episodes listened");
 				yield* submitted(mounted);
@@ -1227,246 +1203,6 @@ it.live(
 				);
 			} finally {
 				mounted.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-const manga = mediaActivityLogger("manga", { verb: "read", kind: "manga" });
-
-const quickButton = (mounted: ReturnType<typeof mountLog>, name: string) =>
-	Effect.promise(() => waitFor(() => getByRole(mounted.view.container, "button", { name })));
-
-it.live(
-	"keeps the single button when nothing is next up",
-	() =>
-		Effect.gen(function* () {
-			const fake = showFake();
-			const mounted = mountLog({
-				logger: show,
-				fake: {
-					...fake,
-					target: contextTarget({
-						...fake.target,
-						showNextUp: { items: [], pageInfo: { limit: 1, hasMore: false } },
-					}),
-				},
-			});
-			try {
-				yield* eventually(() => expect(mounted.queries).toContain("context"));
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				expect(getByRole(mounted.view.container, "button", { name: "Log activity" })).toBeDefined();
-				expect(
-					queryByRole(mounted.view.container, "button", { name: "More logging options" }),
-				).toBeNull();
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"logs the next show episode in one click",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: show, fake: showFake() });
-			try {
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				const main = yield* quickButton(mounted, "Mark S2 · E5 watched");
-				expect(queryByRole(mounted.view.container, "button", { name: "Log activity" })).toBeNull();
-				clickRyotElement(main);
-				yield* submitted(mounted);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "episodes",
-						when: { kind: "now" },
-						parentEntityId: "entity-1",
-						episodeEntityIds: ["s2e5"],
-					}),
-				]);
-				expect(lastLabel(mounted)).toBe("S2 · E5 watched.");
-				expect(queryByRole(document.body, "dialog")).toBeNull();
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"logs the next podcast episode in one click",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: podcast,
-				fake: {
-					target: contextTarget({
-						name: "Serial",
-						schemaSlug: "podcast",
-						podcastNextUp: {
-							pageInfo: { limit: 1, hasMore: false },
-							items: [{ id: "p72", episodeNumber: 72, seasonNumber: null, name: "Seventy-two" }],
-						},
-					}),
-				},
-			});
-			try {
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				clickRyotElement(yield* quickButton(mounted, "Mark E72 listened"));
-				yield* submitted(mounted);
-				expect(mounted.requests).toEqual<unknown>([
-					operation({
-						kind: "episodes",
-						when: { kind: "now" },
-						episodeEntityIds: ["p72"],
-						parentEntityId: "entity-1",
-					}),
-				]);
-				expect(lastLabel(mounted)).toBe("E72 listened.");
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-for (const [name, logger, target, label, text, position] of [
-	[
-		"anime",
-		anime,
-		{ episodes: 28, position: { position: 12, unit: "episodes" } },
-		"Mark episode 13 watched",
-		"Episode 13 watched.",
-		{ position: 13, unit: "episodes" },
-	],
-	[
-		"manga",
-		manga,
-		{ chapters: 200, position: { position: 113, unit: "chapters" } },
-		"Mark chapter 114 read",
-		"Chapter 114 read.",
-		{ position: 114, unit: "chapters" },
-	],
-] as const) {
-	it.live(
-		`logs the next ${name} position in one click`,
-		() =>
-			Effect.gen(function* () {
-				const mounted = mountLog({ logger, fake: { target: contextTarget(target) } });
-				try {
-					yield* Effect.promise(() => mounted.view.setTime(NOW));
-					clickRyotElement(yield* quickButton(mounted, label));
-					yield* submitted(mounted);
-					expect(mounted.requests).toEqual<unknown>([
-						operation({ position, kind: "progress", entityId: "entity-1", when: { kind: "now" } }),
-					]);
-					expect(lastLabel(mounted)).toBe(text);
-				} finally {
-					mounted.view.unmount();
-				}
-			}),
-		testTimeout,
-	);
-}
-
-it.live(
-	"shows Saving while the quick action is in flight",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({ logger: show, fake: showFake(), accept: () => Effect.never });
-			try {
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				clickRyotElement(yield* quickButton(mounted, "Mark S2 · E5 watched"));
-				const saving = yield* quickButton(mounted, "Saving…");
-				expect(saving.hasAttribute("disabled")).toBe(true);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-it.live(
-	"shows a refused quick submission and lets the user try again",
-	() =>
-		Effect.gen(function* () {
-			const mounted = mountLog({
-				logger: show,
-				fake: showFake(),
-				accept: (attempt) =>
-					attempt === 1
-						? Effect.fail(new RyotClientError({ reason: "operation-failed" }))
-						: Effect.succeed(`submission-${attempt}`),
-			});
-			try {
-				yield* Effect.promise(() => mounted.view.setTime(NOW));
-				clickRyotElement(yield* quickButton(mounted, "Mark S2 · E5 watched"));
-				yield* eventually(() =>
-					expect(getByRole(mounted.view.container, "alert").textContent).toBe(
-						"Couldn't save. Try again.",
-					),
-				);
-				clickRyotElement(yield* quickButton(mounted, "Mark S2 · E5 watched"));
-				yield* submitted(mounted, 2);
-				yield* eventually(() => expect(queryByRole(mounted.view.container, "alert")).toBeNull());
-				expect(mounted.requests[1]).toEqual<unknown>(
-					operation({
-						kind: "episodes",
-						when: { kind: "now" },
-						parentEntityId: "entity-1",
-						episodeEntityIds: ["s2e5"],
-					}),
-				);
-			} finally {
-				mounted.view.unmount();
-			}
-		}),
-	testTimeout,
-);
-
-const QUICK = "Mark S2 · E5 watched";
-
-const quickDisabled = (mounted: ReturnType<typeof mountLog>) =>
-	getByRole(mounted.view.container, "button", { name: QUICK }).hasAttribute("disabled");
-
-const saveQuick = (mounted: ReturnType<typeof mountLog>) =>
-	Effect.gen(function* () {
-		yield* Effect.promise(() => mounted.view.setTime(NOW));
-		clickRyotElement(yield* quickButton(mounted, QUICK));
-		yield* submitted(mounted);
-		expect(lastLabel(mounted)).toBe("S2 · E5 watched.");
-		mounted.saved();
-	});
-
-const contextFetches = (mounted: ReturnType<typeof mountLog>) =>
-	mounted.queries.filter((query) => query === "context").length;
-
-it.live(
-	"keeps the quick action disabled until the context refresh settles",
-	() =>
-		Effect.gen(function* () {
-			const release = yield* Deferred.make<void>();
-			const answer = activityLogQuery(showFake());
-			const mounted = mountLog({
-				logger: show,
-				fake: showFake(),
-				refresh: (request) => Deferred.await(release).pipe(Effect.andThen(answer(request))),
-			});
-			try {
-				yield* saveQuick(mounted);
-				expect(quickDisabled(mounted)).toBe(true);
-				yield* Effect.promise(() => mounted.view.advance(250));
-				yield* eventually(() => expect(contextFetches(mounted)).toBe(2));
-				clickRyotElement(getByRole(mounted.view.container, "button", { name: QUICK }));
-				expect(mounted.requests).toHaveLength(1);
-				expect(quickDisabled(mounted)).toBe(true);
-				yield* Deferred.succeed(release, undefined);
-				yield* eventually(() => expect(quickDisabled(mounted)).toBe(false));
-				clickRyotElement(getByRole(mounted.view.container, "button", { name: QUICK }));
-				yield* submitted(mounted, 2);
-			} finally {
-				mounted.view.unmount();
 			}
 		}),
 	testTimeout,

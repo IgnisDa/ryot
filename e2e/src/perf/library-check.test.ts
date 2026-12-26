@@ -335,7 +335,11 @@ const mediaReads = Effect.fn("mediaReads")(function* (
 			executeRyotQLRecipe(pageClient, pluginClientCatalogRecipe, {}),
 		),
 		"plugin-messages": read((pageClient) =>
-			pageClient.call((c) => c.plugins.messages({ params: { locale: LocaleTag.make("en") } })),
+			pageClient.call((c) =>
+				c.plugins.messages({
+					params: { clientBuild: "e2e", catalogVersion: "", locale: LocaleTag.make("en") },
+				}),
+			),
 		),
 	};
 	const detail: Reads = {

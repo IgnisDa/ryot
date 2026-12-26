@@ -16,6 +16,7 @@ import { positiveInt, trimmedString, type UnknownRecord } from "../../../lib/rec
 import { releaseInstant } from "../../../lib/release-time";
 import { remoteImages } from "../../../lib/remote-images";
 import { normalizeRichDescription } from "../../../lib/rich-description";
+import { searchItem } from "../../../lib/search-item";
 import { fetchVendorJson } from "../../../lib/vendors/http";
 
 type ListennotesHost = Pick<
@@ -141,12 +142,16 @@ const mapSearchItem = (raw: unknown) => {
 	}
 	const publishYear = getPublishYearFromTimestamp(item["earliest_pub_date_ms"]);
 	const image = stringValue(item["image"]);
-	return {
+	return searchItem({
 		title,
 		externalId,
-		...(image === null ? {} : { imageUrl: image }),
-		...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-	};
+		imageUrl: image,
+		description: item["description_original"] ?? item["description"],
+		metadata: [
+			stringValue(item["publisher_original"]) ?? stringValue(item["publisher"]),
+			publishYear,
+		],
+	});
 };
 const mapEpisode = (
 	raw: unknown,

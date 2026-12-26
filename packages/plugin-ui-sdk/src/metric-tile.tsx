@@ -13,7 +13,6 @@ import {
 	percentUnit,
 	useMetricFormat,
 } from "./metric-format";
-import { reportText, useReportBlock } from "./report";
 
 export type MetricDeltaTone = "info" | "danger" | "neutral" | "success";
 
@@ -57,49 +56,6 @@ export function MetricGrid(props: {
 	readonly metrics: readonly Metric[];
 	readonly variant: "tiles" | "plain";
 }) {
-	const t = useT();
-	const format = useMetricFormat();
-	const report = useReportBlock(() => ({
-		kind: "text",
-		lines: props.metrics.map((metric) => {
-			if ("text" in metric) {
-				return [
-					t(
-						kernelMessage("ui.metric.report-figure", {
-							bound: "exact",
-							value: metric.text,
-							label: metric.label,
-						}),
-					),
-					reportText(metric.hint),
-				]
-					.filter(Boolean)
-					.join(" ");
-			}
-			const delta =
-				metric.delta === undefined
-					? undefined
-					: deltaDisplay(t, format, {
-							unit: metric.unit,
-							delta: metric.delta,
-							comparisonLabel: props.comparisonLabel,
-						});
-			return [
-				t(
-					kernelMessage("ui.metric.report-figure", {
-						label: metric.label,
-						value: format.formatMetric(metric.value, metric.unit),
-						bound: metric.atLeast === true && metric.value !== null ? "minimum" : "exact",
-					}),
-				),
-				delta?.text,
-				delta?.comparison,
-				reportText(metric.hint),
-			]
-				.filter(Boolean)
-				.join(" ");
-		}),
-	}));
 	const tiles = props.variant === "tiles";
 	const grid = (
 		<dl
@@ -117,7 +73,7 @@ export function MetricGrid(props: {
 						tiles && "border-r border-b border-border p-4",
 					)}
 				>
-					<dt className="truncate text-label text-text-muted">{metric.label}</dt>
+					<dt className="text-label [overflow-wrap:anywhere] text-text-muted">{metric.label}</dt>
 					<dd className="min-w-0">
 						<MetricFigureValue metric={metric} />
 					</dd>
@@ -137,16 +93,12 @@ export function MetricGrid(props: {
 			))}
 		</dl>
 	);
-	return (
-		<div ref={report} className="contents">
-			{tiles ? (
-				<div className="min-w-0 overflow-hidden rounded-lg border border-border-card bg-surface">
-					{grid}
-				</div>
-			) : (
-				grid
-			)}
+	return tiles ? (
+		<div className="min-w-0 overflow-hidden rounded-lg border border-border-card bg-surface">
+			{grid}
 		</div>
+	) : (
+		grid
 	);
 }
 

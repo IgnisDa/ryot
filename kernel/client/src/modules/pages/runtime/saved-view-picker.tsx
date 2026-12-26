@@ -16,14 +16,17 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import { pagePreferenceChange, preferredPageSearch } from "#/modules/applications/page-preference";
 import { historyEntry } from "#/modules/navigation/history-entry";
+import { useStepBack } from "#/modules/navigation/step-back";
 import {
 	type SavedViewDocument,
 	validateSavedViewSearch,
 } from "#/modules/pages/preparation/saved-view";
+import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/library";
 import { useHostScreenSession } from "#/modules/ui/host-screen-session";
 
 import { navigatePageSearch } from "./page-search";
+import { awaitsDataConsent } from "./plugin-permissions";
 
 export function useSavedViewPicker(
 	loaded: undefined | SavedViewDocument,
@@ -32,6 +35,7 @@ export function useSavedViewPicker(
 	const search = validateSavedViewSearch(location.search);
 	const { q, add } = search;
 	const router = useRouter();
+	const stepBack = useStepBack();
 	const navigate = useNavigate();
 	const { scope, runtime } = useRouteContext({ from: "/_authenticated" });
 	const entryKey = historyEntry(location.state).key;
@@ -43,7 +47,13 @@ export function useSavedViewPicker(
 		loaded?.savedView.entityBrowser?.subject.schemas.length === 1
 			? { slug: subject.slug, owner: subject.owner }
 			: undefined;
-	const addOpen = add === true && schema !== undefined && library !== undefined;
+	const { catalog } = usePluginCatalog();
+	const addOpen =
+		add === true &&
+		schema !== undefined &&
+		library !== undefined &&
+		loaded !== undefined &&
+		!awaitsDataConsent(loaded.prepared.identity, catalog);
 
 	const destinations = useLibraryDestinations(addOpen);
 	const navigateAddSearch = (update: Record<string, null | string>, replace: boolean) =>
@@ -84,13 +94,14 @@ export function useSavedViewPicker(
 			).pipe(Effect.ignore),
 		);
 	};
+	const leaveAdd = () => navigateAddSearch({ q: null, add: null }, true);
 	const closeAdd = () => {
 		if (pushedAdd.current === location.pathname) {
 			pushedAdd.current = undefined;
-			router.history.back();
+			stepBack(leaveAdd);
 			return;
 		}
-		navigateAddSearch({ q: null, add: null }, true);
+		leaveAdd();
 	};
 	const { open, session } = useHostScreenSession<PickEntityRequest, PickEntityOutcome>(
 		{ kind: "cancelled" },
@@ -133,16 +144,16 @@ export function useSavedViewPicker(
 			initialLibrary={library}
 			key={`${viewKey}:${entryKey}`}
 			destinations={destinations.data ?? []}
+			onOpen={(href) => {
+				session?.complete({ kind: "create-requested" });
+				void navigate({ href, replace: true });
+			}}
 			onClose={() => {
 				if (session) {
 					session.complete({ kind: "cancelled" });
 				} else {
 					closeAdd();
 				}
-			}}
-			onCreate={(href) => {
-				session?.complete({ kind: "create-requested" });
-				void navigate({ href, replace: true });
 			}}
 		/>
 	) : null;

@@ -75,7 +75,7 @@ it.live("manages entity reminders from media and fitness pages", () =>
 		yield* mediaFrame.getByRole("button", { exact: true, name: "More actions" }).click();
 		yield* mediaFrame.getByRole("menuitem", { exact: true, name: "Reminders" }).click();
 		yield* visible(mediaHost);
-		yield* mediaHost.getByRole("button", { exact: true, name: "Close reminders" }).click();
+		yield* page.keyboard.press("Escape");
 		yield* mediaHost.waitFor({ state: "hidden" });
 
 		yield* page.goto(`${frontendUrl}/e/${exerciseId}`);

@@ -1,4 +1,4 @@
-import { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import {
 	type EntitySchemaReference,
 	ownerIdentityReference,

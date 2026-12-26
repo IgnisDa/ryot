@@ -1,9 +1,10 @@
 import { readImportCapture, writeImportCapture } from "@ryot-io/plugin-backend-sdk/imports";
+import { OperationRejectedError } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { JsonValue } from "@ryot-io/plugin-kit/schema";
 
 import { catalogMessage } from "../../shared/messages.generated";
-import { toMediaSandboxError } from "../lib/failures";
+import { ownServiceFailure } from "../lib/service-failure";
 import {
 	compareMediaRecords,
 	normalizeMediaFailure,
@@ -13,7 +14,13 @@ import {
 } from "./collection";
 import type { MediaSourceInput, MediaSourceRecord } from "./collection-schemas";
 import { type HttpHost, requestSourceResponse } from "./source-api";
-import { normalizeTraktRecord, parseListUrl, TraktApiKind, traktApiRecordContext } from "./trakt";
+import {
+	normalizeTraktRecord,
+	parseListUrl,
+	TraktApiKind,
+	traktApiRecordContext,
+	traktProfileName,
+} from "./trakt";
 
 const MediaApiTask = Schema.Struct({
 	path: Schema.String,
@@ -64,14 +71,15 @@ export const recoverMediaApiTask = Effect.fn(function* (
 	input: MediaSourceInput,
 	error: unknown,
 	source: string,
+	refuse: typeof ownServiceFailure = ownServiceFailure,
 ) {
 	if (!input.ingestionArtifacts?.captures["carry"]) {
-		return yield* toMediaSandboxError(error);
+		return yield* refuse(source, error);
 	}
 	const state = yield* loadMediaApiState(input, []);
 	const [task, ...tasks] = state.tasks;
 	if (!task) {
-		return yield* toMediaSandboxError(error);
+		return yield* refuse(source, error);
 	}
 	const failure = normalizeMediaFailure({
 		stage: "source_fetch",
@@ -92,11 +100,12 @@ export const collectTraktApi = Effect.fn(function* (
 	const listPath =
 		mode === "list"
 			? yield* Effect.try({
-					catch: toMediaSandboxError,
 					try: () => parseListUrl(String(input.settings["url"])),
+					catch: () =>
+						new OperationRejectedError({ reason: catalogMessage("import-failure.trakt-list-url") }),
 				})
 			: null;
-	const user = `/users/${encodeURIComponent(String(input.settings["username"]))}`;
+	const user = `/users/${encodeURIComponent(traktProfileName(String(input.settings["username"])))}`;
 	const initial: MediaApiTask[] = listPath
 		? [
 				{

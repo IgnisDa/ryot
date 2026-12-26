@@ -49,6 +49,7 @@ it("preloads the bootstrap and reachable runtime modules while leaving lazy code
 		`/api/page-bundles/${"a".repeat(64)}/public/shared.js`,
 		`/api/page-bundles/${"b".repeat(64)}/public/module.js`,
 	]);
+	expect(document.preloads).toEqual([]);
 	expect(document.importMap.imports["unused-sdk"]).toBe(
 		`/api/page-bundles/${"a".repeat(64)}/public/unused.js`,
 	);

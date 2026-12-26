@@ -4,8 +4,16 @@ import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-bac
 import { DateTime, Effect, Option } from "@ryot-io/plugin-kit/effect";
 
 import { collectGenreNames, mediaGenreGroups } from "../../../lib/media-genres";
-import { recordsValue, scaledRating, type UnknownRecord } from "../../../lib/records";
+import {
+	positiveInt,
+	positiveNumber,
+	recordsValue,
+	scaledRating,
+	type UnknownRecord,
+} from "../../../lib/records";
 import { normalizeRichDescription } from "../../../lib/rich-description";
+import { searchItem } from "../../../lib/search-item";
+import { searchWithYear } from "../../../lib/search-year";
 import {
 	imageUrlValue,
 	mangaUpdatesGet,
@@ -28,44 +36,47 @@ const parsePublishYear = (value: unknown) => {
 };
 
 export const search = defineProviderOperation("search", (input, host) =>
-	mangaUpdatesPost(
-		host,
-		"/series/search",
-		{ page: input.page, search: input.query, perpage: input.pageSize },
-		"search",
-	).pipe(
-		Effect.map((payloadValue) => {
-			const payload = asRecord(payloadValue);
-			const totalItems = searchTotalItems(payload);
-			const results = payload?.["results"];
-			const items = asArray(results).flatMap((item) => {
-				const itemRecord = asRecord(item);
-				const record = asRecord(itemRecord?.["record"]);
-				if (!record) {
-					return [];
-				}
-				const idValue = numberValue(record["series_id"]);
-				const seriesId = idValue === null ? null : Math.trunc(idValue);
-				if (seriesId === null || seriesId <= 0) {
-					return [];
-				}
-				const title = stringValue(itemRecord?.["hit_title"]);
-				if (!title) {
-					return [];
-				}
-				const image = imageUrlValue(record["image"]);
-				const publishYear = parsePublishYear(record["year"]);
-				return [
-					{
-						title,
-						externalId: String(seriesId),
-						...(image === null ? {} : { imageUrl: image }),
-						...(publishYear === null ? {} : { metadata: [publishYear] as const }),
-					},
-				];
-			});
-			return { items, details: searchPageDetails(input, totalItems) };
-		}),
+	searchWithYear(input, ({ page, year, query, pageSize }) =>
+		mangaUpdatesPost(
+			host,
+			"/series/search",
+			{ page, search: query, perpage: pageSize, ...(year === null ? {} : { year: String(year) }) },
+			"search",
+		).pipe(
+			Effect.map((payloadValue) => {
+				const payload = asRecord(payloadValue);
+				const totalItems = searchTotalItems(payload);
+				const results = payload?.["results"];
+				const items = asArray(results).flatMap((item) => {
+					const itemRecord = asRecord(item);
+					const record = asRecord(itemRecord?.["record"]);
+					if (!record) {
+						return [];
+					}
+					const idValue = numberValue(record["series_id"]);
+					const seriesId = idValue === null ? null : Math.trunc(idValue);
+					if (seriesId === null || seriesId <= 0) {
+						return [];
+					}
+					const title = stringValue(itemRecord?.["hit_title"]);
+					if (!title) {
+						return [];
+					}
+					const image = imageUrlValue(record["image"]);
+					const publishYear = parsePublishYear(record["year"]);
+					return [
+						searchItem({
+							title,
+							imageUrl: image,
+							metadata: [publishYear],
+							externalId: String(seriesId),
+							description: record["description"],
+						}),
+					];
+				});
+				return { items, details: searchPageDetails({ page, pageSize }, totalItems) };
+			}),
+		),
 	),
 );
 
@@ -84,7 +95,7 @@ const extractStatus = (input: unknown) => {
 	const firstToken = parts[0];
 	const statusToken = parts[2];
 	const parsedVolumes = Number(firstToken);
-	const volumes = Number.isFinite(parsedVolumes) ? Math.max(0, Math.trunc(parsedVolumes)) : null;
+	const volumes = positiveInt(parsedVolumes);
 	const productionStatus =
 		statusToken?.startsWith("(") && statusToken.endsWith(")") && statusToken.length > 2
 			? statusToken.slice(1, -1)
@@ -172,7 +183,7 @@ export const details = defineProviderOperation("details", (input, host) =>
 				images: collectImages(payload?.["image"]),
 				sourceUrl: typeof url === "string" ? url : null,
 				publishYear: parsePublishYear(payload?.["year"]),
-				chapters: numberValue(payload?.["latest_chapter"]),
+				chapters: positiveNumber(payload?.["latest_chapter"]),
 				providerRating: scaledRating(numberValue(payload?.["bayesian_rating"]), 10),
 				description: yield* normalizeRichDescription(description, "https://www.mangaupdates.com"),
 			},

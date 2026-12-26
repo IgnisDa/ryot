@@ -1,10 +1,7 @@
 import type { ManagedAssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { EntityEditorSaveRequest } from "@ryot-io/contract/modules/entities/editor";
 import { MAX_INTEREST_ENTITY_IDS } from "@ryot-io/contract/modules/live-updates/messages";
-import {
-	EntitySchemaReference,
-	SavedViewReference,
-} from "@ryot-io/contract/modules/plugins/references";
+import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import type {
 	PluginDescribeRequest,
 	PluginExecutionRequest,
@@ -27,6 +24,7 @@ import {
 	type EntityWatch,
 	entityWatchLevels,
 	type KernelShortcut,
+	PickEntityRequest,
 	PLUGIN_HEADER_TITLE_MAX,
 	type PluginBridgeBackgroundOperationSettled,
 	type PluginBridgeCaptureResult,
@@ -137,10 +135,14 @@ const normalizeHeaderTitle = (title: DisplayText) => {
 		: trimmed;
 };
 
+type OpenOverlays = Omit<PluginBridgeOverlayState, "type">;
+
 type PluginCodeContributor = Extract<
 	ClientPageContext["contributors"][number],
 	{ readonly kind: "plugin" }
 >;
+
+const noOverlays: OpenOverlays = { count: 0, covering: 0 };
 
 export const createPluginRuntime = (
 	port: MessagePort,
@@ -165,7 +167,7 @@ export const createPluginRuntime = (
 	let state: PluginRuntimeState = "ready";
 	let terminalReason: undefined | RyotClientErrorReason;
 	let dismissOverlay = noOverlayToDismiss;
-	let overlayCount = 0;
+	let overlays: OpenOverlays = noOverlays;
 	let contentHeight: number | undefined;
 	let postedContentHeight: number | undefined;
 	const publishContentHeight = () => {
@@ -285,8 +287,8 @@ export const createPluginRuntime = (
 		rejectPending("disposed");
 		pageShortcuts.clear();
 		publishPageShortcuts();
-		overlayCount = 0;
-		post({ count: 0, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+		overlays = noOverlays;
+		post({ ...overlays, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 		interestOwners.clear();
 		publishInterest();
 		navigation.publishTitle(null);
@@ -479,9 +481,9 @@ export const createPluginRuntime = (
 		}
 	};
 	const pickEntity = (request: RyotPickEntityRequest) =>
-		Schema.decodeEffect(EntitySchemaReference)(request.schema).pipe(
+		Schema.decodeEffect(PickEntityRequest)(request).pipe(
 			Effect.mapError(() => new RyotClientError({ reason: "invalid-request" })),
-			Effect.flatMap((schema) => sendRequest({ ...request, schema, type: "pick-entity-screen" })),
+			Effect.flatMap((decoded) => sendRequest({ ...decoded, type: "pick-entity-screen" })),
 		);
 	const editCollection = (request: EditCollectionRequest) =>
 		sendRequest({ ...request, type: "edit-collection-screen" });
@@ -544,10 +546,10 @@ export const createPluginRuntime = (
 			setDismissHandler: (handler) => {
 				dismissOverlay = handler;
 			},
-			setCount: (count) => {
-				overlayCount = count;
+			setOpen: (open) => {
+				overlays = open;
 				if (state === "active") {
-					post({ count, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+					post({ ...open, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 				}
 			},
 		},
@@ -659,8 +661,8 @@ export const createPluginRuntime = (
 		const activating = state === "ready";
 		hasLocation = true;
 		activate();
-		if (activating && overlayCount > 0) {
-			post({ count: overlayCount, type: "overlay-state" } satisfies PluginBridgeOverlayState);
+		if (activating && overlays.count > 0) {
+			post({ ...overlays, type: "overlay-state" } satisfies PluginBridgeOverlayState);
 		}
 		if (activating) {
 			publishContentHeight();
@@ -737,6 +739,7 @@ export const createPluginRuntime = (
 					navigationStore.setViewport({
 						safeAreaTop: message.safeAreaTop,
 						safeAreaBottom: message.safeAreaBottom,
+						...(message.inlineBox === undefined ? {} : { inlineBox: message.inlineBox }),
 					});
 					return;
 				case "page-refresh":

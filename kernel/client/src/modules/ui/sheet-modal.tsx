@@ -6,6 +6,7 @@ import type { ReactNode, RefObject } from "react";
 const sizeClasses = {
 	lg: "md:h-[85%] md:max-w-5xl",
 	full: "md:h-full md:max-w-none",
+	tall: "md:h-[85%] md:max-w-2xl",
 	md: "md:max-h-[85%] md:max-w-2xl",
 } as const;
 

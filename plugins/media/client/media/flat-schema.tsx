@@ -5,8 +5,9 @@ import type { SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
 import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import type { ReactNode } from "react";
 
-import { sameMediaPosition } from "../../shared/consumption";
+import { type MediaProgress, sameMediaPosition } from "../../shared/consumption";
 import type { MediaLifecycleState } from "../../shared/lifecycle-expressions";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type {
 	MediaFlatActivityEvent,
 	MediaUnlinkedCreatorsOverview,
@@ -16,10 +17,10 @@ import {
 	mediaActivityRunLabel,
 	type MediaFlatActivityCopy,
 	mediaPositionLabel,
+	mediaProgressLabel,
 } from "./activity-copy";
 import { mediaActivityDetailsLabel } from "./activity-details";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
-import type { MediaActivityLogger } from "./activity-log/state";
 import {
 	MediaActivityReviewDetail,
 	type MediaActivityRowRender,
@@ -102,18 +103,18 @@ export type MediaOverviewRail = {
 		  }) => ReactNode);
 };
 
-type FlatSummary = MediaSummaryValue & {
-	readonly state: MediaLifecycleState;
-	readonly progressPercent: null | number;
-	readonly collections: { readonly items: readonly { readonly id: string }[] };
-};
+type FlatSummary = MediaProgress &
+	MediaSummaryValue & {
+		readonly state: MediaLifecycleState;
+		readonly collections: { readonly items: readonly { readonly id: string }[] };
+	};
 
-type FlatPresentation = MediaSavedViewPresentationSubject & {
-	readonly state: MediaLifecycleState;
-	readonly publishDate: null | string;
-	readonly publishYear: null | number;
-	readonly progressPercent: null | number;
-};
+type FlatPresentation = MediaProgress &
+	MediaSavedViewPresentationSubject & {
+		readonly state: MediaLifecycleState;
+		readonly publishDate: null | string;
+		readonly publishYear: null | number;
+	};
 
 type MediaFlatActivityResult<Extra = unknown> = {
 	readonly truncated: boolean;
@@ -132,7 +133,7 @@ type MediaFlatSchemaDescriptor<
 > = {
 	readonly aspect: EntityArtworkShape;
 	readonly creditCopy: MediaCreditCopy;
-	readonly logActivity: MediaActivityLogger;
+	readonly logActivity: MediaActivityProfile;
 	readonly group?: { readonly actionLabel: LocalMessage };
 	readonly overviewLeading?: MediaOverviewSummarySection<Summary>;
 	readonly overviewTrailing?: MediaOverviewSummarySection<Summary>;
@@ -157,12 +158,10 @@ type MediaFlatSchemaDescriptor<
 };
 
 const lifecycleLabel = (text: MediaText, media: { readonly state: MediaLifecycleState }) =>
-	media.state === "untracked" ? undefined : mediaFlatLifecycleLabel(text, media.state);
+	mediaFlatLifecycleLabel(text, media.state);
 
 const summaryProgress = (summary: FlatSummary) =>
-	summary.state === "in_progress" && summary.progressPercent !== null
-		? { percent: summary.progressPercent }
-		: undefined;
+	summary.state === "in_progress" ? summary : undefined;
 
 export const defineFlatMediaSchema = <
 	Summary extends FlatSummary,
@@ -248,7 +247,7 @@ export const defineFlatMediaSchema = <
 		if (row.type === "progress") {
 			return row.position === null
 				? activityCopy.rowLabels.progress(row.percent, row.extra)
-				: mediaPositionLabel(text, row.position);
+				: mediaPositionLabel(copy, row.position);
 		}
 		if (row.type === "snapshot") {
 			return activityCopy.snapshot.label;
@@ -256,7 +255,7 @@ export const defineFlatMediaSchema = <
 		return row.position !== undefined
 			? text("activity.row-with-position", {
 					label: activityCopy.rowLabels.review,
-					position: mediaPositionLabel(text, row.position),
+					position: mediaPositionLabel(copy, row.position),
 				})
 			: activityCopy.rowLabels.review;
 	};
@@ -299,7 +298,7 @@ export const defineFlatMediaSchema = <
 				timeline={view.timeline}
 				render={activityRender(copy)}
 				recordLabel={activityCopy.recordLabel}
-				partial={view.summary.span.bound === "partial"}
+				partial={view.summary.span?.bound === "partial"}
 				figures={mediaFlatActivityFigures(copy, view.summary, {
 					measure: descriptor.measureFigure,
 					completions: activityCopy.completionsLabel,
@@ -415,24 +414,23 @@ export const defineFlatMediaSchema = <
 		const { data } = props;
 		const copy = useMediaCopy();
 		const release = mediaReleaseLabel(data);
-		const progress =
-			data.state === "in_progress" && data.progressPercent !== null
-				? descriptor.activityCopy(copy).progressLabel(data.progressPercent)
-				: undefined;
+		const progress = data.state === "in_progress" ? mediaProgressLabel(copy, data) : undefined;
 		return (
 			<MediaTitleFacts
 				release={release}
 				detail={progress}
 				compact={props.compact}
-				status={lifecycleLabel(copy.text, data)}
 				facts={descriptor.presentationFacts(data, copy)}
+				status={{ tracked: data.state !== "untracked", label: lifecycleLabel(copy.text, data) }}
 			/>
 		);
 	}
 
 	const presentations = defineMediaPresentationPair({
 		Facts,
+		markable: (data) => data,
 		aspect: descriptor.aspect,
+		logger: descriptor.logActivity,
 		source: () => recipes.presentationSource,
 	});
 

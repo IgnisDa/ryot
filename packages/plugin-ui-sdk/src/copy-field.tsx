@@ -85,7 +85,7 @@ export function CopyField(props: {
 					<code
 						{...valueProps}
 						tabIndex={0}
-						className="min-h-8 min-w-0 flex-1 px-2.5 py-1.5 font-mono text-body leading-5 break-all text-text select-all focus-visible:outline-none pointer-coarse:min-h-10"
+						className="min-h-8 min-w-0 flex-1 px-2.5 py-1.5 font-mono text-body leading-5 break-all whitespace-pre-wrap text-text select-all focus-visible:outline-none pointer-coarse:min-h-10"
 					>
 						{props.value}
 					</code>

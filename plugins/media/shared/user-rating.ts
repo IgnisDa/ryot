@@ -34,6 +34,13 @@ export const averageUserRating = (alias: string, entityId: Column, schemaPluginI
 	return average(review, reviewRating(review), { where });
 };
 
+/** The rating of the person's most recent rated review. */
+export const latestUserRating = (alias: string, entityId: Column, schemaPluginId: Column) => {
+	const { where, review } = reviewsOf(alias, entityId, schemaPluginId);
+	const rating = reviewRating(review);
+	return latestEventField(review, { select: rating, where: and(where, isNotNull(rating)) });
+};
+
 export const latestReviewText = (alias: string, entityId: Column, schemaPluginId: Column) => {
 	const { where, review } = reviewsOf(alias, entityId, schemaPluginId);
 	const text = propertyText(review, "text");

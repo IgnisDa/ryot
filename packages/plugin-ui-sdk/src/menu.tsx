@@ -4,6 +4,8 @@ import clsx from "clsx";
 import { type ReactElement, type ReactNode, useRef, useState } from "react";
 
 import { AppIcon } from "./icon";
+import { popupFadeClass } from "./popup-motion";
+import { focusLeft, returnFocusTo } from "./return-focus";
 import { ShortcutScopeContext, useOverlayScope } from "./shortcut";
 
 export type MenuItem = {
@@ -28,8 +30,10 @@ export function Menu(props: {
 	readonly matchTriggerWidth?: boolean | undefined;
 }) {
 	const [open, setOpen] = useState(false);
+	const popup = useRef<HTMLDivElement>(null);
+	const trigger = useRef<HTMLButtonElement>(null);
 	const actions = useRef<BaseMenu.Root.Actions>(null);
-	const overlay = useOverlayScope(open, () => actions.current?.close());
+	const overlay = useOverlayScope(open, () => actions.current?.close(), { popover: true });
 	const checkedKey = props.items.find((item) => item.checked === true)?.key;
 	const items = props.items.map((item) => {
 		const itemProps = {
@@ -70,7 +74,7 @@ export function Menu(props: {
 			actionsRef={actions}
 			onOpenChange={(next) => setOpen(next)}
 		>
-			<BaseMenu.Trigger render={props.trigger} />
+			<BaseMenu.Trigger ref={trigger} render={props.trigger} />
 			<BaseMenu.Portal>
 				<ShortcutScopeContext value={overlay.scope}>
 					<BaseMenu.Positioner
@@ -80,8 +84,11 @@ export function Menu(props: {
 						align={props.align ?? "end"}
 					>
 						<BaseMenu.Popup
+							ref={popup}
 							aria-label={props.label}
+							finalFocus={() => (focusLeft(popup) ? false : returnFocusTo(trigger))}
 							className={clsx(
+								popupFadeClass,
 								"flex max-h-(--available-height) max-w-(--available-width) flex-col overflow-y-auto overscroll-contain rounded-lg border border-border bg-raised p-1 shadow-raised outline-none",
 								props.matchTriggerWidth === true ? "w-(--anchor-width)" : "w-56",
 							)}

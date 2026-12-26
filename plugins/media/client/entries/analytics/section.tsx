@@ -1,11 +1,20 @@
 import {
 	type AnalyticsSectionProps,
+	PluginLink,
 	useDrillRequest,
 	usePeriodCaption,
 	useRyotViewport,
 } from "@ryot-io/plugin-client-sdk/plugin";
 import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
-import { Button, QueryStatus, StatusMessage, Tabs } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	buttonClassName,
+	EmptyState,
+	QueryStatus,
+	StatusMessage,
+	Tabs,
+} from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { useState } from "react";
 
 import { MediaAnalyticsCharts } from "../../analytics/charts";
@@ -14,10 +23,11 @@ import type {
 	RecordsDrillRequest,
 	SummaryChartsProps,
 } from "../../analytics/model";
-import { mediaAnalyticsSummaryQuery } from "../../analytics/queries";
+import { mediaAnalyticsSummaryQuery, mediaRecordedQuery } from "../../analytics/queries";
 import { MediaAnalyticsRankings } from "../../analytics/rankings";
 import { MediaAnalyticsRecords } from "../../analytics/records";
 import { MediaAnalyticsSummary } from "../../analytics/summary";
+import { AddTitleMenu } from "../../home/add-title";
 import { useMediaMessages } from "../../messages";
 import { shortVideoAppsQuery } from "../../short-videos/queries";
 import { ShortVideoTrend } from "../../short-videos/trend";
@@ -28,6 +38,10 @@ export default function MediaAnalyticsSection(props: AnalyticsSectionProps) {
 	const { compact } = useRyotViewport();
 	const summary = useRyotQuery(mediaAnalyticsSummaryQuery, props);
 	const [tab, setTab] = useState<AnalyticsTab>("charts");
+	const recorded = useRyotQuery(mediaRecordedQuery);
+	if (recorded.data === false) {
+		return <NothingRecorded />;
+	}
 	return (
 		<QueryStatus query={summary} onRetry={summary.refetch}>
 			{(data) => (
@@ -63,6 +77,27 @@ function ProcessingNotice(props: { readonly processing: MediaAnalyticsProcessing
 	return props.processing === "failed" ? (
 		<StatusMessage tone="error">{text("analytics.processing.failed")}</StatusMessage>
 	) : null;
+}
+
+function NothingRecorded() {
+	const text = useMediaMessages();
+	return (
+		<EmptyState
+			title={text("analytics.section.empty-title")}
+			icon={<AppIcon size="lg" name="chart-column" />}
+			action={
+				<>
+					<AddTitleMenu variant="button" />
+					<PluginLink
+						className={buttonClassName("secondary")}
+						to={{ kind: "kernel-page", page: "import-data" }}
+					>
+						{text("home.first-run.import")}
+					</PluginLink>
+				</>
+			}
+		/>
+	);
 }
 
 function MediaAnalyticsContent(props: {

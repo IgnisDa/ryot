@@ -1,13 +1,22 @@
+import type {
+	AuthoredProviderLibraryMembership,
+	ProviderLibraryMembership,
+} from "@ryot-io/contract/modules/entity-providers/schemas";
 import {
 	type AuthoredEntitySchemaBrowse,
 	type EntitySchemaBrowse,
 	resolveBrowseField,
 } from "@ryot-io/contract/modules/filters/browse";
-import type { PluginManifest, PluginProjection } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type ManifestText,
 	stampPropertySchema,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type {
+	EntityEditorDeclaration,
+	PluginEntityEditor,
+} from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
+import type { PluginProjection } from "@ryot-io/contract/modules/plugins/manifest/projections";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type DeclaredEntitySchemaReference,
@@ -21,6 +30,8 @@ import { mapRowSourceQueryReferences } from "@ryot-io/contract/modules/ryotql/ro
 import {
 	AuthoredEntityBrowserSavedViewSettings,
 	AuthoredResultsTableSavedViewSettings,
+	type AuthoredSavedViewTableColumn,
+	mapColumnTexts,
 } from "@ryot-io/contract/modules/saved-views/schemas";
 import { PluginId } from "@ryot-io/contract/schema/brands";
 import { JsonValue } from "@ryot-io/contract/schema/json";
@@ -69,9 +80,8 @@ export const materializeSavedView = (
 	const rendererName = definition.renderer.name;
 	const invalidSettings = () =>
 		new Error(`Invalid saved view ${definition.slug}: invalid ${rendererName} settings`);
-	const stampColumns = <Column extends { readonly label: ManifestText }>(
-		columns: Arr.NonEmptyReadonlyArray<Column>,
-	) => Arr.map(columns, (column) => ({ ...column, label: stampNamespace(pluginId, column.label) }));
+	const stampColumns = (columns: Arr.NonEmptyReadonlyArray<AuthoredSavedViewTableColumn>) =>
+		Arr.map(columns, (column) => mapColumnTexts(column, (text) => stampNamespace(pluginId, text)));
 	let settings: typeof definition.settings;
 	if (rendererName === "entity-browser" || rendererName === "collection-browser") {
 		const decoded = Schema.decodeUnknownResult(AuthoredEntityBrowserSavedViewSettings)(
@@ -124,6 +134,7 @@ export const materializeCalendarSource = (
 	...(definition.instantAt === undefined ? {} : { instantAt: definition.instantAt }),
 	art: definition.art ?? null,
 	done: definition.done ?? null,
+	opens: definition.opens ?? null,
 	precision: definition.precision,
 	query: mapRowSourceQueryReferences(definition.query, resolveSelfReference(pluginId)),
 	caption:
@@ -132,6 +143,13 @@ export const materializeCalendarSource = (
 			: {
 					params: definition.caption.params,
 					text: stampNamespace(pluginId, definition.caption.text),
+				},
+	together:
+		definition.together === undefined
+			? null
+			: {
+					params: definition.together.params,
+					text: stampNamespace(pluginId, definition.together.text),
 				},
 	subject: {
 		entityAlias: definition.subject.entityAlias,
@@ -172,6 +190,38 @@ const stampProjection = <Projection extends PluginProjection>(
 					propertiesSchema: stampPropertySchema(pluginId, projection.propertiesSchema),
 				},
 			};
+
+const stampLibrary = (
+	pluginId: string,
+	{ bulkActions, entryActions, ...library }: typeof AuthoredProviderLibraryMembership.Type,
+): ProviderLibraryMembership => ({
+	...library,
+	entryActions: entryActions.map((action) => ({
+		...action,
+		label: stampNamespace(pluginId, action.label),
+	})),
+	...(bulkActions
+		? {
+				bulkActions: bulkActions.map(({ label, warning, ...action }) => ({
+					...action,
+					label: stampNamespace(pluginId, label),
+					...(warning ? { warning: stampNamespace(pluginId, warning) } : {}),
+				})),
+			}
+		: {}),
+});
+
+const stampEditor = (
+	pluginId: string,
+	{ createTitle, relationships, ...editor }: PluginEntityEditor,
+): EntityEditorDeclaration => ({
+	...editor,
+	...(createTitle ? { createTitle: stampNamespace(pluginId, createTitle) } : {}),
+	relationships: relationships.map(({ name, ...relationship }) => ({
+		...relationship,
+		...(name ? { name: stampNamespace(pluginId, name) } : {}),
+	})),
+});
 
 export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) => ({
 	providers: manifest.providers.map(({ slug, rootEntitySchemaSlug }) => ({
@@ -221,46 +271,36 @@ export const revisionDefinitions = (pluginId: string, manifest: PluginManifest) 
 				}))
 			: [],
 	),
-	entitySchemas: manifest.entitySchemas.map(({ browse, library, restriction, ...definition }) => ({
-		...(restriction
-			? { restriction: { ...restriction, label: stampNamespace(pluginId, restriction.label) } }
-			: {}),
-		...(library
-			? {
-					library: {
-						...library,
-						entryEvent:
-							library.entryEvent === null
-								? null
-								: {
-										...library.entryEvent,
-										label: stampNamespace(pluginId, library.entryEvent.label),
-									},
-					},
-				}
-			: {}),
-		...definition,
-		pluginId,
-		...(browse
-			? {
-					browse: materializeBrowse(
-						browse,
-						pluginId,
-						manifest.providers.filter(
-							({ rootEntitySchemaSlug }) => rootEntitySchemaSlug === definition.slug,
-						),
-					),
-				}
-			: {}),
-		mergeIdentityProperties: definition.mergeIdentityProperties ?? [],
-		propertiesSchema: stampPropertySchema(pluginId, definition.propertiesSchema),
-		eventSchemas: definition.eventSchemas.map(({ projection, ...eventSchema }) => ({
-			...eventSchema,
+	entitySchemas: manifest.entitySchemas.map(
+		({ browse, editor, library, restriction, ...definition }) => ({
+			...(editor ? { editor: stampEditor(pluginId, editor) } : {}),
+			...(restriction
+				? { restriction: { ...restriction, label: stampNamespace(pluginId, restriction.label) } }
+				: {}),
+			...(library ? { library: stampLibrary(pluginId, library) } : {}),
+			...definition,
 			pluginId,
-			...stampProjection(pluginId, projection),
-			propertiesSchema: stampPropertySchema(pluginId, eventSchema.propertiesSchema),
-		})),
-	})),
+			...(browse
+				? {
+						browse: materializeBrowse(
+							browse,
+							pluginId,
+							manifest.providers.filter(
+								({ rootEntitySchemaSlug }) => rootEntitySchemaSlug === definition.slug,
+							),
+						),
+					}
+				: {}),
+			mergeIdentityProperties: definition.mergeIdentityProperties ?? [],
+			propertiesSchema: stampPropertySchema(pluginId, definition.propertiesSchema),
+			eventSchemas: definition.eventSchemas.map(({ projection, ...eventSchema }) => ({
+				...eventSchema,
+				pluginId,
+				...stampProjection(pluginId, projection),
+				propertiesSchema: stampPropertySchema(pluginId, eventSchema.propertiesSchema),
+			})),
+		}),
+	),
 });
 
 export const mergeManifestDefinitions = (

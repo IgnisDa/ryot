@@ -15,7 +15,19 @@ export const mediaImportedCopyKey = (
 			? ["import", source, sourceId]
 			: ["integration", integrationSourceKey, sourceId],
 	);
-const mediaFormats = ["digital", "dvd", "blu-ray", "uhd-blu-ray", "physical"] as const;
+const mediaFormats = [
+	"digital",
+	"dvd",
+	"blu-ray",
+	"uhd-blu-ray",
+	"hardcover",
+	"paperback",
+	"ebook",
+	"cd",
+	"vinyl",
+	"cassette",
+	"physical",
+] as const;
 const mediaResolutions = ["480", "576", "720", "1080", "2160", "4320"] as const;
 const mediaScanTypes = ["progressive", "interlaced"] as const;
 const mediaHdrFormats = ["sdr", "hdr10", "hdr10-plus", "hlg", "dolby-vision"] as const;
@@ -49,6 +61,7 @@ export const mediaAudioChannels = [
 	"7.1",
 ] as const;
 const specificationLabels = {
+	cd: catalogMessage("ownership.choice.cd"),
 	aac: catalogMessage("ownership.choice.aac"),
 	ac3: catalogMessage("ownership.choice.ac3"),
 	dts: catalogMessage("ownership.choice.dts"),
@@ -61,11 +74,16 @@ const specificationLabels = {
 	lpcm: catalogMessage("ownership.choice.lpcm"),
 	opus: catalogMessage("ownership.choice.opus"),
 	hdr10: catalogMessage("ownership.choice.hdr10"),
+	ebook: catalogMessage("ownership.choice.ebook"),
+	vinyl: catalogMessage("ownership.choice.vinyl"),
 	"dts-x": catalogMessage("ownership.choice.dts-x"),
 	truehd: catalogMessage("ownership.choice.truehd"),
 	digital: catalogMessage("ownership.choice.digital"),
 	"blu-ray": catalogMessage("ownership.choice.blu-ray"),
+	cassette: catalogMessage("ownership.choice.cassette"),
 	physical: catalogMessage("ownership.choice.physical"),
+	hardcover: catalogMessage("ownership.choice.hardcover"),
+	paperback: catalogMessage("ownership.choice.paperback"),
 	"dts-hd-ma": catalogMessage("ownership.choice.dts-hd-ma"),
 	interlaced: catalogMessage("ownership.choice.interlaced"),
 	"dts-hd-hra": catalogMessage("ownership.choice.dts-hd-hra"),
@@ -94,6 +112,39 @@ export const MediaCopyDetails = Schema.Struct({
 });
 
 export type MediaCopyDetails = typeof MediaCopyDetails.Type;
+
+type MediaFormat = (typeof mediaFormats)[number];
+
+const formatsByKind: Readonly<Record<string, readonly MediaFormat[]>> = {
+	...Object.fromEntries(
+		["book", "manga", "comic-book"].map((slug) => [slug, ["hardcover", "paperback", "ebook"]]),
+	),
+	...Object.fromEntries(
+		["music", "audiobook", "podcast", "podcast-episode"].map((slug) => [
+			slug,
+			["digital", "cd", "vinyl", "cassette"],
+		]),
+	),
+	...Object.fromEntries(
+		["video-game", "visual-novel"].map((slug) => [slug, ["digital", "physical"]]),
+	),
+};
+
+const filmFormats: readonly MediaFormat[] = [
+	"digital",
+	"dvd",
+	"blu-ray",
+	"uhd-blu-ray",
+	"physical",
+];
+
+/** The formats a copy of a title of `entitySchemaSlug` comes in. */
+export const mediaCopyFormats = (entitySchemaSlug: string) =>
+	formatsByKind[entitySchemaSlug] ?? filmFormats;
+
+/** Whether a copy has a picture and sound to describe, as one of a film or episode does. */
+export const hasMediaCopySpecifications = (entitySchemaSlug: string) =>
+	formatsByKind[entitySchemaSlug] === undefined;
 
 export const MediaCopyProperties = Schema.Struct({
 	...MediaCopyDetails.fields,

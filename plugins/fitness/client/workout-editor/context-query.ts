@@ -25,6 +25,7 @@ export const loadWorkoutEditorContext = (client: RyotClient) =>
 	).pipe(
 		Effect.map(({ account, settings }): WorkoutEditorContext => ({
 			settings,
+			timeZone: account.preferences.timeZone,
 			pro: isEntitled(account.entitlements, "pro"),
 		})),
 	);

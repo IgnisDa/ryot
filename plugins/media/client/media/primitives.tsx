@@ -1,7 +1,12 @@
-import { type RyotQueryResult, type Text, useRyot } from "@ryot-io/plugin-client-sdk/react";
+import {
+	createRyotMutation,
+	type RyotQueryResult,
+	type Text,
+	useRyotMutation,
+} from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { Button, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import { MarkdownContent } from "@ryot-io/plugin-ui-sdk/markdown";
+import { MarkdownContent, markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
 import { SyncCountLine } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
@@ -9,6 +14,8 @@ import { type ReactNode, useState } from "react";
 import { useMediaMessages } from "../messages";
 import type { MediaSummaryFact } from "./summary-state";
 import type { MediaSyncCounts } from "./sync-counts";
+
+export type MediaLabelledFact = { readonly value: ReactNode } & Omit<MediaSummaryFact, "value">;
 
 export function MediaProgressBar(props: { readonly percent: number }) {
 	const text = useMediaMessages();
@@ -20,20 +27,6 @@ export function MediaProgressBar(props: { readonly percent: number }) {
 			value={props.percent}
 			label={text("primitives.progress")}
 		/>
-	);
-}
-
-export function MediaMarkdown(props: { readonly text: string }) {
-	const { error, openLink } = useMediaOpenLink();
-	return (
-		<>
-			<MarkdownContent text={props.text} onOpenLink={openLink} />
-			{error === null ? null : (
-				<p role="alert" className="text-label text-text-muted">
-					{error}
-				</p>
-			)}
-		</>
 	);
 }
 
@@ -50,6 +43,19 @@ export function MediaLoadError(props: { readonly message: Text; readonly onRetry
 			}
 		/>
 	);
+}
+
+const openExternalLink = createRyotMutation<{ readonly url: string }, void>(({ input, client }) =>
+	client.links.open(input).pipe(Effect.asVoid),
+);
+
+export function useMediaOpenLink() {
+	const text = useMediaMessages();
+	const { error, mutate } = useRyotMutation(openExternalLink);
+	return {
+		openLink: (url: string) => mutate({ url }),
+		error: error === null ? null : text("primitives.link-failed"),
+	};
 }
 
 export function MediaRefreshStatus(props: { readonly result: RyotQueryResult<unknown> }) {
@@ -89,38 +95,31 @@ export function MediaLabeledRows(props: {
 	);
 }
 
-export function MediaExternalLink(props: { readonly href: string; readonly label: string }) {
-	const { error, openLink } = useMediaOpenLink();
+/** Provider prose, clamped to its first lines until someone asks for more. */
+export function MediaDescription(props: { readonly text: string }) {
+	const text = useMediaMessages();
+	const [isExpanded, setIsExpanded] = useState(false);
 	return (
-		<>
-			<a
-				href={props.href}
-				className="font-medium text-label text-accent-text"
-				onClick={(event) => {
-					event.preventDefault();
-					openLink(props.href);
-				}}
-				onAuxClick={(event) => {
-					event.preventDefault();
-					if (event.button === 1) {
-						openLink(props.href);
-					}
-				}}
-			>
-				{props.label}
-			</a>
-			{error === null ? null : (
-				<span role="alert" className="text-label text-text-muted">
-					{error}
-				</span>
+		<div className="flex max-w-[62ch] flex-col gap-1">
+			{isExpanded ? (
+				<div className="text-body text-text-muted">
+					<MediaMarkdown text={props.text} />
+				</div>
+			) : (
+				<p className="line-clamp-3 text-body text-text-muted">{markdownPlainText(props.text)}</p>
 			)}
-		</>
+			<div className="flex items-start">
+				<Button variant="linkPlain" onClick={() => setIsExpanded(!isExpanded)}>
+					{isExpanded ? text("summary.less") : text("summary.more")}
+				</Button>
+			</div>
+		</div>
 	);
 }
 
 export function MediaFactRow(props: {
 	readonly compact: boolean;
-	readonly facts: readonly MediaSummaryFact[];
+	readonly facts: readonly MediaLabelledFact[];
 }) {
 	const { compact } = props;
 	return (
@@ -147,6 +146,43 @@ export function MediaFactRow(props: {
 	);
 }
 
+export function MediaExternalLink(props: {
+	readonly href: string;
+	readonly label: string;
+	readonly className?: string;
+	readonly children?: ReactNode;
+}) {
+	const { error, openLink } = useMediaOpenLink();
+	return (
+		<>
+			<a
+				href={props.href}
+				aria-label={props.children === undefined ? undefined : props.label}
+				onClick={(event) => {
+					event.preventDefault();
+					openLink(props.href);
+				}}
+				className={
+					props.className ?? "touch-target relative font-medium text-label text-accent-text"
+				}
+				onAuxClick={(event) => {
+					event.preventDefault();
+					if (event.button === 1) {
+						openLink(props.href);
+					}
+				}}
+			>
+				{props.children ?? props.label}
+			</a>
+			{error === null ? null : (
+				<span role="alert" className="text-label text-text-muted">
+					{error}
+				</span>
+			)}
+		</>
+	);
+}
+
 export function MediaOverviewSection(props: {
 	readonly title: Text;
 	readonly action?: ReactNode;
@@ -158,7 +194,9 @@ export function MediaOverviewSection(props: {
 	const header =
 		props.titleHidden !== true || props.sync !== undefined || props.action !== undefined;
 	return (
-		<section className={clsx("grid grid-cols-[minmax(0,1fr)] gap-3", props.className)}>
+		<section
+			className={clsx("grid grid-cols-[minmax(0,1fr)] content-start gap-3", props.className)}
+		>
 			{header ? (
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="flex min-w-0 items-baseline gap-3">
@@ -186,28 +224,23 @@ function MediaFactDivider() {
 	return <div className="h-9 w-px bg-border" />;
 }
 
-function useMediaOpenLink() {
-	const client = useRyot();
-	const text = useMediaMessages();
-	const [error, setError] = useState<null | string>(null);
-	return {
-		error,
-		openLink: (url: string) => {
-			setError(null);
-			Effect.runFork(
-				client.links
-					.open({ url })
-					.pipe(
-						Effect.catchCause(() => Effect.sync(() => setError(text("primitives.link-failed")))),
-					),
-			);
-		},
-	};
+function MediaMarkdown(props: { readonly text: string }) {
+	const { error, openLink } = useMediaOpenLink();
+	return (
+		<>
+			<MarkdownContent text={props.text} onOpenLink={openLink} />
+			{error === null ? null : (
+				<p role="alert" className="text-label text-text-muted">
+					{error}
+				</p>
+			)}
+		</>
+	);
 }
 
 function MediaFact(props: {
 	readonly label: string;
-	readonly value: string;
+	readonly value: ReactNode;
 	readonly suffix?: string | undefined;
 }) {
 	return (

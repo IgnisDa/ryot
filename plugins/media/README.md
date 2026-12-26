@@ -47,7 +47,8 @@ Recipe extensions use `extraOverviewQueries`, `activityEventFields`, and
 `mediaUnlinkedCreatorsOverviewQueries`. Extra relationship rails use `overviewRails`; their items
 participate in visible IDs, managed assets, and emptiness checks. Summary-sourced sections use
 `overviewLeading`, above the credits, or `overviewTrailing`, below them. Only Movie and Show select `mediaWatchProviderSelection` and render
-`mediaWatchProvidersTrailing`. `mediaSummaryHeaderDetail` adds rating before descriptor facts and
+`mediaWatchProvidersTrailing`. Movie, Show, Anime, and Video Game select `mediaTrailerSelection` and
+render `mediaTrailersLeading`. `mediaSummaryHeaderDetail` adds rating before descriptor facts and
 production status afterward; creator headers have neither.
 
 The canonical sync selection includes `relatedPopulationStatus` as `{ availability, state }`.
@@ -307,8 +308,12 @@ overrides it on every device. Unknown regions and empty results hide the section
 offers in `stream`, `free`, `ads`, `rent`, `buy` order. The UI credits JustWatch and sorts services by
 name within each offer kind.
 
+TMDB, TVDB, IGDB, and AniList details fill `trailers` with up to six YouTube videos, official trailers
+first where the provider says which are official. Providers drop videos hosted elsewhere. The client
+loads thumbnails from YouTube and opens the video there.
+
 TMDB movie and show `details` honour the population `level`. `/movie/{id}` and `/tv/{id}` carry
-`append_to_response` for watch providers (and, for shows, episode groups) at `base`, adding credits
+`append_to_response` for videos and watch providers (and, for shows, episode groups) at `base`, adding credits
 and recommendations at `full`; `base` returns no credit or recommendation groups. Both levels emit the primary artwork with the details result. The `assets` operation fetches all
 TMDB artwork available through the movie, show, collection, person, company, season, and episode image
 endpoints, with source language tags and sized rendition URLs. TMDB source IDs are file paths.
@@ -423,7 +428,7 @@ TMDB and TVDB cast credits and AniList staff voice credits preserve character na
 the person-to-media relationship's `character` field, separately from roles. Multiple names for one
 credit are deduplicated and joined with `/`; missing names stay absent. Detail credit lists display
 the recorded names as `as <character>`. Consumers use normalized properties, not provider-specific branches. Descriptions and
-translations use canonical `restrictedMarkdown`; provider boundaries normalize rich input, including
+translations use canonical restricted Markdown; provider boundaries normalize rich input, including
 VNDB BBCode and AniList spoilers. Clients never guess source syntax. See
 [Markdown conversion](../../packages/plugin-backend-sdk/README.md#markdown-conversion).
 
@@ -454,7 +459,7 @@ provider says nothing, and a provider refresh fills them:
   dates, counts and lengths, without its name, artwork, description, genres or links. Its detail
   page drops the Overview tab and editing but keeps activity, progress, rating, collections and
   removal. The restriction also hides review text and spoiler flags in event properties. Editing
-  a rating leaves the hidden fields unchanged. Hidden titles and administrator reports use generic
+  a rating leaves the hidden fields unchanged. Hidden items and administrator reports use generic
   labels and omit submitted details for restricted titles.
   Related-title rails, credits, group members and suggestions exclude restricted titles,
   and discovery excludes sexual titles for every client. A title with no classification shows.
@@ -474,6 +479,10 @@ Expected media failures use
 `MediaSandboxError`; recipe failures use `RyotqlRecipeDecodeError`, and host failures retain
 `SandboxHostError`. List operations return aligned per-item misses rather than failing the whole
 operation.
+
+A failure that someone can fix themselves is an `OperationRejectedError` whose message says how, because the
+run keeps no other detail: `backend/lib/service-failure.ts` covers unreachable services, wrong
+addresses, refused keys, and accounts to connect again.
 
 Episode resolution only reads existing entities, through one resolver in
 `backend/lib/episode-resolution.ts`. The `resolve-episodes` computed query resolves one reference
@@ -580,8 +589,11 @@ Imports populate media at the `base` level, without credits or other relationshi
 association notifications for imported media therefore arrive when the media is first opened in the
 foreground (which populates its `full` level) or at the next monitoring sweep, not at import time.
 
-The detail header's More menu holds monitoring, **Refresh details**, reminders, and the user-data
-actions, which use the protected `media-user-data` operation. **Remove your data** is a confirmed
+The detail header leads with two buttons: the title's own actions, with **Add to backlog** or **Rate or
+review** as the second when it has only one. Everything else is in the More menu, including
+collections, owned copies, monitoring, **Refresh details**, reminders, and the user-data actions,
+which use the protected `media-user-data` operation. **Delete title** deletes a title its owner
+created with its seasons and episodes, up to 100 in one change set. **Delete your data** is a confirmed
 destructive clear, not a membership-only toggle: it removes the caller's
 history, reviews, ownership, monitoring, and collection memberships. Shows,
 seasons and podcasts include their child data, including sessionless specials and retained historical
@@ -639,15 +651,29 @@ named completion to its watch day by day, episode and source; more such reviews 
 partial, deferring to History.
 
 `media-activity-log` writes one logged activity for a builtin media item: a completion, progress
-(percent for flat media, a cumulative `position` in episodes for anime and possibly fractional
-chapters or volumes for manga), a backlog/on-hold/dropped status,
-or completions for up to 500 show or podcast episodes of one parent, the events one change set may
-write; the Log activity sheet sends a longer backfill as consecutive submissions. Completions and progress keep
+(a percent, or a cumulative `position` in the unit the type's profile declares: pages, minutes,
+episodes, or possibly fractional chapters or volumes), a backlog/on-hold/dropped status,
+or completions for up to 490 show or podcast episodes of one parent, which leaves room in the 500 events
+one change set may write; the Log activity sheet sends a longer backfill as consecutive submissions. Completions and progress keep
 an optional `startedOn`; episode batches carry no start or time spent. Dates must satisfy
 `startedOn ≤ finishedOn ≤ submittedAt`; "now" and unknown dates use `submittedAt`. Picked dates are
-day-only by default and keep their `calendarDate`; **Add time** switches the sheet to local date and
+day-only by default and travel as the day itself; **Add time** switches the sheet to local date and
 time inputs in the user's time zone, and a timed entry writes an exact instant without
-`calendarDate`. Time spent is entered as hours and minutes with the UI SDK `DurationField`. The operation reads
+`calendarDate`.
+
+`shared/activity-day.ts` places activity known only by its day. A finish happens at the end of that day
+in the user's time zone, never after it is saved, so it comes after everything else done that day.
+Unfinished progress stays at UTC midnight. Imports and integrations write every
+such event at its day's UTC midnight with a `calendarDate`; the consumption policy moves the ones
+that finish something and leaves any other instant alone. The shown day is always `calendarDate`.
+
+Time spent and positions in minutes are entered as hours and minutes with the UI SDK
+`DurationField`. Progress on one episode names its parent and counts in minutes of the episode's runtime.
+A finish dated before later progress of its run sends `endsRun`, or is dated afterwards from its saved
+message or an edit; `backend/operations/later-progress.ts` then moves that progress to the finish, because
+the newest event decides a title's state, and undoing the log puts it back. For the same reason
+`later-backlog.ts` moves a backlog entry to dated activity that is logged or edited before it, so logging takes a
+title out of the backlog; an import leaves the entry where it is. The operation reads
 only and returns one change set: every event create, keyed by `<eventSchemaSlug>:<entityId>`, and a
 settings patch that appends each trimmed source and the platform of an entry to the settings lists of
 the item's type (a show or podcast for episodes) unless a case-insensitive match exists, stopping when
@@ -664,11 +690,23 @@ the record does not declare is refused; episode batches take only sources. The k
 submission's idempotency key, so a retried submission writes nothing twice and a policy rejection of
 any event rejects the whole log with the policy's message. A settings read that fails or returns a
 malformed list is logged and leaves settings unpatched. It is protected in demo sessions. The header and the empty activity tab open
-the same Log activity sheet. The sheet, quick log button, episode quick mark, review composer, and
+the same Log activity sheet. The sheet, one-press marks, episode marks, review composer, and
 ownership and monitoring toggles hand their writes to the kernel's background submissions: dialogs
-close once the kernel accepts, a finished completion opens the review composer instead, and the
-shell tray owns the outcome and Retry. Toggles show the requested state optimistically and roll back
-visibly when the settled outcome is a failure.
+close once the kernel accepts, and the shell tray owns the outcome and Retry. Toggles show the
+requested state optimistically and roll back visibly when the settled outcome is a failure.
+
+`client/media/activity-log/title-mark.ts` works out what one press does for a title, from the values
+its card or page already loads: the next episode or item, or the whole title. Covers show it as a
+`CheckButton` and title pages lead with it; long types are started, then updated or finished.
+
+The log's output carries `followUps`, which the shell tray offers beside the saved message:
+`media-activity-follow-up` undoes the entry, moves it to another day, rates it (a finished title, a
+full season or a show's last episode), or marks the unwatched episodes before the logged one. Another
+day is offered only when one change set can hold every record it would move. Its
+context keeps every progress and backlog entry the activity moved as it was before the first save. A new
+day places each of them again from there and returns the new context, so Undo restores them after any
+number of changes. It skips records deleted since. Deleting activity offers an
+undo that writes the same records back.
 
 `media-activity-update`, `media-activity-delete`, `media-review-update`, and `media-review-delete`
 edit or remove recorded history and are protected in demo sessions. Each reads its targets through an
@@ -689,7 +727,7 @@ its writes as one change set. Inputs carry `submittedAt` and the background subm
 - `shared/media-activity-fields.ts` mirrors the declared event schemas; undeclared fields, and stored
   records carrying keys their schema no longer declares, are refused. Progress takes a position on
   Anime/Manga and a percent elsewhere. Moving a date sets `occurredAt` (and `startedOn` where
-  declared); an unknown date keeps `occurredAt`. Manga progress edits can switch unit, keeping a
+  declared), a day the record already has keeps `occurredAt`, and so does an unknown date. Manga progress edits can switch unit, keeping a
   chapter's volume only while the unit stays chapters.
 - Deletes accept up to 500 unique IDs, read in 100-ID chunks, and delete every ID that resolves in one
   change set. A refusal or conflict leaves every record untouched.
@@ -1025,20 +1063,19 @@ population/write identities preserve attribution when admission filters records.
 Progress, completion, independent item, dropped and on-hold events carry these fields. Backlog, reviews and AniList
 `list-state` are not consumption observations.
 
-| Field              | Stored meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `consumptionBasis` | `{ unit, property?, total? }`. Unit is `minutes`, `pages`, `episodes`, `chapters` or `volumes`. `total` is a finite nonnegative metadata estimate, never a recorded amount. Omission means metadata was unavailable; zero remains a known zero.                                                                                                                                                                                                                                                                                                                                                                                     |
-| `progressPages`    | Finite nonnegative cumulative pages, on Book/Comic Book progress or status events. Exclusive with percent and positional progress. No rounding or conversion to percent on submission.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `progressPercent`  | Source-supported percent in `(0, 100]`, retained without decimal rounding. Exclusive with page/episode/chapter quantities. Missing denominator does not establish an absolute amount.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `position`         | `MediaPosition`: `{ unit: "episodes" \| "chapters" \| "volumes", position: number, volume?: number }`, on Anime/Manga events. On progress, dropped and on-hold it is the cumulative consumed-through position: Anime in integer episodes, Manga in chapters or volumes, either of which may be fractional. On `item-complete` it is required and identifies one independent item, never a quantity; Manga items may be chapters or volumes. On `list-state` it is the snapshot position, and on reviews the reviewed item. Optional `volume` is chapter context only, valid only with chapters, and contributes no volume quantity. |
-| `consumedOn`       | Optional array of one or more sources, each nonblank after trimming and unique ignoring case; absent when there are none. Operations accept `null` in an edit patch to remove it. `shared/consumed-on.ts` owns the schema.                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `platform`         | Optional, games only: the hardware of one playthrough, on progress, completion, dropped and on-hold events, nonblank text in its catalog spelling. Part of the run's identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `completionExtent` | Optional, game completions only: `mainStory`, `mainAndExtras` or `completionist`. Never inferred, so an automatic completion carries none.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `timeSpent`        | Finite nonnegative cumulative minutes in this run, including on progress. Original manual time is recorded evidence. Empty means unknown; explicit zero is known.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `calendarDate`     | Valid `YYYY-MM-DD` date-only evidence within one day of the UTC date of `occurredAt`. Keep this calendar day in every reporting timezone. Never use it in hourly activity.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `dateUnknown`      | `true` means no reliable consumption date. Cannot coexist with `calendarDate`. The row's `occurredAt` is then only a deterministic ordering timestamp.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `sourceRun`        | Optional nonblank source-owned identity, at most 200 characters. All observations from one independent imported run share it. Distinct explicit source records use distinct identities, even when their other fields match. Immutable on edits. No entity/event references are embedded in this identity.                                                                                                                                                                                                                                                                                                                           |
-| `sourceProgress`   | Optional immutable `{ unit: "episodes" \| "chapters" \| "volumes", position: number, volume?: number, percent: number }`, retaining a source's ambiguous position/percent pair, including partial volume-only evidence and chapter volume context. Position is nonnegative; percent is `[0, 100]`. This raw evidence does not itself establish consumption and never drives automatic completion.                                                                                                                                                                                                                                   |
+| Field              | Stored meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `consumptionBasis` | `{ unit, property?, total? }`. Unit is `minutes`, `pages`, `episodes`, `chapters` or `volumes`. `total` is a finite nonnegative metadata estimate, never a recorded amount. Omission means metadata was unavailable; zero remains a known zero.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `progressPercent`  | Source-supported percent in `(0, 100]`, retained without decimal rounding. Exclusive with `position`. Missing denominator does not establish an absolute amount.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `position`         | `MediaPosition`: `{ unit: ConsumptionUnit, position: number, volume?: number }`, in a unit the type's profile declares. On progress, dropped and on-hold it is the cumulative amount exactly as entered or reported, never converted to a percent: pages of a book or comic, minutes of a movie or audiobook, integer episodes of an anime, chapters or volumes of a manga, either of which may be fractional. On `item-complete` it is required and identifies one independent item, never a quantity; Manga items may be chapters or volumes. On `list-state` it is the snapshot position, and on reviews the reviewed item. Optional `volume` is chapter context only, valid only with chapters, and contributes no volume quantity. |
+| `consumedOn`       | Optional array of one or more sources, each nonblank after trimming and unique ignoring case; absent when there are none. Operations accept `null` in an edit patch to remove it. `shared/consumed-on.ts` owns the schema.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `platform`         | Optional, games only: the hardware of one playthrough, on progress, completion, dropped and on-hold events, nonblank text in its catalog spelling. Part of the run's identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `completionExtent` | Optional, game completions only: `mainStory`, `mainAndExtras` or `completionist`. Never inferred, so an automatic completion carries none.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `timeSpent`        | Finite nonnegative cumulative minutes in this run, including on progress. Original manual time is recorded evidence. Empty means unknown; explicit zero is known.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `calendarDate`     | Valid `YYYY-MM-DD` date-only evidence within one day of the UTC date of `occurredAt`. Keep this calendar day in every reporting timezone. Never use it in hourly activity.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `dateUnknown`      | `true` means no reliable consumption date. Cannot coexist with `calendarDate`. The row's `occurredAt` is then only a deterministic ordering timestamp.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `sourceRun`        | Optional nonblank source-owned identity, at most 200 characters. All observations from one independent imported run share it. Distinct explicit source records use distinct identities, even when their other fields match. Immutable on edits. No entity/event references are embedded in this identity.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `sourceProgress`   | Optional immutable `{ unit: "episodes" \| "chapters" \| "volumes", position: number, volume?: number, percent: number }`, retaining a source's ambiguous position/percent pair, including partial volume-only evidence and chapter volume context. Position is nonnegative; percent is `[0, 100]`. This raw evidence does not itself establish consumption and never drives automatic completion.                                                                                                                                                                                                                                                                                                                                       |
 
 When both date fields are absent, `occurredAt` must be an actual observed instant. Importers must
 classify precision from source evidence, not timestamp shape. A midnight timestamp does not establish
@@ -1092,7 +1129,7 @@ time.
 
 For an independently completed numbered Anime/Manga item, write `item-complete`, not `complete`
 or cumulative `progress`. Retain one event and one original source identity per occurrence, even when
-the same item number repeats. Do not add `progressPercent` or `progressPages`. Keep the target's
+the same item number repeats. Do not add `progressPercent`. Keep the target's
 normal basis mapping (Manga uses chapters even for a volume occurrence); the item's `position`
 provides its exact unit. These events do not change title status or
 trigger title completion. They use normal library admission and activity edit/delete ownership.
@@ -1152,9 +1189,9 @@ index serves. Records and title activity read contributions this way.
 
 `shared/consumption-rollup.ts` declares the `consumption` rollup on every Media fold and builds its
 row from a contribution: the event's entity schema slug as `mediaType` and its own entity as
-`entityId`; per unit the `Known`, `Missing` and `Superseded` counts and the `Recorded` and `Estimated`
+`entityId`; per unit but episodes the `Known`, `Missing` and `Superseded` counts and the `Recorded` and `Estimated`
 amounts (zero without that unit); and `activeObservations`, `titleCompletions` and
-`episodeCompletions`. Its bucket follows attribution: date-only evidence counts on its date, an
+`episodeCompletions`, which joins finished episodes with the episodes counted on a title, as with anime. Its bucket follows attribution: date-only evidence counts on its date, an
 instant on its day in the reporting time zone, and unknown dates only in all-time totals. Summary
 types, active days and distinct titles, trends, hours and rankings sum these rows, filtering the
 period on their reporting day, so they read one stored row per contribution. Once folds have

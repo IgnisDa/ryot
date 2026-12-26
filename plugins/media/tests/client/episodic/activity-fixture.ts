@@ -119,9 +119,9 @@ export const episodicFirstWatchDayRow = {
 	minutes: 66,
 	runtime: 55,
 	episodeNumber: 1,
+	day: "2025-11-04",
 	episodeId: "episode-1",
 	consumedOn: ["Jellyfin"],
-	day: "2025-11-04T00:00:00.000Z",
 	episodeName: "Episode 1: The Arrest",
 	lastWatchedAt: "2025-11-04T21:00:00.000Z",
 };
@@ -131,9 +131,9 @@ const episodicSecondWatchDayRow = {
 	runtime: 61,
 	minutes: null,
 	episodeNumber: 2,
+	day: "2025-11-05",
 	episodeId: "episode-2",
 	consumedOn: ["Jellyfin"],
-	day: "2025-11-05T00:00:00.000Z",
 	episodeName: "Episode 2: The Interview",
 	lastWatchedAt: "2025-11-05T21:00:00.000Z",
 };
@@ -147,8 +147,8 @@ export const episodicSameDayWatchRow = {
 const episodicRewatchWatchDayRow = {
 	...episodicFirstWatchDayRow,
 	minutes: null,
+	day: "2026-03-01",
 	consumedOn: ["Netflix"],
-	day: "2026-03-01T00:00:00.000Z",
 	lastWatchedAt: "2026-03-01T21:00:00.000Z",
 };
 

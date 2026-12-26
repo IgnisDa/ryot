@@ -206,7 +206,7 @@ layer(
 	}),
 )((test) => {
 	test.effect(
-		"executes one provider search and returns its singular response without hidden titles",
+		"executes one provider search and returns its singular response without hidden items",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* makeProviderEntitySearchService;

@@ -1,5 +1,5 @@
 import type { ClientRendererDefinition } from "@ryot-io/contract/modules/pages/schemas";
-import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest/client";
 import {
 	ANALYTICS_KERNEL_RENDERER_DISPLAY_NAME,
 	CALENDAR_KERNEL_RENDERER_DISPLAY_NAME,
@@ -14,6 +14,7 @@ const encoder = new TextEncoder();
 
 const ANALYTICS_PATHS = [
 	"client/analytics-controls.tsx",
+	"client/analytics-period.ts",
 ] as const satisfies readonly KernelRendererPath[];
 
 const COLLECTION_PATHS = [

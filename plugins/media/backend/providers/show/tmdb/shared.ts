@@ -1,6 +1,7 @@
 import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 
+import { searchWithYear } from "../../../lib/search-year";
 import { getTmdbAccess, resolveTmdbImdbId, searchTmdbTitles } from "../../../lib/vendors/tmdb";
 import { getTmdbShowDetails } from "./details";
 import { getTmdbEpisodeCredits } from "./episode-credits";
@@ -9,7 +10,13 @@ import { translateTmdbShow } from "./translation";
 const canonicalLanguage = "en";
 
 export const search = defineProviderOperation("search", (input, host) =>
-	searchTmdbTitles(host, input, "/search/tv", { title: "name", date: "first_air_date" }),
+	searchWithYear(input, (request) =>
+		searchTmdbTitles(host, request, "/search/tv", {
+			title: "name",
+			date: "first_air_date",
+			yearFilter: "first_air_date_year",
+		}),
+	),
 );
 
 export const details = defineProviderOperation("details", (input, host) =>

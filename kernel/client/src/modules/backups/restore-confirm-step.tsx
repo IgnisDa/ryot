@@ -4,7 +4,6 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
 
 const PRECONDITIONS = [
-	kernelMessage("client.backups.confirm.precondition.empty"),
 	kernelMessage("client.backups.confirm.precondition.plugins"),
 	kernelMessage("client.backups.confirm.precondition.integrations"),
 	kernelMessage("client.backups.confirm.precondition.irreversible"),

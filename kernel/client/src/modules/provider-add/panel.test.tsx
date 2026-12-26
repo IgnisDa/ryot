@@ -6,6 +6,7 @@ import type {
 	SearchProviderOptionsResponse,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createRyotQuery, RyotProvider } from "@ryot-io/plugin-client-sdk/react";
 import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -48,9 +49,9 @@ const renderPanel = (
 		readonly initialQuery?: string;
 		readonly search?: PanelProps["search"];
 		readonly onImported?: PanelProps["onImported"];
-		readonly entryEvent?: PanelProps["entryEvent"];
 		readonly selectedProviderId?: SandboxProviderId;
 		readonly onCreateCustom?: (query: string) => void;
+		readonly entryActions?: PanelProps["entryActions"];
 		readonly importEntity?: PanelProps["importEntity"];
 		readonly providers?: readonly ProviderSearchSummary[];
 		readonly loadEntityLinks?: PanelProps["loadEntityLinks"];
@@ -69,17 +70,20 @@ const renderPanel = (
 		const [selected, setSelected] = useState(options.selectedProviderId ?? providers[0].providerId);
 		return (
 			<ProviderSearchPanel
+				ownItems={[]}
 				renderAsset={() => null}
+				onQuery={() => undefined}
 				onClose={() => undefined}
 				searchOptionsQuery={query}
 				entitySchemaSlug={unitSlug}
+				onOpenItem={() => undefined}
 				selectedProviderId={selected}
 				onSelectProvider={setSelected}
 				librarySchemaSlug="fixture-library"
 				initialQuery={options.initialQuery}
 				relationshipSlug="in-fixture-library"
-				entryEvent={options.entryEvent ?? null}
 				onCreateCustom={options.onCreateCustom}
+				entryActions={options.entryActions ?? []}
 				onImported={options.onImported ?? (() => undefined)}
 				uploadFile={() => Promise.reject(new Error("not used"))}
 				uploadAsset={() => Promise.reject(new Error("not used"))}
@@ -504,7 +508,7 @@ describe("provider search panel", () => {
 	);
 
 	it.live(
-		"offers the declared entry event once library links load and imports with it",
+		"offers the declared entry actions once library links load and imports with one",
 		() =>
 			Effect.gen(function* () {
 				const imports: Parameters<PanelProps["importEntity"]>[0][] = [];
@@ -512,7 +516,9 @@ describe("provider search panel", () => {
 				renderPanel({
 					initialQuery: "Sample",
 					search: (payload) => Effect.succeed(searchResponse(payload.page)),
-					entryEvent: { eventSchemaSlug: "planned", label: testMessage("Plan it") },
+					entryActions: [
+						{ icon: "bookmark", eventSchemaSlug: "planned", label: testMessage("Plan it") },
+					],
 					importEntity: (input) =>
 						Effect.sync(() => {
 							imports.push(input);
@@ -524,7 +530,7 @@ describe("provider search panel", () => {
 						}),
 				});
 				yield* Effect.promise(() =>
-					waitFor(() => expect(screen.getByRole("button", { name: "Add Result 1" })).toBeTruthy()),
+					waitFor(() => expect(screen.getByText("Result 1")).toBeTruthy()),
 				);
 				expect(screen.queryByRole("button", { name: "Plan it: Result 1" })).toBeNull();
 				act(() => linksLoaded[0]?.());
@@ -538,6 +544,44 @@ describe("provider search panel", () => {
 						providerId: providers[0].providerId,
 					},
 				]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"retries with the failed action after the preview was opened and closed",
+		() =>
+			Effect.gen(function* () {
+				const asked: (string | undefined)[] = [];
+				renderPanel({
+					initialQuery: "Sample",
+					search: (payload) => Effect.succeed(searchResponse(payload.page)),
+					entryActions: [
+						{ icon: "bookmark", eventSchemaSlug: "planned", label: testMessage("Plan it") },
+					],
+					importEntity: ({ entryEventSchemaSlug }) =>
+						Effect.sync(() => {
+							asked.push(entryEventSchemaSlug);
+							return {
+								status: "failed",
+								message: kernelMessage("client.provider-add.import.failed"),
+							} as const;
+						}),
+				});
+				fireEvent.click(
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Plan it: Result 1" })),
+				);
+				yield* Effect.promise(() => screen.findByRole("button", { name: "Retry adding Result 1" }));
+				fireEvent.click(screen.getByRole("button", { name: "More about Result 1" }));
+				fireEvent.click(
+					yield* Effect.promise(() => screen.findByRole("button", { name: "All results" })),
+				);
+				fireEvent.click(
+					yield* Effect.promise(() =>
+						screen.findByRole("button", { name: "Retry adding Result 1" }),
+					),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(asked).toEqual(["planned", "planned"])));
 			}),
 		testTimeout,
 	);

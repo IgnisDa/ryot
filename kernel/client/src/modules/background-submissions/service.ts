@@ -2,6 +2,11 @@ import type {
 	ClientPageOperationTarget,
 	PreparedClientPage,
 } from "@ryot-io/contract/modules/pages/schemas";
+import {
+	type OperationFollowUpAction,
+	OperationFollowUpResult,
+	OperationFollowUps,
+} from "@ryot-io/contract/modules/plugins/follow-ups";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
@@ -16,7 +21,7 @@ import { entitlementRequiredMessage } from "@ryot-io/plugin-ui-sdk";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
 import { createListeners } from "@ryot-io/ts-utils/listeners";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
-import { Cause, Clock, Context, Effect, Exit, type Fiber, Layer } from "effect";
+import { Cause, Clock, Context, Effect, Exit, type Fiber, Layer, Option, Schema } from "effect";
 
 import type { ApiScope } from "#/api/scope";
 import {
@@ -25,6 +30,7 @@ import {
 } from "#/modules/pages/bridge/operations";
 
 export const SUCCESS_DISMISS_MS = 6_000;
+export const FOLLOW_UP_DISMISS_MS = 12_000;
 export const ANNOUNCEMENT_INTERVAL_MS = 2_000;
 
 export type BackgroundSubmissionTarget = ClientPageOperationTarget & {
@@ -50,11 +56,19 @@ export type BackgroundSubmissionEntry = {
 	readonly installationId: string;
 	readonly transportSeen: boolean;
 	readonly state: BackgroundSubmissionState;
+	readonly followUps: undefined | BackgroundFollowUps;
 };
+
+type SavedResult = Extract<PluginOperationDispatchOutcome, { readonly outcome: "success" }>;
 
 type BackgroundSubmissionSnapshot = {
 	readonly announcement: Message | undefined;
 	readonly entries: readonly BackgroundSubmissionEntry[];
+};
+
+type BackgroundFollowUps = Pick<OperationFollowUps, "date" | "rate" | "undo"> & {
+	readonly rating: null | number;
+	readonly more: Message | undefined;
 };
 
 type BackgroundSubmissionState =
@@ -63,17 +77,38 @@ type BackgroundSubmissionState =
 	| Extract<BackgroundSubmissionOutcome, { readonly status: "failed" }>;
 
 type SubmissionRecord = {
+	held: boolean;
+	label: Message;
 	reserved: boolean;
 	readonly id: string;
+	rating: null | number;
 	transportSeen: boolean;
-	readonly label: Message;
 	readonly session: object;
+	request: PluginOperationRequest;
 	state: BackgroundSubmissionState;
-	readonly request: PluginOperationRequest;
+	createdEventIds: readonly string[];
+	followUps: undefined | OperationFollowUps;
 	readonly target: BackgroundSubmissionTarget;
 	fiber: undefined | Fiber.Fiber<unknown, unknown>;
+	followingUp: undefined | OperationFollowUpAction;
+	dismissal: undefined | Fiber.Fiber<unknown, unknown>;
 	readonly settle: BackgroundSubmissionBinding["settle"];
 };
+
+const decodeFollowUps = Schema.decodeUnknownOption(
+	Schema.Struct({ followUps: OperationFollowUps }),
+);
+
+const decodeFollowUpResult = Schema.decodeUnknownOption(OperationFollowUpResult);
+
+const createdEventIds = ({ committed }: SavedResult) =>
+	committed.events.flatMap(({ kind, eventId }) => (kind === "create" ? [eventId] : []));
+
+const followUpLabels = {
+	undo: kernelMessage("common.action.undo"),
+	rate: kernelMessage("client.background-submissions.follow-up.rate"),
+	date: kernelMessage("client.background-submissions.follow-up.change-date"),
+} as const satisfies Record<Exclude<OperationFollowUpAction["kind"], "more">, Message>;
 
 export const isRetryable = (state: BackgroundSubmissionState) =>
 	state.status === "failed" && mayHaveApplied(state.reason);
@@ -147,9 +182,11 @@ const announcementText = (entry: BackgroundSubmissionEntry) =>
 export type BackgroundSubmissionTray = {
 	readonly dispose: () => void;
 	readonly dismiss: (id: string) => void;
+	readonly hold: (id: string, held: boolean) => void;
 	readonly getSnapshot: () => BackgroundSubmissionSnapshot;
 	readonly subscribe: (listener: () => void) => () => void;
 	readonly retry: (id: string, catalog: PluginClientCatalog) => boolean;
+	readonly followUp: (id: string, action: OperationFollowUpAction) => boolean;
 	readonly reserve: (submission: {
 		readonly target: BackgroundSubmissionTarget;
 		readonly binding: BackgroundSubmissionBinding;
@@ -187,6 +224,19 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					transportSeen: record.transportSeen,
 					pluginName: record.target.pluginName,
 					installationId: record.target.installationId,
+					followUps:
+						record.followUps === undefined || record.state.status === "failed"
+							? undefined
+							: {
+									rating: record.rating,
+									date: record.followUps.date,
+									rate: record.followUps.rate,
+									undo: record.followUps.undo,
+									more:
+										record.followUps.more === undefined
+											? undefined
+											: stampNamespace(record.target.pluginId, record.followUps.more.label),
+								},
 				});
 				const publish = () => {
 					snapshot = {
@@ -243,31 +293,88 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							record.state.status === "pending" &&
 							(session === undefined || record.session === session),
 					).length;
-				const settle = (record: SubmissionRecord, state: BackgroundSubmissionState) => {
+				const scheduleDismissal = (record: SubmissionRecord) => {
+					record.dismissal?.interruptUnsafe();
+					record.dismissal = undefined;
+					if (record.held || record.state.status !== "succeeded") {
+						return;
+					}
+					record.dismissal = schedule(
+						record.followUps === undefined ? SUCCESS_DISMISS_MS : FOLLOW_UP_DISMISS_MS,
+						() => {
+							if (records.get(record.id)?.state.status === "succeeded") {
+								records.delete(record.id);
+								publish();
+							}
+						},
+					);
+				};
+				/** Applies a saved result to the entry: what was done, and what can still be done. */
+				const applyResult = (record: SubmissionRecord, saved: SavedResult) => {
+					const action = record.followingUp;
+					record.followingUp = undefined;
+					if (action === undefined) {
+						record.followUps = Option.getOrUndefined(decodeFollowUps(saved.value))?.followUps;
+						record.createdEventIds = createdEventIds(saved);
+						return;
+					}
+					record.createdEventIds = [...record.createdEventIds, ...createdEventIds(saved)];
+					const next = Option.getOrUndefined(decodeFollowUpResult(saved.value))?.followUpContext;
+					if (record.followUps !== undefined && next !== undefined) {
+						record.followUps = { ...record.followUps, context: next };
+					}
+					switch (action.kind) {
+						case "undo":
+							record.followUps = undefined;
+							record.label = kernelMessage("client.background-submissions.follow-up.undone");
+							return;
+						case "rate":
+							record.rating = action.rating;
+							record.label = kernelMessage("client.background-submissions.follow-up.rated");
+							return;
+						case "date":
+							record.label = kernelMessage("client.background-submissions.follow-up.date-changed");
+							return;
+						case "more": {
+							if (record.followUps?.more !== undefined) {
+								const { more, ...rest } = record.followUps;
+								record.label = stampNamespace(record.target.pluginId, more.done);
+								record.followUps = rest;
+							}
+						}
+					}
+				};
+				const settle = (record: SubmissionRecord, outcome: PluginOperationDispatchOutcome) => {
 					if (disposed) {
 						return;
 					}
+					const state = settledState(outcome);
+					const followingUp = record.followingUp !== undefined;
 					record.fiber = undefined;
 					record.state = state;
+					if (outcome.outcome === "success") {
+						applyResult(record, outcome);
+					}
 					if (state.status === "failed" && state.reason === "transport") {
 						record.transportSeen = true;
 					}
-					const outcome = wireOutcome(state);
-					if (outcome !== undefined) {
+					const settled = followingUp ? undefined : wireOutcome(state);
+					if (settled !== undefined) {
 						try {
-							record.settle(record.id, outcome);
+							record.settle(record.id, settled);
 						} catch {
 							/* Delivery to a departed document is best effort. */
 						}
 					}
 					if (state.status === "succeeded") {
 						options.onSucceeded();
-						schedule(SUCCESS_DISMISS_MS, () => {
-							if (records.get(record.id)?.state.status === "succeeded") {
-								records.delete(record.id);
-								publish();
+						for (const other of records.values()) {
+							if (other !== record && other.state.status === "succeeded") {
+								other.dismissal?.interruptUnsafe();
+								records.delete(other.id);
 							}
-						});
+						}
+						scheduleDismissal(record);
 					}
 					announce(record);
 					publish();
@@ -287,9 +394,9 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 								Effect.onExit((exit) =>
 									Effect.sync(() => {
 										if (Exit.isSuccess(exit)) {
-											settle(record, settledState(exit.value));
+											settle(record, exit.value);
 										} else if (!Cause.hasInterruptsOnly(exit.cause)) {
-											settle(record, { status: "failed", reason: "transport" });
+											settle(record, { outcome: "failure", reason: "transport" });
 										}
 									}),
 								),
@@ -336,6 +443,13 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						clear();
 						listeners.clear();
 					},
+					hold: (id, held) => {
+						const record = records.get(id);
+						if (record !== undefined && record.held !== held) {
+							record.held = held;
+							scheduleDismissal(record);
+						}
+					},
 					dismiss: (id) => {
 						const record = records.get(id);
 						if (record !== undefined && !record.reserved && record.state.status !== "pending") {
@@ -362,6 +476,42 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						publish();
 						return true;
 					},
+					followUp: (id, action) => {
+						const record = records.get(id);
+						if (
+							disposed ||
+							record?.followUps === undefined ||
+							record.state.status !== "succeeded" ||
+							inFlight() >= BACKGROUND_SUBMISSION_LIMITS.inFlightPerService
+						) {
+							return false;
+						}
+						const submissionId = createUuid();
+						const submittedAt = new Date(now()).toISOString();
+						record.dismissal?.interruptUnsafe();
+						record.dismissal = undefined;
+						record.followingUp = action;
+						record.label =
+							action.kind === "more"
+								? (toEntry(record).followUps?.more ?? record.label)
+								: followUpLabels[action.kind];
+						record.request = {
+							submittedAt,
+							idempotencyKey: submissionId,
+							packageId: record.target.packageId,
+							operationSlug: record.followUps.operationSlug,
+							input: {
+								action,
+								submittedAt,
+								submissionId,
+								context: record.followUps.context,
+								eventIds: [...record.createdEventIds],
+							},
+						};
+						attempt(record);
+						publish();
+						return true;
+					},
 					reserve: ({ target, binding, request }) => {
 						if (
 							disposed ||
@@ -375,9 +525,15 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						const record: SubmissionRecord = {
 							id,
 							target,
+							held: false,
+							rating: null,
 							reserved: true,
 							fiber: undefined,
+							createdEventIds: [],
+							dismissal: undefined,
 							transportSeen: false,
+							followUps: undefined,
+							followingUp: undefined,
 							settle: binding.settle,
 							session: binding.session,
 							state: { status: "pending" },

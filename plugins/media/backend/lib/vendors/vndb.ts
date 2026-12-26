@@ -22,14 +22,6 @@ export const extractYear = (value: unknown) => {
 	return DateTime.getPartUtc(parsed.value, "year");
 };
 
-export const extractDate = (value: unknown) => {
-	const released = stringValue(value);
-	if (!released || !/^\d{4}-\d{2}-\d{2}$/.test(released)) {
-		return null;
-	}
-	return released;
-};
-
 export const vndbPost = (
 	host: VndbHost,
 	path: string,

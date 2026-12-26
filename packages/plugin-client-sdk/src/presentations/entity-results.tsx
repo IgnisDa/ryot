@@ -8,9 +8,11 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	Button,
+	captionedFrameClass,
 	type ItemSelection,
 	resultCardClass,
 	resultFrameClass,
+	ResultSkeleton,
 	resultsLayoutClasses,
 	SelectableItem,
 	StatusMessage,
@@ -235,6 +237,7 @@ const BasicEntityLink = ({ reference }: { readonly reference: EntityReference })
 };
 
 export const EntityCard = ({
+	art,
 	title,
 	layout,
 	detail,
@@ -242,6 +245,8 @@ export const EntityCard = ({
 	reference,
 }: {
 	readonly title: string;
+	/** Shown in place of the title's initial. */
+	readonly art?: ReactNode;
 	readonly detail?: ReactNode;
 	readonly typeName?: ReactNode;
 	readonly reference: EntityReference;
@@ -261,12 +266,14 @@ export const EntityCard = ({
 				className={layout === "grid" ? "block min-w-0" : "block shrink-0"}
 				aria-label={t(kernelMessage("sdk.entity-results.open-item", { name: title }))}
 			>
-				<EntityArtWell
-					url={undefined}
-					monogram={title}
-					state={fieldSyncState(null, reference)}
-					className={entityArtworkClassName(layout)}
-				/>
+				{art ?? (
+					<EntityArtWell
+						url={undefined}
+						monogram={title}
+						state={fieldSyncState(null, reference)}
+						className={entityArtworkClassName(layout)}
+					/>
+				)}
 			</PluginLink>
 			<div className="grid min-w-0 flex-1 gap-1">
 				<span className="flex min-w-0 items-baseline gap-1.5">
@@ -406,9 +413,6 @@ const EntityResultItem = ({
 	readonly viewContext: JsonValue;
 	readonly layout: EntityResultsLayout;
 }) => {
-	if (item.kind === "generic") {
-		return <GenericEntityCard layout={layout} reference={item.reference} />;
-	}
 	if (item.kind === "pending") {
 		return (
 			<PendingPresentation
@@ -419,22 +423,30 @@ const EntityResultItem = ({
 			/>
 		);
 	}
-	if (item.kind === "failed") {
-		return (
+	let content: ReactNode;
+	if (item.kind === "generic") {
+		content = <GenericEntityCard layout={layout} reference={item.reference} />;
+	} else if (item.kind === "failed") {
+		content = (
 			<ItemFailure
 				reference={item.reference}
 				message={kernelMessage("sdk.presentation.load-failed")}
 			/>
 		);
+	} else {
+		content = (
+			<PresentedEntity
+				data={item.data}
+				viewContext={viewContext}
+				reference={item.reference}
+				definition={item.definition}
+			/>
+		);
 	}
-
 	return (
-		<PresentedEntity
-			data={item.data}
-			viewContext={viewContext}
-			reference={item.reference}
-			definition={item.definition}
-		/>
+		<div className={`animate-appear ${layout === "grid" ? resultFrameClass : "min-w-0"}`}>
+			{content}
+		</div>
 	);
 };
 
@@ -479,28 +491,45 @@ const PendingPresentation = ({
 		<ItemFailure reference={reference} message={kernelMessage("sdk.presentation.unavailable")} />
 	) : (
 		<article
+			aria-busy
 			data-layout={layout}
-			className={
-				layout === "grid" ? `${resultCardClass} gap-2` : "flex min-w-0 items-center gap-3.5"
-			}
+			className={layout === "grid" ? resultFrameClass : "min-w-0"}
+			aria-label={t(
+				reference.name === null
+					? kernelMessage("common.status.loading")
+					: kernelMessage("sdk.presentation.loading-named", { name: reference.name }),
+			)}
 		>
-			<div
-				aria-hidden="true"
-				className={`shrink-0 animate-pulse bg-surface ${entityArtworkClassName(layout)}`}
-			/>
-			<StatusMessage tone="pending">
-				{t(
-					reference.name === null
-						? kernelMessage("sdk.presentation.loading")
-						: kernelMessage("sdk.presentation.loading-named", { name: reference.name }),
-				)}
-			</StatusMessage>
+			<ResultSkeleton layout={layout} />
 		</article>
+	);
+};
+
+const CaptionedItem = (props: {
+	readonly caption: ReactNode;
+	readonly captioned: boolean;
+	readonly children: ReactNode;
+	readonly layout: EntityResultsLayout;
+}) => {
+	if (!props.captioned) {
+		return props.children;
+	}
+	return props.layout === "grid" ? (
+		<div className={captionedFrameClass}>
+			{props.children}
+			<div className="min-w-0">{props.caption}</div>
+		</div>
+	) : (
+		<div className="flex min-w-0 items-center gap-3 *:first:flex-1">
+			{props.children}
+			<div className="max-w-2/5 min-w-0 shrink-0">{props.caption}</div>
+		</div>
 	);
 };
 
 export const EntityResults = ({
 	layout,
+	captions,
 	selection,
 	references,
 	viewContext,
@@ -513,6 +542,8 @@ export const EntityResults = ({
 	readonly layout: EntityResultsLayout;
 	readonly selection?: undefined | ItemSelection;
 	readonly references: readonly EntityReference[];
+	/** A line under an item, by entity ID, such as the value a list is sorted by. */
+	readonly captions?: undefined | ReadonlyMap<string, ReactNode>;
 	readonly presentations: ReadonlyMap<string, EntityPresentationPayload>;
 	readonly renderItemActions?: undefined | ((reference: EntityReference) => ReactNode);
 }) => {
@@ -721,53 +752,57 @@ export const EntityResults = ({
 			<div className="@container">
 				<div className={resultsLayoutClasses[layout]}>
 					{items.map((item) => (
-						<SettleHighlight
+						<CaptionedItem
+							layout={layout}
 							key={item.reference.entityId}
-							className={`rounded-lg ${frameClass}`}
-							reason={settled.get(item.reference.entityId)}
+							caption={captions?.get(item.reference.entityId)}
+							captioned={captions !== undefined && captions.size > 0}
 						>
-							<ObservedEntity
-								register={register}
-								className={frameClass}
-								entityId={item.reference.entityId}
+							<SettleHighlight
+								className={`rounded-lg ${frameClass}`}
+								reason={settled.get(item.reference.entityId)}
 							>
-								<SelectableItem
-									selection={selection}
+								<ObservedEntity
+									register={register}
 									className={frameClass}
-									id={item.reference.entityId}
-									label={
-										item.reference.name === null
-											? t(untitled)
-											: formatDisplayText(t, item.reference.name)
-									}
+									entityId={item.reference.entityId}
 								>
-									{renderItemActions === undefined || selection !== undefined ? (
-										<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
-									) : (
-										<div
-											className={
-												layout === "grid"
-													? `relative ${frameClass}`
-													: "flex min-w-0 items-center gap-2"
-											}
-										>
-											<div className={`flex-1 ${frameClass}`}>
-												<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
-											</div>
+									<SelectableItem
+										selection={selection}
+										className={frameClass}
+										id={item.reference.entityId}
+										label={
+											item.reference.name === null
+												? t(untitled)
+												: formatDisplayText(t, item.reference.name)
+										}
+									>
+										{renderItemActions === undefined || selection !== undefined ? (
+											<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
+										) : (
 											<div
 												className={
 													layout === "grid"
-														? "absolute top-2 right-2 rounded-sm bg-raised/90 shadow-small backdrop-blur-sm"
-														: undefined
+														? `relative ${frameClass}`
+														: "flex min-w-0 items-center gap-2"
 												}
 											>
-												{renderItemActions(item.reference)}
+												<div
+													className={`flex-1 ${frameClass} ${layout === "grid" ? "[--result-art-align:start]" : ""}`}
+												>
+													<EntityResultItem item={item} layout={layout} viewContext={viewContext} />
+												</div>
+												<div
+													className={layout === "grid" ? "absolute top-1.5 left-1.5" : undefined}
+												>
+													{renderItemActions(item.reference)}
+												</div>
 											</div>
-										</div>
-									)}
-								</SelectableItem>
-							</ObservedEntity>
-						</SettleHighlight>
+										)}
+									</SelectableItem>
+								</ObservedEntity>
+							</SettleHighlight>
+						</CaptionedItem>
 					))}
 				</div>
 			</div>

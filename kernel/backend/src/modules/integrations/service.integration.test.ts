@@ -78,10 +78,16 @@ const systemPlugin = (pluginSlug: string) =>
 		pluginId: `${pluginSlug}-plugin-id`,
 		packageId: fixtureManifest().metadata.packageId,
 		installationId: `${pluginSlug}-installation-id`,
-		readinessMetadata: { scripts: [], workflows: [], oauthProviders: [], availableConfigKeys: [] },
 		reference: {
 			slug: pluginSlug,
 			owner: { kind: "plugin", pluginId: PluginId.make(`${pluginSlug}-plugin-id`) },
+		},
+		readinessMetadata: {
+			scripts: [],
+			workflows: [],
+			configLabels: {},
+			oauthProviders: [],
+			availableConfigKeys: [],
 		},
 		configContext: {
 			kind: "revision",

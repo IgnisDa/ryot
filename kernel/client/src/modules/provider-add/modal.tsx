@@ -13,6 +13,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { useLibrarySearch } from "#/modules/library-search/use-library-search";
 import { toGlobalHref } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { importProviderEntity } from "#/modules/provider-add/import-controller";
@@ -40,7 +41,8 @@ type EntityPickerModalState = {
 type EntityPickerModalProps = {
 	readonly onClose: () => void;
 	readonly schema: EntitySchemaReference;
-	readonly onCreate: (href: string) => void;
+	/** Leaves the dialog for an item or for the page that creates one. */
+	readonly onOpen: (href: string) => void;
 	readonly initialQuery?: string | undefined;
 	readonly library?: undefined | ProviderLibraryMembership;
 	readonly onComplete?: (outcome: PickEntityOutcome) => void;
@@ -60,13 +62,19 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 	const owner = catalog.find(
 		(entry) => entry.pluginId === ownerPluginId && entry.health !== "incompatible",
 	);
-	const createRoute = owner?.clientEntities?.[entitySchemaSlug]?.createRoute;
+	const createRoute = owner?.createRoutes?.[entitySchemaSlug];
 	const schemaKey = definitionKey("entity", props.schema.owner, entitySchemaSlug);
 	const providerService = runtime.runSync(ProviderAddService);
 	const clientStorage = runtime.runSync(ClientStorage);
 	const changed = useRef(false);
 	const mounted = useRef(true);
 	const completed = useRef(false);
+	const [query, setQuery] = useState(props.initialQuery ?? "");
+	const own = useLibrarySearch({
+		query,
+		schema: props.schema,
+		enabled: props.library !== undefined && query.trim() !== "",
+	});
 	const [view, setView] = useState<EntityPickerView>({ kind: "browse" });
 	const [definition, setDefinition] = useState<EntityPickerSchema>(null);
 	const [state, setState] = useState<EntityPickerModalState>({
@@ -180,7 +188,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 		changed.current = true;
 		complete({ kind: "selected", entityIds: [entityId] });
 	};
-	const createThroughRoute = (query: string) => {
+	const createThroughRoute = (name: string) => {
 		if (owner === undefined || createRoute === undefined) {
 			return;
 		}
@@ -189,7 +197,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 				path: createRoute,
 				kind: "plugin-route",
 				packageId: owner.packageId,
-				search: query === "" ? "" : new URLSearchParams({ name: query }).toString(),
+				search: name === "" ? "" : new URLSearchParams({ name }).toString(),
 			},
 			catalog,
 		);
@@ -197,12 +205,12 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 			return;
 		}
 		complete({ kind: "create-requested" });
-		props.onCreate(href);
+		props.onOpen(href);
 	};
 	const createInline =
 		definition?.editor &&
 		!definition.editor.relationships.some(({ direction }) => direction === "parent")
-			? (query: string) => setView({ name: query, kind: "create" })
+			? (name: string) => setView({ name, kind: "create" })
 			: undefined;
 	const create =
 		createRoute === undefined || props.library === undefined ? createInline : createThroughRoute;
@@ -210,6 +218,11 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 		if (!complete({ kind: "cancelled" })) {
 			props.onClose();
 		}
+	};
+
+	const openItem = (entityId: EntityId) => {
+		complete({ kind: "cancelled" });
+		props.onOpen(`/e/${encodeURIComponent(entityId)}`);
 	};
 
 	const renderContent = () => {
@@ -256,7 +269,10 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 			<ProviderSearchPanel
 				search={search}
 				onClose={close}
+				onQuery={setQuery}
 				onImported={select}
+				ownItems={own.items}
+				onOpenItem={openItem}
 				onCreateCustom={create}
 				uploadFile={uploadFile}
 				uploadAsset={uploadAsset}
@@ -268,7 +284,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 				initialQuery={props.initialQuery}
 				loadEntityLinks={loadEntityLinks}
 				entitySchemaSlug={entitySchemaSlug}
-				entryEvent={props.library.entryEvent}
+				entryActions={props.library.entryActions}
 				selectedProviderId={state.selectedProviderId}
 				searchOptionsQuery={providerSearchOptionsQuery}
 				relationshipSlug={props.library.relationshipSlug}

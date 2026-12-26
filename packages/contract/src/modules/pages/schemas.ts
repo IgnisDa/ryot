@@ -14,11 +14,11 @@ import { PropertySchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
 import { ProviderLibraryMembership } from "../entity-providers/schemas";
 import { PluginDraftIdentity } from "../plugins/drafts";
-import { ClientSectionSlot, PluginDependencies } from "../plugins/manifest";
 import { AuthoredPropertySchema } from "../plugins/manifest-text";
+import { ClientSectionSlot } from "../plugins/manifest/client";
+import { PluginDependencies } from "../plugins/manifest/metadata";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginMessageCatalogs } from "../plugins/schemas";
-import { RyotQLDocument } from "../ryotql/authored";
 
 export const ClientRendererFile = strictStruct({ path: Schema.String, content: CanonicalBase64 });
 
@@ -367,7 +367,6 @@ export const PreparedClientPageViewIdentity = strictStruct({
 
 const PreparedClientPageContext = strictStruct({
 	target: PreparedClientPageTarget,
-	dataSources: Schema.NullOr(RyotQLDocument),
 	settings: Schema.Record(Schema.String, JsonValue),
 	view: Schema.NullOr(PreparedClientPageViewIdentity),
 	contributors: Schema.Array(ClientPageCodeContributor),

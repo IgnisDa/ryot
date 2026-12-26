@@ -1,9 +1,9 @@
 import { Text } from "@ryot-io/i18n/text";
 
-import { mediaActivityLogger } from "../../../client/media/activity-log/state";
 import { mediaActivityTimeLabel } from "../../../client/media/activity-timeline";
 import type { MediaSavedViewPresentationSubject } from "../../../client/media/entity-presentation";
 import { defineFlatMediaSchema, type MediaOverviewRail } from "../../../client/media/flat-schema";
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import { catalogMessage } from "../../../shared/messages.generated";
 import {
 	flatFixtureRecipes,
@@ -16,7 +16,11 @@ type UngroupedProgressPosition = Pick<
 	"fixtureChapter"
 >;
 
-const fixtureLogger = mediaActivityLogger("music", { verb: "watch", kind: "movie" });
+export const fixtureLogger = {
+	...mediaActivityProfiles.music,
+	kind: "movie",
+	verb: "watch",
+} as const;
 
 const fixtureActivityCopy = {
 	segment: "watch",
@@ -25,7 +29,6 @@ const fixtureActivityCopy = {
 	itemLabel: () => Text("Item consumed"),
 	libraryLabel: Text("Added to media library"),
 	loadingDetail: Text("Fetching the item record."),
-	progressLabel: (percent: number) => Text(`${percent}% done`),
 	snapshot: { label: Text("Synced"), detail: () => undefined },
 	beats: { on_hold: Text("Put on hold"), dropped: Text("Stopped the item") },
 	rowLabels: { review: Text("Reviewed the item"), completion: Text("Finished the item") },

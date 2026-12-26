@@ -1,9 +1,15 @@
 import { collectManagedAssetLocators, createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import type { Recipe, SelectedRowsSource } from "@ryot-io/plugin-kit/ryotql";
-import type { EntityArtworkShape, PluginIdentityReference } from "@ryot-io/plugin-kit/schema";
+import type {
+	EntityArtworkShape,
+	EntitySyncState,
+	PluginIdentityReference,
+} from "@ryot-io/plugin-kit/schema";
+import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { createElement, type ReactNode } from "react";
 
+import type { ActivityVerb } from "../../shared/media-activity-profiles";
 import type {
 	MediaReviewActivityEvent,
 	MediaReviewActivityResult,
@@ -19,7 +25,6 @@ import {
 	useMediaMessages,
 } from "../messages";
 import type { MediaHistoryRecipe } from "./activity-history";
-import type { ActivityVerb } from "./activity-log/state";
 import { defineMediaCreditActions, type MediaCreditsRecipe } from "./credits";
 import { type MediaCursorPage, mediaCursorPageError } from "./cursor-page-state";
 import { MediaCursorPages, type MediaCursorPagesCopy } from "./cursor-pages";
@@ -122,17 +127,24 @@ type MediaGroupSchemaDescriptor<
 	  }
 );
 
-const groupProgressLabel = (text: MediaText, progress: GroupProgress, verb: ActivityVerb) =>
-	progress.memberCount === 0
+/** How many parts the series has: its provider may know of more than the server has fetched. */
+const groupTotal = ({ parts, memberCount }: GroupProgress) => Math.max(parts ?? 0, memberCount);
+
+const groupProgressLabel = (
+	text: MediaText,
+	progress: GroupProgress & EntitySyncState,
+	verb: ActivityVerb,
+) =>
+	fieldSyncState(progress.parts, progress) === "pending" || groupTotal(progress) === 0
 		? undefined
 		: text("group.progress", {
 				verb,
-				total: progress.memberCount,
+				total: groupTotal(progress),
 				completed: progress.completedMemberCount,
 			});
 
 const groupProgressTone = (progress: GroupProgress): MediaStatusTone =>
-	progress.completedMemberCount === progress.memberCount ? "success" : "neutral";
+	progress.completedMemberCount === groupTotal(progress) ? "success" : "neutral";
 
 const memberAssets = (items: readonly MediaSavedViewPresentationSubject[]) =>
 	collectManagedAssetLocators(items.map(({ image }) => image ?? undefined));
@@ -198,7 +210,11 @@ export const defineGroupMediaSchema = <
 						: {
 								label: status,
 								tone: groupProgressTone(summary),
-								progress: { percent: (summary.completedMemberCount / summary.memberCount) * 100 },
+								progress: {
+									position: null,
+									positionTotal: null,
+									progressPercent: (summary.completedMemberCount / groupTotal(summary)) * 100,
+								},
 							},
 			},
 		};

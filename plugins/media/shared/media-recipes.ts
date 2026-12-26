@@ -75,12 +75,15 @@ import {
 import {
 	mediaLifecycleExpressions,
 	MediaLifecycleStateSchema,
+	mediaProgressSelection,
 	type ScalarExpression,
 } from "./lifecycle-expressions";
-import { isPositional, mediaTotalsUnit } from "./media-activity-profiles";
+import { mediaProgressUnits, mediaTotalsUnit } from "./media-activity-profiles";
 import { mediaHasCopies } from "./media-copy-recipes";
 import type { MediaImage } from "./media-image";
 import { mediaDetailLimits, mediaEntityParameters } from "./query-parameters";
+import { TrailerListSchema } from "./trailer";
+import { latestUserRating } from "./user-rating";
 import { WatchProviderListSchema } from "./watch-provider";
 
 const collectionMembershipInclude = (collectionLimit: number) => {
@@ -131,6 +134,37 @@ export const mediaGenresInclude = (
 	});
 };
 
+/** The first people credited on a title of `slug`, enough to name them in one line. */
+export const leadPeopleInclude = (
+	entity: Table,
+	slug: string,
+	reference: PluginIdentityReference,
+	limit: number,
+) => {
+	const person = table("entity", "leadPerson");
+	const relationship = table("relationship", "leadPersonRelationship");
+	return selectedInclude(person, {
+		limit,
+		joins: [
+			join("inner", relationship, eq(column(relationship, "sourceEntityId"), column(person, "id"))),
+		],
+		selection: {
+			id: selectedField(column(person, "id"), EntityId),
+			name: selectedField(column(person, "name"), Schema.String),
+		},
+		orderBy: [
+			ascending(propertyNumber(relationship, "order")),
+			ascending(column(person, "name")),
+			ascending(column(person, "id")),
+		],
+		where: and(
+			entitySchemaPredicate(person, "person", reference),
+			eq(column(relationship, "targetEntityId"), column(entity, "id")),
+			relationshipSchemaPredicate(relationship, `person-to-${slug}`, reference),
+		),
+	});
+};
+
 export type MediaGenresList = SelectedIncludeValue<ReturnType<typeof mediaGenresInclude>>;
 const requestedSchemaQuery = (id: ScalarExpression) => {
 	const requested = table("entity", "requested");
@@ -142,6 +176,16 @@ const requestedSchemaQuery = (id: ScalarExpression) => {
 		},
 	});
 };
+
+export const mediaIsCustom = (entity: Table) =>
+	selectedField(
+		conditional(
+			and(eq(column(entity, "ownership"), literal("own")), isNull(column(entity, "providerId"))),
+			literal(true),
+			literal(false),
+		),
+		Schema.Boolean,
+	);
 
 export const mediaEntitySummarySelection = (
 	entity: Table,
@@ -161,14 +205,7 @@ export const mediaEntitySummarySelection = (
 		Schema.Boolean,
 	),
 	...mediaLibrarySelection(entity),
-	isCustom: selectedField(
-		conditional(
-			and(eq(column(entity, "ownership"), literal("own")), isNull(column(entity, "providerId"))),
-			literal(true),
-			literal(false),
-		),
-		Schema.Boolean,
-	),
+	isCustom: mediaIsCustom(entity),
 });
 
 export type MediaEntitySummarySelection = ReturnType<typeof mediaEntitySummarySelection>;
@@ -185,6 +222,10 @@ export const mediaSummarySelection = (entity: Table, provider: Table) => ({
 	productionStatus: selectedField(
 		propertyText(entity, "productionStatus"),
 		Schema.NullOr(Schema.String),
+	),
+	userRating: selectedField(
+		latestUserRating("summaryRating", column(entity, "id"), column(entity, "entitySchemaPluginId")),
+		Schema.NullOr(Schema.Finite),
 	),
 });
 
@@ -234,6 +275,10 @@ export const mediaSummaryResult = <Summary>(result: {
 
 export const mediaWatchProviderSelection = (entity: Table) => ({
 	watchProviders: selectedField(propertyJson(entity, "watchProviders"), WatchProviderListSchema),
+});
+
+export const mediaTrailerSelection = (entity: Table) => ({
+	trailers: selectedField(propertyJson(entity, "trailers"), TrailerListSchema),
 });
 
 export const mediaNumberField = (entity: Table, key: string) =>
@@ -602,14 +647,14 @@ export const mediaGroupsQuery = (input: {
 
 const mediaFlatPresentationSelection = <Duration extends SelectedSelection>(
 	entity: Table,
-	lifecycle: { readonly state: ScalarExpression; readonly progressPercent: ScalarExpression },
+	lifecycle: ReturnType<typeof mediaLifecycleExpressions>,
 	duration: Duration,
 ) => ({
 	...syncedEntityIdentitySelection(entity),
 	state: selectedField(lifecycle.state, MediaLifecycleStateSchema),
 	...mediaPresentationImageSelection(entity),
 	...duration,
-	progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+	...mediaProgressSelection(lifecycle),
 	publishDate: selectedField(propertyText(entity, "publishDate"), Schema.NullOr(Schema.String)),
 	publishYear: selectedField(propertyNumber(entity, "publishYear"), Schema.NullOr(Schema.Finite)),
 	productionStatus: selectedField(
@@ -713,7 +758,7 @@ export const mediaFlatActivityParentSlugs = [
 	"list-state",
 ] as const;
 
-const mediaFlatActivityEventSelection = (event: Table, positional: boolean) => ({
+const mediaFlatActivityEventSelection = (event: Table, hasPosition: boolean) => ({
 	...mediaActivityEventSelection(event),
 	startedOn: selectedField(propertyText(event, "startedOn"), Schema.NullOr(IsoDateString)),
 	dateUnknown: selectedField(propertyBoolean(event, "dateUnknown"), Schema.NullOr(Schema.Boolean)),
@@ -726,7 +771,7 @@ const mediaFlatActivityEventSelection = (event: Table, positional: boolean) => (
 		Schema.Literals(mediaFlatActivityParentSlugs),
 	),
 	position: selectedField(
-		positional ? propertyJson(event, "position") : literal(null),
+		hasPosition ? propertyJson(event, "position") : literal(null),
 		Schema.NullOr(MediaPosition),
 	),
 });
@@ -1008,6 +1053,7 @@ export const mediaFlatRecipes = <
 	const PresentationFields extends SelectedSelection,
 	const ActivityEventFields extends SelectedSelection,
 	const ExtraOverviewQueries extends MediaExtraQueries,
+	const SummaryIncludes extends SelectedIncludes,
 >(config: {
 	readonly slug: string;
 	readonly alias: string;
@@ -1016,6 +1062,7 @@ export const mediaFlatRecipes = <
 	readonly presentationFields: (entity: Table) => PresentationFields;
 	readonly activityEventFields: (event: Table) => ActivityEventFields;
 	readonly extraOverviewQueries: (input: MediaFlatOverviewInput) => ExtraOverviewQueries;
+	readonly summaryIncludes: (entity: Table, reference: PluginIdentityReference) => SummaryIncludes;
 }) => {
 	const summaryRecipe = (structural: { readonly reference: PluginIdentityReference }) => {
 		const input = {
@@ -1030,13 +1077,16 @@ export const mediaFlatRecipes = <
 			queries: mediaSummaryQueries({
 				...input,
 				slug: config.slug,
-				include: (entity) => ({ genres: mediaGenresInclude(entity, config.slug, input.reference) }),
+				include: (entity) => ({
+					genres: mediaGenresInclude(entity, config.slug, input.reference),
+					...config.summaryIncludes(entity, input.reference),
+				}),
 				selection: (entity, provider) => {
 					const lifecycle = mediaLifecycleExpressions(entity, `${config.alias}SummaryLifecycle`);
 					return {
 						...mediaSummarySelection(entity, provider),
 						state: selectedField(lifecycle.state, MediaLifecycleStateSchema),
-						progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+						...mediaProgressSelection(lifecycle),
 						...config.summaryFields(entity),
 					};
 				},
@@ -1082,7 +1132,7 @@ export const mediaFlatRecipes = <
 	};
 	const peopleRecipe = mediaPeopleRecipe({ ...config, personFields: creditCharacterSelection });
 	const activitySelection = (event: Table) => ({
-		...mediaFlatActivityEventSelection(event, isPositional(config.slug)),
+		...mediaFlatActivityEventSelection(event, mediaProgressUnits(config.slug) !== undefined),
 		...config.activityEventFields(event),
 	});
 	const historyRecipe = mediaEntityHistoryRecipe({

@@ -1,7 +1,8 @@
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { PluginUserPreferences } from "@ryot-io/plugin-client-sdk";
 import {
-	AnalyticsReport,
 	AnalyticsSection,
+	SaveScreenImage,
 	useAnalyticsSections,
 	usePageContext,
 	usePluginLocation,
@@ -21,7 +22,6 @@ import {
 	parseReportingSearch,
 	reportingSearchParams,
 	type ReportingSelection,
-	type TimeZone,
 } from "@ryot-io/plugin-kit/schema";
 import { EmptyState, QueryStatus, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
@@ -69,7 +69,7 @@ export default function AnalyticsPage() {
 				/>
 			</div>
 		) : null;
-	const content = (timeZone: TimeZone) =>
+	const content = ({ timeZone }: PluginUserPreferences) =>
 		active === undefined ? (
 			<EmptyState
 				icon={<AppIcon size="lg" name="chart-column" />}
@@ -78,29 +78,21 @@ export default function AnalyticsPage() {
 			/>
 		) : (
 			<section className="min-w-0" aria-label={t(active.name)}>
-				<AnalyticsReport
-					key={JSON.stringify([analyticsSectionKey(active), selection, timeZone])}
-					subtitle={t(kernelMessage("renderer.analytics.report-subtitle", { zone: timeZone }))}
-					title={t(kernelMessage("renderer.analytics.report-title", { section: t(active.name) }))}
-				>
-					<AnalyticsSection
-						timeZone={timeZone}
-						registration={active}
-						selection={selection}
-						key={analyticsSectionKey(active)}
-					/>
-				</AnalyticsReport>
+				<AnalyticsSection
+					timeZone={timeZone}
+					registration={active}
+					selection={selection}
+					key={analyticsSectionKey(active)}
+				/>
 			</section>
 		);
 	return (
 		<PluginScreenFrame
+			width="wide"
 			titleIcon={page.view?.icon ?? "chart-column"}
 			title={page.view ? page.view.name : kernelMessage("definition.saved-view.analytics")}
 		>
-			<div
-				style={{ paddingBottom: safeAreaBottom + 48 }}
-				className="mx-auto grid w-full max-w-5xl gap-5 p-4"
-			>
+			<div className="grid w-full gap-5" style={{ paddingBottom: safeAreaBottom + 48 }}>
 				<QueryStatus query={preferences} onRetry={preferences.refetch}>
 					{({ timeZone, weekStart }) => (
 						<AnalyticsControls
@@ -111,12 +103,11 @@ export default function AnalyticsPage() {
 							selection={selection}
 							onSelectionChange={updateSelection}
 							key={Object.values(selectionParams).join("|")}
+							action={active === undefined ? null : <SaveScreenImage title={t(active.name)} />}
 						/>
 					)}
 				</QueryStatus>
-				{isActiveScreen && preferences.data !== undefined
-					? content(preferences.data.timeZone)
-					: null}
+				{isActiveScreen && preferences.data !== undefined ? content(preferences.data) : null}
 			</div>
 		</PluginScreenFrame>
 	);

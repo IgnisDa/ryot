@@ -61,21 +61,21 @@ describe("TagInput", () => {
 	});
 
 	it("toggles suggestions ignoring case and disables the rest at the item limit", () => {
-		render(<Tags maxItems={2} initial={["kindle"]} suggestions={["Kindle", "Print", "Audible"]} />);
+		render(<Tags maxItems={2} initial={["clay"]} suggestions={["Clay", "Print", "Stone"]} />);
 		fireEvent.click(screen.getByRole("button", { name: "Print" }));
-		expect(screen.getByRole("status").textContent).toBe("kindle|Print");
-		expect(screen.getByRole("button", { name: "Audible" })).toHaveProperty("disabled", true);
-		fireEvent.click(screen.getByRole("button", { name: "Kindle" }));
+		expect(screen.getByRole("status").textContent).toBe("clay|Print");
+		expect(screen.getByRole("button", { name: "Stone" })).toHaveProperty("disabled", true);
+		fireEvent.click(screen.getByRole("button", { name: "Clay" }));
 		expect(screen.getByRole("status").textContent).toBe("Print");
 	});
 
 	it("replaces the single value, showing it as a chip only when it is not suggested", () => {
-		render(<Tags maxItems={1} initial={["PC"]} suggestions={["PC", "Steam Deck"]} />);
-		expect(screen.queryByRole("button", { name: "Remove PC" })).toBeNull();
-		fireEvent.click(screen.getByRole("button", { name: "Steam Deck" }));
-		expect(screen.getByRole("status").textContent).toBe("Steam Deck");
+		render(<Tags maxItems={1} initial={["Oak"]} suggestions={["Oak", "Tall Pine"]} />);
+		expect(screen.queryByRole("button", { name: "Remove Oak" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Tall Pine" }));
+		expect(screen.getByRole("status").textContent).toBe("Tall Pine");
 		fireEvent.keyDown(screen.getByPlaceholderText("Add a source"), { key: "Backspace" });
-		expect(screen.getByRole("status").textContent).toBe("Steam Deck");
+		expect(screen.getByRole("status").textContent).toBe("Tall Pine");
 		type("Amiga");
 		expect(screen.getByRole("status").textContent).toBe("Amiga");
 		fireEvent.click(screen.getByRole("button", { name: "Remove Amiga" }));

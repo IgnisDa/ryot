@@ -1,5 +1,5 @@
 import { unknownToMessage } from "@ryot-io/contract/errors";
-import type { PluginCron } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginCron } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import {
 	type SandboxExecutionSubject,
 	sandboxSubjectUserId,

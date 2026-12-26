@@ -1,5 +1,8 @@
 import { DbError } from "@ryot-io/contract/errors";
-import type { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
+import type {
+	PluginInstallationIncompatibilityReason,
+	SetPluginDataAccessBody,
+} from "@ryot-io/contract/modules/plugins/schemas";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { and, asc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
@@ -63,6 +66,7 @@ const installationState = {
 	sortOrder: schema.pluginInstallation.sortOrder,
 	createdAt: schema.pluginInstallation.createdAt,
 	updatedAt: schema.pluginInstallation.updatedAt,
+	dataAllowed: schema.pluginInstallation.dataAllowed,
 	userSettings: schema.pluginInstallation.userSettings,
 	healthReason: schema.pluginInstallation.healthReason,
 	isInitialized: schema.pluginInstallation.isInitialized,
@@ -671,6 +675,32 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				return row ? yield* saveConfig(row, input.config) : undefined;
 			});
 
+			const setDataAccess = Effect.fn("PluginInstallationRepository.setDataAccess")(function* (
+				userId: UserId,
+				input: SetPluginDataAccessBody,
+			) {
+				const answered = sql.join(
+					input.installations.map(
+						({ activationId, installationId }) => sql`(${installationId}, ${activationId})`,
+					),
+					sql`, `,
+				);
+				yield* database.run((db) =>
+					db
+						.update(schema.pluginInstallation)
+						.set({ dataAllowed: input.allowed })
+						.from(schema.plugin)
+						.where(
+							and(
+								eq(schema.pluginInstallation.userId, userId),
+								isNull(schema.pluginInstallation.uninstalledAt),
+								eq(schema.plugin.id, schema.pluginInstallation.pluginId),
+								sql`(${schema.pluginInstallation.id}, ${schema.plugin.activationId}) in (${answered})`,
+							),
+						),
+				);
+			});
+
 			const remove = Effect.fn("PluginInstallationRepository.remove")(function* (id: string) {
 				yield* database.run((db) =>
 					db
@@ -678,6 +708,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 						.set({
 							isHidden: true,
 							clientConfig: {},
+							dataAllowed: false,
 							configuredSecretPaths: [],
 							uninstalledAt: sql`now()`,
 						})
@@ -925,6 +956,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 				upsertState,
 				updateHealth,
 				restoreState,
+				setDataAccess,
 				findUserSettings,
 				saveUserSettings,
 				activateRestored,

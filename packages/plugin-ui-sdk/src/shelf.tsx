@@ -8,6 +8,7 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -56,6 +57,13 @@ export function Shelf(props: {
 		);
 	}, []);
 
+	// Scroll snapping follows the card it last rested on, which hides one added in front of it.
+	useLayoutEffect(() => {
+		if (!edges.start && scroller.current !== null) {
+			scroller.current.scrollLeft = 0;
+		}
+	});
+
 	useEffect(() => {
 		measure();
 	});
@@ -102,7 +110,7 @@ export function Shelf(props: {
 				onKeyDown={moveFocus}
 				aria-label={props.label}
 				className={clsx(
-					"relative flex snap-x snap-proximity overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+					"relative flex snap-x snap-proximity overflow-x-auto overscroll-x-contain -mt-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
 					props.compact ? "-mx-4 scroll-px-4 gap-3 px-4" : "gap-4",
 				)}
 			>

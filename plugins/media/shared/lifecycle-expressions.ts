@@ -34,11 +34,14 @@ import {
 	propertyText,
 	reportingTimeZone,
 	round,
+	selectedField,
 	selectedInclude,
 	type SelectedSelection,
 	sum,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
+
+import { MediaPosition } from "./consumption";
 
 export type Predicate = Parameters<typeof conditional>[0];
 export type TableReference = Parameters<typeof column>[0];
@@ -53,6 +56,27 @@ export const EpisodicLifecycleStateSchema = Schema.Literals([
 	"caught_up",
 	"complete",
 ]);
+
+/** A title's length in minutes, whichever property its type keeps it in. */
+const titleMinutes = (entity: TableReference) =>
+	coalesce(
+		propertyNumber(entity, "runtime"),
+		propertyNumber(entity, "lengthMinutes"),
+		round(divide(propertyNumber(entity, "duration"), literal(60))),
+	);
+
+/** What a title's progress can be measured against, null where its type has no such length. */
+export const titleTotalsSelection = (entity: TableReference) => {
+	const total = (property: string) =>
+		selectedField(propertyNumber(entity, property), Schema.NullOr(Schema.Finite));
+	return {
+		pages: total("pages"),
+		volumes: total("volumes"),
+		episodes: total("episodes"),
+		chapters: total("chapters"),
+		runtime: selectedField(titleMinutes(entity), Schema.NullOr(Schema.Finite)),
+	};
+};
 
 export type EpisodicLifecycleState = Schema.Schema.Type<typeof EpisodicLifecycleStateSchema>;
 
@@ -220,8 +244,8 @@ const orderIsAtLeast = (later: TableReference, event: TableReference) => {
 };
 
 /**
- * A left join of the parent's completions at or after `event`. `event` follows the latest one, as
- * `orderExpressionsAreAfter` judges it, exactly when none joins.
+ * A left join of the parent's completions at or after `event`. `event` follows the latest one exactly
+ * when none joins.
  */
 const parentCompletionsSince = (event: TableReference, parent: TableReference, alias: string) => {
 	const completion = table("event", alias);
@@ -240,22 +264,6 @@ const parentCompletionsSince = (event: TableReference, parent: TableReference, a
 		),
 	};
 };
-
-const orderExpressionsAreAfter = (
-	current: EventOrderExpressions,
-	boundary: EventOrderExpressions,
-) =>
-	or(
-		isNull(boundary.id),
-		gt(current.occurredAt, boundary.occurredAt),
-		and(
-			eq(current.occurredAt, boundary.occurredAt),
-			or(
-				gt(current.createdAt, boundary.createdAt),
-				and(eq(current.createdAt, boundary.createdAt), gt(current.id, boundary.id)),
-			),
-		),
-	);
 
 const latestEntityCompletionExpressions = (
 	entity: TableReference,
@@ -320,51 +328,54 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 		eq(column(progressEvent, "entityId"), column(entity, "id")),
 		eq(column(progressEvent, "eventSchemaSlug"), literal("progress")),
 	);
-	const latestProgress = latestEventOrderExpressions(progressWhere, progressAlias);
-	const progressProperty = (name: string) => propertyNumber(progressEvent, name);
-	const entityProperty = (name: string) => propertyNumber(entity, name);
 	const progressPosition = propertyNumber(progressEvent, "position", "position");
-	const progressPositionUnit = propertyText(progressEvent, "position", "unit");
-	const positionWhere = and(progressWhere, isNotNull(progressPosition));
-	const latestPosition = latestLifecycleField(progressEvent, {
-		where: positionWhere,
-		select: propertyJson(progressEvent, "position"),
-	});
-	const latestPositionFraction = latestLifecycleField(progressEvent, {
-		where: positionWhere,
-		select: divide(
-			progressPosition,
-			conditional(
-				eq(progressPositionUnit, literal("volumes")),
-				entityProperty("volumes"),
-				conditional(
-					eq(progressPositionUnit, literal("chapters")),
-					entityProperty("chapters"),
-					entityProperty("episodes"),
-				),
-			),
-		),
-	});
+	const progressPercent = propertyNumber(progressEvent, "progressPercent");
+	const amountWhere = and(
+		progressWhere,
+		or(isNotNull(progressPosition), isNotNull(progressPercent)),
+	);
+	const positionUnit = propertyText(progressEvent, "position", "unit");
+	const total = (["volumes", "chapters", "episodes", "pages"] as const).reduce<ScalarExpression>(
+		(otherwise, unit) =>
+			conditional(eq(positionUnit, literal(unit)), propertyNumber(entity, unit), otherwise),
+		titleMinutes(entity),
+	);
+	const timeWhere = and(progressWhere, isNotNull(propertyNumber(progressEvent, "timeSpent")));
 	const boundaryCompleteEvent = latestEntityCompletionExpressions(entity, `${alias}Boundary`);
-	const progressBoundaryAlias = `${alias}ProgressBoundary`;
-	const progressBoundaryEvent = table("event", progressBoundaryAlias);
-	const progressBoundaryWhere = and(
-		sameSchemaOwner(progressBoundaryEvent, "eventSchemaPluginId", entity),
-		eq(column(progressBoundaryEvent, "entityId"), column(entity, "id")),
-		eventSlugIsOneOf(progressBoundaryEvent, ["complete", "list-state"]),
-	);
-	const latestProgressBoundary = latestEventOrderExpressions(
-		progressBoundaryWhere,
-		progressBoundaryAlias,
-	);
-	const isCurrentProgress = orderExpressionsAreAfter(latestProgress, latestProgressBoundary);
+	const runEnd = table("event", `${alias}ProgressBoundary`);
+	/** The latest progress matching `where` that no finished run or list state follows. */
+	const currentProgress = (select: ScalarExpression, where: Predicate) =>
+		latestLifecycleField(progressEvent, {
+			select,
+			where: and(where, isNull(column(runEnd, "id"))),
+			joins: [
+				join(
+					"left",
+					runEnd,
+					and(
+						eq(column(runEnd, "entityId"), column(entity, "id")),
+						sameSchemaOwner(runEnd, "eventSchemaPluginId", entity),
+						eventSlugIsOneOf(runEnd, ["complete", "list-state"]),
+						orderIsAtLeast(runEnd, progressEvent),
+					),
+				),
+			],
+		});
+	const currentAmount = (select: ScalarExpression) => currentProgress(select, amountWhere);
 	return {
 		latestSignal,
 		boundaryCompleteEvent,
-		position: conditional(
-			eq(latestSignal.eventSchemaSlug, literal("list-state")),
-			literal(null),
-			conditional(isCurrentProgress, latestPosition, literal(null)),
+		position: currentAmount(propertyJson(progressEvent, "position")),
+		/** The total time the current run's latest update recorded. */
+		timeSpent: currentProgress(propertyNumber(progressEvent, "timeSpent"), timeWhere),
+		positionTotal: currentAmount(
+			conditional(and(isNotNull(progressPosition), gt(total, literal(0))), total, literal(null)),
+		),
+		progressPercent: currentAmount(
+			coalesce(
+				divide(round(multiply(divide(progressPosition, total), literal(10000))), literal(100)),
+				progressPercent,
+			),
 		),
 		state: conditional(
 			isNull(latestSignal.id),
@@ -377,23 +388,20 @@ export const mediaLifecycleExpressions = (entity: TableReference, alias = "media
 				),
 			}),
 		),
-		progressPercent: conditional(
-			eq(latestSignal.eventSchemaSlug, literal("list-state")),
-			literal(null),
-			conditional(
-				isCurrentProgress,
-				coalesce(
-					divide(round(multiply(latestPositionFraction, literal(10000))), literal(100)),
-					latestLifecycleField(progressEvent, {
-						where: progressWhere,
-						select: progressProperty("progressPercent"),
-					}),
-				),
-				literal(null),
-			),
-		),
 	};
 };
+
+/** How far the current run is, as it was logged: a position in its own unit, or a percent. */
+export const mediaProgressSelection = (
+	lifecycle: Pick<
+		ReturnType<typeof mediaLifecycleExpressions>,
+		"position" | "positionTotal" | "progressPercent"
+	>,
+) => ({
+	position: selectedField(lifecycle.position, Schema.NullOr(MediaPosition)),
+	positionTotal: selectedField(lifecycle.positionTotal, Schema.NullOr(Schema.Finite)),
+	progressPercent: selectedField(lifecycle.progressPercent, Schema.NullOr(Schema.Finite)),
+});
 
 /**
  * The state of the episode's latest progress or completion in the parent's session while that event
@@ -420,6 +428,39 @@ export const currentCycleEpisodeState = (
 		}),
 		literal("untracked"),
 	);
+};
+
+/** How far into the episode the current run is, or null once it is finished. */
+export const currentCycleEpisodeProgressSelection = (
+	episode: TableReference,
+	parent: TableReference,
+	alias: string,
+) => {
+	const event = table("event", alias);
+	const since = parentCompletionsSince(event, parent, `${alias}Completion`);
+	const latest = (select: ScalarExpression) =>
+		latestLifecycleField(event, {
+			joins: [since.join],
+			select: conditional(
+				eq(column(event, "eventSchemaSlug"), literal("progress")),
+				select,
+				literal(null),
+			),
+			where: and(
+				eq(column(event, "entityId"), column(episode, "id")),
+				sameSchemaOwner(event, "eventSchemaPluginId", episode),
+				eq(column(event, "sessionEntityId"), column(parent, "id")),
+				eventSlugIsOneOf(event, lifecycleEventSlugs),
+				since.none,
+			),
+		});
+	return {
+		position: selectedField(latest(propertyJson(event, "position")), Schema.NullOr(MediaPosition)),
+		progressPercent: selectedField(
+			latest(propertyNumber(event, "progressPercent")),
+			Schema.NullOr(Schema.Finite),
+		),
+	};
 };
 
 const latestEpisodeEventExpressions = (episode: TableReference, alias: string) => {

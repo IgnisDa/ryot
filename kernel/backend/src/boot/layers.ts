@@ -94,6 +94,7 @@ import { PluginCatalogInvalidatorLive } from "#modules/plugins/catalog/events";
 import { PluginMessageRegistryLive } from "#modules/plugins/catalog/messages";
 import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
 import { SourceCatalog } from "#modules/plugins/catalog/sources";
+import { PluginCatalogVersions } from "#modules/plugins/catalog/version";
 import { PluginConfigEncryptionKey } from "#modules/plugins/configuration/encryption-key";
 import { PluginDraftBuildJobLive } from "#modules/plugins/drafts/build-job";
 import { PluginInstallationJobLive } from "#modules/plugins/installations/job";
@@ -282,6 +283,7 @@ const ServicesLive = Layer.mergeAll(
 	LifecycleWriteGuard.layer,
 	ObjectStorageServiceLive,
 	PluginCatalogHubLive,
+	PluginCatalogVersions.layer,
 	DefinitionCatalog.layer,
 ).pipe(
 	Layer.provideMerge(StagedRuntimeSandboxExecutorLive),

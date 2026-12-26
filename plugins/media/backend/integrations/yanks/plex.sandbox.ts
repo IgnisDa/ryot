@@ -7,6 +7,7 @@ import { DateTime, Effect, Option, Schema } from "@ryot-io/plugin-kit/effect";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { ImportEntityRef, type MediaIntegrationAdapterResult } from "../../imports/schemas";
 import { movieOrShowImportRef, sourceFetchFailure } from "../../imports/source-helpers";
+import { ownServiceFailure } from "../../lib/service-failure";
 import { captureIntegrationWindow } from "../artifacts";
 import { integrationRecordId } from "../identity";
 import { technicalCopyDetails } from "../inventory/technical-details";
@@ -438,5 +439,10 @@ export default defineOperation({
 				next ? yield* Schema.encodeEffect(cursorJson)(next) : null,
 				eventIndexBase,
 			);
-		}).pipe(Effect.map((output) => ({ output }))),
+		}).pipe(
+			Effect.mapBoth({
+				onSuccess: (output) => ({ output }),
+				onFailure: (error) => ownServiceFailure("Plex", error),
+			}),
+		),
 });

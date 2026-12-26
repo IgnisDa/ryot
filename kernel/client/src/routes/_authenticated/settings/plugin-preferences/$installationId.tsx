@@ -8,7 +8,7 @@ import {
 	useSchemaAssetUpload,
 	validationIssuesOf,
 } from "@ryot-io/plugin-client-sdk/react";
-import { ActionForm, Button, DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { ActionForm, Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
@@ -17,9 +17,9 @@ import {
 	useSchemaForm,
 } from "@ryot-io/plugin-ui-sdk/schema-form";
 import type { PluginUserSettingsPage } from "@ryot-io/ryotql-recipes/plugin-user-settings";
-import { createFileRoute, useBlocker } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { AuthService } from "#/modules/auth/service";
 import { DemoProtectionMessage, useIsDemoSession } from "#/modules/demo-protection";
@@ -33,6 +33,7 @@ import {
 import { SettingsFrame } from "#/modules/settings/settings-frame";
 import { schemaFormReorderFeedback } from "#/modules/ui/schema-form-feedback";
 import { useSchemaFileUpload } from "#/modules/ui/schema-form-upload";
+import { UnsavedChanges } from "#/modules/ui/unsaved-changes";
 import { useFormSeed } from "#/modules/ui/use-form-seed";
 
 type PluginUserSetting = PluginUserSettingsPage["items"][number];
@@ -89,11 +90,13 @@ function PluginUserSettingsRoute() {
 
 	return (
 		<SettingsFrame
-			backFallbackHref="/settings/plugin-preferences"
-			title={t(name ?? kernelMessage("client.settings.section.plugin-preferences"))}
+			backFallbackHref="/settings/plugins"
+			title={t(name ?? kernelMessage("client.settings.section.plugins"))}
 		>
 			<div className="grid gap-8">
-				{plugin === undefined ? null : <PluginPermissions plugin={plugin} />}
+				{plugin === undefined ? null : (
+					<PluginPermissions plugin={plugin} key={plugin.installationId} />
+				)}
 				{content}
 			</div>
 		</SettingsFrame>
@@ -110,7 +113,6 @@ function PluginUserSettingsEditor(props: {
 	const save = useRyotMutation(savePluginUserSettingsMutation);
 	const reset = useRyotMutation(resetPluginUserSettingsMutation);
 	const [status, setStatus] = useState<EditorStatus>();
-	const confirmationTrigger = useRef<HTMLButtonElement>(null);
 	const saveSettings = (values: SchemaFormValues) =>
 		Effect.runPromise(
 			save
@@ -146,7 +148,6 @@ function PluginUserSettingsEditor(props: {
 	useFormSeed(form, `${props.setting.id}:${props.setting.updatedAt}`, () =>
 		initialPluginUserSettingsFormValues(props.setting),
 	);
-	const blocker = useBlocker({ withResolver: true, shouldBlockFn: () => form.state.isDirty });
 
 	const pending = save.isPending || reset.isPending;
 	let statusMessage: ReactNode;
@@ -224,7 +225,6 @@ function PluginUserSettingsEditor(props: {
 									<Button
 										variant="primary"
 										loading={save.isPending}
-										ref={confirmationTrigger}
 										onClick={() => void form.handleSubmit()}
 										disabled={props.disabled || pending || !isDirty}
 									>
@@ -236,19 +236,9 @@ function PluginUserSettingsEditor(props: {
 					</div>
 				</ActionForm>
 			</div>
-			{blocker.status === "blocked" && (
-				<DestructiveConfirmation
-					pending={false}
-					onClose={blocker.reset}
-					errorMessage={undefined}
-					onConfirm={blocker.proceed}
-					triggerRef={confirmationTrigger}
-					title={t(kernelMessage("client.route.settings.plugin-preferences.discard-title"))}
-					detail={t(kernelMessage("client.route.settings.plugin-preferences.discard-detail"))}
-					pendingLabel={t(kernelMessage("client.route.settings.plugin-preferences.discarding"))}
-					actionLabel={t(kernelMessage("client.route.settings.plugin-preferences.discard-action"))}
-				/>
-			)}
+			<form.Subscribe selector={(state) => state.isDirty}>
+				{(isDirty) => <UnsavedChanges dirty={isDirty} />}
+			</form.Subscribe>
 		</>
 	);
 }

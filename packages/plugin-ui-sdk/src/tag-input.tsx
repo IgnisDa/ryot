@@ -58,7 +58,9 @@ export function TagInput(props: {
 		}
 	};
 	const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-		if (event.key === "Enter" || event.key === ",") {
+		if (event.key === "Enter" && (text.trim() === "" || event.metaKey || event.ctrlKey)) {
+			commit();
+		} else if (event.key === "Enter" || event.key === ",") {
 			event.preventDefault();
 			commit();
 		} else if (event.key === "Backspace" && text === "" && chips.length > 0) {

@@ -1,12 +1,13 @@
 import { executeRyotqlRecipe, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { reject } from "@ryot-io/plugin-backend-sdk/operation";
-import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { Array, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
 	ascending,
 	column,
 	defineRecipe,
 	eq,
+	inArray,
 	literal,
 	parameters,
 	propertyText,
@@ -20,6 +21,8 @@ import {
 
 import { mediaReviewConsumptionSlugs } from "../../shared/media-review-operations";
 import { catalogMessage } from "../../shared/messages.generated";
+
+const REVIEW_PAGE_SIZE = 100;
 
 const reviewConsumptionRecipe = (() => {
 	const inputParameters = parameters({
@@ -76,11 +79,16 @@ export const requireReviewConsumption = (
 const reviewsOfConsumptionRecipe = (() => {
 	const inputParameters = parameters({
 		fields: {
-			eventId: {
-				type: "string",
+			eventIds: {
+				type: "array",
 				validation: { required: true },
-				description: "Event Id for this selection",
-				label: catalogMessage("query-parameter.event"),
+				description: "Events the reviews name",
+				label: catalogMessage("query-parameter.events"),
+				items: {
+					type: "string",
+					description: "Selected ID",
+					label: catalogMessage("query-parameter.id"),
+				},
 			},
 		},
 	});
@@ -90,28 +98,29 @@ const reviewsOfConsumptionRecipe = (() => {
 		map: ({ reviews }) => Result.succeed(reviews),
 		queries: {
 			reviews: selectedRows(review, {
-				limit: 100,
+				limit: REVIEW_PAGE_SIZE,
 				orderBy: [ascending(column(review, "id"))],
 				selection: { id: selectedField(column(review, "id"), Schema.String) },
 				where: and(
 					schemaOwnerPredicate(review, "eventSchemaPluginId", { kind: "self" }),
 					eq(column(review, "eventSchemaSlug"), literal("review")),
-					eq(propertyText(review, "consumptionEventId"), inputParameters.value("eventId")),
+					inArray(propertyText(review, "consumptionEventId"), inputParameters.list("eventIds")),
 				),
 			}),
 		},
 	});
 })();
-/** The reviews that name `eventId`, which must stop naming it once it is no longer a record of their entity. */
 export const reviewsNamingConsumption = (
 	host: Pick<ScriptHost, "executeRyotql">,
-	eventId: string,
+	eventIds: readonly string[],
 ) =>
-	readAllPages((after) =>
-		executeRyotqlRecipe(
-			host.executeRyotql,
-			reviewsOfConsumptionRecipe,
-			{ eventId: eventId },
-			{ pages: { reviews: { after: after } } },
+	Effect.forEach(Array.chunksOf(eventIds, REVIEW_PAGE_SIZE), (chunk) =>
+		readAllPages((after) =>
+			executeRyotqlRecipe(
+				host.executeRyotql,
+				reviewsOfConsumptionRecipe,
+				{ eventIds: chunk },
+				{ pages: { reviews: { after } } },
+			),
 		),
-	).pipe(Effect.map(({ items }) => items.map(({ id }) => id)));
+	).pipe(Effect.map((pages) => pages.flatMap(({ items }) => items.map(({ id }) => id))));

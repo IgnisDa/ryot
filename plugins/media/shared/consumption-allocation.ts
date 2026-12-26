@@ -3,8 +3,8 @@ import { CalendarDate } from "@ryot-io/plugin-kit/schema";
 
 import {
 	ConsumptionBasis,
+	type ConsumptionUnit,
 	MediaPosition,
-	type MediaPositionUnit,
 	SourceProgress,
 } from "./consumption";
 import { isEpisodicParent } from "./media-activity-profiles";
@@ -30,7 +30,6 @@ export const ConsumptionObservation = Schema.Struct({
 		platform: Schema.optionalKey(Schema.String),
 		position: Schema.optionalKey(MediaPosition),
 		sourceRun: Schema.optionalKey(Schema.String),
-		progressPages: Schema.optionalKey(Nonnegative),
 		calendarDate: Schema.optionalKey(CalendarDate),
 		dateUnknown: Schema.optionalKey(Schema.Boolean),
 		sourceProgress: Schema.optionalKey(SourceProgress),
@@ -39,15 +38,13 @@ export const ConsumptionObservation = Schema.Struct({
 });
 export type ConsumptionObservation = typeof ConsumptionObservation.Type;
 
-export const consumptionMeasureUnits = [
-	"minutes",
-	"pages",
-	"episodes",
-	"chapters",
-	"volumes",
-] as const;
+const consumptionMeasureUnits = ["minutes", "pages", "episodes", "chapters", "volumes"] as const;
 const ConsumptionMeasureUnit = Schema.Literals(consumptionMeasureUnits);
 export type ConsumptionMeasureUnit = typeof ConsumptionMeasureUnit.Type;
+
+/** The units reported as amounts; episodes are reported as episodes finished. */
+export const consumptionAmountUnits = ["minutes", "pages", "chapters", "volumes"] as const;
+export type ConsumptionAmountUnit = (typeof consumptionAmountUnits)[number];
 
 export type ConsumptionAllocationState = {
 	readonly index: number;
@@ -116,6 +113,11 @@ const isParent = (observation: ConsumptionObservation) =>
 const cumulativePosition = (observation: ConsumptionObservation) =>
 	observation.eventSchemaSlug === "item-complete" ? undefined : observation.properties.position;
 
+const positionIn = (observation: ConsumptionObservation, unit: ConsumptionMeasureUnit) => {
+	const position = cumulativePosition(observation);
+	return position?.unit === unit ? position.position : undefined;
+};
+
 const recordedAmount = (observation: ConsumptionObservation, unit: ConsumptionMeasureUnit) => {
 	if (observation.automatic !== undefined || isParent(observation)) {
 		return undefined;
@@ -123,11 +125,7 @@ const recordedAmount = (observation: ConsumptionObservation, unit: ConsumptionMe
 	if (unit === "minutes") {
 		return observation.properties.timeSpent;
 	}
-	if (unit === "pages") {
-		return observation.properties.progressPages;
-	}
-	const position = cumulativePosition(observation);
-	return position?.unit === unit ? position.position : undefined;
+	return positionIn(observation, unit);
 };
 
 export const planConsumptionObservation = (
@@ -174,10 +172,7 @@ const observationFraction = (
 	if (observation.properties.progressPercent !== undefined) {
 		return observation.properties.progressPercent / 100;
 	}
-	if (unit === "minutes") {
-		return undefined;
-	}
-	const amount = recordedAmount(observation, unit);
+	const amount = positionIn(observation, unit);
 	const total = basis.total;
 	return amount === undefined || total === undefined || total === 0 ? undefined : amount / total;
 };
@@ -222,6 +217,16 @@ export const allocateConsumptionObservation = (
 			const recorded = amount === undefined ? 0 : Math.max(0, amount - previous.recorded);
 			const measured = amount !== undefined;
 			if (!measured && fraction === undefined) {
+				if (primary && positionIn(observation, unit) !== undefined) {
+					activeObservation = true;
+					quantities.push({
+						unit,
+						recorded: 0,
+						estimated: 0,
+						missing: true,
+						supersededEstimate: false,
+					});
+				}
 				continue;
 			}
 			const nextFraction =
@@ -282,7 +287,7 @@ export type ConsumptionRunCursor = {
 type OpenConsumptionRun = {
 	readonly runKey: string;
 	readonly platform: null | string;
-	readonly unit: null | MediaPositionUnit;
+	readonly unit: null | ConsumptionUnit;
 };
 
 export const emptyConsumptionRunCursor = (): ConsumptionRunCursor => ({ open: [], closed: null });

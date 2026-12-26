@@ -8,15 +8,11 @@ import { Effect, Result, Schema } from "effect";
 
 import { EntitySchemaSlug, PluginPackageId } from "../../schema/brands";
 import { emptySandboxExecutionMetadata } from "../../testing";
-import {
-	AuthoredPluginManifest,
-	definePlugin,
-	manifestTexts,
-	PLUGIN_DEPENDENCY_LIMITS,
-	PluginFold,
-	PluginManifest,
-	pluginNetworkAccess,
-} from "./manifest";
+import { AuthoredPluginManifest, definePlugin, PluginManifest } from "./manifest";
+import { PluginFold } from "./manifest/folds";
+import { PLUGIN_DEPENDENCY_LIMITS } from "./manifest/metadata";
+import { pluginNetworkAccess } from "./manifest/network-access";
+import { manifestTexts } from "./manifest/texts";
 
 const packageId = PluginPackageId.make("test/contract");
 
@@ -500,7 +496,39 @@ describe("definePlugin", () => {
 				expect(Schema.is(PluginManifest)({ ...manifestWithEntity, client: withCapture("/") })).toBe(
 					true,
 				);
+				const withSteps = (opens: unknown, completedBy: unknown) => ({
+					...client,
+					gettingStarted: {
+						second: {
+							opens,
+							completedBy,
+							sortOrder: 2,
+							title: { key: "test.second" },
+							action: { key: "test.second" },
+						},
+						first: {
+							sortOrder: 1,
+							title: { key: "test.first" },
+							action: { key: "test.first" },
+							opens: { path: "/", kind: "route" },
+							completedBy: { kind: "entity", schemaSlug: "thing" },
+						},
+					},
+				});
+				const thingAdded = { kind: "entity", schemaSlug: "thing" };
+				const openFirst = { kind: "item", step: "first" };
+				expect(
+					Schema.is(PluginManifest)({
+						...manifestWithEntity,
+						client: withSteps(openFirst, thingAdded),
+					}),
+				).toBe(true);
 				const invalidClients = [
+					withSteps({ kind: "trackers" }, thingAdded),
+					withSteps({ kind: "item", step: "second" }, thingAdded),
+					withSteps({ kind: "item", step: "missing" }, thingAdded),
+					withSteps({ kind: "route", path: "/missing" }, thingAdded),
+					withSteps(openFirst, { kind: "event", schemaSlug: "thing" }),
 					withCapture("/missing"),
 					withCapture("/things/$thingId"),
 					{ ...client, trackers: { "all-entities": { search: ["thing"], providerSearch: true } } },
@@ -1847,6 +1875,36 @@ describe("manifest texts", () => {
 			],
 		);
 	});
+
+	it("lists every text of an event history", () => {
+		const [entitySchema] = authoredManifest.entitySchemas;
+		const uses = manifestTexts({
+			...manifest,
+			entitySchemas: [
+				{
+					...entitySchema,
+					eventSchemas: [
+						{
+							slug: "seen",
+							name: label("seen"),
+							propertiesSchema: { fields: {} },
+							history: {
+								totalName: label("total"),
+								together: { text: label("together"), params: { count: "count" } },
+								sentences: [{ text: label("sentence"), params: { kind: { text: "one" } } }],
+							},
+						},
+					],
+				},
+			],
+		});
+		const path = "entitySchemas.entity.test.eventSchemas.seen.history";
+		expect(uses.filter((use) => use.path.startsWith(path))).toEqual([
+			{ text: label("total"), path: `${path}.totalName` },
+			{ arguments: ["count"], text: label("together"), path: `${path}.together.text` },
+			{ arguments: ["kind"], text: label("sentence"), path: `${path}.sentences.0.text` },
+		]);
+	});
 });
 
 describe("calendar sources", () => {
@@ -2080,14 +2138,14 @@ describe("manifest folds", () => {
 	});
 
 	it("requires a dependency named by a subject, event or entity property owner to be declared", () => {
-		const dependency = { kind: "package", scope: "system", packageId: "ryot/media" } as const;
+		const dependency = { kind: "package", scope: "system", packageId: "ryot/garden" } as const;
 		const foreign = [
-			{ ...fold, subject: { owner: dependency, entitySchemaSlug: "book" } },
+			{ ...fold, subject: { owner: dependency, entitySchemaSlug: "bed" } },
 			{ ...fold, events: [{ owner: dependency, eventSchemaSlug: "progress" }] },
 			{
 				...fold,
 				entityProperties: [
-					{ owner: dependency, entitySchemaSlug: "book", properties: ["publishYear"] },
+					{ owner: dependency, entitySchemaSlug: "bed", properties: ["plantedYear"] },
 				],
 			},
 		];
@@ -2095,7 +2153,7 @@ describe("manifest folds", () => {
 			expect(decodeFolds([declared])).toBe("Failure");
 			expect(
 				decodeFolds([declared], {
-					dependencies: { media: { scope: "system", packageId: "ryot/media" } },
+					dependencies: { garden: { scope: "system", packageId: "ryot/garden" } },
 				}),
 			).toBe("Success");
 		}

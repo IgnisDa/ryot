@@ -116,10 +116,8 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		};
 		const report = yield* waitForMediaConsumptionReport(client, input);
 		expect(requireMediaConsumptionGroup(report, "anime")).toMatchObject({
-			episodesMissing: 0,
 			titleCompletions: 0,
-			episodesEstimated: 0,
-			episodesRecorded: 102,
+			episodeCompletions: 102,
 			activeObservations: 102,
 		});
 		const recordInput = {
@@ -202,27 +200,19 @@ it.live("loads the real second page of 102 independent Anime analytics records",
 		const frame = iframe.contentFrame();
 		yield* frame.getByRole("heading", { level: 1, exact: true, name: "Analytics" }).waitFor();
 		expect(yield* iframe.count).toBe(1);
-		yield* frame.getByText("Times in UTC.", { exact: true }).waitFor();
+		yield* frame.getByText("Time zone: Coordinated Universal Time").waitFor();
 		const rankings = frame.getByRole("tab", { exact: true, name: "Rankings" });
 		yield* rankings.click();
 		yield* rankings.waitForFunction((tab) => tab.getAttribute("aria-selected") === "true");
-		const rankingTable = frame.getByRole("table", { exact: true, name: "Title rankings" });
-		const animeRow = rankingTable.getByRole("row", { name: entities.anime.name });
+		const rankingList = frame.getByRole("list", { exact: true, name: "Title rankings" });
+		const animeRow = rankingList.getByRole("button", { name: entities.anime.name });
 		yield* animeRow.waitFor();
-		expect(yield* animeRow.getByRole("cell").allTextContents()).toEqual([
+		expect((yield* animeRow.innerText()).split("\n")).toEqual([
 			entities.anime.name,
-			"Anime",
 			"102 entries",
-			"0 titles",
-			"0 episodes",
-			"View records",
+			"Anime · 102 episodes",
 		]);
-		yield* animeRow
-			.getByRole("button", {
-				exact: true,
-				name: `View records contributing to ${entities.anime.name}`,
-			})
-			.click();
+		yield* animeRow.click();
 		const dialog = frame.getByRole("dialog");
 		yield* dialog.getByText("100+ records", { exact: true }).waitFor();
 		expect(yield* dialog.count).toBe(1);

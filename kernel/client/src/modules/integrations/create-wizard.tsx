@@ -28,6 +28,7 @@ import {
 import {
 	type IntegrationSaveFailure,
 	integrationSaveFailure,
+	progressRangeFailure,
 } from "#/modules/integrations/save-failure";
 import { SelectedIntegrationReadiness } from "#/modules/integrations/selected-readiness";
 import type { IntegrationProviderItem } from "#/modules/integrations/service";
@@ -53,9 +54,9 @@ export type IntegrationProviderPickerState = CatalogPickerState<IntegrationProvi
 
 type CreateWizardProps = {
 	readonly onClose: () => void;
-	readonly onCreated: () => void;
 	readonly onRetryProviders: () => void;
 	readonly providers: IntegrationProviderPickerState;
+	readonly onCreated: (integrationId: string) => void;
 };
 
 export function IntegrationCreateWizard(props: CreateWizardProps) {
@@ -93,10 +94,10 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 				}
 				setFailure(undefined);
 				yield* create.mutateEffect(createIntegrationBody({ values, provider })).pipe(
-					Effect.tap(() =>
+					Effect.tap(({ id }) =>
 						Effect.sync(() => {
 							trackEvent("integration-create", provider.reference.slug);
-							props.onCreated();
+							props.onCreated(id);
 							props.onClose();
 						}),
 					),
@@ -114,9 +115,12 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 		);
 	};
 
-	const requestReview = () => {
-		setFailure(undefined);
-		dispatch({ type: "review-requested" });
+	const requestReview = (values: SchemaFormValues) => {
+		const rangeFailure = progressRangeFailure(values);
+		setFailure(rangeFailure);
+		if (rangeFailure === undefined) {
+			dispatch({ type: "review-requested" });
+		}
 	};
 
 	const form = useSchemaForm({

@@ -14,10 +14,12 @@ import {
 	fitnessAnalyticsWorkoutsRecipe,
 	fitnessMeasurementReadingsRecipe,
 	fitnessMeasurementTrendRecipe,
+	fitnessRecordedRecipe,
 	fitnessWorkoutStartsByHourRecipe,
 	historicalFitnessRankingRecipe,
 } from "../../shared/analytics-recipes";
 import { measurementSummaryRecipe } from "../../shared/measurement-recipes";
+import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type {
 	AnalyticsInput,
 	AnalyticsRanking,
@@ -35,6 +37,9 @@ const filteredArguments = (input: AnalyticsInput) => ({
 	filterId: input.filter?.id,
 	filterKind: input.filter?.kind ?? "exercises",
 });
+export const fitnessRecordedQuery = createRyotQuery(({ client }) =>
+	client.data.query(fitnessRecordedRecipe(client.pluginIdentity(PLUGIN_PACKAGE_ID)), {}),
+);
 export const analyticsSummaryQuery = createComparedQuery<AnalyticsInput, AnalyticsTotals>(
 	({ input, query, selection, comparison }) =>
 		query(

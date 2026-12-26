@@ -1,5 +1,5 @@
 import { OAUTH_TOKEN_RESPONSE_MAX_BYTES } from "@ryot-io/contract/modules/oauth-connections/schemas";
-import type { PluginOAuthProvider } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOAuthProvider } from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import { Duration, Effect, Option, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 

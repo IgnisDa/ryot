@@ -89,7 +89,7 @@ it.live("isolates private visits, looks back before each occurrence and restores
 				expectedRevision: (yield* apps.arrangement()).revision,
 			},
 		});
-		expect((yield* apps.journal()).recent).toEqual([]);
+		expect((yield* apps.journal()).recent).toEqual(journal.recent);
 		expect(yield* apps.searchTrackers({ query: search })).toEqual({ matches: [] });
 		expect(yield* apps.searchTrackers({ query: { ...search, everywhere: "true" } })).toEqual({
 			matches,

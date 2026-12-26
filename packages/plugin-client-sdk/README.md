@@ -156,7 +156,7 @@ server and user past 1 MiB, or when the browser store is full. Writes from sever
 pass the bound by one value. Draft preview frames use the same
 values as the active plugin. Plugins in
 one frame share a realm and cannot be isolated from each other, so the ID check is only against the
-frame's own contributors. Device keys encode `[server, user, localPluginId, key]` as a canonical tuple.
+frame's own contributors. Device keys encode `[server, user, pluginId, key]` as a canonical tuple.
 `useDeviceStorage({ pluginId, key, schema })` holds per-device preferences, not a data cache. It
 reads once per local ID and key and treats an undecodable or unreadable value as `null`. Its `set`
 and `remove` return nothing: each updates `value` at once and persists on a forked Effect. A write
@@ -212,19 +212,22 @@ Recoverable drafts use the device storage capability directly, not `useDeviceSto
 Register an Effect with `persistence.registerFlush` to make navigation and document replacement wait
 for durable input. A failed flush keeps the document open; remove the registration on disposal.
 
-`device` accepts plugin-scoped `schedule`, `cancel`, `awake`, and `return-shortcut` actions.
-Declare the corresponding `client.capabilities` in the manifest. The host identifies the caller
-from the prepared frame, including for `haptic` and `export-file`. A device or Live Activity call
-can return `denied` when access is refused or `unsupported` when the feature is unavailable.
-Continue without the feature in either case. Keep timer deadlines in the draft, tolerate ordinary
-screen sleep, and avoid retrying a denied request on each edit.
-Scheduling takes one key, UTC deadline, bounded title/body, semantic navigation target, and audible
-flag. It reports `scheduled`, `inexact`, `denied`, or `unsupported`; cancellation removes pending and
-delivered alerts. Native IDs and authenticated scope never cross the bridge. Awake demand and haptics
-apply only to active foreground pages. Return shortcuts persist only a label and navigation target.
-Haptics use `kind: "impact"` for pickup and `kind: "selection"` for reorder drops.
-Scheduled alerts own their completion sound; callers must not duplicate it with application audio
-when scheduling reports `scheduled` or `inexact`. Muting uses a silent alert instead.
+`device` accepts plugin-scoped `schedule`, `cancel`, `allow-exact-alerts`, `awake`, and
+`return-shortcut` actions. Declare the corresponding `client.capabilities` in the manifest. The host
+identifies the caller from the prepared frame, including for `haptic` and `export-file`. A device or
+Live Activity call can return `denied` when access is refused or `unsupported` when the feature is
+unavailable. Continue without the feature in either case. Keep timer deadlines in the draft,
+tolerate ordinary screen sleep, and avoid retrying a denied request on each edit. Scheduling takes
+one key, UTC deadline, bounded title/body, semantic navigation target, and audible flag. It reports
+`scheduled`, `inexact`, `denied`, or `unsupported`; cancellation removes pending and delivered
+alerts. An `inexact` result with `canAllowExact` means the person can allow exact alerts: call
+`allow-exact-alerts` when they ask, which returns `done` or `denied` once they leave system
+settings, then schedule the pending alerts again. It needs the `scheduled-alerts` capability. Native
+IDs and authenticated scope never cross the bridge. Awake demand and haptics apply only to active
+foreground pages. Return shortcuts persist only a label and navigation target. Haptics use `kind:
+"impact"` for pickup and `kind: "selection"` for reorder drops. Scheduled alerts own their
+completion sound; callers must not duplicate it with application audio when scheduling reports
+`scheduled` or `inexact`. Muting uses a silent alert instead.
 
 `collections.reorderMembership` moves a member before/after an anchor or to the collection's start/end.
 Submit its loaded order revision and one immutable idempotency key/time. Transport retries retain that
@@ -270,7 +273,8 @@ and create/edit/delete controls. It returns `changed` after a successful mutatio
 `screens.changeCollectionMembers(request)` changes many memberships at once. `{ kind: "add",
 entityIds }` opens the collection picker, collects the chosen collection's membership fields once
 for every item, and adds items that are not already members. `{ kind: "remove", collectionId,
-entityIds }` confirms and removes those memberships. Both show progress and failures, and return
+entityIds }` confirms and removes those memberships. `{ kind: "fill", collectionId }` first lets the
+person choose several of their own items to add. All show progress and failures, and return
 `changed` when any membership changed, otherwise `cancelled`; `changed` refreshes the page first.
 
 `screens.manageReminders({ entityId, parentEntityId? })` opens the host reminder-management screen
@@ -281,14 +285,16 @@ for an entity, optionally scoped to a parent entity. It returns `{ kind: "change
 the current user and refreshes the page on success. Only the kernel calendar renderer is allowed to
 call it; other documents receive `invalid-request`.
 
-`screens.pickEntity({ schema, initialQuery?, library? })` opens the kernel entity picker. It
+`screens.pickEntity({ schema, initialQuery?, library?, own? })` opens the kernel entity picker. It
 carries an exact `EntitySchemaReference` and returns an Effect with `{ kind: "selected", entityIds }`,
 `{ kind: "cancelled" }`, or `{ kind: "create-requested" }`. With a `library` membership the kernel
-shows provider search with in-library badges and imports. A membership's optional
-`entryEvent: { label, eventSchemaSlug }`, with a stamped `Message` label, adds a second, labelled action to each result not yet in the
-library; it imports the item and records that event on it, so the event must belong to the picked
-schema. Without a membership the picker lists visible entities of the
-schema, provider results that are not yet materialized, and a create action. Library picks navigate to
+shows provider search with in-library badges and imports. A membership's
+`entryActions` are `{ icon, label, eventSchemaSlug }`, with stamped `Message` labels: the buttons on
+each result not yet in the library. Each imports the item and records its event on it, so the event
+must belong to the picked schema; `null` only imports. An empty list shows one Add button. Without a membership the picker lists visible entities of the
+schema, provider results that are not yet materialized, and a create action. With
+`own: { title, excluding }` the picker instead searches only the person's own items under that title.
+Library picks navigate to
 the schema's catalog-declared `createRoute` when it has one (returning `create-requested`); otherwise,
 and always for plain picks, a schema with a manifest `editor` gets an inline name and properties form
 that saves through the kernel editor save and returns the created entity as selected; otherwise
@@ -378,7 +384,9 @@ the input, uses the submission ID as the idempotency key, and resolves once the 
 request; the shell then owns the attempt, its tray entry, and its Retry, so the caller may close a
 dialog or navigate away. `state` moves through `sending`, `accepted` or `rejected`, and `settled`;
 `last` is the latest submission's settled outcome while the component stays mounted, for optimistic
-rollback in toggles. Settlements never carry the operation result. A successful settlement becomes
+rollback in toggles. Settlements never carry the operation result. An operation whose output has
+`followUps` lets the tray offer Undo, Change date, a rating or one more action; see
+[Follow-ups](../../apps/docs/src/content/docs/plugins/reference/imports-and-ingestion.md#follow-ups). A successful settlement becomes
 `settled` only after `mutationCompleted.refresh` reloads the page, so a component that sees it reads
 data that includes the write. Tests pass the adapter from
 `createTestBackgroundSubmissions` (`./testing`) and deliver settlements with its `settle`.
@@ -447,7 +455,7 @@ edited body starts a new submission.
 `@ryot-io/plugin-client-sdk/filters` is the shared filter UI and URL state for saved-view
 screens. `useViewFilter(fields)` reads and replaces the `filters` page-search parameter,
 `FilterRules`, `FilterChips`, and `ViewFiltersSheet` render the panel, chips, and dialog, and
-`filtersLabel` names the trigger. Fields are `QueryFilterField`s, so a plugin declares relationship
+`activeFiltersMessage` names the trigger. Fields are `QueryFilterField`s, so a plugin declares relationship
 fields with `client.pluginIdentity(...)` owners.
 
 ## Sections
@@ -501,23 +509,29 @@ missing-data, refresh-error and retry states.
 
 `@ryot-io/plugin-client-sdk/browser` is the shared browsing screen used by kernel renderers and plugin
 pages. `EntityBrowserController` owns search, layout, sort, filters and their URL state, the result
-and sync count line, Count all, pagination, empty and error states, and the screen chrome. Callers
+and sync count line, pagination, empty and error states, and the screen chrome. Callers
 supply an infinite query whose pages contain `items` with `entityId`, `name`, and optional `sync`,
 and render results for every layout; `EntityBrowserResults` renders entity presentations and the
 declared table columns for saved-view items. `EntityCard` is the default grid and list card: artwork
 well, linked title, and an optional muted type name (`typeName`) and detail line; omit `typeName`
 where every card has the same type. `errorTitle` is the whole message of a failed load, above Try
-again; pass `emptyMessage` only for what an empty list's title and `add` button don't say. `count`
-reads the total for the current search and filter on demand. An `add` action names its button and
+again. `emptyTitle` names an empty list, such as “No collections yet”; pass `emptyMessage` only for
+what that title and the `add` button don't say. A list that holds nothing shows neither search nor
+filters. `count` reads the total for the current search and filter once a page shows there is more.
+While a sort is chosen, results receive `sorting` and show each item's value for it. An `add` action names its button and
 states whether it searches online; only online-search actions offer "Search online" from empty and no-match states.
 
 Caller `menuActions` and **Select** share the frame's **More actions** menu. Passing `selection` adds **Select**. Items become toggles that block their own links and actions,
 and a selection bar offers the caller's bulk actions. A selection holds explicit IDs, or every match
 of the current search and filter minus exclusions; changing search, sort, or filters clears it.
 Before an action runs, `readIds` pages through matching IDs (`ENTITY_IDS_PAGE_SIZE` per page, exported from
-`@ryot-io/plugin-client-sdk/browser`) and exclusions are removed. An action returns whether it
-completed, which ends selection mode. `addToCollectionAction` and `removeFromCollectionAction` open
-the kernel collection members screen.
+`@ryot-io/plugin-client-sdk/browser`) and exclusions are removed. A `screen` action
+opens a host screen for all of them and returns whether the person went through with it. A `batches`
+action writes `batchSize` items at a time, each batch under its own `idempotencyKey` and
+`submittedAt`. The bar shows progress until the last batch, then selection mode ends. After a failure
+the page refreshes and **Try again** repeats the failed batch under the same key and continues from
+there; selecting again starts a new run. `addToCollectionAction` and `removeFromCollectionAction`
+open the kernel collection members screen, and `libraryBulkAction` batches a plugin's operation.
 
 ## HTTP requests
 
@@ -554,8 +568,8 @@ those thresholds will not expire an atom. Cancel-on-unmount queries, including
 managed-asset batches, also skip `Atom.swr`; their refreshes are explicitly requested or scheduled.
 
 `useEntityRefresh` supports controller-owned data and passes a deduplicated batch of updates to its
-Effect-returning `onRefresh`. `useEntitySettle` provides the same staging for query-owned screens. Both reveal settle
-marks only on `commit()`, after refreshed values are rendered, and expire marks automatically.
+Effect-returning `onRefresh`. It reveals settle marks only after refreshed values are rendered, and
+expires them automatically. `useEntityInterest` only declares the entities a query-owned screen shows.
 Identity changes and unmount discard queued work. Transient transport and disposal failures do not
 crash a screen; invalid input and unsupported capabilities remain explicit.
 
@@ -613,8 +627,8 @@ The active screen reports its content height (its children's extent plus bottom 
 bridge whenever its children or their sizes change. A host that embeds a document inline, such as
 Home's sections, sizes the frame to that height; full-page hosts ignore it.
 
-`PluginScreenFrame` composes one toolbar from caller `actions`, `viewOptions`, `menuActions`, and
-`primaryAction`, in that order, and the compact bar from `barActions`, a view-options button, and the
+`PluginScreenFrame` composes one toolbar from caller `actions`, `viewOptions`, `primaryAction` and
+`menuActions`, in that order, and the compact bar from `barActions`, a view-options button, and the
 overflow menu. `viewOptions` is controlled by its caller and owns its triggers, the `F` shortcut, and
 the filters sheet (titled `compactTitle` in compact layouts). `menuActions` renders as a single
 **More actions** menu so secondary screen actions never widen the toolbar. Its `title` (and
@@ -666,13 +680,12 @@ such as the entity picker and collection editors do not open in draft previews.
 `EntityResults` and `EntityBrowserResults` accept `navigationEnabled` (default `true`); `false`
 renders nested SDK links as static content, including table rows and imported presentations.
 
-## Analytics image export
+## Pictures of a screen
 
-`AnalyticsReport` supplies the active report's Save image action and report context. Each action
-freezes displayed values and chart output before PNG rendering. Pending work is cancelled on unmount;
-failed saves retry the captured report/image while the report remains unchanged. Changes to displayed
-values or controls invalidate that capture. Successful saves release it. When sharing is unavailable or denied, the report opens as an image for manual saving.
-The kernel renderer keys this scope by section, reporting selection, and timezone.
+`SaveScreenImage` takes a picture of the whole screen it is on, however far that screen scrolls, and
+passes it to the host as `export-file`. The picture leaves out the compact bar, action docks and
+anything marked `data-capture-omit`. The host shows it before saving, so a dismissed dialog is not
+an error. Images from other sites draw as gray, because the document's policy blocks reading them.
 
 The semantic `device({ action: "export-file", source, fileName })` capability passes a nonempty Blob
 of at most 20 MiB to the active host. The host owns browser downloads and native temporary-file

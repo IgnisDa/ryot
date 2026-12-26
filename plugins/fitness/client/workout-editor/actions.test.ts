@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { EntityId } from "@ryot-io/plugin-kit/schema";
+import { EntityId, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -13,10 +13,12 @@ import {
 	type WorkoutEditorSet,
 } from "../../shared/workout-editor-draft";
 import type { WorkoutPreferenceSettings } from "../../shared/workout-editor-preferences";
+import { testFitnessText } from "../../tests/client/test-text";
 import {
 	changeOccurrenceDisplay,
 	completeWorkoutSet,
 	cycleWorkoutSuperset,
+	defaultWorkoutName,
 	editSet,
 	finishWorkoutDraft,
 	newWorkoutSet,
@@ -24,6 +26,7 @@ import {
 	reconcileWorkoutTimers,
 	removeWorkoutItems,
 	resolvePendingRest,
+	restoreWorkoutOccurrence,
 	workoutProgressTarget,
 } from "./actions";
 import { pauseCountdown, pauseWorkout, resumeStopwatch, startExecution, startRest } from "./timers";
@@ -52,6 +55,12 @@ const workoutOccurrence = (clientId: string, overrides: Record<string, unknown> 
 	exerciseId: `${clientId}-exercise`,
 	sets: [workoutSet(`${clientId}-set`)],
 	...overrides,
+});
+
+const superset = (...occurrenceIds: string[]) => ({
+	occurrenceIds,
+	color: "blue",
+	clientId: "group-1",
 });
 
 const workoutDraft = (overrides: Record<string, unknown> = {}): Effect.Effect<WorkoutEditorDraft> =>
@@ -343,6 +352,23 @@ describe("workout timer reconciliation", () => {
 });
 
 describe("workout editor actions", () => {
+	it.effect.each([
+		{ at: "04:59", name: "Night workout" },
+		{ at: "05:00", name: "Morning workout" },
+		{ at: "12:00", name: "Afternoon workout" },
+		{ at: "17:00", name: "Evening workout" },
+		{ at: "21:00", name: "Night workout" },
+	])("names a workout started at $at in the account's zone", ({ at, name }) =>
+		Effect.sync(() => {
+			const started = defaultWorkoutName(testFitnessText, {
+				template: false,
+				now: `2026-10-16T${at}:00+05:30`,
+				timeZone: TimeZone.make("Asia/Kolkata"),
+			});
+			expect(String(started)).toBe(name);
+		}),
+	);
+
 	it.effect(
 		"stays on an ordinary exercise until its sets are complete and leaves finished supersets",
 		() =>
@@ -533,6 +559,42 @@ describe("workout editor actions", () => {
 						occurrenceIds: ["keep-occurrence", "last-occurrence"],
 					},
 				]);
+
+				const removed = removeWorkoutItems(original, ["keep-occurrence"], []);
+				const restored = restoreWorkoutOccurrence(
+					removeWorkoutItems(removed, ["last-occurrence"], []),
+					original,
+					"keep-occurrence",
+				);
+				expect(restored.occurrences).toEqual(original.occurrences.slice(0, 2));
+				expect(restored.supersets).toEqual([
+					{
+						color: "crimson",
+						clientId: "small-group",
+						occurrenceIds: ["remove-occurrence", "keep-occurrence"],
+					},
+				]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"rejoins a restored exercise to its superset as it is now",
+		() =>
+			Effect.gen(function* () {
+				const original = yield* workoutDraft({
+					supersets: [superset("removed", "leaves", "stays")],
+					occurrences: ["removed", "leaves", "stays", "joins"].map((id) => workoutOccurrence(id)),
+				});
+				const removed = removeWorkoutItems(original, ["removed"], []);
+				const restoredSupersets = (supersets: typeof original.supersets) =>
+					restoreWorkoutOccurrence({ ...removed, supersets }, original, "removed").supersets;
+
+				expect(restoredSupersets(removed.supersets)).toEqual(original.supersets);
+				expect(restoredSupersets([{ ...superset("stays", "joins"), color: "crimson" }])).toEqual([
+					{ ...superset("removed", "stays", "joins"), color: "crimson" },
+				]);
+				expect(restoredSupersets([])).toEqual([]);
 			}),
 		testTimeout,
 	);
@@ -681,7 +743,7 @@ describe("workout editor actions", () => {
 	);
 
 	it.effect(
-		"collapses the final exercise without reopening it or selecting a completed set",
+		"leaves the final exercise open without selecting a completed set",
 		() =>
 			Effect.gen(function* () {
 				const result = completeWorkoutSet(yield* workoutDraft(), {
@@ -693,7 +755,7 @@ describe("workout editor actions", () => {
 					occurrenceId: "occurrence-1",
 					settings: preferences({ normalRestTime: 0 }),
 				});
-				expect(findOccurrence(result, "occurrence-1").isCollapsed).toBe(true);
+				expect(findOccurrence(result, "occurrence-1").isCollapsed).toBe(false);
 				expect(result.activeOccurrenceId).toBeUndefined();
 				expect(result.activeSetId).toBeUndefined();
 				expect(workoutProgressTarget(result)).toBeUndefined();

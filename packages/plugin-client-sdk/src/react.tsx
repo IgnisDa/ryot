@@ -14,7 +14,7 @@ export { useEntitySchemaName } from "./presentations/schema-names";
 export { assetKey, collectManagedAssetLocators } from "./assets/keys";
 export { useEntitlement, useUserPreferences } from "./queries/account";
 export { useRequestEntityEnrichment } from "./queries/entity-enrichment";
-export { useEntitySettle, useEntityRefresh } from "./refresh/entity-hooks";
+export { useEntityRefresh, useEntityInterest } from "./refresh/entity-hooks";
 export { useEntityName, type NamedEntity } from "./presentations/entity-name";
 export { renderSchemaAsset, useSchemaAssetUpload } from "./assets/schema-form";
 export { usePageRefresh, usePageRefreshRequest } from "./refresh/page-registry";

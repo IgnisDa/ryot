@@ -2,6 +2,7 @@ import { AuthorizationContext, CurrentUser } from "@ryot-io/contract/auth-middle
 import { RyotHttpApi } from "@ryot-io/contract/contract";
 import { dieOnDbError } from "@ryot-io/contract/errors";
 import { isFirstPartyCredential } from "@ryot-io/contract/oauth";
+import type { UserId } from "@ryot-io/contract/schema/brands";
 import { pluginPackageIdFromSegments } from "@ryot-io/contract/schema/brands";
 import { Effect, Layer, Stream } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -10,8 +11,9 @@ import { HttpApiBuilder } from "effect/http-api";
 import { streamDownloadResponse } from "#platform/http/download-response";
 
 import { PluginCatalogHub } from "./catalog/events";
-import { currentUserPluginMessages } from "./catalog/messages";
+import { makePluginMessageCatalogs } from "./catalog/messages";
 import { makePluginRevisionClients } from "./catalog/revision-client";
+import { PluginCatalogVersions } from "./catalog/version";
 import { PluginDraftService } from "./drafts/service";
 import { PluginInstallationService } from "./installations/service";
 import { OperationsService } from "./operations/service";
@@ -19,12 +21,25 @@ import { PluginRepository } from "./packages/repository";
 import { PluginPublishers } from "./publishers/service";
 import { PluginSources } from "./sources/service";
 
+const immutable = { "cache-control": "private, max-age=31536000, immutable" };
+
 export const servePluginRevisionClient = Effect.fn("servePluginRevisionClient")(function* (
 	input: Parameters<Effect.Success<typeof makePluginRevisionClients>["forUser"]>[0],
 ) {
 	const client = yield* (yield* makePluginRevisionClients).forUser(input);
-	return HttpServerResponse.jsonUnsafe(client, {
-		headers: { "cache-control": "private, max-age=31536000, immutable" },
+	return HttpServerResponse.jsonUnsafe(client, { headers: immutable });
+});
+
+export const servePluginMessages = Effect.fn("servePluginMessages")(function* (input: {
+	readonly userId: UserId;
+	readonly locale: string;
+	readonly catalogVersion: string;
+}) {
+	const messages = yield* (yield* makePluginMessageCatalogs).forUser(input.userId, input.locale);
+	// Read after the catalogs, so catalogs that changed in between are never stored as immutable.
+	const current = yield* (yield* PluginCatalogVersions).forUser(input.userId);
+	return HttpServerResponse.jsonUnsafe(messages, {
+		headers: current === input.catalogVersion ? immutable : { "cache-control": "no-store" },
 	});
 });
 
@@ -44,7 +59,15 @@ export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (h
 				});
 			}),
 		)
-		.handle("messages", ({ params }) => currentUserPluginMessages(params.locale))
+		.handleRaw("messages", ({ params }) =>
+			Effect.flatMap(CurrentUser, (user) =>
+				servePluginMessages({
+					userId: user.id,
+					locale: params.locale,
+					catalogVersion: params.catalogVersion,
+				}),
+			).pipe(dieOnDbError),
+		)
 		.handleRaw("revisionClient", ({ params }) =>
 			Effect.flatMap(CurrentUser, (user) =>
 				servePluginRevisionClient({
@@ -222,6 +245,13 @@ export const PluginsRoutesLive = HttpApiBuilder.group(RyotHttpApi, "plugins", (h
 				return yield* service
 					.updateInstallation(user.id, params.installationId, payload)
 					.pipe(dieOnDbError);
+			}),
+		)
+		.handle("setDataAccess", ({ payload }) =>
+			Effect.gen(function* () {
+				const user = yield* CurrentUser;
+				const service = yield* PluginInstallationService;
+				yield* service.setDataAccess(user.id, payload).pipe(dieOnDbError);
 			}),
 		)
 		.handle("saveUserSettings", ({ params, payload }) =>

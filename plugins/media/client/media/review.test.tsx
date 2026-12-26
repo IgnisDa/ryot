@@ -17,14 +17,14 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred } from "effect";
 import { act } from "react";
 
+import { mediaActivityProfiles } from "../../shared/media-activity-profiles";
 import {
 	decodeFlatSummary,
 	fixtureSummaryRecipe,
 } from "../../tests/client/flat-media/summary-fixture";
 import { clickRyotElement, mountRyotClient, pressRyotKey } from "../../tests/client/test-support";
-import { mediaActivityLogger } from "./activity-log/state";
-import { MediaReviewButton } from "./review";
-import { MediaSummaryHeader } from "./summary-header";
+import { MediaReviewLink } from "./review";
+import { MediaSummaryHeader, RateRequestedContext } from "./summary-header";
 
 const input = (element: HTMLElement, value: string) =>
 	act(() => {
@@ -49,7 +49,6 @@ it.live(
 				},
 				<MediaSummaryHeader
 					compact
-					settled={undefined}
 					artwork={{ aspect: "portrait" }}
 					media={decodeFlatSummary(fixtureSummaryRecipe)}
 					detail={{
@@ -57,7 +56,7 @@ it.live(
 						facts: [],
 						links: [],
 						identityDetail: undefined,
-						rail: { logActivity: mediaActivityLogger("movie", { verb: "watch", kind: "movie" }) },
+						rail: { logActivity: mediaActivityProfiles.movie },
 					}}
 				/>,
 			);
@@ -90,7 +89,7 @@ it.live(
 						submittedAt: anyOf(String),
 						slug: "media-review-create",
 						idempotencyKey: anyOf(String),
-						label: { key: "review.label" },
+						label: { key: "review.saved", params: { name: "", named: "no", kind: "review" } },
 						input: { rating: 82, isSpoiler: true, entityId: "media-1", text: "Great ending" },
 					},
 				]);
@@ -103,6 +102,43 @@ it.live(
 					waitFor(() => getByRole(document.body, "dialog")),
 				);
 				expect(getByLabelText(reopened, "Review (optional)")).toHaveProperty("value", "");
+			} finally {
+				mounted.unmount();
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
+	"opens the rating form an address asks for and takes the request out of the address",
+	() =>
+		Effect.gen(function* () {
+			const searches: unknown[] = [];
+			const mounted = mountRyotClient(
+				{
+					...createTestBackgroundSubmissions().adapter,
+					navigatePageSearch: (mode, update) => searches.push({ mode, update }),
+				},
+				<RateRequestedContext value>
+					<MediaSummaryHeader
+						compact
+						artwork={{ aspect: "portrait" }}
+						media={decodeFlatSummary(fixtureSummaryRecipe)}
+						detail={{
+							tags: [],
+							facts: [],
+							links: [],
+							identityDetail: undefined,
+							rail: { logActivity: undefined },
+						}}
+					/>
+				</RateRequestedContext>,
+			);
+			try {
+				yield* Effect.promise(() =>
+					waitFor(() => getByRole(document.body, "dialog", { name: "Rate or review" })),
+				);
+				expect(searches).toEqual([{ mode: "replace", update: { rate: null } }]);
 			} finally {
 				mounted.unmount();
 			}
@@ -124,7 +160,7 @@ it.live(
 							return "submission-1";
 						}),
 				},
-				<MediaReviewButton entityId="media-1" />,
+				<MediaReviewLink entityId="media-1" />,
 			);
 			try {
 				clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));
@@ -151,8 +187,8 @@ it.live(
 						submittedAt: anyOf(String),
 						slug: "media-review-create",
 						idempotencyKey: anyOf(String),
-						label: { key: "review.label" },
 						input: { rating: 80, text: "Thoughts", isSpoiler: false, entityId: "media-1" },
+						label: { key: "review.saved", params: { name: "", named: "no", kind: "review" } },
 					},
 				]);
 			} finally {
@@ -167,7 +203,7 @@ it.live(
 	() =>
 		Effect.gen(function* () {
 			const background = createTestBackgroundSubmissions();
-			const mounted = mountRyotClient(background.adapter, <MediaReviewButton entityId="media-1" />);
+			const mounted = mountRyotClient(background.adapter, <MediaReviewLink entityId="media-1" />);
 			try {
 				clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));
 				const dialog = yield* Effect.promise(() =>
@@ -208,7 +244,7 @@ for (const invalidRating of ["not a number", "1e", "-1", "101", "82.5"]) {
 								return "submission-1";
 							}),
 					},
-					<MediaReviewButton entityId="media-1" />,
+					<MediaReviewLink entityId="media-1" />,
 				);
 				try {
 					clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));
@@ -244,8 +280,8 @@ for (const invalidRating of ["not a number", "1e", "-1", "101", "82.5"]) {
 							submittedAt: anyOf(String),
 							slug: "media-review-create",
 							idempotencyKey: anyOf(String),
-							label: { key: "review.label" },
 							input: { rating: 0, text: "Thoughts", isSpoiler: false, entityId: "media-1" },
+							label: { key: "review.saved", params: { name: "", named: "no", kind: "review" } },
 						},
 					]);
 				} finally {
@@ -273,7 +309,7 @@ it.live(
 							return "submission-2";
 						}),
 				},
-				<MediaReviewButton link entityId="creator-1" />,
+				<MediaReviewLink entityId="creator-1" />,
 			);
 			try {
 				clickRyotElement(getByRole(mounted.container, "button", { name: "Rate or review" }));
@@ -298,7 +334,7 @@ it.live(
 						submittedAt: anyOf(String),
 						slug: "media-review-create",
 						idempotencyKey: anyOf(String),
-						label: { key: "review.label" },
+						label: { key: "review.saved", params: { name: "", named: "no", kind: "review" } },
 						input: { rating: null, text: "Thoughts", isSpoiler: false, entityId: "creator-1" },
 					})),
 				);

@@ -133,7 +133,6 @@ const mountSummary = (
 					settings: {},
 					savedViewId: "analytics",
 					rendererName: "analytics",
-					dataSources: { queries: {} },
 					view: { icon: "chart", name: "Analytics" },
 				}),
 				contributors: [
@@ -248,9 +247,7 @@ describe("Fitness analytics summary UI", () => {
 							),
 						),
 					);
-					expect(metricText("Volume")).toBe(
-						"Volume1.1lb × repsNew+1.1 lb × reps vs previous period",
-					);
+					expect(metricText("Volume")).toBe("Volume1.1lbNew+1.1 lb vs previous period");
 					expect(metricText("Workouts")).toBe(
 						"Workouts2workouts↑ 100%+1 workout vs previous period",
 					);

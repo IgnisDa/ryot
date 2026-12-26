@@ -1,5 +1,5 @@
 import { SandboxExecutionMetadata } from "@ryot-io/contract/modules/plugins/execution-metadata";
-import { PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginScript } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import type { SandboxManifest } from "@ryot-io/plugin-backend-sdk/core";

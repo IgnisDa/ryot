@@ -9,7 +9,7 @@ import { and, column, contains, document } from "@ryot-io/ryotql";
 import { filter, parameters, sort } from "@ryot-io/ryotql/authoring";
 import type { RowsQuery } from "@ryot-io/ryotql/filters";
 
-import { librarySearchQuery } from "./library-search";
+import { librarySearchQueries } from "./library-search";
 
 export const entityBrowserDataSources = <Text>(input: {
 	readonly source: RowsQuery;
@@ -50,14 +50,14 @@ export const entityBrowserDataSources = <Text>(input: {
 					filter(),
 				),
 			},
-			librarySearch: librarySearchQuery({
+			...librarySearchQueries({
 				entity: input.entity,
 				source: input.source,
 				search: args.value("search"),
 				searchExpressions: [column(input.entity, "name")],
 				...(input.image === undefined ? {} : { image: input.image }),
 				...(input.subtitle === undefined ? {} : { subtitle: input.subtitle }),
-			}).document,
+			}),
 		}),
 	};
 };

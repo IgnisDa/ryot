@@ -1,10 +1,10 @@
-import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ClientSectionSlot } from "@ryot-io/contract/modules/plugins/manifest/client";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginId } from "@ryot-io/contract/schema/brands";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { Skeleton, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { Effect, Schema } from "effect";
 import {
 	Component,
@@ -77,7 +77,6 @@ const SectionFailure = ({ retry }: { readonly retry: () => void }) => {
 	const t = useT();
 	return (
 		<StatusMessage
-			blocked
 			tone="error"
 			action={{ onClick: retry, label: t(kernelMessage("common.action.try-again")) }}
 		>
@@ -123,16 +122,14 @@ const SectionContent = <Props extends object>({
 	}, [registration, schedule]);
 	if (registration.load === null) {
 		return (
-			<StatusMessage blocked tone="pending">
-				{t(kernelMessage("sdk.section.unavailable"))}
-			</StatusMessage>
+			<StatusMessage tone="pending">{t(kernelMessage("sdk.section.unavailable"))}</StatusMessage>
 		);
 	}
 	if (loaded.state === "loading") {
 		return (
-			<StatusMessage blocked tone="pending">
-				{t(kernelMessage("sdk.section.loading"))}
-			</StatusMessage>
+			<div role="status" aria-label={t(kernelMessage("sdk.section.loading"))}>
+				<Skeleton className="h-44 rounded-xl" />
+			</div>
 		);
 	}
 	if (loaded.state === "failed") {

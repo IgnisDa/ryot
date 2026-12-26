@@ -1,4 +1,4 @@
-import type { PluginRelationshipUserWritePolicy } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginRelationshipUserWritePolicy } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import {
 	definitionKey,
 	type RelationshipSchemaReference,

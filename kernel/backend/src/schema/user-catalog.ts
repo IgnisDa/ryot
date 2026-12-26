@@ -1,10 +1,10 @@
 import type { Filter } from "@ryot-io/contract/modules/filters/schemas";
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
+import type { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest/import-sources";
 import type {
 	PluginBrowserSource,
-	PluginImportSource,
 	PluginIntegrationProvider,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import type { RyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import type { SavedViewRenderer } from "@ryot-io/contract/modules/saved-views/schemas";
 import type { ProviderInformation } from "@ryot-io/contract/modules/scripts/schemas";

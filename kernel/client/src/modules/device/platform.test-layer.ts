@@ -9,4 +9,5 @@ export const noopDevicePlatform: DevicePlatform["Service"] = {
 	listen: () => Effect.void,
 	nameAlertChannels: () => Effect.void,
 	schedule: () => Effect.succeed({ status: "unsupported" }),
+	allowExactAlerts: Effect.succeed({ status: "unsupported" }),
 };

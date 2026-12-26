@@ -5,7 +5,7 @@ import { mergeConsumedOn } from "../../shared/consumed-on";
 import type { mediaReviewEventSelection } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import type { MediaCopy, MediaText } from "../messages";
-import { seasonMessage } from "./activity-log/state";
+import { seasonMessage } from "./activity-log/episodes";
 import {
 	absorbProgressRun,
 	anchorOf,
@@ -22,7 +22,7 @@ import {
 	type MediaActivityReviewRow,
 	mediaActivityRowsView,
 	type MediaActivitySpan,
-	mediaActivitySpanLabel,
+	mediaActivitySpanFigures,
 	mediaActivityTimeLabel,
 	type MediaActivityTimeline,
 	mediaBeatRow,
@@ -523,8 +523,17 @@ export const mediaEpisodicActivityFigures = (
 	labels: MediaEpisodicFigureLabels,
 ): readonly MediaActivityFigure[] => {
 	const { text, formatters } = copy;
-	const span = mediaActivitySpanLabel(text, formatters, summary.span);
 	const current = summary.watches === 0 ? undefined : labels.current;
+	const time =
+		summary.minutes.total === 0 && summary.minutes.missing > 0
+			? []
+			: [
+					{
+						label: labels.time,
+						detail: text("activity.figure-lifetime"),
+						value: mediaActivityTimeLabel(formatters, summary.minutes),
+					},
+				];
 	return [
 		{ detail: current, label: labels.episodes, value: mediaEpisodicEpisodesLabel(copy, summary) },
 		...(summary.watches === 0 || summary.processing !== "ready"
@@ -537,13 +546,7 @@ export const mediaEpisodicActivityFigures = (
 					},
 				]),
 		...(summary.processing === "ready"
-			? [
-					{
-						label: labels.time,
-						detail: text("activity.figure-lifetime"),
-						value: mediaActivityTimeLabel(formatters, summary.minutes),
-					},
-				]
+			? time
 			: [
 					{
 						detail: undefined,
@@ -554,7 +557,7 @@ export const mediaEpisodicActivityFigures = (
 								: text("activity.figure-updating"),
 					},
 				]),
-		{ label: span.label, value: span.value, detail: span.detail },
+		...mediaActivitySpanFigures(text, formatters, summary.span),
 	];
 };
 

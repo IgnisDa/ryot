@@ -8,6 +8,7 @@ import {
 	dateAdd,
 	dateBucket,
 	defineRecipe,
+	descending,
 	entitySchemaPredicate,
 	eq,
 	eventSchemaPredicate,
@@ -62,27 +63,30 @@ export const measurementSummaryRecipe = (input: {
 		eq(column(reading, "entityId"), column(metric, "id")),
 		eq(column(reading, "eventSchemaSlug"), literal("measurement-reading")),
 	);
+	const latestAt = latestEventField(reading, {
+		where: metricReadings,
+		select: column(reading, "occurredAt"),
+	});
 	return defineRecipe({
 		map: ({ metrics }) => Result.succeed(metrics),
 		queries: {
 			metrics: selectedRows(metric, {
 				limit: 100,
 				where: entitySchemaPredicate(metric, "measurement-metric", input.reference),
-				orderBy: [ascending(column(metric, "name")), ascending(column(metric, "id"))],
+				orderBy: [
+					descending(latestAt),
+					ascending(column(metric, "name")),
+					ascending(column(metric, "id")),
+				],
 				selection: {
+					latestAt: selectedField(latestAt, nullableString),
 					id: selectedField(column(metric, "id"), Schema.String),
 					name: selectedField(column(metric, "name"), Schema.String),
 					key: selectedField(propertyText(metric, "key"), nullableString),
 					unit: selectedField(propertyText(metric, "unit"), nullableString),
+					readingCount: selectedField(count(reading, { where: metricReadings }), Schema.Int),
 					firstAt: selectedField(
 						minimum(reading, column(reading, "occurredAt"), { where: metricReadings }),
-						nullableString,
-					),
-					latestAt: selectedField(
-						latestEventField(reading, {
-							where: metricReadings,
-							select: column(reading, "occurredAt"),
-						}),
 						nullableString,
 					),
 					latestValue: selectedField(
@@ -416,18 +420,28 @@ export const pinnedMeasurementMetricIdsRecipe = (() => {
 		},
 	});
 })();
-export const allMeasurementMetricIdsRecipe = (() => {
+/** The account's metrics as they are stored, to check a name against or to change one. */
+export const storedMeasurementMetricsRecipe = (() => {
 	const inputParameters = parameters({ fields: {} });
 	const metric = table("entity", "metric");
 	return defineRecipe({
 		parameters: inputParameters.schema,
-		map: ({ metrics }) => Result.succeed(metrics.items.map(({ id }) => id)),
+		map: ({ metrics }) => Result.succeed(metrics),
 		queries: {
 			metrics: selectedRows(metric, {
-				limit: 100,
+				limit: 1000,
 				orderBy: [ascending(column(metric, "id"))],
-				selection: { id: selectedField(column(metric, "id"), Schema.String) },
 				where: entitySchemaPredicate(metric, "measurement-metric", { kind: "self" }),
+				selection: {
+					id: selectedField(column(metric, "id"), Schema.String),
+					name: selectedField(column(metric, "name"), Schema.String),
+					key: selectedField(propertyText(metric, "key"), nullableString),
+					updatedAt: selectedField(column(metric, "updatedAt"), Schema.String),
+					properties: selectedField(
+						column(metric, "properties"),
+						Schema.Record(Schema.String, JsonValue),
+					),
+				},
 			}),
 		},
 	});

@@ -42,6 +42,8 @@ tmp/runner-image`, then `docker build -f Dockerfile tmp/runner-image`.
 
 Workspace checks and tests run on the runner, in three `RYOT_TEST_SHARD` jobs for tests. Once they
 pass, `stage-runner.sh` builds the server, client, plugins and sandbox with Turbo in `ryot-ci`.
+It then writes Brotli and gzip copies of the client's assets, which the server sends instead of
+compressing them for every request; the native apps' builds have none.
 The server's `build:production` task compiles TypeScript directly to Bun AOT on each native Linux
 runner. The Turbo key includes the toolchain image, platform, architecture, Bun revision and release
 version. The Dockerfile's `runtime` target contains the application and native parser binding.

@@ -9,6 +9,7 @@ import { PluginInstallationUnavailableReason } from "../scripts/boundary-reason"
 
 export const ingestionBlockReasonFields = {
 	key: Schema.NonEmptyString,
+	label: Schema.optionalKey(Message),
 	code: Schema.Literals(["configuration-required", "connection-required", "oauth-client-required"]),
 };
 

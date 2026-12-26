@@ -31,29 +31,6 @@ export function RunHistory(props: { readonly label: Text; readonly children: Rea
 	);
 }
 
-/** One history row's status, title, timing, and outcome; the caller supplies the row element. */
-export function RunSummary(props: {
-	readonly title?: string;
-	readonly caption: string;
-	readonly outcome: string;
-	readonly status: PresentedRunStatus;
-}) {
-	return (
-		<>
-			<RunStatusGlyph status={props.status} />
-			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				{props.title === undefined ? null : (
-					<span className="truncate text-body font-medium text-text">{props.title}</span>
-				)}
-				<span className="truncate text-label text-text-muted">{props.caption}</span>
-			</span>
-			<span className="line-clamp-2 max-w-40 text-right text-label tabular-nums text-text-muted">
-				{props.outcome}
-			</span>
-		</>
-	);
-}
-
 /** The run in progress, above its history. */
 export function LiveRunCard(props: {
 	readonly title: string;
@@ -80,6 +57,30 @@ export function LiveRunCard(props: {
 			</span>
 			{props.children}
 		</Card>
+	);
+}
+
+export function RunSummary(props: {
+	readonly title?: string;
+	readonly caption: string;
+	readonly outcome: string;
+	readonly status: PresentedRunStatus;
+}) {
+	return (
+		<>
+			<RunStatusGlyph status={props.status} />
+			<span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+					{props.title === undefined ? null : (
+						<span className="truncate text-body font-medium text-text">{props.title}</span>
+					)}
+					<span className="truncate text-label text-text-muted">{props.caption}</span>
+				</span>
+				<span className="text-label tabular-nums text-text-muted sm:max-w-1/2 sm:text-right">
+					{props.outcome}
+				</span>
+			</span>
+		</>
 	);
 }
 

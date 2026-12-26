@@ -12,18 +12,16 @@ import { createUuid } from "@ryot-io/ts-utils/uuid";
 import clsx from "clsx";
 import { type ReactNode, useId, useState } from "react";
 
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
-
-import { AddShortcutDialog, type HomeAction } from "./add-shortcut";
+import { type HomeAction, PickOptionDialog } from "./add-shortcut";
 import { HomeLink } from "./home-link";
 import { LogShortcutSheet } from "./log-sheet";
 import { pendingEntriesQuery } from "./service";
 
+export type Arrangement = typeof ApplicationArrangement.Type;
+
 export type PinnedAction = ApplicationDestination & {
 	readonly tracker: NonNullable<ApplicationDestination["tracker"]>;
 };
-
-type Arrangement = typeof ApplicationArrangement.Type;
 
 const trackerAction = (arrangement: Arrangement, key: string): readonly PinnedAction[] => {
 	const destination = arrangement.catalog.find((candidate) => candidate.key === key);
@@ -42,6 +40,13 @@ const suggestedFirst = (left: PinnedAction, right: PinnedAction) =>
 
 export const dailyActions = (arrangement: Arrangement): readonly PinnedAction[] =>
 	arrangement.active.flatMap((key) => trackerAction(arrangement, key)).sort(suggestedFirst);
+
+/** Every tracker a plugin offers, whether or not it is in the sidebar. */
+export const pluginActions = (arrangement: Arrangement, packageId: string) =>
+	arrangement.catalog
+		.filter((destination) => destination.packageId === packageId)
+		.flatMap(({ key }) => trackerAction(arrangement, key))
+		.sort(suggestedFirst);
 
 export function ActionTarget(props: {
 	readonly label: string;
@@ -70,7 +75,6 @@ export function ActionTarget(props: {
 }
 
 export function DailyActions(props: {
-	readonly compact: boolean;
 	readonly numeric: readonly HomeAction[];
 	readonly actions: readonly PinnedAction[];
 }) {
@@ -84,19 +88,10 @@ export function DailyActions(props: {
 		t(kernelMessage("client.home.pinned.log", { name: formatDisplayText(t, action.name) }));
 	return (
 		<section aria-labelledby={headingId} className="@container grid gap-3">
-			<h2
-				id={headingId}
-				className={props.compact ? "sr-only" : "text-label font-semibold text-text-muted"}
-			>
+			<h2 id={headingId} className="sr-only">
 				{t(kernelMessage("client.home.journal.log"))}
 			</h2>
-			<ul
-				aria-labelledby={headingId}
-				className={clsx(
-					"grid min-w-0 gap-x-5",
-					props.compact ? "@xs:grid-cols-2" : "sm:grid-cols-2",
-				)}
-			>
+			<ul aria-labelledby={headingId} className="grid min-w-0 gap-x-5 @xs:grid-cols-2">
 				{actions.map((action) => (
 					<li key={action.key} className="min-w-0 border-b border-border">
 						<ActionTarget
@@ -107,7 +102,6 @@ export function DailyActions(props: {
 						>
 							<AppIcon name={action.icon} className="shrink-0 text-text-muted" />
 							<span className="min-w-0 flex-1">{formatDisplayText(t, action.name)}</span>
-							<AppIcon size="sm" name="plus" className="shrink-0 text-accent-text" />
 						</ActionTarget>
 					</li>
 				))}
@@ -122,7 +116,6 @@ function QuickReading(props: {
 	readonly action: HomeAction;
 	readonly children: ReactNode;
 }) {
-	const { compact } = useEdge();
 	const [open, setOpen] = useState(false);
 	const [shortcut, setShortcut] = useState<ApplicationShortcut>();
 	const pending = useRyotQuery(pendingEntriesQuery);
@@ -138,17 +131,12 @@ function QuickReading(props: {
 				{props.children}
 			</button>
 			{open ? (
-				<AddShortcutDialog
-					immediate
-					failure={null}
-					pending={false}
-					readOnly={false}
-					compact={compact}
-					actions={[props.action]}
+				<PickOptionDialog
+					action={props.action}
 					onClose={() => setOpen(false)}
-					onAdd={(action, optionId) => {
+					onPick={(optionId) => {
 						setOpen(false);
-						setShortcut({ action, optionId, id: createUuid() });
+						setShortcut({ optionId, id: createUuid(), action: props.action.action });
 					}}
 				/>
 			) : null}
@@ -157,7 +145,6 @@ function QuickReading(props: {
 					onClose={close}
 					onSaved={close}
 					readOnly={false}
-					compact={compact}
 					shortcut={shortcut}
 					title={props.action.title}
 					onSettled={pending.refetch}

@@ -11,7 +11,7 @@ import {
 	TimelineGroup,
 	type TimelineMarker,
 } from "@ryot-io/plugin-ui-sdk";
-import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
+import { formatCalendarDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { type ReactNode, useState } from "react";
 
 import { type MediaCopy, type MediaText, useMediaCopy, useMediaMessages } from "../messages";
@@ -22,6 +22,7 @@ import {
 	type MediaActivityFigure,
 	type MediaActivityReviewRow,
 	type MediaActivityRowBase,
+	mediaActivityStartLabel,
 	type MediaActivityTimeline,
 } from "./activity-timeline";
 import {
@@ -118,12 +119,17 @@ function MediaActivityEntry<Row extends MediaActivityRowBase>(props: {
 	readonly render: MediaActivityRowRender<Row>;
 }) {
 	const { row, render } = props;
+	const { text, formatters } = useMediaCopy();
 	const [expanded, setExpanded] = useState(false);
 	const source = render.rowSource(row);
 	const run = render.rowRun?.(row);
 	const expand = render.rowExpand?.(row);
 	const review = useLinkedReview(row);
-	const hasMeta = source !== undefined || run !== undefined || review !== undefined;
+	const started =
+		row.startedOn === undefined
+			? undefined
+			: mediaActivityStartLabel(text, formatters, row.startedOn);
+	const hasMeta = [source, started, run, review].some((part) => part !== undefined);
 	return (
 		<TimelineEntry
 			marker={markerOf(row.type)}
@@ -143,6 +149,7 @@ function MediaActivityEntry<Row extends MediaActivityRowBase>(props: {
 				hasMeta ? (
 					<>
 						{source === undefined ? null : <span>{source}</span>}
+						{started === undefined ? null : <span>{started}</span>}
 						{run === undefined ? null : <span>{run}</span>}
 						{review === undefined ? null : <MediaReviewedLink review={review} />}
 					</>
@@ -286,7 +293,7 @@ function MediaActivityMonth<Row extends MediaActivityRowBase>(props: {
 	const label =
 		props.first.dateKey === "date-unknown"
 			? text("property.date-unknown")
-			: formatDate(formatters, "monthYear", props.first.occurredAt);
+			: formatCalendarDate(formatters, "monthYear", props.first.dateKey);
 	return (
 		<section aria-label={label}>
 			<Disclosure className="grid gap-3" defaultOpen={props.initiallyOpen}>

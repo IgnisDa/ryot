@@ -15,7 +15,6 @@ import {
 	pluginSourceFileQuery,
 	pluginSourceFilesQuery,
 } from "#/modules/plugins/management/service";
-import { useEdge } from "#/modules/shell/authenticated-shell-context";
 
 const initialCursor: string | undefined = undefined;
 
@@ -32,14 +31,12 @@ export function PluginSourceDialog(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const t = useT();
-	const edge = useEdge();
 	const [path, setPath] = useState<string>();
 	return (
 		<Dialog
 			size="lg"
 			onClose={props.onClose}
 			triggerRef={props.triggerRef}
-			placement={edge.compact ? "sheet" : "center"}
 			closeLabel={t(kernelMessage("common.action.close"))}
 			title={t(kernelMessage("client.plugins.source.title", { name: props.name }))}
 		>

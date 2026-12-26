@@ -2,7 +2,6 @@ import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Result } from "@ryot-io/plugin-kit/effect";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 
-import { mediaActivityLogger } from "../../../client/media/activity-log/state";
 import type { MediaCursorPage } from "../../../client/media/cursor-page-state";
 import { createMediaEpisodeCredits } from "../../../client/media/episode-credits";
 import type {
@@ -11,6 +10,7 @@ import type {
 	MediaEpisodeRender,
 } from "../../../client/media/episodes";
 import { mediaEpisodeNumberLabel } from "../../../client/media/episodes-state";
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import {
 	creditCharacterSelection,
 	mediaEpisodeCreditsRecipe,
@@ -24,11 +24,13 @@ const EPISODIC_PAGE_LIMIT = 2;
 
 export const episodicEpisodeRow = {
 	runtime: 52,
+	position: null,
 	airingAt: null,
 	id: "episode-1",
 	episodeNumber: 1,
 	restriction: null,
 	state: "untracked",
+	progressPercent: null,
 	airingSourceUrl: null,
 	publishDate: "2025-03-13",
 	schemaSlug: "podcast-episode",
@@ -99,11 +101,14 @@ export const EPISODIC_FIXTURE_RENDER: MediaEpisodeRender<EpisodicFixtureEpisode>
 		seasonNumber: null,
 		name: episode.name,
 		state: episode.state,
+		runtime: episode.runtime,
+		position: episode.position,
 		episodeNumber: episode.episodeNumber,
+		progressPercent: episode.progressPercent,
 	}),
 };
 
-const EPISODIC_FIXTURE_LOGGER = mediaActivityLogger("podcast", { verb: "listen", kind: "podcast" });
+const EPISODIC_FIXTURE_LOGGER = mediaActivityProfiles.podcast;
 
 export const EPISODIC_FIXTURE_LOG: MediaEpisodeLog = {
 	parentEntityId: "parent-1",

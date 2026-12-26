@@ -11,7 +11,7 @@ import provider from "./provider.sandbox";
 
 const makeHost = makeProviderTestHost(provider.manifest);
 describe("audiobook.audible sandbox script", () => {
-	it("deduplicates similarity buckets into related entities", () => {
+	it("relates each similar book in the same language once", () => {
 		const host = makeHost((_method, requestUrl) => {
 			expect(new URL(requestUrl).host).toBe("api.audible.com");
 			if (requestUrl.includes("/source-book?")) {
@@ -22,6 +22,7 @@ describe("audiobook.audible sandbox script", () => {
 						narrators: [],
 						title: "Source",
 						product_images: {},
+						language: "english",
 						category_ladders: [],
 						is_adult_product: false,
 						runtime_length_min: 100,
@@ -37,7 +38,8 @@ describe("audiobook.audible sandbox script", () => {
 				return httpSuccess({
 					similar_products: [
 						{ asin: "book-2", title: "Series Pick" },
-						{ asin: "book-3", title: "Similar Pick" },
+						{ asin: "book-4", language: "german", title: "Der Marsianer" },
+						{ asin: "book-3", language: "english", title: "Similar Pick" },
 					],
 				});
 			}

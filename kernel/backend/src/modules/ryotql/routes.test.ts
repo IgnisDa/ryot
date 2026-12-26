@@ -304,6 +304,30 @@ layer(routesLayer(["pro"]).pipe(Layer.provide(makeAppConfigLayer())))((test) => 
 });
 
 layer(routesLayer(["pro"]).pipe(Layer.provide(makeAppConfigLayer())))((test) => {
+	test.effect("runs a remembered document by fingerprint and refuses one it never received", () =>
+		Effect.gen(function* () {
+			const entity = table("entity", "entity");
+			const credentials = yield* RouteCredentials;
+			yield* credentials.sendAs("oauth", "standard");
+			const api = yield* client;
+			const document = {
+				queries: { items: rows(entity, { fields: [field("name", column(entity, "name"))] }) },
+			};
+			const run = (payload: Parameters<typeof api.ryotql.executePlugin>[0]["payload"]) =>
+				api.ryotql.executePlugin({ payload });
+			const remembered = (fingerprint: string) =>
+				run({ source: { fingerprint, kind: "remembered" } });
+			const fingerprint = "0123456789abcdef".repeat(2);
+			yield* run({ remember: fingerprint, source: { document, kind: "inline" } });
+			expect((yield* remembered(fingerprint)).data["items"]).toMatchObject({ type: "rows" });
+			expect(yield* Effect.flip(remembered("f".repeat(32)))).toEqual(
+				new RyotQLBadRequest({ reason: { code: "document-not-remembered" } }),
+			);
+		}),
+	);
+});
+
+layer(routesLayer(["pro"]).pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 	test.effect("rejects a revision change after admitting a declared query", () =>
 		Effect.gen(function* () {
 			const api = yield* client;

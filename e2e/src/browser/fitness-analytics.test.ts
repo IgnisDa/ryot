@@ -26,8 +26,8 @@ const currentWorkoutRows: ReadonlyArray<{ readonly date: string; readonly value:
 	{ date: "Sep 6, 2026", value: "0 workouts" },
 ];
 const volumeWorkoutRows: ReadonlyArray<{ readonly date: string; readonly value: string }> = [
-	{ date: "Sep 2, 2026", value: "200 kg × reps" },
-	{ date: "Sep 4, 2026", value: "150 kg × reps" },
+	{ value: "200 kg", date: "Sep 2, 2026" },
+	{ value: "150 kg", date: "Sep 4, 2026" },
 ];
 const hourRows: ReadonlyArray<{ readonly hour: string; readonly value: string }> = [
 	{ value: "1 workout", hour: "10:00–11:00" },
@@ -82,10 +82,10 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 		);
 		expect(yield* termDefinition(summary, "Active time").innerText()).toBe("1h 30m");
 		expect(yield* termDefinition(summary, "Volume").innerText()).toMatch(
-			new RegExp(`^${fixture.expectedSourceValues.volume}\\s*kg × reps$`),
+			new RegExp(`^${fixture.expectedSourceValues.volume}\\s*kg$`),
 		);
 		expect(yield* termDefinition(summary, "Planned rest").innerText()).toBe("2m 30s");
-		expect(yield* frame.getByText("Times in UTC.", { exact: true }).count).toBe(1);
+		expect(yield* frame.getByText("Time zone: Coordinated Universal Time").count).toBe(1);
 		const initialSummary = yield* summary.innerText();
 		expect(yield* termDefinition(summary, "Workouts", 1).innerText()).toMatch(
 			/^New\s*\+2 workouts vs previous period$/,
@@ -150,7 +150,7 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 		yield* trendChart.waitFor({ state: "visible" });
 		yield* hourChart.waitFor({ state: "visible" });
 		expect(yield* termDefinition(summary, "Volume").innerText()).toMatch(
-			new RegExp(`^${fixture.expectedSourceValues.volume}\\s*kg × reps$`),
+			new RegExp(`^${fixture.expectedSourceValues.volume}\\s*kg$`),
 		);
 
 		const workoutDisplay = frame.getByRole("radiogroup", {
@@ -235,7 +235,7 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 			expect(yield* row.getByRole("cell").nth(1).innerText()).toContain(value);
 		}
 		expect(yield* termDefinition(summary, "Volume").innerText()).toMatch(
-			new RegExp(`^${fixture.expectedSourceValues.volume}\\s*kg × reps$`),
+			new RegExp(`^${fixture.expectedSourceValues.volume}\\s*kg$`),
 		);
 		yield* volumeDisplay.getByRole("radio", { exact: true, name: "Chart" }).click();
 		yield* volumeTable.waitFor({ state: "detached" });
@@ -260,7 +260,7 @@ it.live("smokes Fitness analytics summary and workout charts across viewports", 
 			.filter({ hasText: "Week of Sep 1, 2026" });
 		expect(yield* groupedCurrentRow.count).toBe(1);
 		expect(yield* groupedCurrentRow.getByRole("cell").nth(1).innerText()).toContain(
-			`${fixture.expectedSourceValues.volume} kg × reps`,
+			`${fixture.expectedSourceValues.volume} kg`,
 		);
 		expect(yield* summary.innerText()).toBe(initialSummary);
 		yield* volumeDisplay.getByRole("radio", { exact: true, name: "Chart" }).click();

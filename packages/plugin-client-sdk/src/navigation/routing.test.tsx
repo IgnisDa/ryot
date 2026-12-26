@@ -1071,4 +1071,36 @@ describe("PluginRouter", () => {
 			}),
 		testTimeout,
 	);
+
+	it.live(
+		"keeps inline content where the page showed it once the frame has grown, and not before",
+		() =>
+			Effect.sync(() => {
+				const { store, container, sendLocation } = mount();
+				sendLocation("/", "", { index: 0 });
+				const scroller = () => container.querySelector<HTMLElement>("[data-scroll-root]")?.style;
+				const { innerWidth, innerHeight } = window;
+				const box = { left: 30, top: -120, visibleTop: 56, visibleBottom: 700 };
+				const show = (
+					inlineBox?: typeof box & { readonly width: number; readonly height: number },
+				) =>
+					act(() =>
+						store.setViewport({
+							safeAreaTop: 0,
+							safeAreaBottom: 0,
+							...(inlineBox === undefined ? {} : { inlineBox }),
+						}),
+					);
+
+				show({ ...box, height: innerHeight, width: innerWidth - 0.5 });
+				expect(scroller()?.position).toBe("");
+
+				show({ ...box, height: 2_000, width: innerWidth });
+				expect(scroller()).toMatchObject({ left: "30px", top: "-120px", position: "absolute" });
+
+				show();
+				expect(scroller()?.position).toBe("");
+			}),
+		testTimeout,
+	);
 });

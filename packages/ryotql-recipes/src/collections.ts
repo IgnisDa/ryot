@@ -1,24 +1,20 @@
+import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import {
 	collectionFieldsToPropertySchema,
 	decodeCollectionFields,
 	type KeyedCollectionField,
 } from "@ryot-io/contract/modules/collections/fields";
-import {
-	ENTITY_PRESENTATION_FIELD,
-	EntityPresentationPayload,
-} from "@ryot-io/contract/modules/entities/presentation";
 import { EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 import {
 	collectionPagePath,
 	PluginClientCollectionPages,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/client";
 import {
 	definitionOwner,
 	ownerIdentityReference,
 } from "@ryot-io/contract/modules/plugins/references";
 import type { Controls } from "@ryot-io/contract/modules/ryotql/authored";
 import { encodeEntitySourceReference } from "@ryot-io/contract/modules/ryotql/entity-source";
-import { rowsResultSchema } from "@ryot-io/contract/modules/ryotql/language";
 import {
 	SavedViewDisplayValue,
 	type SavedViewTableColumn,
@@ -36,6 +32,7 @@ import type { Recipe } from "@ryot-io/ryotql";
 import {
 	and,
 	ascending,
+	castNumber,
 	castText,
 	coalesce,
 	column,
@@ -60,6 +57,7 @@ import {
 	rows,
 	selectedAggregate,
 	selectedField,
+	selectedInclude,
 	selectedMeasure,
 	selectedOptionalRow,
 	selectedRows,
@@ -77,6 +75,7 @@ import {
 } from "./browse";
 import { collectionMembershipPredicate } from "./collection-membership";
 import { membershipFieldPrefix } from "./controls";
+import { decodeRowPresentations, entityImage } from "./presentations";
 import { propertyFilterFields } from "./property-filter-fields";
 
 const MembershipProperties = Schema.Record(Schema.String, JsonValue);
@@ -382,7 +381,16 @@ export const collectionPickerRecipe = (() => {
 	const membership = table("relationship", "optionMembership");
 	return defineRecipe({
 		parameters: recipeParameters.schema,
-		map: ({ collections }) => Result.succeed(collections),
+		map: ({ collections }) =>
+			Result.succeed({
+				...collections,
+				items: collections.items.map(({ membershipFields, ...item }) => ({
+					...item,
+					hasFields:
+						collectionHeaderFields(membershipFields ?? undefined).membershipPropertiesSchema !==
+						null,
+				})),
+			}),
 		queries: {
 			collections: selectedRows(collection, {
 				limit: 30,
@@ -396,6 +404,10 @@ export const collectionPickerRecipe = (() => {
 				selection: {
 					id: selectedField(column(collection, "id"), EntityId),
 					name: selectedField(column(collection, "name"), Schema.String),
+					membershipFields: selectedField(
+						jsonPath(column(collection, "properties"), "membershipFields"),
+						Schema.NullOr(JsonValue),
+					),
 					added: selectedField(
 						conditional(
 							not(
@@ -733,36 +745,28 @@ const collectionRecipe = (input?: CollectionMemberFields) => {
 				document: members.document,
 				decodeResult: (result: unknown) =>
 					Result.flatMap(members.decodeResult(result), (page) =>
-						Result.map(
-							Schema.decodeUnknownResult(
-								rowsResultSchema(
-									Schema.Struct({
-										[ENTITY_PRESENTATION_FIELD]: Schema.NullOr(EntityPresentationPayload),
-									}),
-								),
-							)(result),
-							(raw) => ({
-								pageInfo: page.pageInfo,
-								stale: page.pageInfo.stale ?? false,
-								orderRevision:
-									page.items[0]?.orderRevision ??
-									Object.values(page.pageInfo.sourceRevisions ?? {})[0] ??
-									0,
-								items: page.items.map((member, index) => ({
-									name: member.name,
-									entityId: member.entityId,
-									restriction: member.restriction,
-									ownerPluginId: member.ownerPluginId,
-									entitySchemaSlug: member.entitySchemaSlug,
-									presentation: raw.items[index]?.[ENTITY_PRESENTATION_FIELD] ?? null,
-									cells: collectionMemberCells(member, input?.membershipPropertiesSchema ?? null),
-									sync: {
-										populationStatus: member.populationStatus,
-										translationStatus: member.translationStatus,
-									},
-								})),
-							}),
-						),
+						Result.map(decodeRowPresentations(result), (presentations) => ({
+							pageInfo: page.pageInfo,
+							stale: page.pageInfo.stale ?? false,
+							orderRevision:
+								page.items[0]?.orderRevision ??
+								Object.values(page.pageInfo.sourceRevisions ?? {})[0] ??
+								0,
+							items: page.items.map((member, index) => ({
+								name: member.name,
+								entityId: member.entityId,
+								restriction: member.restriction,
+								ownerPluginId: member.ownerPluginId,
+								entitySchemaSlug: member.entitySchemaSlug,
+								sortValue: presentations[index]?.sortValue ?? null,
+								presentation: presentations[index]?.presentation ?? null,
+								cells: collectionMemberCells(member, input?.membershipPropertiesSchema ?? null),
+								sync: {
+									populationStatus: member.populationStatus,
+									translationStatus: member.translationStatus,
+								},
+							})),
+						})),
 					),
 			},
 		},
@@ -893,6 +897,71 @@ export const collectionMembersAggregateRecipe = (() => {
 export type CollectionMembersAggregateResult = Recipe.Success<
 	typeof collectionMembersAggregateRecipe
 >;
+
+export const COLLECTION_COVER_IMAGES = 4;
+
+/** The pictures of each collection's first members that have one. */
+export const collectionCoversRecipe = (() => {
+	const recipeParameters = parameters({
+		fields: {
+			collectionIds: {
+				type: "array",
+				validation: { required: true },
+				description: "Collections to show covers for",
+				label: kernelMessage("recipe.parameter.collection"),
+				items: {
+					type: "string",
+					description: "Collection",
+					validation: { required: true },
+					label: kernelMessage("recipe.parameter.value"),
+				},
+			},
+		},
+	});
+
+	const collection = table("entity", "coveredCollection");
+	const membership = table("relationship", "coverMembership");
+	const member = table("entity", "coverMember");
+	const image = entityImage(member);
+	return defineRecipe({
+		parameters: recipeParameters.schema,
+		map: ({ collections }) =>
+			Result.succeed(new Map(collections.items.map(({ id, members }) => [id, members.items]))),
+		queries: {
+			collections: selectedRows(collection, {
+				limit: 100,
+				orderBy: [ascending(column(collection, "id"))],
+				selection: { id: selectedField(column(collection, "id"), Schema.String) },
+				where: and(
+					entitySchemaPredicate(collection, "collection", { kind: "kernel" }),
+					inArray(column(collection, "id"), recipeParameters.list("collectionIds")),
+				),
+				include: {
+					members: selectedInclude(membership, {
+						limit: COLLECTION_COVER_IMAGES,
+						joins: [
+							join("inner", member, eq(column(membership, "sourceEntityId"), column(member, "id"))),
+						],
+						where: and(
+							isNotNull(image),
+							collectionMembershipPredicate(membership, { collection: column(collection, "id") }),
+						),
+						selection: {
+							image: selectedField(image, AssetLocator),
+							id: selectedField(column(membership, "id"), Schema.String),
+						},
+						orderBy: [
+							ascending(castNumber(jsonPath(column(membership, "properties"), "rank"))),
+							ascending(column(membership, "id")),
+						],
+					}),
+				},
+			}),
+		},
+	});
+})();
+
+export type CollectionCover = { readonly id: string; readonly image: AssetLocator };
 
 export const collectionPluginPagesRecipe = (() => {
 	const recipeParameters = parameters({

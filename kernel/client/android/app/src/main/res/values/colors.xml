@@ -5,4 +5,5 @@
     <color name="colorAccent">#fd7e14</color>
     <color name="splash_background">#fd7e14</color>
     <color name="ic_launcher_background">#fd7e14</color>
+    <color name="window_background">#f6f7f6</color>
 </resources>

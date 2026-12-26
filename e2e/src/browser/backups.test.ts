@@ -45,7 +45,11 @@ const attachArchive = (page: Playwright.Page) =>
 		yield* picked.setFiles({
 			name: "ryot-backup.zip",
 			mimeType: "application/zip",
-			buffer: Buffer.from([80, 75, 5, 6, ...Array.from({ length: 18 }, () => 0)]),
+			buffer: Buffer.concat([
+				Buffer.from("PK\u0003\u0004"),
+				Buffer.alloc(26),
+				Buffer.from("manifest.json"),
+			]),
 		});
 		yield* wizard(page).getByText("ryot-backup.zip").waitFor({ state: "visible" });
 		yield* wizard(page).getByLabel("Uploading Backup archive").waitFor({ state: "hidden" });

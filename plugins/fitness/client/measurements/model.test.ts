@@ -26,6 +26,7 @@ const summary = (id: string, overrides: Partial<MeasurementSummary> = {}): Measu
 	firstAt: null,
 	latestAt: null,
 	pinnedAt: null,
+	readingCount: 1,
 	latestValue: null,
 	...overrides,
 });
@@ -102,7 +103,6 @@ describe("buildMetricRows", () => {
 				{ readingCount: 3, metricId: "weight", points: points([70, 72, 74]) },
 				{ readingCount: 1, metricId: "waist", points: points([80]) },
 			],
-			{ bucket: "day", timeZone: TimeZone.make("UTC") },
 		);
 		expect(rows.map(({ change }) => change)).toEqual([2, null, null]);
 		expect(rows[0]?.relativeChange).toBeCloseTo(2 / 70);
@@ -126,7 +126,6 @@ describe("buildMetricRows", () => {
 			const rows = buildMetricRows(
 				[summary("weight")],
 				[{ readingCount: 2, points: averages, metricId: "weight" }],
-				{ bucket, timeZone },
 			);
 			const analytics = measurementTrendModel(
 				testFitnessText,
@@ -158,6 +157,12 @@ describe("selectPinnedMetrics", () => {
 		]);
 		expect(pinned.map(({ id }) => id)).toEqual(["c", "d", "e"]);
 	});
+
+	it("falls back to a lone metric while nothing is pinned", () => {
+		const weight = summary("weight");
+		expect(selectPinnedMetrics([weight])).toEqual([weight]);
+		expect(selectPinnedMetrics([weight, summary("waist")])).toEqual([]);
+	});
 });
 
 describe("sortMetricRows", () => {
@@ -171,7 +176,6 @@ describe("sortMetricRows", () => {
 			{ readingCount: 4, metricId: "Weight", points: points([100, 100, 100, 110]) },
 			{ readingCount: 4, metricId: "Body fat", points: points([20, 20, 20, 21]) },
 		],
-		{ bucket: "day", timeZone: TimeZone.make("UTC") },
 	);
 
 	it.each([
@@ -223,16 +227,22 @@ describe("groupReadings", () => {
 	});
 
 	it("groups consecutive readings into month sections in the given time zone", () => {
-		const sections = groupByMonth(testFormatters, groupReadings(readings), TimeZone.make("UTC"));
-		expect(sections.map(({ label, groups }) => [label, groups.length])).toEqual([
-			["October 2026", 1],
-			["September 2026", 2],
+		const sections = groupByMonth(
+			testFormatters,
+			groupReadings(readings),
+			TimeZone.make("UTC"),
+			true,
+		);
+		expect(sections.map(({ label, groups, partial }) => [label, groups.length, partial])).toEqual([
+			["October 2026", 1, false],
+			["September 2026", 2, true],
 		]);
 		expect(
 			groupByMonth(
 				testFormatters,
 				groupReadings([reading("x", "weight", 1, "2026-09-30T20:00:00.000Z")]),
 				TimeZone.make("Asia/Kolkata"),
+				false,
 			)[0]?.label,
 		).toBe("October 2026");
 	});

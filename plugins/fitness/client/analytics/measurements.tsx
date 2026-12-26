@@ -1,4 +1,4 @@
-import { usePeriodCaption, useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
+import { usePeriodCaption } from "@ryot-io/plugin-client-sdk/plugin";
 import {
 	type Compared,
 	paginationItems,
@@ -18,7 +18,6 @@ import {
 	measureUnit,
 	Notice,
 	QueryStatus,
-	ReportText,
 	Skeleton,
 	useMetricFormat,
 	useValueChange,
@@ -77,18 +76,12 @@ export function AnalyticsMeasurements(props: {
 					</span>
 				</Button>
 				{metric === null ? null : (
-					<>
-						<ReportText>
-							<span className="sr-only">{metric.name}</span>
-						</ReportText>
-						<SelectedMeasurement scope={scope} metric={metric} compact={compact} />
-					</>
+					<SelectedMeasurement scope={scope} metric={metric} compact={compact} />
 				)}
 			</section>
 			{pickerOpen ? (
 				<MetricPicker
 					scope={scope}
-					compact={compact}
 					metricButtonRef={metricButtonRef}
 					onClose={() => setPickerOpen(false)}
 					onSelect={(selected) => {
@@ -158,11 +151,9 @@ function MeasurementTrendPanel(props: {
 				label={text("client.analytics.measurements.smooth-label")}
 			/>
 			{props.smooth ? (
-				<ReportText>
-					<p className="text-label text-text-muted">
-						{text("client.analytics.measurements.smooth-note")}
-					</p>
-				</ReportText>
+				<p className="text-label text-text-muted">
+					{text("client.analytics.measurements.smooth-note")}
+				</p>
 			) : null}
 			<QueryStatus query={trend} onRetry={trend.refetch}>
 				{(data) => (
@@ -254,11 +245,9 @@ function ReadingsTable(props: {
 				<h2 className="text-heading font-semibold text-text">
 					{text("client.analytics.measurements.readings-heading")}
 				</h2>
-				<ReportText>
-					<p className="text-body text-text-muted tabular-nums">
-						{text("client.analytics.measurements.readings-loaded", { count: readings.length })}
-					</p>
-				</ReportText>
+				<p className="text-body text-text-muted tabular-nums">
+					{text("client.analytics.measurements.readings-loaded", { count: readings.length })}
+				</p>
 			</div>
 			<QueryStatus query={query} onRetry={query.retry} />
 			{firstPage !== undefined ? (
@@ -266,9 +255,7 @@ function ReadingsTable(props: {
 					minWidth="md"
 					data={readings}
 					getRowId={(reading) => reading.id}
-					aria-label={text("client.analytics.measurements.readings-table-label", {
-						timeZone: firstPage.reporting.resolved.timeZone,
-					})}
+					aria-label={text("client.analytics.measurements.readings-table-label")}
 					bodyEndRows={
 						readings.length === 0
 							? [
@@ -301,7 +288,7 @@ function ReadingsTable(props: {
 						{
 							id: "comment",
 							cellClassName: "break-words",
-							header: text("property.comment"),
+							header: text("property.note"),
 							cell: (reading) =>
 								reading.comment === null || reading.comment.trim() === "" ? "—" : reading.comment,
 						},
@@ -323,14 +310,12 @@ function ReadingsTable(props: {
 }
 
 function MetricPicker(props: {
-	readonly compact: boolean;
 	readonly onClose: () => void;
 	readonly scope: AnalyticsScope;
 	readonly onSelect: (metric: SelectedMetric) => void;
 	readonly metricButtonRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const text = useFitnessMessages();
-	const { safeAreaBottom } = useRyotViewport();
 	const metricsQuery = useRyotInfiniteQuery(
 		analyticsMeasurementMetricsQuery,
 		{ reference: props.scope.reference },
@@ -352,9 +337,7 @@ function MetricPicker(props: {
 	return (
 		<Dialog
 			onClose={props.onClose}
-			safeAreaBottom={safeAreaBottom}
 			triggerRef={props.metricButtonRef}
-			placement={props.compact ? "sheet" : "center"}
 			title={text("client.analytics.measurements.choose-metric")}
 			closeLabel={text("client.analytics.measurements.picker-close")}
 			footer={

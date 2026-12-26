@@ -36,7 +36,6 @@ afterEach(() => {
 const calendarContext: ClientPageContext = {
 	settings: {},
 	contributors: [],
-	dataSources: null,
 	route: { params: {} },
 	view: { icon: "calendar", name: "Calendar" },
 	renderer: { kind: "kernel", name: "Calendar" },
@@ -52,8 +51,23 @@ const sourceCatalog = {
 		"calendar.tasks.name": [{ type: 0, value: "tasks source" }],
 		"calendar.reminders.name": [{ type: 0, value: "reminders source" }],
 		"calendar.deadlines.name": [{ type: 0, value: "deadlines source" }],
+		"calendar.together": [
+			{ type: 1, value: "count" },
+			{ type: 0, value: " parts" },
+		],
 	},
 } as const;
+
+const sourceFields = (alias: string) => {
+	const properties = column(table("entity", alias), "properties");
+	return [
+		field("at", castDate(jsonPath(properties, "at"))),
+		field("instant", column(table("entity", alias), "updatedAt")),
+		field("caption", jsonPath(properties, "caption")),
+		field("art", castJson(jsonPath(properties, "art"))),
+		field("done", literal(false)),
+	];
+};
 
 const source = (
 	alias: string,
@@ -64,14 +78,17 @@ const source = (
 		art: "art",
 		icon: "box",
 		slug: alias,
+		opens: null,
 		done: "done",
 		startAt: "at",
+		together: null,
 		instantAt: null,
 		isHidden: false,
 		precision: "date",
 		pluginId: "plugin-1",
 		pluginName: { key: "plugin.name", namespace: "plugin-1" },
 		name: { namespace: "plugin-1", key: `calendar.${alias}.name` },
+		query: { from: entity, output: { type: "rows", fields: sourceFields(alias) } },
 		caption: {
 			params: { caption: "caption" },
 			text: { namespace: "plugin-1", key: "calendar.caption" },
@@ -79,19 +96,6 @@ const source = (
 		subject: {
 			entityAlias: alias,
 			schemas: [{ slug: alias, owner: { kind: "plugin", pluginId: "plugin-1" } }],
-		},
-		query: {
-			from: entity,
-			output: {
-				type: "rows",
-				fields: [
-					field("at", castDate(jsonPath(column(entity, "properties"), "at"))),
-					field("instant", column(entity, "updatedAt")),
-					field("caption", jsonPath(column(entity, "properties"), "caption")),
-					field("art", castJson(jsonPath(column(entity, "properties"), "art"))),
-					field("done", literal(false)),
-				],
-			},
 		},
 		...overrides,
 	};
@@ -260,6 +264,21 @@ const localMonthStart = (year: number, index: number) => new Date(year, index, 1
 
 const march14 = Date.UTC(2026, 2, 14, 12);
 
+/** The day headings the agenda moved to; the test DOM has no layout to scroll. */
+const arrivals: (null | string)[] = [];
+
+beforeEach(() => {
+	arrivals.length = 0;
+	HTMLElement.prototype.scrollIntoView = function scrollIntoView(this: HTMLElement) {
+		arrivals.push(this.closest("[data-day]")?.getAttribute("data-day") ?? null);
+	};
+});
+
+const sourceChips = () =>
+	within(screen.getByRole("region", { name: "Sources" }))
+		.getAllByRole("button")
+		.map((chip) => chip.textContent);
+
 describe("calendar renderer", () => {
 	useTimeZone("UTC");
 
@@ -370,7 +389,7 @@ describe("calendar renderer", () => {
 					within(today)
 						.getAllByTestId("calendar-time")
 						.map((time) => time.textContent),
-				).toEqual(["", "09:00", "15:30"]);
+				).toEqual(["", "9:00 AM", "3:30 PM"]);
 				expect(within(today).getByText("Today")).toBeTruthy();
 				expect(within(today).getAllByTestId("calendar-icon-tile")).toHaveLength(3);
 				expect(within(today).queryByRole("img", { name: "Done" })).toBeNull();
@@ -384,6 +403,62 @@ describe("calendar renderer", () => {
 					"https://images.example/alpha.webp",
 				);
 				expect(pastRow?.getAttribute("href")).toContain("id-Alpha");
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"joins one subject's day into a row that opens the subject, and otherwise opens what the source names",
+		() =>
+			Effect.gen(function* () {
+				const page = yield* open({ now: march14, search: "layout=month" });
+				yield* answerSources(page, [
+					source("tasks", {
+						opens: "part",
+						together: {
+							params: { count: "count" },
+							text: { namespace: "plugin-1", key: "calendar.together" },
+						},
+						query: {
+							from: table("entity", "tasks"),
+							output: {
+								type: "rows",
+								fields: [
+									...sourceFields("tasks"),
+									field("part", column(table("entity", "tasks"), "id")),
+								],
+							},
+						},
+					}),
+				]);
+				yield* answerOccurrences(page, "tasks", [
+					occurrence("Alpha", "2026-03-25T00:00:00.000Z", "Part 1", {
+						done: true,
+						part: "alpha-1",
+					}),
+					occurrence("Beta", "2026-03-25T00:00:00.000Z", "Part 7", { part: "beta-7" }),
+					occurrence("Alpha", "2026-03-25T00:00:00.000Z", "Part 2", { part: "alpha-2" }),
+				]);
+				const cell = yield* Effect.promise(() =>
+					waitFor(() => {
+						const found = document.querySelector<HTMLElement>(
+							'[role="gridcell"][data-day="2026-03-25"]',
+						);
+						if (found === null || within(found).queryAllByRole("link").length === 0) {
+							throw new Error("Nothing on the 25th yet");
+						}
+						return found;
+					}),
+				);
+				const [alpha, beta] = within(cell).getAllByRole("link");
+				expect(alpha?.textContent).toBe("Alpha2 parts");
+				expect(alpha?.getAttribute("href")).toContain("id-Alpha");
+				expect(beta?.textContent).toBe("BetaPart 7");
+				expect(beta?.getAttribute("href")).toContain("beta-7");
+				fireEvent.click(screen.getByRole("radio", { name: "Agenda" }));
+				const day = yield* daySection("2026-03-25");
+				expect(rowTexts(day)).toHaveLength(2);
+				expect(within(day).queryByRole("img", { name: "Done" })).toBeNull();
 			}),
 		testTimeout,
 	);
@@ -430,6 +505,31 @@ describe("calendar renderer", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(section.contains(document.activeElement)).toBe(true)),
 				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows no counts or partial agenda until a month has loaded",
+		() =>
+			Effect.gen(function* () {
+				const page = yield* open({ now: march14 });
+				yield* answerSources(page, [source("tasks"), source("reminders")]);
+				yield* answerOccurrences(page, "tasks", [
+					occurrence("Alpha", "2026-03-20T00:00:00.000Z", "Step 3"),
+				]);
+				yield* waitForMessagePortMacrotask;
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(sourceChips()).toEqual(["reminders sourceWorkspace", "tasks sourceWorkspace1"]),
+					),
+				);
+				expect(screen.getByText("Loading calendar…")).toBeTruthy();
+				expect(document.querySelector("section[data-day]")).toBeNull();
+
+				yield* answerOccurrences(page, "reminders", []);
+				yield* daySection("2026-03-20");
+				expect(sourceChips()).toEqual(["reminders sourceWorkspace0", "tasks sourceWorkspace1"]);
 			}),
 		testTimeout,
 	);
@@ -559,7 +659,9 @@ describe("calendar renderer", () => {
 						]);
 						const previous = yield* daySection("2026-01-14");
 						expect(rowTexts(previous)).toEqual<unknown>([stringContaining("Note 10")]);
-						expect(within(previous).getByTestId("calendar-time").textContent).toBe("23:59");
+						expect(within(previous).getByTestId("calendar-time").textContent).toBe("11:59 PM");
+						// Nothing happens on the 20th, so the agenda opens at the next day with something on it.
+						expect(arrivals).toEqual(["2026-01-31"]);
 					}),
 				testTimeout,
 			);
@@ -586,7 +688,7 @@ describe("calendar renderer", () => {
 				]);
 				const nextDay = yield* daySection("2026-11-23");
 				expect(rowTexts(nextDay)).toEqual<unknown>([stringContaining("Timed appointment")]);
-				expect(within(nextDay).getByTestId("calendar-time").textContent).toBe("02:00");
+				expect(within(nextDay).getByTestId("calendar-time").textContent).toBe("2:00 AM");
 			}),
 		testTimeout,
 	);

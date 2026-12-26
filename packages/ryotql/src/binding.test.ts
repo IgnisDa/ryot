@@ -15,6 +15,7 @@ import {
 	column,
 	concat,
 	dateBucket,
+	descending,
 	document,
 	eq,
 	field,
@@ -111,7 +112,11 @@ describe("authored query binding", () => {
 				{
 					...bindingContext,
 					filter: () => Result.succeed(eq(column(entity, "name"), literal("match"))),
-					sort: () => Result.succeed([{ direction: "desc", expr: column(entity, "name") }]),
+					sort: () =>
+						Result.succeed({
+							shown: column(entity, "name"),
+							orderBy: [descending(column(entity, "name"))],
+						}),
 				},
 			),
 		);
