@@ -33,6 +33,9 @@ Open work for mobile releases, the browser extension and upstream dependencies. 
   [Apple 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services) and decide whether to add Sign in with Apple.
 - [ ] **Prepare store disclosures.** Confirm Google Play closed testing eligibility. Check permissions,
   the privacy manifest, privacy disclosures, age ratings, health declarations and listing disclaimers against both signed builds.
+- [ ] **Check usage statistics against Apple's health data rules.** [Optional statistics](apps/docs/src/content/docs/self-hosting/telemetry.md)
+  count that a workout or measurement was saved, never its values. Confirm that
+  [Apple 5.1.3](https://developer.apple.com/app-store/review/guidelines/#health-and-health-research) allows it.
 
 ### Cloud rollout
 
