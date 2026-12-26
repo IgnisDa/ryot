@@ -514,7 +514,6 @@
 	"client.live.status": "{heading}{timer, select, paused {，计时已暂停} running {} other {}}{workout, select, paused {，训练已暂停} running {} other {}}",
 	"client.live.unsaved": "训练尚未保存",
 	"client.measurements.add-metric": "添加指标",
-	"client.measurements.add.close": "关闭添加指标",
 	"client.measurements.add.duplicate": "此指标已存在。请选择其他名称。",
 	"client.measurements.add.failed": "无法添加指标。请重试。",
 	"client.measurements.add.name-required": "请输入包含文字或数字的名称。",

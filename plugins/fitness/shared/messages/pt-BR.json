@@ -514,7 +514,6 @@
 	"client.live.status": "{heading}{timer, select, paused {, temporizador pausado} running {} other {}}{workout, select, paused {, treino pausado} running {} other {}}",
 	"client.live.unsaved": "Treino ainda não salvo",
 	"client.measurements.add-metric": "Adicionar métrica",
-	"client.measurements.add.close": "Fechar adição de métrica",
 	"client.measurements.add.duplicate": "Esta métrica já existe. Escolha outro nome.",
 	"client.measurements.add.failed": "Não foi possível adicionar a métrica. Tente novamente.",
 	"client.measurements.add.name-required": "Digite um nome com uma letra ou um número.",

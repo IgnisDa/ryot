@@ -460,7 +460,6 @@
 	"client.live.unsaved": "Training noch nicht gespeichert",
 	"client.live.working": "Aktiv",
 	"client.measurements.add-metric": "Kennzahl hinzufügen",
-	"client.measurements.add.close": "„Kennzahl hinzufügen“ schließen",
 	"client.measurements.add.duplicate": "Diese Kennzahl existiert bereits. Wähle einen anderen Namen.",
 	"client.measurements.add.failed": "Die Kennzahl konnte nicht hinzugefügt werden. Versuche es erneut.",
 	"client.measurements.add.name": "Name",

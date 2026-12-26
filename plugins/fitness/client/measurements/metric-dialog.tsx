@@ -95,7 +95,7 @@ export function MetricDialog(props: {
 				initialFocusRef={nameRef}
 				triggerRef={props.triggerRef}
 				dismissible={!create.isPending}
-				closeLabel={text("client.measurements.add.close")}
+				closeLabel={text("common.action.close")}
 				footer={
 					<>
 						<Button onClick={onClose} variant="secondary" disabled={create.isPending}>

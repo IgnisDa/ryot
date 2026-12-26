@@ -823,7 +823,6 @@
 	"client.live.unsaved": "Workout not saved yet",
 	"client.live.working": "Working",
 	"client.measurements.add-metric": "Add metric",
-	"client.measurements.add.close": "Close add metric",
 	"client.measurements.add.duplicate": "This metric already exists. Choose a different name.",
 	"client.measurements.add.failed": "Couldn't add the metric. Try again.",
 	"client.measurements.add.name": "Name",

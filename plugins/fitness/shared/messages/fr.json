@@ -460,7 +460,6 @@
 	"client.live.unsaved": "Entraînement pas encore enregistré",
 	"client.live.working": "En cours",
 	"client.measurements.add-metric": "Ajouter un indicateur",
-	"client.measurements.add.close": "Fermer l’ajout d’indicateur",
 	"client.measurements.add.duplicate": "Cet indicateur existe déjà. Choisissez un autre nom.",
 	"client.measurements.add.failed": "Impossible d’ajouter l’indicateur. Réessayez.",
 	"client.measurements.add.name": "Nom",

@@ -460,7 +460,6 @@
 	"client.live.unsaved": "Entrenamiento aún sin guardar",
 	"client.live.working": "En ejercicio",
 	"client.measurements.add-metric": "Añadir métrica",
-	"client.measurements.add.close": "Cerrar adición de métrica",
 	"client.measurements.add.duplicate": "Esta métrica ya existe. Elige otro nombre.",
 	"client.measurements.add.failed": "No se ha podido añadir la métrica. Vuelve a intentarlo.",
 	"client.measurements.add.name": "Nombre",
