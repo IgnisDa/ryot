@@ -225,6 +225,7 @@ function mount(options: {
 	readonly entries?: PluginClientCatalog;
 	readonly auth?: ReturnType<typeof makeAuthStub>;
 	readonly catalogs?: readonly PluginBridgeCatalog[];
+	readonly refreshed?: Effect.Effect<PluginClientCatalog>;
 	readonly imports?: Parameters<typeof makeImportsStub>[0];
 	readonly providerAdd?: Partial<ProviderAddService["Service"]>;
 	readonly invoke?: PluginOperationsService["Service"]["invoke"];
@@ -293,9 +294,12 @@ function mount(options: {
 			options.auth ?? makeAuthStub(),
 			Layer.succeed(PluginCatalogService, {
 				load: () =>
-					Effect.sync(() => {
+					Effect.suspend(() => {
 						catalogLoads += 1;
-						return loadedPluginCatalog(entries);
+						return Effect.map(
+							catalogLoads > 1 && options.refreshed ? options.refreshed : Effect.succeed(entries),
+							loadedPluginCatalog,
+						);
 					}),
 			}),
 			makeRouteApiStubs({
@@ -386,6 +390,8 @@ const numberedPluginCatalogs = (count: number) =>
 		testCatalog(`plugin-${index + 1}`, { "plugin.name": `Plugin ${index + 1}` }),
 	);
 
+const allowButton = () => screen.queryByTestId<HTMLButtonElement>("allow-plugin-data");
+
 describe("client page routes", () => {
 	it.live(
 		"asks before a plugin page loads for an account that has not allowed the plugin",
@@ -399,6 +405,39 @@ describe("client page routes", () => {
 				yield* Effect.promise(() => screen.findByTestId("allow-plugin-data"));
 				expect(document.querySelector("iframe")).toBeNull();
 				expect(view.getDocumentLoads()).toBe(0);
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"keeps the answer pending until the refreshed plugins arrive",
+		() =>
+			Effect.gen(function* () {
+				const [plugin] = catalog;
+				const refreshed = yield* Deferred.make<void>();
+				const view = mount({
+					entry: "/p/test/plugin-1",
+					entries: [{ ...plugin, dataAllowed: false }],
+					refreshed: Effect.as(Deferred.await(refreshed), [{ ...plugin, dataAllowed: true }]),
+				});
+				const enabled: boolean[] = [];
+				const observer = new MutationObserver(() => {
+					const button = allowButton();
+					if (button !== null) {
+						enabled.push(!button.disabled);
+					}
+				});
+				fireEvent.click(yield* Effect.promise(() => screen.findByTestId("allow-plugin-data")));
+				yield* Effect.promise(() => waitFor(() => expect(allowButton()?.disabled).toBe(true)));
+				observer.observe(document, { subtree: true, childList: true, attributes: true });
+				yield* Effect.promise(() => waitFor(() => expect(view.getCatalogLoads()).toBe(2)));
+				expect(allowButton()?.disabled).toBe(true);
+				yield* Deferred.succeed(refreshed, undefined);
+				yield* Effect.promise(() => waitFor(() => expect(allowButton()).toBeNull()));
+				observer.disconnect();
+				expect(enabled).not.toContain(true);
+				expect(view.dataAccess).toHaveLength(1);
 				view.unmount();
 			}),
 		testTimeout,
