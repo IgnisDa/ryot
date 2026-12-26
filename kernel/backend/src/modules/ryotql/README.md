@@ -27,9 +27,10 @@ whole named document; a script declaration is a computed query (see below).
 A plugin frame's documents are large and seldom change, so `/ryotql/plugin/execute` also takes a
 `FrameExecutionRequest`. `remember` gives an inline document a fingerprint, and a later request
 sends `{ kind: "remembered", fingerprint, query? }` instead of the document.
-`remembered-documents.ts` keeps them in memory per account, least recently used out first; a client
-that gets `document-not-remembered`, for example after a restart, sends the document again. The
-request is authorized and run exactly as if it had carried the document.
+`remembered-documents.ts` keeps them in memory per account, least recently used out first, up to
+one shared capacity, and does not keep a document larger than that capacity. A client that gets
+`document-not-remembered`, for example after a restart, sends the document again. The request is
+authorized and run exactly as if it had carried the document.
 
 `RyotQLService` is the single entry point for HTTP, agent and kernel reads. It authorizes a request,
 then hands it to `RyotQLEngine`, which resolves the source and executes documents. The sandbox
