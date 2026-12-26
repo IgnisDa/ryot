@@ -78,7 +78,7 @@ describe("OAuth callback", () => {
 		() =>
 			Effect.gen(function* () {
 				const { router, exchanges } = mountCallback("/auth/callback?code=code-1&state=state", {
-					destination: "/settings",
+					destination: "/settings/preferences",
 				});
 				const location = yield* Effect.promise(() => settledPath(router));
 				expect(exchanges).toEqual([
@@ -90,7 +90,7 @@ describe("OAuth callback", () => {
 						clientIds: ["ryot-web", "ryot-demo-web", "ryot-impersonation-web"],
 					},
 				]);
-				expect(location.pathname).toBe("/settings");
+				expect(location.pathname).toBe("/settings/preferences");
 				expect(location.searchStr).toBe("");
 			}),
 		testTimeout,

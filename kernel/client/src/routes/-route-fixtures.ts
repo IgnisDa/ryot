@@ -613,6 +613,16 @@ export const stubDesktopMatchMedia = () => stubMatchMedia(true);
 
 export const stubCompactMatchMedia = () => stubMatchMedia(false);
 
+export const desktop = <A, E, R>(test: () => Effect.Effect<A, E, R>) => {
+	const restore = stubDesktopMatchMedia();
+	return Effect.suspend(test).pipe(Effect.ensuring(Effect.sync(restore)));
+};
+
+export const compact = <A, E, R>(test: () => Effect.Effect<A, E, R>) => {
+	const restore = stubCompactMatchMedia();
+	return Effect.suspend(test).pipe(Effect.ensuring(Effect.sync(restore)));
+};
+
 export const signedOAuthQuery =
 	"client_id=registered-app&scope=ryot%3Aapi&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&ba_param=scope&ba_param=client_id&ba_param=redirect_uri&state=two%20words%2fpath%2Bplus+space&ba_param=state&ba_param=ba_param&sig=signed%2bvalue&exp=123";
 

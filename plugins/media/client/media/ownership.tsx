@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { Button, Dialog, MenuButton, type MenuItem, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+import { Form, submitForm, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ComponentProps, type RefObject, useState } from "react";
 
@@ -310,74 +310,66 @@ function CopyEditor(props: {
 		},
 	});
 	return (
-		<form.AppForm>
-			<Dialog
-				{...props.dialog}
-				title={props.title}
-				footer={
-					<>
-						<Button variant="secondary" onClick={props.onCancel} disabled={props.pending}>
-							{text("common.action.cancel")}
-						</Button>
-						<form.Subscribe
-							selector={(state) => Result.isFailure(copyDetails(props.initial, state.values))}
-						>
-							{(invalid) => (
-								<Button
-									disabled={invalid}
-									loading={props.pending}
-									onClick={() => Effect.runFork(Effect.promise(() => form.handleSubmit()))}
-								>
-									{text("common.action.save")}
-								</Button>
-							)}
-						</form.Subscribe>
-					</>
-				}
-			>
-				<Form form={form} label={props.title} className="grid gap-4">
-					{sections.map(({ title, fields }) => (
-						<fieldset key={title} disabled={props.pending} className="grid min-w-0 gap-3">
-							<legend className="mb-3 text-label font-semibold text-text-muted">
-								{text(title)}
-							</legend>
-							<div className={props.compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-4"}>
-								{fields.map((key) => {
-									const field = mediaCopyFields[key];
-									const label = local(field.label);
-									if (field.type === "enum" || field.type === "boolean") {
-										const choices =
-											field.type === "enum"
-												? field.choices.values
-														.filter(({ value }) => offered(key, value))
-														.map((choice) => mediaCopyOption(choice, copy))
-												: mediaCopyBooleanOptions(text);
-										return (
-											<form.Field key={key} name={key}>
-												{(input) => (
-													<input.Select
-														label={label}
-														choices={[
-															{ value: "", label: text("ownership.unspecified") },
-															...choices,
-														]}
-													/>
-												)}
-											</form.Field>
-										);
-									}
+		<Dialog
+			{...props.dialog}
+			title={props.title}
+			footer={
+				<>
+					<Button variant="secondary" onClick={props.onCancel} disabled={props.pending}>
+						{text("common.action.cancel")}
+					</Button>
+					<form.Subscribe
+						selector={(state) => Result.isFailure(copyDetails(props.initial, state.values))}
+					>
+						{(invalid) => (
+							<Button disabled={invalid} loading={props.pending} onClick={() => submitForm(form)}>
+								{text("common.action.save")}
+							</Button>
+						)}
+					</form.Subscribe>
+				</>
+			}
+		>
+			<Form form={form} label={props.title} className="grid gap-4">
+				{sections.map(({ title, fields }) => (
+					<fieldset key={title} disabled={props.pending} className="grid min-w-0 gap-3">
+						<legend className="mb-3 text-label font-semibold text-text-muted">{text(title)}</legend>
+						<div className={props.compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-2 gap-4"}>
+							{fields.map((key) => {
+								const field = mediaCopyFields[key];
+								const label = local(field.label);
+								if (field.type === "enum" || field.type === "boolean") {
+									const choices =
+										field.type === "enum"
+											? field.choices.values
+													.filter(({ value }) => offered(key, value))
+													.map((choice) => mediaCopyOption(choice, copy))
+											: mediaCopyBooleanOptions(text);
 									return (
 										<form.Field key={key} name={key}>
-											{(input) => <input.TextField optional type="date" label={label} />}
+											{(input) => (
+												<input.Select
+													label={label}
+													choices={[
+														{ value: "", label: text("ownership.unspecified") },
+														...choices,
+													]}
+												/>
+											)}
 										</form.Field>
 									);
-								})}
-							</div>
-						</fieldset>
-					))}
-					{props.failure && <StatusMessage tone="error">{props.failure}</StatusMessage>}
-				</Form>
-			</Dialog>
-		</form.AppForm>
+								}
+								return (
+									<form.Field key={key} name={key}>
+										{(input) => <input.TextField optional type="date" label={label} />}
+									</form.Field>
+								);
+							})}
+						</div>
+					</fieldset>
+				))}
+				{props.failure && <StatusMessage tone="error">{props.failure}</StatusMessage>}
+			</Form>
+		</Dialog>
 	);
 }

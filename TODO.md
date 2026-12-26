@@ -75,7 +75,6 @@ Open work for mobile releases, the browser extension and upstream dependencies. 
 
 ## Waiting on upstream
 
-- **Record usage for rounds with malformed tool arguments** once Effect's AI clients pass on a tool call whose arguments aren't JSON instead of failing the stream ([Effect-TS/effect#12107](https://github.com/Effect-TS/effect/issues/12107)). Until then, `kernel/backend/src/modules/assistant/provider-model.ts` rebuilds the call from its streamed arguments, drops any later calls in that response and records the round without usage.
 - **Revisit Umami retries** only if [Umami adds event idempotency](https://github.com/umami-software/umami/issues/4923). Keep daily delivery best-effort to avoid double-counting totals.
 - **Upgrade `fflate` past 0.8.3.** 0.8.4's streaming `Zip` clears the data-descriptor flag in the central directory but sets it in the local header, so `packages/plugin-archive` rejects every archive it writes. Upgrade once a release includes the fix. Tracked in [101arrowz/fflate#325](https://github.com/101arrowz/fflate/issues/325), fix in [#326](https://github.com/101arrowz/fflate/pull/326).
 - **Re-enable `experimentalApiUsage` for `kernel/backend/src/modules/agent-tools/declarations.ts`** in `tsconfig.effect.json` once Effect marks `Codegen` stable. Effect 4.2 removed `SchemaRepresentation.toCodeDocument`, and `Codegen` is the only API left that prints TypeScript types from a schema representation.

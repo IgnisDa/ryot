@@ -20,6 +20,7 @@ import type { ClientStorage } from "#/persistence/storage";
 import {
 	authenticated,
 	catalog,
+	compact,
 	makeAuthStub,
 	makeOAuthRouteStubs,
 	makePublicApiStub,
@@ -274,37 +275,43 @@ describe("settings navigation", () => {
 	it.live(
 		"returns to the previous entry when back is used after navigating into a detail route",
 		() =>
-			Effect.gen(function* () {
-				const view = mountView(["/p/test/plugin-1", "/settings"]);
-				yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Settings" }));
-				const sections = screen.getByTestId("settings-index-sections");
+			compact(() =>
+				Effect.gen(function* () {
+					const view = mountView(["/p/test/plugin-1", "/settings"]);
+					yield* Effect.promise(() => screen.findByRole("heading", { level: 1, name: "Settings" }));
+					const sections = screen.getByTestId("settings-index-sections");
 
-				fireEvent.click(within(sections).getByRole("link", { name: "Preferences" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings/preferences")),
-				);
+					fireEvent.click(within(sections).getByRole("link", { name: "Preferences" }));
+					yield* Effect.promise(() =>
+						waitFor(() =>
+							expect(view.router.state.location.pathname).toBe("/settings/preferences"),
+						),
+					);
 
-				fireEvent.click(screen.getByRole("button", { name: "Go back" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings")),
-				);
-			}),
+					fireEvent.click(screen.getByRole("button", { name: "Go back" }));
+					yield* Effect.promise(() =>
+						waitFor(() => expect(view.router.state.location.pathname).toBe("/settings")),
+					);
+				}),
+			),
 		testTimeout,
 	);
 
 	it.live(
 		"replaces to /settings on direct entry to a detail route",
 		() =>
-			Effect.gen(function* () {
-				const view = mountView("/settings/preferences");
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Preferences" }));
+			compact(() =>
+				Effect.gen(function* () {
+					const view = mountView("/settings/preferences");
+					yield* Effect.promise(() => screen.findByRole("heading", { name: "Preferences" }));
 
-				fireEvent.click(screen.getByRole("button", { name: "Go back" }));
-				yield* Effect.promise(() =>
-					waitFor(() => expect(view.router.state.location.pathname).toBe("/settings")),
-				);
-				expect(view.router.history.canGoBack()).toBe(false);
-			}),
+					fireEvent.click(screen.getByRole("button", { name: "Go back" }));
+					yield* Effect.promise(() =>
+						waitFor(() => expect(view.router.state.location.pathname).toBe("/settings")),
+					);
+					expect(view.router.history.canGoBack()).toBe(false);
+				}),
+			),
 		testTimeout,
 	);
 

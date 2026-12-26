@@ -13,6 +13,7 @@ import {
 	Notice,
 	ProgressBar,
 } from "@ryot-io/plugin-ui-sdk";
+import { submitForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { CollectionHeaderResult } from "@ryot-io/ryotql-recipes/collections";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -160,7 +161,7 @@ function AddConfirmation(props: {
 							{t(kernelMessage("common.action.back"))}
 						</Button>
 					)}
-					<Button onClick={() => void form.handleSubmit()}>
+					<Button onClick={() => submitForm(form)}>
 						{t(kernelMessage("sdk.selection.add-to-collection"))}
 					</Button>
 				</>

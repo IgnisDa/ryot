@@ -12,6 +12,7 @@ import {
 	useRyotQuery,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Button, DestructiveConfirmation, Dialog, Notice } from "@ryot-io/plugin-ui-sdk";
+import { submitForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import {
 	collectionHeaderRecipe,
@@ -302,11 +303,7 @@ function MembershipForm(props: {
 						</Button>
 					) : null}
 					{editing && !hasFields ? null : (
-						<Button
-							disabled={busy}
-							loading={save.isPending}
-							onClick={() => void form.handleSubmit()}
-						>
+						<Button disabled={busy} loading={save.isPending} onClick={() => submitForm(form)}>
 							{t(
 								editing
 									? kernelMessage("client.collections.membership.save-details")

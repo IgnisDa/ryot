@@ -9,7 +9,7 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, DestructiveConfirmation, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+import { Form, submitForm, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import {
 	SchemaForm,
 	type SchemaFormValues,
@@ -450,8 +450,9 @@ function EntityEditorForm(
 	const schemaForm = useSchemaForm({
 		mode: formMode,
 		schemas: [schema],
-		// SchemaForm submits itself on Enter in its last field; route that through the editor form.
-		onSubmit: () => void form.handleSubmit(),
+		// SchemaForm submits itself on Enter in its last field; route that through the editor form, which
+		// submits this form in turn.
+		onSubmit: () => submitForm(form),
 	});
 	const form = useAppForm({
 		onSubmitInvalid: () => nameInput.current?.focus(),

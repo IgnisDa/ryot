@@ -1,7 +1,7 @@
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, FieldMessage, Notice } from "@ryot-io/plugin-ui-sdk";
-import { useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+import { submitForm, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ReactNode, useRef, useState } from "react";
@@ -167,7 +167,7 @@ function ResetPasswordForm(props: {
 						))}
 					</ul>
 				</Notice>
-				<AuthForm onSubmit={() => void form.handleSubmit()}>
+				<AuthForm onSubmit={() => submitForm(form)}>
 					<form.Subscribe selector={(state) => state.isSubmitting}>
 						{(isSubmitting) => (
 							<>
@@ -175,8 +175,7 @@ function ResetPasswordForm(props: {
 									name="password"
 									validators={[
 										{
-											runOnMount: true,
-											triggers: ["change", "blur"],
+											triggers: ["mount", "change", "blur"],
 											run: ({ value }) => validateNewPassword(t, value),
 										},
 									]}

@@ -8,6 +8,7 @@ import {
 	useSchemaAssetUpload,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Button, FieldMessage } from "@ryot-io/plugin-ui-sdk";
+import { submitForm } from "@ryot-io/plugin-ui-sdk/form";
 import {
 	type SchemaAssetUpload,
 	SchemaForm,
@@ -149,7 +150,7 @@ export function NotificationChannelCreateWizard(props: {
 					definition={definition}
 					uploadAsset={uploadAsset}
 					failureDetail={configureFailure}
-					onContinue={() => void form.handleSubmit()}
+					onContinue={() => submitForm(form)}
 				/>
 			),
 		),

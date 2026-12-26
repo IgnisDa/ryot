@@ -48,7 +48,7 @@
 		"@types/react-dom": "catalog:",
 		"clsx": "catalog:",
 		"effect": "catalog:",
-		"postcss": "8.5.34",
+		"postcss": "8.5.35",
 		"postcss-value-parser": "4.2.0",
 		"react": "catalog:",
 		"react-dom": "catalog:",

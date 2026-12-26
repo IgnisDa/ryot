@@ -14,12 +14,14 @@ const required = ({ value }: { readonly value: string }): Text | undefined =>
 	value.trim() === "" ? testText("Enter a name") : undefined;
 
 function PlantForm(props: {
+	readonly until?: Promise<void>;
 	readonly saved: Array<{ readonly name: string; readonly notes: string }>;
 }) {
 	const form = useAppForm({
 		defaultValues: { name: "", notes: "" },
 		onSubmit: ({ value }) => {
 			props.saved.push(value);
+			return props.until;
 		},
 	});
 	return (
@@ -75,6 +77,30 @@ describe("Form", () => {
 				yield* Effect.promise(() => waitFor(() => screen.getByText("Enter a name")));
 				expect(screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
 				expect(saved).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"saves once when Enter is pressed again before the save finishes",
+		() =>
+			Effect.gen(function* () {
+				const saved: Array<{ readonly name: string; readonly notes: string }> = [];
+				const finished = Promise.withResolvers<void>();
+				render(<PlantForm saved={saved} until={finished.promise} />);
+				const name = screen.getByRole("textbox", { name: "Name" });
+				const save = screen.getByRole("button", { name: "Save" });
+				fireEvent.change(name, { target: { value: "Fern" } });
+
+				fireEvent.keyDown(name, { key: "Enter" });
+				yield* Effect.promise(() => waitFor(() => expect(saved).toHaveLength(1)));
+				fireEvent.keyDown(name, { key: "Enter" });
+				finished.resolve();
+
+				yield* Effect.promise(() =>
+					waitFor(() => expect(save.hasAttribute("disabled")).toBe(false)),
+				);
+				expect(saved).toHaveLength(1);
 			}),
 		testTimeout,
 	);

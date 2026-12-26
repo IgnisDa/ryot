@@ -144,12 +144,10 @@ Responses API with `store: false`, encrypted reasoning, summarized reasoning and
 `max_output_tokens`; `@effect/ai-openai-compat` for Chat Completions with `max_tokens`; or
 `@effect/ai-anthropic` for the Messages API with `max_tokens`, adaptive thinking with summarized
 display, non-strict tool schemas and the model's default temperature and effort. All stream through
-one pipeline with Effect `LanguageModel`, and handle fragmented tool arguments. The clients fail the
-stream when a tool call's arguments are not JSON
-([Effect-TS/effect#12107](https://github.com/Effect-TS/effect/issues/12107)); the pipeline turns that
-call, rebuilt from its streamed argument text, into a malformed tool call followed by a `tool-calls`
-finish with no reported usage, so the round's usage is lost. Tool resolution is disabled and validation deferred, leaving argument validation,
-approvals, dispatch, retry and round policy to the durable workflow. Provider-executed calls fail.
+one pipeline with Effect `LanguageModel`, and handle fragmented tool arguments. A tool call whose
+arguments are not JSON becomes a malformed tool call, and the round continues. Tool resolution is
+disabled and validation deferred, leaving argument validation, approvals, dispatch, retry and round
+policy to the durable workflow. Provider-executed calls fail.
 `assistantProviderPrompt(system, summary, messages, image, turnStart)` converts persisted text, reasoning, model tool
 calls and results to an Effect prompt using the original provider call IDs; UI approval and preview
 parts and capability writes are omitted. Every `preview-capture` part becomes a text caption naming

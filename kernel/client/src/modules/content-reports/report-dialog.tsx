@@ -202,108 +202,106 @@ function ReportForm(props: {
 	}
 
 	return (
-		<form.AppForm>
-			<Dialog
-				title={props.title}
-				onClose={props.onClose}
-				triggerRef={props.triggerRef}
-				dismissible={!submit.isPending}
-				closeLabel={t(kernelMessage("common.action.close"))}
-				footer={
-					<>
-						<Button variant="ghost" onClick={props.onClose} disabled={submit.isPending}>
-							{t(kernelMessage("common.action.cancel"))}
-						</Button>
-						<form.Subscribe selector={(state) => state.values}>
-							{(values) => (
-								<form.SubmitButton disabled={!values.hide && !values.report}>
-									{t(submitLabel(values))}
-								</form.SubmitButton>
-							)}
-						</form.Subscribe>
-					</>
-				}
-			>
-				<Form form={form} label={props.title} className="grid gap-5">
-					{props.preview}
-					{props.hideable ? (
-						<RowGroup>
-							<form.Field name="hide">
-								{(field) => (
-									<SwitchRow
-										checked={field.value}
-										onChange={field.handleChange}
-										title={t(kernelMessage("client.content-reports.hide"))}
-										description={t(kernelMessage("client.content-reports.hide-hint"))}
-									/>
-								)}
-							</form.Field>
-							<form.Field name="report">
-								{(field) => (
-									<SwitchRow
-										checked={field.value}
-										onChange={field.handleChange}
-										title={t(kernelMessage("client.content-reports.report"))}
-									/>
-								)}
-							</form.Field>
-						</RowGroup>
-					) : null}
-					<form.Subscribe selector={(state) => state.values.report}>
-						{(report) =>
-							report ? (
-								<>
-									<form.Field
-										name="reason"
-										validators={[
-											{
-												triggers: ["change", "blur"],
-												run: ({ value }) =>
-													value === ""
-														? t(kernelMessage("client.content-reports.reason-required"))
-														: undefined,
-											},
-										]}
-									>
-										{(field) => (
-											<field.RadioList
-												label={t(kernelMessage("client.content-reports.reason"))}
-												options={contentReportReasons.map((reason) => ({
-													value: reason,
-													label: t(reportReasonMessages[reason]),
-												}))}
-											/>
-										)}
-									</form.Field>
-									<form.Field name="details">
-										{(field) => (
-											<field.TextArea
-												optional
-												rows={3}
-												maxLength={1000}
-												label={t(kernelMessage("client.content-reports.details"))}
-											/>
-										)}
-									</form.Field>
-									<p className="text-label text-text-muted">
-										{t(
-											kernelMessage("client.content-reports.recipient", {
-												subject: props.hideable ? "title" : "plugin",
-											}),
-										)}
-									</p>
-								</>
-							) : null
-						}
+		<Dialog
+			title={props.title}
+			onClose={props.onClose}
+			triggerRef={props.triggerRef}
+			dismissible={!submit.isPending}
+			closeLabel={t(kernelMessage("common.action.close"))}
+			footer={
+				<>
+					<Button variant="ghost" onClick={props.onClose} disabled={submit.isPending}>
+						{t(kernelMessage("common.action.cancel"))}
+					</Button>
+					<form.Subscribe selector={(state) => state.values}>
+						{(values) => (
+							<form.SubmitButton disabled={!values.hide && !values.report}>
+								{t(submitLabel(values))}
+							</form.SubmitButton>
+						)}
 					</form.Subscribe>
-					{submit.error !== null ? (
-						<StatusMessage tone="error">
-							{t(kernelMessage("client.content-reports.failed"))}
-						</StatusMessage>
-					) : null}
-				</Form>
-			</Dialog>
-		</form.AppForm>
+				</>
+			}
+		>
+			<Form form={form} label={props.title} className="grid gap-5">
+				{props.preview}
+				{props.hideable ? (
+					<RowGroup>
+						<form.Field name="hide">
+							{(field) => (
+								<SwitchRow
+									checked={field.value}
+									onChange={field.handleChange}
+									title={t(kernelMessage("client.content-reports.hide"))}
+									description={t(kernelMessage("client.content-reports.hide-hint"))}
+								/>
+							)}
+						</form.Field>
+						<form.Field name="report">
+							{(field) => (
+								<SwitchRow
+									checked={field.value}
+									onChange={field.handleChange}
+									title={t(kernelMessage("client.content-reports.report"))}
+								/>
+							)}
+						</form.Field>
+					</RowGroup>
+				) : null}
+				<form.Subscribe selector={(state) => state.values.report}>
+					{(report) =>
+						report ? (
+							<>
+								<form.Field
+									name="reason"
+									validators={[
+										{
+											triggers: ["change", "blur"],
+											run: ({ value }) =>
+												value === ""
+													? t(kernelMessage("client.content-reports.reason-required"))
+													: undefined,
+										},
+									]}
+								>
+									{(field) => (
+										<field.RadioList
+											label={t(kernelMessage("client.content-reports.reason"))}
+											options={contentReportReasons.map((reason) => ({
+												value: reason,
+												label: t(reportReasonMessages[reason]),
+											}))}
+										/>
+									)}
+								</form.Field>
+								<form.Field name="details">
+									{(field) => (
+										<field.TextArea
+											optional
+											rows={3}
+											maxLength={1000}
+											label={t(kernelMessage("client.content-reports.details"))}
+										/>
+									)}
+								</form.Field>
+								<p className="text-label text-text-muted">
+									{t(
+										kernelMessage("client.content-reports.recipient", {
+											subject: props.hideable ? "title" : "plugin",
+										}),
+									)}
+								</p>
+							</>
+						) : null
+					}
+				</form.Subscribe>
+				{submit.error !== null ? (
+					<StatusMessage tone="error">
+						{t(kernelMessage("client.content-reports.failed"))}
+					</StatusMessage>
+				) : null}
+			</Form>
+		</Dialog>
 	);
 }
 

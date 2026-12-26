@@ -922,7 +922,7 @@ describe("measurements page", () => {
 				yield* Effect.promise(() => waitFor(() => expect(body.getByRole("dialog")).toBeTruthy()));
 				const dialog = within(body.getByRole("dialog"));
 				fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "!!!" } });
-				fireEvent.click(dialog.getByRole("button", { name: "Add metric" }));
+				fireEvent.keyDown(dialog.getByLabelText("Name"), { key: "Enter" });
 				yield* Effect.promise(() =>
 					waitFor(() => expect(dialog.getByRole("alert").textContent).toContain("Enter a name")),
 				);

@@ -49,21 +49,19 @@ export function ExerciseDefaultsSheet(props: ExerciseDefaultsProps) {
 	const text = useFitnessMessages();
 	const defaults = useExerciseDefaults(props);
 	return (
-		<defaults.form.AppForm>
-			<Dialog
-				placement="side"
-				onClose={props.onClose}
-				dismissible={!defaults.pending}
-				description={props.exerciseName}
-				title={text("client.prefs.title")}
-				closeLabel={text("client.prefs.close")}
-				footer={<DefaultsActions defaults={defaults} onClose={props.onClose} />}
-			>
-				<div className="grid gap-6">
-					<ExerciseDefaultsForm defaults={defaults} exerciseKind={props.exerciseKind} />
-				</div>
-			</Dialog>
-		</defaults.form.AppForm>
+		<Dialog
+			placement="side"
+			onClose={props.onClose}
+			dismissible={!defaults.pending}
+			description={props.exerciseName}
+			title={text("client.prefs.title")}
+			closeLabel={text("client.prefs.close")}
+			footer={<DefaultsActions defaults={defaults} onClose={props.onClose} />}
+		>
+			<div className="grid gap-6">
+				<ExerciseDefaultsForm defaults={defaults} exerciseKind={props.exerciseKind} />
+			</div>
+		</Dialog>
 	);
 }
 
@@ -82,85 +80,83 @@ export function UnitsAndDefaultsSheet(props: {
 	const fields = requiredWorkoutMeasurementsByKind[props.occurrence.exerciseKind];
 	const display = occurrenceDisplay(props.occurrence);
 	return (
-		<defaults.form.AppForm>
-			<Dialog
-				placement="side"
-				onClose={props.onClose}
-				dismissible={!defaults.pending}
-				description={props.exercise.name}
-				title={text("client.card.defaults")}
-				closeLabel={text("client.prefs.units-close")}
-				footer={<DefaultsActions defaults={defaults} onClose={props.onClose} />}
-			>
-				<div className="grid gap-6">
-					<section className="grid gap-2.5">
-						<h3 className={sectionHeading}>{text("client.prefs.units")}</h3>
-						{fields.includes("weight") ? (
-							<SegmentedControl
-								fill
-								value={display.weightUnit}
-								label={text("client.prefs.weight-unit")}
-								onChange={(weightUnit) => props.onDisplay({ ...display, weightUnit })}
-								options={[
-									{
-										value: "kg",
-										label: text("client.prefs.kilograms"),
-										content: text("client.prefs.kilograms"),
-									},
-									{
-										value: "lb",
-										label: text("client.prefs.pounds"),
-										content: text("client.prefs.pounds"),
-									},
-								]}
-							/>
-						) : null}
-						{fields.includes("distance") ? (
-							<SegmentedControl
-								fill
-								value={display.distanceUnit}
-								label={text("client.prefs.distance-unit")}
-								onChange={(distanceUnit) => props.onDisplay({ ...display, distanceUnit })}
-								options={[
-									{
-										value: "km",
-										label: text("client.prefs.kilometers"),
-										content: text("client.prefs.kilometers"),
-									},
-									{
-										value: "mi",
-										label: text("client.prefs.miles"),
-										content: text("client.prefs.miles"),
-									},
-								]}
-							/>
-						) : null}
-						{fields.includes("duration") ? (
-							<SegmentedControl
-								fill
-								value={display.durationUnit}
-								label={text("property.duration-unit")}
-								onChange={(durationUnit) => props.onDisplay({ ...display, durationUnit })}
-								options={[
-									{
-										value: "minutes",
-										label: text("client.prefs.minutes"),
-										content: text("client.prefs.minutes"),
-									},
-									{
-										value: "seconds",
-										label: text("client.prefs.seconds"),
-										content: text("client.prefs.seconds"),
-									},
-								]}
-							/>
-						) : null}
-						<p className="text-label text-text-muted">{text("client.prefs.units-note")}</p>
-					</section>
-					<ExerciseDefaultsForm defaults={defaults} exerciseKind={props.occurrence.exerciseKind} />
-				</div>
-			</Dialog>
-		</defaults.form.AppForm>
+		<Dialog
+			placement="side"
+			onClose={props.onClose}
+			dismissible={!defaults.pending}
+			description={props.exercise.name}
+			title={text("client.card.defaults")}
+			closeLabel={text("client.prefs.units-close")}
+			footer={<DefaultsActions defaults={defaults} onClose={props.onClose} />}
+		>
+			<div className="grid gap-6">
+				<section className="grid gap-2.5">
+					<h3 className={sectionHeading}>{text("client.prefs.units")}</h3>
+					{fields.includes("weight") ? (
+						<SegmentedControl
+							fill
+							value={display.weightUnit}
+							label={text("client.prefs.weight-unit")}
+							onChange={(weightUnit) => props.onDisplay({ ...display, weightUnit })}
+							options={[
+								{
+									value: "kg",
+									label: text("client.prefs.kilograms"),
+									content: text("client.prefs.kilograms"),
+								},
+								{
+									value: "lb",
+									label: text("client.prefs.pounds"),
+									content: text("client.prefs.pounds"),
+								},
+							]}
+						/>
+					) : null}
+					{fields.includes("distance") ? (
+						<SegmentedControl
+							fill
+							value={display.distanceUnit}
+							label={text("client.prefs.distance-unit")}
+							onChange={(distanceUnit) => props.onDisplay({ ...display, distanceUnit })}
+							options={[
+								{
+									value: "km",
+									label: text("client.prefs.kilometers"),
+									content: text("client.prefs.kilometers"),
+								},
+								{
+									value: "mi",
+									label: text("client.prefs.miles"),
+									content: text("client.prefs.miles"),
+								},
+							]}
+						/>
+					) : null}
+					{fields.includes("duration") ? (
+						<SegmentedControl
+							fill
+							value={display.durationUnit}
+							label={text("property.duration-unit")}
+							onChange={(durationUnit) => props.onDisplay({ ...display, durationUnit })}
+							options={[
+								{
+									value: "minutes",
+									label: text("client.prefs.minutes"),
+									content: text("client.prefs.minutes"),
+								},
+								{
+									value: "seconds",
+									label: text("client.prefs.seconds"),
+									content: text("client.prefs.seconds"),
+								},
+							]}
+						/>
+					) : null}
+					<p className="text-label text-text-muted">{text("client.prefs.units-note")}</p>
+				</section>
+				<ExerciseDefaultsForm defaults={defaults} exerciseKind={props.occurrence.exerciseKind} />
+			</div>
+		</Dialog>
 	);
 }
 

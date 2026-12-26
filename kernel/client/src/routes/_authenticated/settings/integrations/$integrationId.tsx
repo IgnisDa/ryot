@@ -17,6 +17,7 @@ import {
 	type MenuItem,
 	StatusMessage,
 } from "@ryot-io/plugin-ui-sdk";
+import { submitForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type SchemaFormValues, useSchemaForm } from "@ryot-io/plugin-ui-sdk/schema-form";
 import { nextPageCursor } from "@ryot-io/ryotql/paging";
@@ -305,14 +306,14 @@ function StandardIntegrationDetail(props: { readonly integration: IntegrationCli
 				connectOAuth={oauth.connect}
 				hasMoreRuns={runs.hasNextPage}
 				onShowOlderRuns={runs.loadMore}
+				onSave={() => submitForm(form)}
 				isFetchingRuns={runs.isFetching}
-				onSave={() => void form.handleSubmit()}
 				oauthDisabledReason={oauth.disabledReason}
 				isFetchingNextRuns={runs.isFetchingNextPage}
 				saveDetail={saveDetail === undefined ? undefined : t(saveDetail)}
 				onResume={() => {
 					form.setFieldValue("fields", (fields) => ({ ...fields, isDisabled: false }));
-					void form.handleSubmit();
+					submitForm(form);
 				}}
 			/>
 			<form.Subscribe selector={(state) => state.isDirty}>

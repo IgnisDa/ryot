@@ -175,118 +175,113 @@ function TimeForm(props: {
 	const conflict = isChangesConflict(save.error) ? text("client.adjust.conflict") : undefined;
 	const conflicted = conflict !== undefined;
 	return (
-		<form.AppForm>
-			<Dialog
-				onClose={onClose}
-				dismissible={!save.isPending}
-				title={text("client.adjust.title")}
-				closeLabel={text("common.action.close")}
-				description={text("client.adjust.description")}
-				footer={
-					save.status === "retained" ? (
-						<Button onClick={save.retry} disabled={save.isPending || conflicted}>
-							{save.isPending ? text("common.status.saving") : text("common.action.try-again")}
-						</Button>
-					) : (
-						<form.SubmitButton disabled={save.isPending || conflicted}>
-							{save.isPending ? text("common.status.saving") : text("common.action.save")}
-						</form.SubmitButton>
-					)
-				}
-			>
-				<Form form={form} className="grid gap-4" label={text("client.adjust.title")}>
-					<fieldset
-						className="grid min-w-0 gap-4 border-0 p-0"
-						disabled={save.isPending || save.status === "retained" || conflicted}
-					>
-						<form.Field name="start" validators={[dateTimeDraftValidator(t, properties.startedAt)]}>
-							{(field) => (
-								<DateTimeDraftField
+		<Dialog
+			onClose={onClose}
+			dismissible={!save.isPending}
+			title={text("client.adjust.title")}
+			closeLabel={text("common.action.close")}
+			description={text("client.adjust.description")}
+			footer={
+				save.status === "retained" ? (
+					<Button onClick={save.retry} disabled={save.isPending || conflicted}>
+						{save.isPending ? text("common.status.saving") : text("common.action.try-again")}
+					</Button>
+				) : (
+					<form.SubmitButton disabled={save.isPending || conflicted}>
+						{save.isPending ? text("common.status.saving") : text("common.action.save")}
+					</form.SubmitButton>
+				)
+			}
+		>
+			<Form form={form} className="grid gap-4" label={text("client.adjust.title")}>
+				<fieldset
+					className="grid min-w-0 gap-4 border-0 p-0"
+					disabled={save.isPending || save.status === "retained" || conflicted}
+				>
+					<form.Field name="start" validators={[dateTimeDraftValidator(t, properties.startedAt)]}>
+						{(field) => (
+							<DateTimeDraftField
+								value={field.value}
+								onBlur={field.handleBlur}
+								onChange={field.handleChange}
+								original={properties.startedAt}
+								label={text("client.adjust.start")}
+								showError={field.errors.length > 0}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="end" validators={[dateTimeDraftValidator(t, properties.endedAt, true)]}>
+						{(field) => (
+							<DateTimeDraftField
+								value={field.value}
+								onBlur={field.handleBlur}
+								onChange={field.handleChange}
+								original={properties.endedAt}
+								label={text("client.adjust.end")}
+								showError={field.errors.length > 0}
+							/>
+						)}
+					</form.Field>
+					<form.Field name="intent">
+						{(field) => (
+							<div className="grid gap-1.5">
+								<span className="text-label font-medium">
+									{text("client.workout.active-duration")}
+								</span>
+								<SegmentedControl
+									fill
 									value={field.value}
-									onBlur={field.handleBlur}
+									optionClassName="px-2"
 									onChange={field.handleChange}
-									original={properties.startedAt}
-									label={text("client.adjust.start")}
-									showError={field.errors.length > 0}
+									label={text("client.workout.active-duration")}
+									options={[
+										{
+											value: "preserve",
+											content: text("client.adjust.keep"),
+											label: text("client.adjust.keep-label"),
+										},
+										{
+											value: "set",
+											content: text("client.adjust.set"),
+											label: text("client.adjust.set-label"),
+										},
+										{
+											value: "clear",
+											content: text("client.adjust.clear"),
+											label: text("client.adjust.clear-label"),
+										},
+									]}
 								/>
-							)}
-						</form.Field>
-						<form.Field
-							name="end"
-							validators={[dateTimeDraftValidator(t, properties.endedAt, true)]}
-						>
-							{(field) => (
-								<DateTimeDraftField
-									value={field.value}
-									onBlur={field.handleBlur}
-									onChange={field.handleChange}
-									original={properties.endedAt}
-									label={text("client.adjust.end")}
-									showError={field.errors.length > 0}
-								/>
-							)}
-						</form.Field>
-						<form.Field name="intent">
-							{(field) => (
-								<div className="grid gap-1.5">
-									<span className="text-label font-medium">
-										{text("client.workout.active-duration")}
-									</span>
-									<SegmentedControl
-										fill
-										value={field.value}
-										optionClassName="px-2"
-										onChange={field.handleChange}
-										label={text("client.workout.active-duration")}
-										options={[
-											{
-												value: "preserve",
-												content: text("client.adjust.keep"),
-												label: text("client.adjust.keep-label"),
-											},
-											{
-												value: "set",
-												content: text("client.adjust.set"),
-												label: text("client.adjust.set-label"),
-											},
-											{
-												value: "clear",
-												content: text("client.adjust.clear"),
-												label: text("client.adjust.clear-label"),
-											},
-										]}
-									/>
-								</div>
-							)}
-						</form.Field>
-						<form.Subscribe selector={(state) => state.values.intent}>
-							{(intent) =>
-								intent === "set" ? (
-									<form.Field name="seconds">
-										{(field) => (
-											<field.TextField
-												inputMode="numeric"
-												label={text("client.adjust.duration-seconds")}
-											/>
-										)}
-									</form.Field>
-								) : null
-							}
-						</form.Subscribe>
-					</fieldset>
-					<form.Subscribe selector={(state) => state.errors.at(0)?.message}>
-						{(message) => (message ? <Notice tone="danger">{message}</Notice> : null)}
+							</div>
+						)}
+					</form.Field>
+					<form.Subscribe selector={(state) => state.values.intent}>
+						{(intent) =>
+							intent === "set" ? (
+								<form.Field name="seconds">
+									{(field) => (
+										<field.TextField
+											inputMode="numeric"
+											label={text("client.adjust.duration-seconds")}
+										/>
+									)}
+								</form.Field>
+							) : null
+						}
 					</form.Subscribe>
-					{conflict === undefined ? null : <Notice tone="danger">{conflict}</Notice>}
-					{save.error && !conflicted ? (
-						<Notice tone="danger">
-							{save.status === "retained"
-								? text("client.adjust.unconfirmed")
-								: formatError(t, save.error, text("client.adjust.unconfirmed"))}
-						</Notice>
-					) : null}
-				</Form>
-			</Dialog>
-		</form.AppForm>
+				</fieldset>
+				<form.Subscribe selector={(state) => state.errors.at(0)?.message}>
+					{(message) => (message ? <Notice tone="danger">{message}</Notice> : null)}
+				</form.Subscribe>
+				{conflict === undefined ? null : <Notice tone="danger">{conflict}</Notice>}
+				{save.error && !conflicted ? (
+					<Notice tone="danger">
+						{save.status === "retained"
+							? text("client.adjust.unconfirmed")
+							: formatError(t, save.error, text("client.adjust.unconfirmed"))}
+					</Notice>
+				) : null}
+			</Form>
+		</Dialog>
 	);
 }

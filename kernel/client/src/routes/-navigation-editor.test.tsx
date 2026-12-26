@@ -17,12 +17,12 @@ import type { AuthService } from "#/modules/auth/service";
 import {
 	arrangement,
 	authenticated,
+	compact,
+	desktop,
 	makeAuthStub,
 	makeRouteApiStubs,
 	mountRoute,
 	pluginMessages,
-	stubCompactMatchMedia,
-	stubDesktopMatchMedia,
 } from "#/routes/-route-fixtures";
 
 type Arrangement = typeof ApplicationArrangement.Type;
@@ -96,16 +96,6 @@ const mountView = (
 	auth: Layer.Layer<AuthService> = makeAuthStub(),
 ) => {
 	return mountRoute(initialEntries, { overrides: Layer.mergeAll(auth, application.layer) });
-};
-
-const desktop = <A, E, R>(test: () => Effect.Effect<A, E, R>) => {
-	const restore = stubDesktopMatchMedia();
-	return Effect.suspend(test).pipe(Effect.ensuring(Effect.sync(restore)));
-};
-
-const compact = <A, E, R>(test: () => Effect.Effect<A, E, R>) => {
-	const restore = stubCompactMatchMedia();
-	return Effect.suspend(test).pipe(Effect.ensuring(Effect.sync(restore)));
 };
 
 const sidebar = () =>

@@ -53,104 +53,98 @@ export function ShortVideosDialog(props: {
 		},
 	});
 	return (
-		<form.AppForm>
-			<Dialog
-				title={title}
-				onClose={onClose}
-				dismissible={!save.isSending}
-				triggerRef={props.triggerRef}
-				closeLabel={text("common.action.close")}
-				footer={
+		<Dialog
+			title={title}
+			onClose={onClose}
+			dismissible={!save.isSending}
+			triggerRef={props.triggerRef}
+			closeLabel={text("common.action.close")}
+			footer={
+				<>
+					<Button onClick={onClose} variant="secondary" disabled={save.isSending}>
+						{text("common.action.cancel")}
+					</Button>
+					<form.SubmitButton disabled={save.isSending}>
+						{save.isSending ? text("common.status.saving") : text("common.action.save")}
+					</form.SubmitButton>
+				</>
+			}
+		>
+			<Form form={form} label={title} className="flex flex-col gap-4">
+				{day === undefined ? (
 					<>
-						<Button onClick={onClose} variant="secondary" disabled={save.isSending}>
-							{text("common.action.cancel")}
-						</Button>
-						<form.SubmitButton disabled={save.isSending}>
-							{save.isSending ? text("common.status.saving") : text("common.action.save")}
-						</form.SubmitButton>
+						<form.Field
+							name="app"
+							validators={[
+								{
+									triggers: ["change"],
+									run: ({ value }) =>
+										value.length === 0 ? text("short-videos.app-required") : undefined,
+								},
+							]}
+						>
+							{(field) => (
+								<field.TagInput
+									maxItems={1}
+									label={text("property.app")}
+									placeholder={text("short-videos.app-placeholder")}
+									suggestions={uniqueIgnoringCase([
+										...props.apps,
+										...Object.values(shortVideoApps),
+									])}
+								/>
+							)}
+						</form.Field>
+						<form.Field
+							name="date"
+							validators={[
+								{
+									triggers: ["change"],
+									run: ({ value }) =>
+										value === "" ? text("short-videos.date-required") : undefined,
+								},
+							]}
+						>
+							{(field) => (
+								<field.TextField type="date" max={props.today} label={text("property.date")} />
+							)}
+						</form.Field>
 					</>
-				}
-			>
-				<Form form={form} label={title} className="flex flex-col gap-4">
-					{day === undefined ? (
-						<>
-							<form.Field
-								name="app"
-								validators={[
-									{
-										triggers: ["change"],
-										run: ({ value }) =>
-											value.length === 0 ? text("short-videos.app-required") : undefined,
-									},
-								]}
-							>
-								{(field) => (
-									<field.TagInput
-										maxItems={1}
-										label={text("property.app")}
-										placeholder={text("short-videos.app-placeholder")}
-										suggestions={uniqueIgnoringCase([
-											...props.apps,
-											...Object.values(shortVideoApps),
-										])}
-									/>
-								)}
-							</form.Field>
-							<form.Field
-								name="date"
-								validators={[
-									{
-										triggers: ["change"],
-										run: ({ value }) =>
-											value === "" ? text("short-videos.date-required") : undefined,
-									},
-								]}
-							>
-								{(field) => (
-									<field.TextField type="date" max={props.today} label={text("property.date")} />
-								)}
-							</form.Field>
-						</>
-					) : null}
-					<form.Field
-						name="count"
-						validators={[
-							{
-								triggers: ["change"],
-								run: ({ value }) =>
-									value === undefined || value < 1
-										? text("short-videos.count-required")
-										: undefined,
-							},
-						]}
-					>
-						{(field) => (
-							<field.NumberField
-								min={1}
-								step={1}
-								label={text("short-videos.count-label")}
-								hint={
-									day === undefined ? (
-										<form.Subscribe
-											selector={({ values }) => [values.app[0], values.date] as const}
-										>
-											{([app, date]) =>
-												app === undefined || date === "" ? null : (
-													<ReplacedCount app={app} date={date} />
-												)
-											}
-										</form.Subscribe>
-									) : undefined
-								}
-							/>
-						)}
-					</form.Field>
-					{save.error === null ? null : (
-						<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
+				) : null}
+				<form.Field
+					name="count"
+					validators={[
+						{
+							triggers: ["change"],
+							run: ({ value }) =>
+								value === undefined || value < 1 ? text("short-videos.count-required") : undefined,
+						},
+					]}
+				>
+					{(field) => (
+						<field.NumberField
+							min={1}
+							step={1}
+							label={text("short-videos.count-label")}
+							hint={
+								day === undefined ? (
+									<form.Subscribe selector={({ values }) => [values.app[0], values.date] as const}>
+										{([app, date]) =>
+											app === undefined || date === "" ? null : (
+												<ReplacedCount app={app} date={date} />
+											)
+										}
+									</form.Subscribe>
+								) : undefined
+							}
+						/>
 					)}
-				</Form>
-			</Dialog>
-		</form.AppForm>
+				</form.Field>
+				{save.error === null ? null : (
+					<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
+				)}
+			</Form>
+		</Dialog>
 	);
 }
 

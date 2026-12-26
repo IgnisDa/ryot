@@ -1,11 +1,10 @@
 import type { Text } from "@ryot-io/i18n/text";
 import {
-	type AnyFieldApi,
-	type AppFormComponent,
 	createErrorVisibility,
 	createFormHook,
-	type FieldWithValue,
 	getFormHookHelpers,
+	type ReactForm,
+	type ReactFormField,
 } from "@tanstack/react-form";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -14,6 +13,7 @@ import { Button } from "./button";
 import { type RadioGroupOption, RadioList } from "./radio-group";
 import { Select } from "./select";
 import { Stepper } from "./stepper";
+import { submitForm } from "./submit-form";
 import { TagInput } from "./tag-input";
 import { Checkbox, Field, FieldMessage, TextArea, TextField } from "./text-field";
 
@@ -25,19 +25,19 @@ type FieldFrame = {
 	readonly error?: string | undefined;
 };
 
-type BoundProps<Control, Value> = FieldFrame & { readonly field: FieldWithValue<Value> } & Omit<
+type BoundProps<Control, Value> = FieldFrame & { readonly field: ReactFormField<Value> } & Omit<
 		Control,
 		"id" | "name" | "value" | "values" | "onBlur" | "invalid" | "onChange"
 	>;
 
-const firstError = (field: AnyFieldApi, error: string | undefined): string | undefined =>
+const firstError = (field: ReactFormField, error: string | undefined): string | undefined =>
 	field.errors.at(0)?.message ?? error;
 
 function FormCheckbox(props: {
 	readonly label: ReactNode;
 	readonly disabled?: boolean;
 	readonly className?: string;
-	readonly field: FieldWithValue<boolean>;
+	readonly field: ReactFormField<boolean>;
 }) {
 	return (
 		<Checkbox
@@ -170,10 +170,13 @@ function FormTextField({
 	);
 }
 
-function SubmitButton(
-	props: Omit<ComponentProps<typeof Button>, "type" | "onClick" | "variant">,
-): ReactNode {
-	const form = formHook.useFormContext();
+function SubmitButton({
+	form,
+	...props
+}: { readonly form: ReactForm } & Omit<
+	ComponentProps<typeof Button>,
+	"form" | "type" | "onClick" | "variant"
+>) {
 	return (
 		<form.Subscribe selector={(state) => [state.canSubmit, state.isSubmitting] as const}>
 			{([canSubmit, isSubmitting]) => (
@@ -182,7 +185,7 @@ function SubmitButton(
 					type="button"
 					variant="primary"
 					loading={isSubmitting}
-					onClick={() => void form.handleSubmit()}
+					onClick={() => submitForm(form)}
 					disabled={props.disabled === true || !canSubmit}
 				/>
 			)}
@@ -224,7 +227,7 @@ function FormSelect({
 function FormRadioList(props: {
 	readonly label: Text;
 	readonly className?: string;
-	readonly field: FieldWithValue<string>;
+	readonly field: ReactFormField<string>;
 	readonly options: readonly RadioGroupOption[];
 }) {
 	const error = firstError(props.field, undefined);
@@ -243,45 +246,46 @@ function FormRadioList(props: {
 	);
 }
 
-const { fieldComponent } = getFormHookHelpers();
+export { submitForm };
 
-const formHook = createFormHook({
-	formComponents: { SubmitButton },
-	defaultFormOptions: {
-		errorVisibility: createErrorVisibility(
-			({ state, fieldState }) =>
-				(state.isDirty && fieldState.meta.isBlurred) || state.submissionAttempts > 0,
-		),
+const { formComponent, fieldComponent } = getFormHookHelpers();
+
+export const { useAppForm } = createFormHook({
+	formComponents: {
+		SubmitButton: formComponent.create({ component: SubmitButton, replaceProperty: "form" }),
+	},
+	defaultOptions: {
+		forms: {
+			errorVisibility: createErrorVisibility(
+				({ state, fieldState }) =>
+					(state.isDirty && fieldState.meta.isBlurred) || state.submissionAttempts > 0,
+			),
+		},
 	},
 	fieldComponents: {
-		Select: fieldComponent.loose(FormSelect, "field"),
-		TextArea: fieldComponent.strict(FormTextArea, "field"),
-		Checkbox: fieldComponent.strict(FormCheckbox, "field"),
-		TagInput: fieldComponent.strict(FormTagInput, "field"),
-		RadioList: fieldComponent.loose(FormRadioList, "field"),
-		TextField: fieldComponent.strict(FormTextField, "field"),
-		NumberField: fieldComponent.strict(FormNumberField, "field"),
+		Select: fieldComponent.loose()({ component: FormSelect, replaceProperty: "field" }),
+		TextArea: fieldComponent.strict()({ component: FormTextArea, replaceProperty: "field" }),
+		Checkbox: fieldComponent.strict()({ component: FormCheckbox, replaceProperty: "field" }),
+		TagInput: fieldComponent.strict()({ component: FormTagInput, replaceProperty: "field" }),
+		RadioList: fieldComponent.loose()({ component: FormRadioList, replaceProperty: "field" }),
+		TextField: fieldComponent.strict()({ component: FormTextField, replaceProperty: "field" }),
+		NumberField: fieldComponent.strict()({ replaceProperty: "field", component: FormNumberField }),
 	},
 });
-
-export const { useAppForm } = formHook;
 
 export function Form(props: {
 	readonly label: Text;
 	readonly className?: string;
 	readonly children: ReactNode;
-	readonly form: { readonly AppForm: AppFormComponent; readonly handleSubmit: () => unknown };
+	readonly form: Parameters<typeof submitForm>[0];
 }) {
-	const { AppForm } = props.form;
 	return (
-		<AppForm>
-			<ActionForm
-				label={props.label}
-				className={props.className}
-				onSubmit={() => void props.form.handleSubmit()}
-			>
-				{props.children}
-			</ActionForm>
-		</AppForm>
+		<ActionForm
+			label={props.label}
+			className={props.className}
+			onSubmit={() => submitForm(props.form)}
+		>
+			{props.children}
+		</ActionForm>
 	);
 }

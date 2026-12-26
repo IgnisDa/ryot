@@ -22,7 +22,7 @@ Heavy or optional surfaces remain on subpaths:
 
 | Subpath         | Contents                                                                      |
 | --------------- | ----------------------------------------------------------------------------- |
-| `./form`        | `useAppForm`, bound fields and the frame-safe `Form`                          |
+| `./form`        | `useAppForm`, bound fields, the frame-safe `Form` and `submitForm`            |
 | `./schema-form` | `PropertySchema` form and its contract/form dependencies                      |
 | `./table`       | Generic data table and column contract                                        |
 | `./charts`      | Heatmap, ranked bars and reports, sparkline, time-series and reporting charts |

@@ -83,14 +83,14 @@
 	},
 	"dependencies": {
 		"@better-auth/api-key": "catalog:",
-		"@better-auth/core": "1.7.30",
+		"@better-auth/core": "1.7.32",
 		"@better-auth/oauth-provider": "catalog:",
 		"@better-auth/passkey": "catalog:",
-		"@dicebear/core": "11.2.0",
-		"@dicebear/styles": "11.2.0",
-		"@effect/ai-anthropic": "4.2.1",
-		"@effect/ai-openai": "4.2.1",
-		"@effect/ai-openai-compat": "4.2.1",
+		"@dicebear/core": "11.2.1",
+		"@dicebear/styles": "11.2.1",
+		"@effect/ai-anthropic": "4.2.2",
+		"@effect/ai-openai": "4.2.2",
+		"@effect/ai-openai-compat": "4.2.2",
 		"@effect/platform-bun": "catalog:",
 		"@effect/sql-pg": "catalog:",
 		"@react-email/render": "catalog:",
@@ -121,7 +121,7 @@
 		"pg": "8.23.1",
 		"react": "catalog:",
 		"rotating-file-stream": "4.0.0",
-		"tldts": "7.6.6"
+		"tldts": "7.6.10"
 	},
 	"devDependencies": {
 		"@ryot-io/cli": "workspace:*",

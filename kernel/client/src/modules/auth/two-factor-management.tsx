@@ -307,8 +307,7 @@ function TotpCodeForm(props: {
 				name="value"
 				validators={[
 					{
-						runOnMount: true,
-						triggers: ["change", "blur"],
+						triggers: ["mount", "change", "blur"],
 						run: ({ value }) =>
 							value.trim() === ""
 								? t(kernelMessage("client.auth.management.code-required"))

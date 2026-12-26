@@ -3,6 +3,7 @@ import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useSchemaAssetUpload } from "@ryot-io/plugin-client-sdk/react";
 import { Button, FieldMessage, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { submitForm } from "@ryot-io/plugin-ui-sdk/form";
 import {
 	type SchemaAssetUpload,
 	type SchemaFileUpload,
@@ -173,7 +174,7 @@ export function IntegrationCreateWizard(props: CreateWizardProps) {
 					uploadFile={uploadFile}
 					uploadAsset={uploadAsset}
 					failureDetail={settingsFailure}
-					onContinue={() => void form.handleSubmit()}
+					onContinue={() => submitForm(form)}
 				/>
 			),
 		),
