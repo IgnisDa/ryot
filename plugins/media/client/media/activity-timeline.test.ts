@@ -2,12 +2,15 @@ import { describe, expect, it } from "bun:test";
 
 import { mediaActivityRowsView } from "./activity-timeline";
 
-const flatRows = { isWatching: () => false, isCompletion: () => false };
+const flatRows = {
+	isCompletion: () => false,
+	isWatching: (entry: { readonly type: string }) => entry.type === "progress",
+};
 
 const row = (key: string, occurredAt: string) => ({
 	key,
 	occurredAt,
-	type: "review",
+	type: "progress",
 	dateKey: occurredAt.slice(0, 10),
 });
 
@@ -40,5 +43,16 @@ describe("media activity rows view", () => {
 			earliest: "2024-01-30",
 		});
 		expect(mediaActivityRowsView([undated], flatRows, false)?.span).toBeUndefined();
+	});
+
+	it("leaves reviews and additions out of the span", () => {
+		const watched = row("watched", "2024-02-18T12:00:00.000Z");
+		const added = { ...row("added", "2024-02-01T12:00:00.000Z"), type: "library" };
+
+		expect(mediaActivityRowsView([watched, added], flatRows, false)?.span).toMatchObject({
+			days: 1,
+			earliest: watched.dateKey,
+		});
+		expect(mediaActivityRowsView([added], flatRows, false)?.span).toBeUndefined();
 	});
 });

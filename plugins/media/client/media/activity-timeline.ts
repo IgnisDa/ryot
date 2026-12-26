@@ -431,7 +431,14 @@ export const mediaActivityRowsView = <
 		merge === undefined ? sorted : mergeActivityRuns(sorted, merge),
 		predicates,
 	);
-	return timeline === undefined ? undefined : { timeline, span: activitySpan(sorted, truncated) };
+	if (timeline === undefined) {
+		return undefined;
+	}
+	// A truncated list only reports its latest activity, of any kind.
+	const spanned = truncated
+		? sorted
+		: sorted.filter((row) => predicates.isWatching(row) || predicates.isCompletion(row));
+	return { timeline, span: activitySpan(spanned, truncated) };
 };
 
 export const mapMediaActivity = <Result, View>(
