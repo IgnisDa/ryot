@@ -405,7 +405,7 @@ function SourceChips({
 								<span className="text-text-muted">{source.pluginLabel}</span>
 							)}
 							<span className="tabular-nums">
-								{source.isHidden ? "–" : (counts.get(source.sourceKey) ?? 0)}
+								{source.isHidden ? "–" : counts.get(source.sourceKey)}
 							</span>
 						</ChipButton>
 					);
@@ -514,6 +514,12 @@ function Agenda({
 		}
 		onArrived();
 	}, [arrival, leads, onArrived, settled, targetDay]);
+	// An early partial list would move under the reader once the rest arrived.
+	if (!settled && (days.length === 0 || arrival !== undefined)) {
+		return (
+			<StatusMessage tone="pending">{t(kernelMessage("renderer.calendar.loading"))}</StatusMessage>
+		);
+	}
 	if (days.length === 0) {
 		return <EmptyState title={emptyLabel} />;
 	}
@@ -874,11 +880,16 @@ function Calendar({
 	for (const entry of joinSubjects(entries, t)) {
 		byDay.set(entry.day, [...(byDay.get(entry.day) ?? []), entry]);
 	}
-	const counts = new Map<string, number>();
+	const visibleFeeds = visible.map((source) => ({ source, feed: feeds.get(source.sourceKey) }));
+	/** A source gets a count only once its month has loaded. */
+	const counts = new Map(
+		visibleFeeds.flatMap(({ feed, source }): [string, number][] =>
+			feed?.windowKey === windowKey && !feed.pending && !feed.failed ? [[source.sourceKey, 0]] : [],
+		),
+	);
 	for (const entry of entries) {
 		counts.set(entry.source.sourceKey, (counts.get(entry.source.sourceKey) ?? 0) + 1);
 	}
-	const visibleFeeds = visible.map((source) => ({ source, feed: feeds.get(source.sourceKey) }));
 	const loading =
 		sourcesResult.isPending ||
 		visibleFeeds.some(
@@ -1029,11 +1040,9 @@ function Calendar({
 				arrival={arrival}
 				settled={!loading}
 				onArrived={clearArrival}
-				emptyLabel={
-					loading
-						? t(kernelMessage("common.status.loading"))
-						: t(kernelMessage("renderer.calendar.empty-month", { month: labels.month(view.month) }))
-				}
+				emptyLabel={t(
+					kernelMessage("renderer.calendar.empty-month", { month: labels.month(view.month) }),
+				)}
 			/>
 		);
 	}

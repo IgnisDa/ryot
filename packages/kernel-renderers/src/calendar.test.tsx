@@ -274,6 +274,11 @@ beforeEach(() => {
 	};
 });
 
+const sourceChips = () =>
+	within(screen.getByRole("region", { name: "Sources" }))
+		.getAllByRole("button")
+		.map((chip) => chip.textContent);
+
 describe("calendar renderer", () => {
 	useTimeZone("UTC");
 
@@ -500,6 +505,31 @@ describe("calendar renderer", () => {
 				yield* Effect.promise(() =>
 					waitFor(() => expect(section.contains(document.activeElement)).toBe(true)),
 				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows no counts or partial agenda until a month has loaded",
+		() =>
+			Effect.gen(function* () {
+				const page = yield* open({ now: march14 });
+				yield* answerSources(page, [source("tasks"), source("reminders")]);
+				yield* answerOccurrences(page, "tasks", [
+					occurrence("Alpha", "2026-03-20T00:00:00.000Z", "Step 3"),
+				]);
+				yield* waitForMessagePortMacrotask;
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(sourceChips()).toEqual(["reminders sourceWorkspace", "tasks sourceWorkspace1"]),
+					),
+				);
+				expect(screen.getByText("Loading calendar…")).toBeTruthy();
+				expect(document.querySelector("section[data-day]")).toBeNull();
+
+				yield* answerOccurrences(page, "reminders", []);
+				yield* daySection("2026-03-20");
+				expect(sourceChips()).toEqual(["reminders sourceWorkspace0", "tasks sourceWorkspace1"]);
 			}),
 		testTimeout,
 	);
