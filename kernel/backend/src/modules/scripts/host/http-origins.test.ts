@@ -41,7 +41,7 @@ const network: PluginNetworkAccess = {
 	serverUrlFields: {
 		config: ["server"],
 		importSources: { library: ["apiUrl"] },
-		integrationProviders: { komga: ["baseUrl"], radarr: ["baseUrl"] },
+		integrationProviders: { almanac: ["baseUrl"], greenhouse: ["baseUrl"] },
 	},
 };
 
@@ -124,8 +124,11 @@ const originsLayer = (options: {
 						Effect.sync(() => {
 							options.providers?.push(providers);
 							return [
-								{ provider: "radarr", providerSpecifics: { baseUrl: "http://radarr.lan:7878/" } },
-								{ provider: "plex", providerSpecifics: { baseUrl: "https://plex.lan" } },
+								{
+									provider: "greenhouse",
+									providerSpecifics: { baseUrl: "http://greenhouse.lan:7878/" },
+								},
+								{ provider: "planner", providerSpecifics: { baseUrl: "https://planner.lan" } },
 							];
 						}),
 				}),
@@ -161,13 +164,13 @@ layer(originsLayer({ providers: queriedProviders, config: { server: " https://co
 					expect(
 						yield* Effect.all([
 							permit("https://API.example.com./v1/items?page=2"),
-							permit("https://images.cdn.example.com/poster.jpg"),
+							permit("https://images.cdn.example.com/photo.jpg"),
 							permit("https://config.lan/status"),
-							permit("http://radarr.lan:7878/api/v3/movie"),
-							permit("http://radarr.lan:7878/api/v3/series"),
+							permit("http://greenhouse.lan:7878/api/v3/plants"),
+							permit("http://greenhouse.lan:7878/api/v3/plots"),
 						]),
 					).toEqual(["allowed", "allowed", "allowed", "allowed", "allowed"]);
-					expect(queriedProviders).toEqual([["komga", "radarr"]]);
+					expect(queriedProviders).toEqual([["almanac", "greenhouse"]]);
 				}),
 			testTimeout,
 		);
@@ -199,15 +202,15 @@ layer(originsLayer({}))((test) => {
 		() =>
 			Effect.gen(function* () {
 				const refused = yield* Effect.all([
-					permit("https://plex.lan/library"),
-					permit("http://radarr.lan/api"),
-					permit("https://cdn.example.com/poster.jpg"),
-					permit("https://a.b.cdn.example.com/poster.jpg"),
+					permit("https://planner.lan/library"),
+					permit("http://greenhouse.lan/api"),
+					permit("https://cdn.example.com/photo.jpg"),
+					permit("https://a.b.cdn.example.com/photo.jpg"),
 					permit("https://api.example.com", makeUserRunInput()),
 				]);
 				expect(refused.map((error) => error !== "allowed" && error.data)).toEqual([
-					{ origin: "https://plex.lan", code: "origin-not-declared" },
-					{ origin: "http://radarr.lan", code: "origin-not-declared" },
+					{ code: "origin-not-declared", origin: "https://planner.lan" },
+					{ code: "origin-not-declared", origin: "http://greenhouse.lan" },
 					{ code: "origin-not-declared", origin: "https://cdn.example.com" },
 					{ code: "origin-not-declared", origin: "https://a.b.cdn.example.com" },
 					{ code: "origin-not-declared", origin: "https://api.example.com" },
@@ -241,9 +244,9 @@ layer(
 layer(
 	originsLayer({
 		state: admittedState({
-			source: "komga",
+			source: "almanac",
 			sourcePayload: {},
-			providerSpecifics: { baseUrl: "https://komga.lan" },
+			providerSpecifics: { baseUrl: "https://almanac.lan" },
 		}),
 	}),
 )((test) => {
@@ -257,7 +260,7 @@ layer(
 						subject: { userId, type: "user", integrationRunId: ImportRunId.make("run-2") },
 					},
 				});
-				expect(yield* permit("https://komga.lan/api", integrationRun)).toBe("allowed");
+				expect(yield* permit("https://almanac.lan/api", integrationRun)).toBe("allowed");
 			}),
 		testTimeout,
 	);
@@ -369,7 +372,7 @@ layer(
 		() =>
 			Effect.gen(function* () {
 				expect(yield* permit("https://api.example.com/items", dryRun)).toBe("allowed");
-				expect(yield* permit("https://images.cdn.example.com/poster.jpg", dryRun)).toMatchObject({
+				expect(yield* permit("https://images.cdn.example.com/photo.jpg", dryRun)).toMatchObject({
 					data: { code: "origin-not-declared", origin: "https://images.cdn.example.com" },
 				});
 				expect(yield* permit("https://config.lan/status", dryRun)).toMatchObject({

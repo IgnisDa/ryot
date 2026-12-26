@@ -2144,12 +2144,12 @@ describe("manifest folds", () => {
 	it("requires a dependency named by a subject, event or entity property owner to be declared", () => {
 		const dependency = { kind: "package", scope: "system", packageId: "ryot/media" } as const;
 		const foreign = [
-			{ ...fold, subject: { owner: dependency, entitySchemaSlug: "book" } },
+			{ ...fold, subject: { owner: dependency, entitySchemaSlug: "bed" } },
 			{ ...fold, events: [{ owner: dependency, eventSchemaSlug: "progress" }] },
 			{
 				...fold,
 				entityProperties: [
-					{ owner: dependency, entitySchemaSlug: "book", properties: ["publishYear"] },
+					{ owner: dependency, entitySchemaSlug: "bed", properties: ["plantedYear"] },
 				],
 			},
 		];

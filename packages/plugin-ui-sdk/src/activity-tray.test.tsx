@@ -129,8 +129,8 @@ describe("ActivityTray", () => {
 		const saved: string[] = [];
 		const entry = {
 			id: "a",
-			source: "Media",
 			status: "Saved",
+			source: "Garden",
 			title: testText("Finished"),
 			onHold: (hold: boolean) => held.push(hold),
 		};
@@ -149,7 +149,7 @@ describe("ActivityTray", () => {
 				},
 			]),
 		);
-		const article = screen.getByRole("article", { name: "Media: Finished" });
+		const article = screen.getByRole("article", { name: "Garden: Finished" });
 		fireEvent.pointerEnter(article);
 		fireEvent.click(within(article).getByRole("button", { name: "Change date" }));
 		const field = within(article).getByLabelText("Change date");

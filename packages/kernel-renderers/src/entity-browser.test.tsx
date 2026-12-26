@@ -1138,7 +1138,7 @@ describe("entity browser filters", () => {
 			Effect.gen(function* () {
 				const answered = new Set<string>();
 				const page = openBrowser({
-					search: filtersParam({ field: "authors", operator: "anyOf", values: ["p-1", "p-2"] }),
+					search: filtersParam({ field: "growers", operator: "anyOf", values: ["p-1", "p-2"] }),
 				});
 				yield* Effect.promise(() => answerBrowser(page, answered, [browserRow("item-1", "One")]));
 				const lookup = yield* Effect.promise(() =>
@@ -1154,7 +1154,7 @@ describe("entity browser filters", () => {
 				expect(document).toContain("p-1");
 				expect(document).toContain("p-2");
 				expect(screen.getByRole("group", { name: "Active filters" }).textContent).toContain(
-					"Authors: 2 selected",
+					"Growers: 2 selected",
 				);
 				expect(page.container?.textContent).not.toContain("p-1");
 				replyChoices(page, lookup.requestId, [
@@ -1164,7 +1164,7 @@ describe("entity browser filters", () => {
 				yield* Effect.promise(() =>
 					waitFor(() =>
 						expect(screen.getByRole("group", { name: "Active filters" }).textContent).toContain(
-							"Authors includes any of Ann or Bo",
+							"Growers includes any of Ann or Bo",
 						),
 					),
 				);

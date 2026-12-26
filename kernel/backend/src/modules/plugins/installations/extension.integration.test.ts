@@ -84,9 +84,9 @@ const plugin = (
 	],
 });
 
-/** The dependency: books written by its `add` operation, shown by its exported `card`. */
+/** The dependency: beds written by its `add` operation, shown by its exported `card`. */
 const shelf = (packageId: PluginPackageId) =>
-	plugin(packageId, "add", [entityType("book")], {
+	plugin(packageId, "add", [entityType("bed")], {
 		homeView: null,
 		exports: { card: component("client/card.tsx") },
 	});
@@ -98,7 +98,7 @@ const versioned = (manifest: PluginManifest, version: string): PluginManifest =>
 
 /**
  * The extension: notes written by its `jot` operation and, once it depends on `dependency`, a query
- * browsing the dependency's books.
+ * browsing the dependency's beds.
  */
 const notes = (packageId: PluginPackageId, dependency?: PluginPackageId): PluginManifest => {
 	const manifest = plugin(packageId, "jot", [entityType("note")], {
@@ -113,27 +113,23 @@ const notes = (packageId: PluginPackageId, dependency?: PluginPackageId): Plugin
 		...versioned(manifest, "1.1.0"),
 		dependencies: { shelf: { scope: "user", packageId: dependency } },
 		queries: {
-			books: {
+			beds: {
 				kind: "document",
-				title: "Shelf books",
-				description: "Books on the shelf",
+				title: "Shelf beds",
+				description: "Beds on the shelf",
 				document: {
 					controls: {
-						filter: {
-							alias: "book",
-							kind: "browse",
-							schemas: [{ slug: "book", owner: shelfOwner }],
-						},
+						filter: { alias: "bed", kind: "browse", schemas: [{ slug: "bed", owner: shelfOwner }] },
 					},
 					queries: {
-						books: {
+						beds: {
 							where: { type: "filter" },
-							from: { alias: "book", table: "entity" },
+							from: { alias: "bed", table: "entity" },
 							output: {
 								orderBy: [],
 								type: "rows",
 								pagination: { limit: 1 },
-								fields: [{ key: "id", expr: { field: "id", type: "column", tableAlias: "book" } }],
+								fields: [{ key: "id", expr: { field: "id", type: "column", tableAlias: "bed" } }],
 							},
 						},
 					},
@@ -276,7 +272,7 @@ const storedItems = (pluginIds: ReadonlyArray<string>) =>
 		),
 	);
 
-const booksUnavailable = new PluginRequestError({
+const bedsUnavailable = new PluginRequestError({
 	reason: {
 		code: "validation-failed",
 		diagnostics: [
@@ -284,7 +280,7 @@ const booksUnavailable = new PluginRequestError({
 				phase: "validate",
 				severity: "error",
 				code: "plugin-validation-error",
-				message: "Browse schema 'book' is unavailable or duplicated",
+				message: "Browse schema 'bed' is unavailable or duplicated",
 			},
 		],
 	},
@@ -302,14 +298,14 @@ layer(privatePluginChangeSetsLayer(uploadsLayer))(
 					const dependency = yield* installReviewed(uploadBuilt(shelf(shelfId)));
 					const extension = yield* installReviewed(uploadBuilt(notes(notesId)));
 
-					yield* writeAs(dependency.pluginId, "add", "book", "Dune");
-					yield* writeAs(extension.pluginId, "jot", "note", "Reread Dune");
+					yield* writeAs(dependency.pluginId, "add", "bed", "Fern");
+					yield* writeAs(extension.pluginId, "jot", "note", "Reread Fern");
 					expect(
-						yield* Effect.flip(writeAs(extension.pluginId, "jot", "book", "Emma")),
+						yield* Effect.flip(writeAs(extension.pluginId, "jot", "bed", "Moss")),
 					).toMatchObject({
 						part: "schemas",
 						_tag: "ChangeSetRejected",
-						message: "Schema book is not declared by the writing plugin revision",
+						message: "Schema bed is not declared by the writing plugin revision",
 					});
 
 					const reference = { scope: "user", packageId: shelfId } as const;
@@ -326,18 +322,18 @@ layer(privatePluginChangeSetsLayer(uploadsLayer))(
 					expect(
 						(yield* update(extension, extended, true, { changes: review.changes })).status,
 					).toBe("active");
-					const items = [["Dune"], ["Reread Dune"]];
+					const items = [["Fern"], ["Reread Fern"]];
 					const pluginIds = [dependency.pluginId, extension.pluginId];
 					expect(yield* storedItems(pluginIds)).toEqual(items);
 					const extensionRevision = yield* activeRevision(extension.pluginId);
 
-					const [book] = shelf(shelfId).entitySchemas;
-					assert(book);
+					const [bed] = shelf(shelfId).entitySchemas;
+					assert(bed);
 					const rated = {
-						...book,
+						...bed,
 						propertiesSchema: {
 							fields: {
-								...book.propertiesSchema.fields,
+								...bed.propertiesSchema.fields,
 								rating: { type: "number", description: "Rating", label: { key: "test.rating" } },
 							},
 						},
@@ -347,13 +343,13 @@ layer(privatePluginChangeSetsLayer(uploadsLayer))(
 					expect(yield* storedItems(pluginIds)).toEqual(items);
 					expect(yield* activeRevision(extension.pluginId)).toEqual(extensionRevision);
 
-					const withoutBooks = versioned(
+					const withoutBeds = versioned(
 						{ ...additive, entitySchemas: [entityType("magazine")] },
 						"1.2.0",
 					);
 					assertExitFails(
-						yield* Effect.exit(update(dependency, uploadBuilt(withoutBooks))),
-						booksUnavailable,
+						yield* Effect.exit(update(dependency, uploadBuilt(withoutBeds))),
+						bedsUnavailable,
 					);
 					const withoutAdd = versioned({ ...additive, operations: [] }, "1.2.0");
 					assertExitFails(

@@ -122,19 +122,19 @@ it.live(
 			assert(stored);
 
 			stored.revision = 1;
-			stored.draft = { ...draft, title: "Spring books" };
+			stored.draft = { ...draft, title: "Spring beds" };
 			fireEvent.change(title, { target: { value: "Local edit" } });
 			yield* pause;
 
 			const openNewer = yield* Effect.promise(() =>
 				screen.findByRole("button", { name: "Open the newer version" }),
 			);
-			expect(stored.draft.title).toBe("Spring books");
+			expect(stored.draft.title).toBe("Spring beds");
 
 			stored.revision = 2;
-			stored.draft = { ...stored.draft, title: "Summer books" };
+			stored.draft = { ...stored.draft, title: "Summer beds" };
 			fireEvent.click(openNewer);
-			yield* Effect.promise(() => screen.findByDisplayValue("Summer books"));
+			yield* Effect.promise(() => screen.findByDisplayValue("Summer beds"));
 			expect(screen.queryByRole("button", { name: "Open the newer version" })).toBeNull();
 
 			fireEvent.change(title, { target: { value: "Summer reading" } });
@@ -161,13 +161,13 @@ it.live(
 			expect(screen.queryByText("Saved")).toBeNull();
 			expect(screen.getByRole<HTMLButtonElement>("button", { name: "Share" }).disabled).toBe(true);
 
-			fireEvent.change(title, { target: { value: "Summer books" } });
+			fireEvent.change(title, { target: { value: "Summer beds" } });
 			yield* pause;
-			yield* Effect.promise(() => waitFor(() => expect(calls).toEqual(["save Summer books"])));
+			yield* Effect.promise(() => waitFor(() => expect(calls).toEqual(["save Summer beds"])));
 			fireEvent.change(title, { target: { value: "Summer reading" } });
 			yield* pause;
 			yield* Effect.promise(() =>
-				waitFor(() => expect(calls).toEqual(["save Summer books", "save Summer reading"])),
+				waitFor(() => expect(calls).toEqual(["save Summer beds", "save Summer reading"])),
 			);
 			expect(pages.size).toBe(1);
 			yield* Effect.promise(() => screen.findByText("Saved"));

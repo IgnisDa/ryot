@@ -171,7 +171,7 @@ describe("library search", () => {
 							}
 							return libraryTransport(() =>
 								Effect.succeed(
-									slug === "a" ? { total: 30, hits: full } : searchResult(hit("Dune")),
+									slug === "a" ? { total: 30, hits: full } : searchResult(hit("Fern")),
 								),
 							)(request);
 						},

@@ -1035,7 +1035,7 @@ layer(registryLayer)("agent tools", (test) => {
 								accent: "default",
 								title: "Reading list",
 								sections: [
-									{ id: "words", kind: "text", body: "Books for the winter" },
+									{ id: "words", kind: "text", body: "Beds for the winter" },
 									{
 										id: "item",
 										include: [],

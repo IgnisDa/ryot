@@ -136,7 +136,7 @@ const mountHome = (
 			/>
 		</EdgeContext.Provider>,
 		{
-			routes: { "/trackers/movies/new": <p>New movie entry</p> },
+			routes: { "/trackers/plants/new": <p>New plant entry</p> },
 			query: options.query ?? (() => Effect.succeed({ data: {} })),
 			catalogs: [testMessageCatalog("Record a reading", "Add a plant", "Add", "Rate it", "Rate")],
 			layer: Layer.mergeAll(
@@ -213,24 +213,24 @@ const mountHome = (
 	return { view, pins };
 };
 
-const movies = destination("movies", "Movies", {
+const plants = destination("plants", "Plants", {
 	kind: "tracker",
-	href: "/trackers/movies",
-	tracker: { actionHref: "/trackers/movies/new" },
+	href: "/trackers/plants",
+	tracker: { actionHref: "/trackers/plants/new" },
 });
-const books = destination("books", "Books", {
+const beds = destination("beds", "Beds", {
 	kind: "tracker",
-	href: "/trackers/books",
-	tracker: { actionHref: "/trackers/books/new" },
+	href: "/trackers/beds",
+	tracker: { actionHref: "/trackers/beds/new" },
 });
 
 it.live("puts pinned trackers first and removes one from Home", () =>
 	Effect.gen(function* () {
 		let current: Arrangement = {
 			...arranged,
-			active: ["seedlings", "movies"],
-			catalog: [...catalog, movies, books],
-			pinnedActions: ["missing", "books", "movies"],
+			active: ["seedlings", "plants"],
+			catalog: [...catalog, plants, beds],
+			pinnedActions: ["missing", "beds", "plants"],
 		};
 		const home = mountHome({
 			arrangement: () => Effect.succeed(current),
@@ -238,16 +238,16 @@ it.live("puts pinned trackers first and removes one from Home", () =>
 				attempt === 1
 					? Effect.fail(new AuthenticatedApiError({ cause: "Connection lost" }))
 					: Effect.sync(() => {
-							current = { ...current, revision: 8, pinnedActions: ["missing", "books"] };
+							current = { ...current, revision: 8, pinnedActions: ["missing", "beds"] };
 						}),
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		const pinned = yield* Effect.promise(() => screen.findByRole("list", { name: "Pinned" }));
-		const record = within(pinned).getByRole("link", { name: "Log to Movies" });
+		const record = within(pinned).getByRole("link", { name: "Log to Plants" });
 		expect(within(pinned).getAllByRole("link")).toEqual([record]);
-		expect(record.getAttribute("href")).toBe("/trackers/movies/new");
+		expect(record.getAttribute("href")).toBe("/trackers/plants/new");
 		const remove = Effect.fnUntraced(function* () {
-			fireEvent.click(within(pinned).getByRole("button", { name: "Options for Movies" }));
+			fireEvent.click(within(pinned).getByRole("button", { name: "Options for Plants" }));
 			fireEvent.click(
 				yield* Effect.promise(() => screen.findByRole("menuitem", { name: "Remove from Home" })),
 			);
@@ -259,7 +259,7 @@ it.live("puts pinned trackers first and removes one from Home", () =>
 			waitFor(() => expect(screen.queryByRole("list", { name: "Pinned" })).toBeNull()),
 		);
 		const [first, second] = home.pins.map((request) => request.payload);
-		expect(first).toMatchObject({ key: "movies", pinned: false, expectedRevision: 7 });
+		expect(first).toMatchObject({ key: "plants", pinned: false, expectedRevision: 7 });
 		expect(second.idempotencyKey).toBe(first.idempotencyKey);
 		yield* Effect.promise(() => screen.findByRole("button", { name: /^Room temperature/ }));
 	}),
@@ -271,16 +271,16 @@ it.live("opens a pinned tracker's entry form", () =>
 			arrangement: () =>
 				Effect.succeed({
 					...arranged,
-					active: ["movies"],
-					pinnedActions: ["movies"],
-					catalog: [...catalog, movies],
+					active: ["plants"],
+					pinnedActions: ["plants"],
+					catalog: [...catalog, plants],
 				}),
 		});
 		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
 		fireEvent.click(
-			yield* Effect.promise(() => screen.findByRole("link", { name: "Log to Movies" })),
+			yield* Effect.promise(() => screen.findByRole("link", { name: "Log to Plants" })),
 		);
-		yield* Effect.promise(() => screen.findByText("New movie entry"));
+		yield* Effect.promise(() => screen.findByText("New plant entry"));
 	}),
 );
 
@@ -300,14 +300,14 @@ const walk: JournalMoment = {
 
 const journaling: Arrangement = {
 	...arranged,
-	active: ["seedlings", "movies", "books"],
+	active: ["seedlings", "plants", "beds"],
 	catalog: [
 		...catalog,
-		movies,
-		destination("books", "Books", {
+		plants,
+		destination("beds", "Beds", {
 			kind: "tracker",
-			href: "/trackers/books",
-			tracker: { suggested: true, actionHref: "/trackers/books/new" },
+			href: "/trackers/beds",
+			tracker: { suggested: true, actionHref: "/trackers/beds/new" },
 		}),
 	],
 };
@@ -356,7 +356,7 @@ const gardenPlugin: PluginClientCatalog[number] = {
 	createRoutes: null,
 	assistantStarters: null,
 	contentHash: "garden-1",
-	name: testMessage("Movies"),
+	name: testMessage("Plants"),
 	pluginId: PluginId.make("garden"),
 	installationId: "installation-garden",
 	gettingStarted: [
@@ -425,8 +425,8 @@ it.live("lists the first steps in order until each is done or the list is dismis
 			arrangement: () =>
 				Effect.succeed({
 					...arranged,
-					active: ["books"],
-					catalog: [movies, { ...books, packageId: PluginPackageId.make("test/other") }],
+					active: ["beds"],
+					catalog: [plants, { ...beds, packageId: PluginPackageId.make("test/other") }],
 				}),
 			query: ({ source }) =>
 				Effect.gen(function* () {
@@ -464,13 +464,13 @@ it.live("lists the first steps in order until each is done or the list is dismis
 			yield* Effect.promise(() => screen.findByRole("dialog", { name: "Add a plant" })),
 		);
 		expect(log.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-			"/trackers/movies/new",
+			"/trackers/plants/new",
 		]);
 		fireEvent.click(log.getByRole("button", { name: "Close" }));
 
 		plant = "plant-1";
-		yield* Effect.promise(() => home.view.router.navigate({ href: "/trackers/movies/new" }));
-		yield* Effect.promise(() => screen.findByText("New movie entry"));
+		yield* Effect.promise(() => home.view.router.navigate({ href: "/trackers/plants/new" }));
+		yield* Effect.promise(() => screen.findByText("New plant entry"));
 		yield* Effect.promise(() => home.view.router.navigate({ href: "/" }));
 		const rate = yield* Effect.promise(() => screen.findByRole("link", { name: "Rate" }));
 		expect(rate.getAttribute("href")).toBe("/e/plant-1?rate=1");

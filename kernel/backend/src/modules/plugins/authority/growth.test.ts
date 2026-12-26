@@ -307,7 +307,7 @@ it("names folds of kernel subjects by kernel names and of dependency subjects by
 			...base,
 			folds: [
 				fold({ kind: "kernel" }, "collection"),
-				fold({ kind: "package", ...dependency }, "book"),
+				fold({ kind: "package", ...dependency }, "bed"),
 				fold({ kind: "package", ...dependency }, "shelf"),
 			],
 		}),

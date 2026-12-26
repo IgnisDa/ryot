@@ -127,7 +127,7 @@ const ports = (
 const extensionManifest = {
 	...manifest,
 	dependencies: {
-		media: { scope: "system", packageId: "ryot/media" },
+		garden: { scope: "system", packageId: "ryot/garden" },
 		tracker: { scope: "user", packageId: "alice/tracker" },
 	} as const,
 	client: {
@@ -221,11 +221,11 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 	it.effect("sends each package's prepared sources once for every alias", () =>
 		Effect.gen(function* () {
 			const requested: Array<unknown> = [];
-			const media = { scope: "system", packageId: "ryot/media" } as const;
+			const garden = { scope: "system", packageId: "ryot/garden" } as const;
 			const aliases = Object.fromEntries(
 				Array.from({ length: PLUGIN_DEPENDENCY_LIMITS.count - 1 }, (_, index) => [
-					`media-${index}`,
-					media,
+					`garden-${index}`,
+					garden,
 				]),
 			);
 			const declaredDependencies = { ...aliases, tracker: trackerReference };
@@ -235,7 +235,7 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 						resolve: (reference) =>
 							Effect.sync(() => {
 								requested.push(reference);
-								return reference.packageId === media.packageId
+								return reference.packageId === garden.packageId
 									? dependencySource(mediaCatalog)
 									: trackerSource;
 							}),
@@ -243,13 +243,13 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 							Effect.gen(function* () {
 								const { dependencySources, pluginDependencies } = input;
 								expect(Object.keys(dependencySources ?? {})).toEqual([
-									"system/ryot/media",
+									"system/ryot/garden",
 									"user/alice/tracker",
 								]);
-								const stagedMedia = dependencySources?.["system/ryot/media"];
-								expect(stagedMedia?.files[CATALOG_MESSAGES_MODULE]).toContain("card.title");
-								expect(stagedMedia?.files["client/entries/card.tsx"]).toBe(cardSource);
-								expect(stagedMedia?.exports).toEqual({ card: "client/entries/card.tsx" });
+								const stagedGarden = dependencySources?.["system/ryot/garden"];
+								expect(stagedGarden?.files[CATALOG_MESSAGES_MODULE]).toContain("card.title");
+								expect(stagedGarden?.files["client/entries/card.tsx"]).toBe(cardSource);
+								expect(stagedGarden?.exports).toEqual({ card: "client/entries/card.tsx" });
 								expect(pluginDependencies).toEqual<unknown>(declaredDependencies);
 								const request = yield* encodeClientCompilerWorkerRequest({
 									workspaceJobId: "test",
@@ -262,7 +262,7 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 					}),
 				),
 			);
-			expect(requested).toEqual([media, trackerReference]);
+			expect(requested).toEqual([garden, trackerReference]);
 		}),
 	);
 
@@ -285,7 +285,7 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 								resolve: ({ packageId }) =>
 									Effect.succeed(
 										new Map<string, PluginDependencySource>([
-											["ryot/media", dependencySource("{")],
+											["ryot/garden", dependencySource("{")],
 											["alice/large", paddedSource(PLUGIN_DEPENDENCY_LIMITS.sourceBytes)],
 										]).get(packageId),
 									),
@@ -300,7 +300,7 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 					phase: "validate",
 					severity: "error",
 					code: "dependency-catalog-invalid",
-					message: 'Dependency "media" (system ryot/media) has an invalid message catalog',
+					message: 'Dependency "garden" (system ryot/garden) has an invalid message catalog',
 				},
 				{
 					phase: "validate",
@@ -423,7 +423,7 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 					ryotRelease: "11.0.0",
 					tree: tree({
 						"client/entries/home.tsx": [
-							'import load from "@ryot-io/plugins/media/card";',
+							'import load from "@ryot-io/plugins/garden/card";',
 							"export default function Home() {",
 							"\tload();",
 							"\treturn null;",
@@ -435,7 +435,7 @@ linted(PLUGIN_LINT_LIMITS)("buildPluginSource", (it) => {
 						ports(
 							{
 								...extensionManifest,
-								dependencies: { media: extensionManifest.dependencies.media },
+								dependencies: { garden: extensionManifest.dependencies.garden },
 							},
 							[],
 							{

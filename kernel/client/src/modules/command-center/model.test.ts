@@ -107,8 +107,8 @@ const idleOption = (id: string, href: string) => ({
 });
 
 describe("what search opens on", () => {
-	const log = [idleOption("log", "/movies/new")];
-	const destinations = [idleOption("page", "/movies")];
+	const log = [idleOption("log", "/plants/new")];
+	const destinations = [idleOption("page", "/plants")];
 	const shown = (input: Partial<Parameters<typeof idleGroups>[0]>) =>
 		idleGroups({ t, log, logged: [], recents: [], destinations, ...input }).map(
 			({ key, options }) => [key, options.map(({ id }) => id)],
@@ -118,7 +118,7 @@ describe("what search opens on", () => {
 		expect(
 			shown({
 				recents: [idleOption("opened", "/e/dark")],
-				logged: [idleOption("same", "/e/dark"), idleOption("logged", "/e/dune")],
+				logged: [idleOption("same", "/e/dark"), idleOption("logged", "/e/fern")],
 			}),
 		).toEqual([
 			["recents", ["opened"]],

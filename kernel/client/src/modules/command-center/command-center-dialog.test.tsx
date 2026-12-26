@@ -212,7 +212,7 @@ describe("command center dialog", () => {
 				<Harness
 					added={[]}
 					widened={widened}
-					initialQuery="dune"
+					initialQuery="fern"
 					results={results({ groups: [], empty: true })}
 				/>,
 			);
@@ -222,13 +222,13 @@ describe("command center dialog", () => {
 				within(screen.getByRole("group", { name: "Actions" }))
 					.getAllByRole("option")
 					.map(({ textContent }) => textContent),
-			).toEqual(['Find "dune" to add', 'Search everywhere for "dune"']);
+			).toEqual(['Find "fern" to add', 'Search everywhere for "fern"']);
 			fireEvent.keyDown(input(), { key: "ArrowDown" });
 			fireEvent.keyDown(input(), { key: "Enter" });
 
 			expect(widened).toEqual([true]);
 			expect(chip().getAttribute("aria-pressed")).toBe("true");
-			expect(screen.queryByRole("option", { name: 'Search everywhere for "dune"' })).toBeNull();
+			expect(screen.queryByRole("option", { name: 'Search everywhere for "fern"' })).toBeNull();
 			fireEvent.click(chip());
 			expect(widened).toEqual([true, false]);
 			yield* Effect.promise(() =>
