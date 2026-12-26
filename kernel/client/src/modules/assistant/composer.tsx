@@ -16,9 +16,10 @@ import {
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createUuid } from "@ryot-io/ts-utils/uuid";
 import { Effect } from "effect";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 
 import { useEntitlement } from "#/modules/entitlements/context";
+import { useIsDesktop } from "#/modules/shell/breakpoint";
 
 import { ASSISTANT_NAME } from "./presentation";
 import { assistantFailureMessage, providerQuery, submitMutation } from "./service";
@@ -169,6 +170,19 @@ export function AssistantComposer(props: {
 	const inputId = useId();
 	const pro = useEntitlement("pro");
 	const canSend = !props.disabled && !submit.sending && submit.text.trim() !== "";
+	const disabled = props.disabled || submit.locked;
+	const desktop = useIsDesktop();
+	const focused = useRef(false);
+	// Once only, so a reply finishing later never takes the cursor; phones would open the keyboard.
+	const focusOnce = useCallback(
+		(input: null | HTMLTextAreaElement) => {
+			if (desktop && !disabled && !focused.current && input !== null) {
+				focused.current = true;
+				input.focus();
+			}
+		},
+		[desktop, disabled],
+	);
 	if (!pro) {
 		return (
 			<div className="mx-auto w-full max-w-2xl">
@@ -201,9 +215,10 @@ export function AssistantComposer(props: {
 					<textarea
 						rows={1}
 						id={inputId}
+						ref={focusOnce}
 						value={submit.text}
+						disabled={disabled}
 						placeholder={props.placeholder}
-						disabled={props.disabled || submit.locked}
 						onChange={(event) => submit.setText(event.target.value)}
 						className="max-h-48 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-body text-text outline-none field-sizing-content placeholder:text-text-muted disabled:opacity-60"
 						onKeyDown={(event) => {
