@@ -1,3 +1,5 @@
+import type { UsagePlace } from "@ryot-io/contract/modules/account/usage";
+
 import type { ServerOrigin } from "#/api/origin";
 
 export type ApiScope = {
@@ -5,6 +7,8 @@ export type ApiScope = {
 	readonly loginId?: string;
 	readonly readOnlyFrame?: true;
 	readonly serverUrl: ServerOrigin;
+	/** Where a request started, when that is not the page that is open. */
+	readonly place?: undefined | UsagePlace;
 };
 
 export const apiScopeKey = (scope: ApiScope) => {

@@ -13,6 +13,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { type ComponentProps, useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { useUsagePlace } from "#/modules/analytics/place";
 import { useLibrarySearch } from "#/modules/library-search/use-library-search";
 import { toGlobalHref } from "#/modules/plugins/catalog/location";
 import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
@@ -54,6 +55,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 	const uploadAsset = useSchemaAssetUpload();
 	const ryot = useRyot();
 	const uploadFile = useSchemaFileUpload();
+	const place = useUsagePlace();
 	const { scope, runtime } = useRouteContext({ from: "/_authenticated" });
 	const entitySchemaSlug = props.schema.slug;
 	const ownerPluginId =
@@ -236,7 +238,7 @@ export function EntityPickerModal(props: EntityPickerModalProps) {
 					uploadAsset={uploadAsset}
 					renderAsset={renderSchemaAsset}
 					onBack={() => setView({ kind: "browse" })}
-					create={(request) => providerService.createEntity(scope, request)}
+					create={(request) => providerService.createEntity({ ...scope, place }, request)}
 					onCreated={(entityId) => {
 						setView({ kind: "browse" });
 						select(entityId);

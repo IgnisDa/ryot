@@ -426,7 +426,7 @@ function PendingEntryNotice(props: {
 	const busy = retry.isPending || dismiss.isPending;
 	const send = () =>
 		void Effect.runPromise(
-			retry.mutateEffect(entry).pipe(
+			retry.mutateEffect({ entry }).pipe(
 				Effect.match({
 					onSuccess: () =>
 						props.onResolved({ kind: "saved", logged: { unit, value: entry.value } }),

@@ -16,6 +16,7 @@ import { HttpClient } from "effect/http";
 
 import { serverApiUrl } from "#/api/origin";
 import type { ApiScope } from "#/api/scope";
+import { usagePlaceHeaders } from "#/modules/analytics/place";
 import { markSessionEnded } from "#/modules/auth/session-ended";
 import { decodeOAuthTokenIdentity } from "#/modules/auth/token-identity";
 import { type OAuthTokenError, OAuthTokenService } from "#/modules/auth/token-service";
@@ -115,6 +116,7 @@ export const makeAuthenticatedApi = (
 				return yield* makeContractClient(serverApiUrl(scope.serverUrl), {
 					...headers,
 					...appHeaders(),
+					...usagePlaceHeaders(scope),
 					...readOnlyFrameHeaders(scope),
 					...contentRestrictionHeaders(),
 				}).pipe(Effect.flatMap(program), Effect.provideService(HttpClient.HttpClient, http));

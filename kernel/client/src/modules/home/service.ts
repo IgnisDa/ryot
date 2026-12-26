@@ -1,4 +1,5 @@
 import { SubmissionExpired } from "@ryot-io/contract/errors";
+import type { UsagePlace } from "@ryot-io/contract/modules/account/usage";
 import {
 	type ApplicationActionReference,
 	ApplicationActionUnavailable,
@@ -132,21 +133,26 @@ export const pendingEntriesQuery = defineKernelQuery(
 );
 
 export const logEntryMutation = defineKernelMutation(
-	({ input, client, hostServices }: KernelOperationContext<Entry>) =>
+	({
+		client,
+		hostServices,
+		input: { entry, place },
+	}: KernelOperationContext<{ readonly entry: Entry; readonly place?: undefined | UsagePlace }>) =>
 		Effect.gen(function* () {
 			const storage = hostServices.runtime.runSync(ClientStorage);
-			const kept = yield* storage.retainPendingAction(hostServices.scope, input);
-			const exit = yield* runHostGroup(hostServices, "applications", (group) =>
-				group.invokeAction({ payload: input }),
+			const kept = yield* storage.retainPendingAction(hostServices.scope, entry);
+			const placed = { ...hostServices, scope: { ...hostServices.scope, place } };
+			const exit = yield* runHostGroup(placed, "applications", (group) =>
+				group.invokeAction({ payload: entry }),
 			).pipe(Effect.exit);
 			if (Exit.isFailure(exit)) {
 				const cause = Cause.squash(exit.cause);
 				if (logFailure(cause).kind !== "unknown") {
-					yield* storage.releasePendingAction(hostServices.scope, input.idempotencyKey);
+					yield* storage.releasePendingAction(hostServices.scope, entry.idempotencyKey);
 				}
 				return yield* new LogEntryError({ kept, cause });
 			}
-			yield* storage.releasePendingAction(hostServices.scope, input.idempotencyKey);
+			yield* storage.releasePendingAction(hostServices.scope, entry.idempotencyKey);
 			yield* client.mutationCompleted.refresh;
 			return exit.value;
 		}),

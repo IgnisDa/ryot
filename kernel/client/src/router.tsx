@@ -1,3 +1,4 @@
+import type { UsagePlace } from "@ryot-io/contract/modules/account/usage";
 import { createRouter as createTanStackRouter, type RouterHistory } from "@tanstack/react-router";
 
 import { clientLoginFor } from "#/api/login";
@@ -34,11 +35,12 @@ export function getRouter(
 }
 
 declare module "@tanstack/react-router" {
-	interface HistoryState {
-		ryotEntryKey?: string;
-	}
-
 	interface Register {
 		router: ReturnType<typeof getRouter>;
+	}
+
+	interface HistoryState {
+		ryotEntryKey?: string;
+		ryotPlace?: undefined | UsagePlace;
 	}
 }

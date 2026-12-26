@@ -22,6 +22,7 @@ import clsx from "clsx";
 import { Effect } from "effect";
 import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
+import { useUsagePlace } from "#/modules/analytics/place";
 import type { ActionDraft } from "#/persistence/storage";
 
 import {
@@ -151,6 +152,7 @@ function LogForm(
 	const inputId = useId();
 	const errorId = useId();
 	const schedule = useRyotSchedule();
+	const place = useUsagePlace();
 	const mutation = useRyotMutation(logEntryMutation);
 	const draft = useRyotMutation(logDraftMutation);
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -194,7 +196,7 @@ function LogForm(
 		const payload = pending.current;
 		setFailure(null);
 		void Effect.runPromise(
-			Effect.andThen(keepDraft(""), mutation.mutateEffect(payload)).pipe(
+			Effect.andThen(keepDraft(""), mutation.mutateEffect({ place, entry: payload })).pipe(
 				Effect.match({
 					onSuccess: () => {
 						pending.current = null;
