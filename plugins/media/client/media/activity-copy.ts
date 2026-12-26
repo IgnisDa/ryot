@@ -67,7 +67,7 @@ export const mediaProgressLabel = (copy: AmountCopy, progress: MediaProgress) =>
 	}
 	return progressPercent === null
 		? undefined
-		: text("activity.progress-percent", { percent: Math.round(progressPercent) / 100 });
+		: text("activity.progress-percent", { percent: progressPercent / 100 });
 };
 
 export const mediaListStateDetail = (

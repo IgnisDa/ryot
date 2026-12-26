@@ -1,9 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
 import { testMediaCopy } from "../../tests/client/test-text";
-import { mediaListStateDetail } from "./activity-copy";
+import { mediaListStateDetail, mediaProgressLabel } from "./activity-copy";
 
 describe("media activity copy", () => {
+	it("keeps the fraction of a percentage", () => {
+		expect<string | undefined>(
+			mediaProgressLabel(testMediaCopy, {
+				position: null,
+				positionTotal: null,
+				progressPercent: 42.5,
+			}),
+		).toBe("42.5% through");
+	});
+
 	it("shows the AniList observation state, snapshot position, and repeat metadata", () => {
 		expect<string | undefined>(
 			mediaListStateDetail(testMediaCopy, {
