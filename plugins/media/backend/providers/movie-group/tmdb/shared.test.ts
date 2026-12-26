@@ -27,8 +27,8 @@ describe("movie-group.tmdb sandbox script", () => {
 						name: "Example Collection",
 						parts: [
 							{ id: 4, release_date: "", title: "Announced" },
-							{ id: 3, title: "Second", release_date: "2014-01-01" },
-							{ id: 2, title: "First", release_date: "2013-12-25" },
+							{ id: 3, title: "Vol. II", release_date: "2013-12-25" },
+							{ id: 2, title: "Vol. I", release_date: "2013-12-25" },
 						],
 					}),
 		);
@@ -47,13 +47,13 @@ describe("movie-group.tmdb sandbox script", () => {
 								relationshipSchemaSlug: "movie-group-to-movie",
 								entities: [
 									{
-										name: "First",
+										name: "Vol. I",
 										externalId: "2",
 										providerSlug: "movie.tmdb",
 										relationshipProperties: { order: 1 },
 									},
 									{
-										name: "Second",
+										name: "Vol. II",
 										externalId: "3",
 										providerSlug: "movie.tmdb",
 										relationshipProperties: { order: 2 },

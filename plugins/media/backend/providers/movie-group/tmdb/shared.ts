@@ -76,8 +76,10 @@ export const details = defineProviderOperation("details", (input, host) =>
 			return yield* new MediaSandboxError({ message: "TMDB returned no name for this collection" });
 		}
 		const name = stripCollectionSuffix(rawName);
-		const parts = [...recordsValue(collectionData["parts"])].sort((left, right) =>
-			compareCodeUnits(releaseOrder(left), releaseOrder(right)),
+		const parts = [...recordsValue(collectionData["parts"])].sort(
+			(left, right) =>
+				compareCodeUnits(releaseOrder(left), releaseOrder(right)) ||
+				compareCodeUnits(stringValue(left["title"]) ?? "", stringValue(right["title"]) ?? ""),
 		);
 		const relatedEntities = parts.flatMap((part, index) => {
 			const id = numberValue(part["id"]);
