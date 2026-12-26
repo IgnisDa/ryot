@@ -1,4 +1,4 @@
-import { PluginScript } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginScript } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import { PLUGIN_SOURCE_MANIFEST_ENTRY } from "@ryot-io/plugin-archive/source";
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";

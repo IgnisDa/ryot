@@ -1362,7 +1362,7 @@
 		"description": "Shown after the position field. {total} is the total number of units."
 	},
 	"log.quick.amount": {
-		"message": "{unit, select, pages {Page} minutes {Minutes} percent {Percent} other {Percent}}",
+		"message": "{unit, select, pages {Page} minutes {Minutes} other {Percent}}",
 		"description": "Label of the number field for how far along a long title is. {unit} is what its progress counts in."
 	},
 	"log.quick.card-menu": {
@@ -1390,7 +1390,7 @@
 		"description": "Confirmation after marking a chapter, volume or episode. {unit} is the unit and {position} is its number. {verb} is what the user does with the media: read, play, watch or listen."
 	},
 	"log.quick.update": {
-		"message": "{unit, select, pages {Update page} minutes {Update time} percent {Update progress} other {Update progress}}",
+		"message": "{unit, select, pages {Update page} minutes {Update time} other {Update progress}}",
 		"description": "Button that saves how far along a book or other long title is. {unit} is what its progress counts in."
 	},
 	"log.runtime-hint": {

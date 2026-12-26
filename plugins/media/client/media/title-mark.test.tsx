@@ -8,13 +8,13 @@ import { fireEvent, getByRole, queryAllByRole, queryByRole, waitFor } from "@tes
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
+import { mediaActivityProfiles } from "../../shared/media-activity-profiles";
 import { clickRyotElement, mountRyotClient } from "../../tests/client/test-support";
 import { testMediaCopy } from "../../tests/client/test-text";
-import { mediaActivityLoggers } from "./activity-log/loggers";
 import type { MarkableTitle } from "./activity-log/title-mark";
 import { TitleCardMenu, TitleCheck, TitleLeadActions } from "./title-mark";
 
-const { book, show } = mediaActivityLoggers;
+const { book, show } = mediaActivityProfiles;
 
 const severance: MarkableTitle = {
 	id: "show-1",
@@ -33,7 +33,7 @@ const novel: MarkableTitle = {
 	position: { position: 120, unit: "pages" },
 };
 
-const bookMenu = (title: MarkableTitle) => <TitleCardMenu compact logger={book} title={title} />;
+const bookMenu = (title: MarkableTitle) => <TitleCardMenu logger={book} title={title} />;
 
 const eventually = (check: () => void) => Effect.promise(() => waitFor(check));
 

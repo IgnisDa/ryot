@@ -10,6 +10,7 @@ import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-bac
 import type { Schema } from "@ryot-io/plugin-kit/effect";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -77,6 +78,8 @@ const recordingHost = (input: {
 }) => {
 	const documents: RyotQLDocument[] = [];
 	const host = defineSandboxTestHost(updateManifest, {
+		getUserPreferences: () =>
+			Effect.succeed({ disableIntegrations: false, timeZone: TimeZone.make("America/New_York") }),
 		executeRyotql: (document) =>
 			Effect.sync(() => {
 				documents.push(bindTestRequest(document));
@@ -381,7 +384,7 @@ describe("media activity update", () => {
 						{
 							details: { timeSpent: 95, consumedOn: null },
 							when: {
-								kind: "date",
+								kind: "time",
 								startedOn: "2026-03-04T12:00:00.000Z",
 								finishedOn: "2026-03-05T12:00:00.000Z",
 							},
@@ -423,8 +426,34 @@ describe("media activity update", () => {
 				const { host } = recordingHost({ backlog: ["backlog-1"], events: [movieCompletion] });
 				const finishedOn = "2026-03-05T12:00:00.000Z";
 				expect(
-					updateItem(yield* update({ when: { finishedOn, kind: "date" } }, host), 1),
+					updateItem(yield* update({ when: { finishedOn, kind: "time" } }, host), 1),
 				).toMatchObject({ eventId: "backlog-1", patch: { occurredAt: finishedOn } });
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"places a finish at the end of a new day and leaves its place in a day it already has",
+		() =>
+			Effect.gen(function* () {
+				const startedOn = "2026-02-28T09:30:00.000Z";
+				const { host } = recordingHost({
+					events: [{ ...movieCompletion, properties: { startedOn, calendarDate: "2026-03-01" } }],
+				});
+				const patchOf = (finishedOn: string, start: string) =>
+					update({ when: { finishedOn, kind: "day", startedOn: start } }, host).pipe(
+						Effect.map((result) => updateItem(result).patch),
+					);
+				expect(yield* patchOf("2026-03-05", "2026-03-04")).toEqual({
+					occurredAt: "2026-03-06T04:59:59.999Z",
+					properties: {
+						remove: ["dateUnknown"],
+						set: { calendarDate: "2026-03-05", startedOn: "2026-03-04T05:00:00.000Z" },
+					},
+				});
+				expect(yield* patchOf("2026-03-01", "2026-02-28")).toEqual({
+					properties: { remove: ["dateUnknown"], set: { startedOn, calendarDate: "2026-03-01" } },
+				});
 			}),
 		testTimeout,
 	);

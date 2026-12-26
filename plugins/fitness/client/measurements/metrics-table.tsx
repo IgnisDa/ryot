@@ -78,6 +78,7 @@ export function MetricMenu(props: {
 					{
 						key: "delete",
 						icon: "trash-2",
+						destructive: true,
 						onSelect: () => setDialog("delete"),
 						label: text("common.action.delete"),
 					},

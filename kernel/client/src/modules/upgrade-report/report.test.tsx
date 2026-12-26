@@ -46,7 +46,7 @@ it.live(
 				nextOffset: 5,
 				totals: upgradeTotals({ attention: 7, transferred: 130_104 }),
 				rows: [
-					upgradeRow("Episode 2", "attention", {
+					upgradeRow("Step 2", "attention", {
 						remedy: "imports",
 						reason: testMessage("Provider is offline"),
 					}),
@@ -85,13 +85,13 @@ it.live(
 			const { view, requests } = mountUpgradeScreen(<Harness details={false} />, (request) => ({
 				nextOffset: null,
 				totals: upgradeTotals({ transferred: 1 }),
-				rows: isSummary(request) ? [] : [upgradeRow("Episode 1", "transferred")],
+				rows: isSummary(request) ? [] : [upgradeRow("Step 1", "transferred")],
 			}));
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 			yield* Effect.promise(() => screen.findByText("Your upgrade is complete"));
 			expect(screen.queryByRole("list")).toBeNull();
 			fireEvent.click(screen.getByRole("button", { name: "View all details" }));
-			yield* Effect.promise(() => screen.findByText("Episode 1"));
+			yield* Effect.promise(() => screen.findByText("Step 1"));
 			expect(requests.at(-1)?.query).toEqual({ offset: 0, status: undefined });
 		}),
 	testTimeout,
@@ -107,7 +107,7 @@ it.live(
 				rows:
 					request.query.status === "pending"
 						? []
-						: [upgradeRow("Episode 2", "attention"), upgradeRow("Episode 1", "transferred")],
+						: [upgradeRow("Step 2", "attention"), upgradeRow("Step 1", "transferred")],
 			}));
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 			const filters = yield* Effect.promise(() =>
@@ -117,7 +117,7 @@ it.live(
 			yield* Effect.promise(() => screen.findByText("Nothing pending"));
 			expect(requests.at(-1)?.query).toEqual({ offset: 0, status: "pending" });
 			fireEvent.click(screen.getByRole("button", { name: "Show all" }));
-			yield* Effect.promise(() => screen.findByText("Episode 2"));
+			yield* Effect.promise(() => screen.findByText("Step 2"));
 			expect(requests.at(-1)?.query).toEqual({ offset: 0, status: undefined });
 		}),
 	testTimeout,
@@ -129,18 +129,18 @@ it.live(
 		Effect.gen(function* () {
 			const { view, requests } = mountUpgradeScreen(<Harness details />, (request) =>
 				request.query.offset === 2
-					? { totals, nextOffset: null, rows: [upgradeRow("Episode 3", "transferred")] }
+					? { totals, nextOffset: null, rows: [upgradeRow("Step 3", "transferred")] }
 					: {
 							totals,
 							nextOffset: 2,
-							rows: [upgradeRow("Episode 1", "transferred"), upgradeRow("Episode 2", "attention")],
+							rows: [upgradeRow("Step 1", "transferred"), upgradeRow("Step 2", "attention")],
 						},
 			);
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 			fireEvent.click(
 				yield* Effect.promise(() => screen.findByRole("button", { name: "Load more" })),
 			);
-			yield* Effect.promise(() => screen.findByText("Episode 3"));
+			yield* Effect.promise(() => screen.findByText("Step 3"));
 			expect(
 				requests.filter((request) => !isSummary(request)).map((request) => request.query.offset),
 			).toEqual([0, 2]);
@@ -160,7 +160,7 @@ it.live(
 				if (failures++ === 0) {
 					throw new Error("offline");
 				}
-				return { totals, nextOffset: null, rows: [upgradeRow("Episode 2", "attention")] };
+				return { totals, nextOffset: null, rows: [upgradeRow("Step 2", "attention")] };
 			});
 			yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 			fireEvent.click(

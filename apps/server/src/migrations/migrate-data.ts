@@ -640,7 +640,7 @@ export const migrateLegacyTables = Effect.gen(function* () {
 				}),
 				[],
 			);
-			yield* connection.executeRaw(buildSeenMigrationSql(mediaPluginId), []);
+			yield* connection.executeRaw(buildSeenMigrationSql(mediaPluginId, reportingTimeZone), []);
 			reportSequence = yield* logReportRows(connection, reportSequence);
 			yield* connection.executeRaw(buildReviewConsumptionMigrationSql(mediaPluginId), []);
 			reportSequence = yield* logReportRows(connection, reportSequence);

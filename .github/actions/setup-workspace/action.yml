@@ -15,3 +15,5 @@ runs:
     - name: Serve the Turbo cache from GitHub Actions
       if: github.event_name == 'pull_request' && inputs.turbo-cache == 'true'
       uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+      with:
+        server-port: 0

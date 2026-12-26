@@ -24,6 +24,7 @@ import {
 	showEpisodicKindConfig,
 } from "../../../shared/lifecycle-expressions";
 import type {
+	MediaActivityEntry,
 	MediaActivityPatch,
 	MediaEventSnapshot,
 } from "../../../shared/media-activity-operations";
@@ -33,9 +34,10 @@ import {
 	mediaActivityUpdateContract,
 } from "../../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
-import { type ActivityEntryDraft, activityLogInput, EARLIER_PAGE_LIMIT } from "./state";
+import { activityLogInput } from "./draft-entry";
 
 const SEASON_CHOICES_LIMIT = 100;
+const EARLIER_PAGE_LIMIT = 100;
 
 export const activityLogContextQuery = createRyotQuery<
 	{ readonly entityId: string },
@@ -78,7 +80,7 @@ export const activityLogSeasonsQuery = createRyotQuery<
 );
 
 export const earlierEpisodesQuery = createRyotQuery<
-	{
+	null | {
 		readonly parentEntityId: string;
 		readonly episodeEntityId: string;
 		readonly kind: "show" | "podcast";
@@ -86,6 +88,9 @@ export const earlierEpisodesQuery = createRyotQuery<
 	EpisodicEarlierUnwatched["items"],
 	RyotClientError | PaginationError
 >(({ input, client }) => {
+	if (input === null) {
+		return Effect.succeed([]);
+	}
 	const recipe = episodicEarlierUnwatchedRecipe({
 		reference: client.pluginIdentity(PLUGIN_PACKAGE_ID),
 		config: input.kind === "show" ? showEpisodicKindConfig : podcastEpisodicKindConfig,
@@ -108,11 +113,14 @@ export const earlierEpisodesQuery = createRyotQuery<
 
 export const logActivitySubmission = createRyotBackgroundSubmission({
 	contract: mediaActivityLogContract,
-	label: (input: { readonly label: LocalMessage; readonly entry: ActivityEntryDraft }) =>
+	label: (input: { readonly label: LocalMessage; readonly entry: MediaActivityEntry }) =>
 		input.label,
 	input: ({ input, submittedAt, submissionId }) =>
 		activityLogInput(input.entry, { submittedAt, submissionId }),
 });
+
+export const isSubmitting = (state: { readonly status: string }) =>
+	state.status === "sending" || state.status === "accepted";
 
 /** A log submission owned by the opener, so a follow-up review can wait for it to settle. */
 export const useActivityLogSubmission = () => useBackgroundSubmission(logActivitySubmission);

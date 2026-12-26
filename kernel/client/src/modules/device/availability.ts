@@ -1,5 +1,5 @@
 import { Capacitor } from "@capacitor/core";
-import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest/client";
 
 const available: Record<PluginClientCapability, (native: boolean) => boolean> = {
 	haptics: (native) => native && Capacitor.isPluginAvailable("Haptics"),

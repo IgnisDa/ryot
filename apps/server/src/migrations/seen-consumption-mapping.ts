@@ -185,9 +185,20 @@ export const buildSeenConsumptionFactsSql = (mediaPluginId: string) => `
 	})}
 `;
 
+/** Whether V1 knew only the day: its date-only imports wrote UTC midnight. */
+const isDayOnlySql = (finishedOn: string) => `(${finishedOn} AT TIME ZONE 'UTC')::time = '00:00'`;
+
+/** When a completion happened; one known only by its day is placed at the end of that day. */
+export const seenFinishedAtSql = (finishedOn: string, timeZone: string, latest: string) => `
+	CASE WHEN ${isDayOnlySql(finishedOn)} THEN LEAST(
+		((${finishedOn} AT TIME ZONE 'UTC')::date + 1)::timestamp AT TIME ZONE ${quoteSqlString(timeZone)}
+			- interval '1 millisecond',
+		${latest}
+	) ELSE ${finishedOn} END`;
+
 const finishedOnDateSql = (finishedOn: string) => `jsonb_strip_nulls(jsonb_build_object(
 	'dateUnknown', CASE WHEN ${finishedOn} IS NULL THEN true END,
-	'calendarDate', CASE WHEN (${finishedOn} AT TIME ZONE 'UTC')::time = '00:00'
+	'calendarDate', CASE WHEN ${isDayOnlySql(finishedOn)}
 		THEN to_char(${finishedOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD') END
 ))`;
 

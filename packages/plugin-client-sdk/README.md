@@ -525,9 +525,13 @@ Caller `menuActions` and **Select** share the frame's **More actions** menu. Pas
 and a selection bar offers the caller's bulk actions. A selection holds explicit IDs, or every match
 of the current search and filter minus exclusions; changing search, sort, or filters clears it.
 Before an action runs, `readIds` pages through matching IDs (`ENTITY_IDS_PAGE_SIZE` per page, exported from
-`@ryot-io/plugin-client-sdk/browser`) and exclusions are removed. An action returns whether it
-completed, which ends selection mode. `addToCollectionAction` and `removeFromCollectionAction` open
-the kernel collection members screen.
+`@ryot-io/plugin-client-sdk/browser`) and exclusions are removed. A `screen` action
+opens a host screen for all of them and returns whether the person went through with it. A `batches`
+action writes `batchSize` items at a time, each batch under its own `idempotencyKey` and
+`submittedAt`. The bar shows progress until the last batch, then selection mode ends. After a failure
+the page refreshes and **Try again** repeats the failed batch under the same key and continues from
+there; selecting again starts a new run. `addToCollectionAction` and `removeFromCollectionAction`
+open the kernel collection members screen, and `libraryBulkAction` batches a plugin's operation.
 
 ## HTTP requests
 

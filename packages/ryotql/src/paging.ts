@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 export const MAX_PAGE_ROWS = 1000;
+export const MAX_DOCUMENT_QUERIES = 10;
 
 export type PageAudience = "agent" | "screen" | "sandbox" | "internal";
 

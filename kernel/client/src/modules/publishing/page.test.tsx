@@ -48,22 +48,22 @@ it.live("searches the whole list, not only the part that has loaded", () =>
 	Effect.gen(function* () {
 		const asked: string[] = [];
 		const opened: string[] = [];
-		mount([section({ next: "b", items: [item("a", "Piranesi"), item("b", "The Hobbit")] })], {
+		mount([section({ next: "b", items: [item("a", "Piranesi"), item("b", "The Oak")] })], {
 			open: (_section, { name }) => opened.push(name),
 			more: (id, after) => {
 				asked.push(after);
 				return Effect.succeed(
 					after === "b"
 						? { next: "c", section: id, items: [item("c", "Circe")] }
-						: { next: null, section: id, items: [item("d", "Dune")] },
+						: { next: null, section: id, items: [item("d", "Fern")] },
 				);
 			},
 		});
-		fireEvent.change(screen.getByRole("searchbox"), { target: { value: "dune" } });
-		const found = yield* Effect.promise(() => screen.findByRole("button", { name: /Dune/ }));
+		fireEvent.change(screen.getByRole("searchbox"), { target: { value: "fern" } });
+		const found = yield* Effect.promise(() => screen.findByRole("button", { name: /Fern/ }));
 		expect(asked).toEqual(["b", "c"]);
 		expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(1);
 		fireEvent.click(found);
-		expect(opened).toEqual(["Dune"]);
+		expect(opened).toEqual(["Fern"]);
 	}),
 );

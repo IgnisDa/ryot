@@ -1,9 +1,9 @@
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { musicRecipes } from "../../../shared/music-recipes";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import {
@@ -62,10 +62,10 @@ export const musicSchema = defineFlatMediaSchema({
 	recipes: musicRecipes,
 	facts: musicSummaryFacts,
 	aspect: mediaSchemaAspects.music,
-	logActivity: mediaActivityLoggers.music,
+	logActivity: mediaActivityProfiles.music,
 	presentationFacts: musicPresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-album") },
-	activityCopy: (copy) => mediaFlatActivityCopy(copy, { kind: "music", verb: "listen" }),
+	activityCopy: (copy) => mediaFlatActivityCopy(copy, mediaActivityProfiles.music),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
 		companies: catalogMessage("credits.labels"),

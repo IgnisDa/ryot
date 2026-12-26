@@ -9,16 +9,13 @@ import {
 import { createContext, type RefObject, useContext, useRef, useState } from "react";
 
 import { mediaActivityPatchableKeys } from "../../shared/media-activity-fields";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { type MediaText, useMediaCopy, useMediaMessages } from "../messages";
 import { mediaReviewOccurrenceChoiceLabel } from "./activity-copy";
+import { type ActivityEditIntent, eventPrecondition } from "./activity-log/draft-edit";
 import { MediaActivityEditSheet } from "./activity-log/edit-sheet";
 import { deleteActivitySubmission } from "./activity-log/queries";
-import {
-	type ActivityEditIntent,
-	eventPrecondition,
-	type MediaActivityLogger,
-} from "./activity-log/state";
 import { useStoredWatches } from "./activity-log/stored-watches";
 import type {
 	MediaActivityEventRef,
@@ -31,7 +28,7 @@ import { useTitleArguments } from "./title-name";
 
 type MediaActivityActions = {
 	readonly entityId: string;
-	readonly logger: undefined | MediaActivityLogger;
+	readonly logger: undefined | MediaActivityProfile;
 };
 
 export const MediaActivityActionsContext = createContext<undefined | MediaActivityActions>(
@@ -293,11 +290,7 @@ function RecordsMenu(props: {
 			return;
 		}
 		stored.read(records.episodeIds, (watches) =>
-			show(
-				watches.filter(
-					({ day, eventSchemaSlug }) => eventSchemaSlug === "complete" && day === records.day,
-				),
-			),
+			show(watches.filter(({ day }) => day === records.day)),
 		);
 	};
 	return (

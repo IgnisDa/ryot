@@ -340,7 +340,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 				scope={scope}
 				catalog={catalog}
 				runtime={runtime}
-				onNavigate={navigateDeviceTarget}
+				navigation={{ hrefOf: deviceTargetHref, open: navigateDeviceTarget }}
 			/>
 			<IosLiveActivityScope scope={scope} runtime={runtime} catalog={catalog} />
 			<NavigationEditorContext value={editorController}>

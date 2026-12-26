@@ -7,7 +7,7 @@ import {
 	READ_ONLY_FRAME_HEADER,
 	ReadOnlyFrame,
 } from "@ryot-io/contract/modules/pages/read-only-frame";
-import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import {
 	PluginConflictError,
 	PluginNotFoundError,
@@ -371,6 +371,7 @@ const makeLayer = (input: {
 												...emptyCommitResult,
 												committed: {
 													events: (changes.events?.changes ?? []).map((create) => ({
+														kind: "create" as const,
 														itemIdentity: create.itemIdentity,
 														eventId: EventId.make(`event-${create.itemIdentity}`),
 													})),
@@ -823,7 +824,15 @@ layer(
 				};
 				const receipt = {
 					result: "saved",
-					committed: { events: [{ itemIdentity: "entry", eventId: EventId.make("event-entry") }] },
+					committed: {
+						events: [
+							{
+								itemIdentity: "entry",
+								kind: "create" as const,
+								eventId: EventId.make("event-entry"),
+							},
+						],
+					},
 				};
 				expect(yield* service.invoke(request)).toEqual(receipt);
 				expect(yield* service.invoke(request)).toEqual(receipt);

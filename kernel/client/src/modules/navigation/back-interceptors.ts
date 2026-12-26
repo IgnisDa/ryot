@@ -59,9 +59,13 @@ export function createBackInterceptors(): BackInterceptors {
 				return false;
 			}
 			steppingBack = true;
-			const closed = run();
-			steppingBack = false;
-			return !takeLeaving() && closed;
+			try {
+				const closed = run();
+				return !takeLeaving() && closed;
+			} finally {
+				steppingBack = false;
+				leaving = false;
+			}
 		},
 		register: (interceptor, options) => {
 			const registered = { run: interceptor, priority: options?.priority ?? "kernel" };

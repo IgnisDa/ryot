@@ -3,6 +3,7 @@ import { describe, expect } from "bun:test";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { UTC } from "@ryot-io/plugin-kit/schema";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -78,7 +79,7 @@ const createHost = (options: {
 		httpCall: options.httpCall,
 		log: options.log ?? (() => Effect.succeed(null)),
 		executeRyotql: integrationPushRyotql(options.entity, providerSlugs),
-		getUserPreferences: () => hostSuccess({ disableIntegrations: false }),
+		getUserPreferences: () => hostSuccess({ timeZone: UTC, disableIntegrations: false }),
 		listIntegrations: () =>
 			hostSuccess({
 				items: options.integrations ?? [],

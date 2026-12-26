@@ -1,7 +1,12 @@
 import { expect } from "bun:test";
 
+import {
+	attachPresentations,
+	type EntityPresentationPayload,
+} from "@ryot-io/contract/modules/entities/presentation";
 import { RyotQLBadRequest } from "@ryot-io/contract/modules/ryotql/contract";
 import type { RowsResult } from "@ryot-io/contract/modules/ryotql/language";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
 import { assertExitFails } from "@ryot-io/testing/effect-assertions";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect } from "effect";
@@ -30,6 +35,17 @@ const fitting = (values: readonly string[], cursor: null | string) =>
 		pageInfo: { limit: 50, nextCursor: cursor, hasMore: cursor !== null },
 	});
 
+const payload = (
+	schemaSlug: string,
+	data: EntityPresentationPayload["data"],
+): EntityPresentationPayload => ({
+	data,
+	schemaSlug,
+	scope: "entity",
+	pluginId: "sample",
+	context: { now: 0, weekStart: 1, timeZone: UTC, settings: null },
+});
+
 const longThirdCursor = (index: number) => (index === 2 ? "x".repeat(40) : `c${index}`);
 
 it.effect("drops a row when the cursor would overflow the share", () =>
@@ -54,29 +70,43 @@ it.effect("fails when not even an empty page fits its share", () =>
 	}),
 );
 
-it.effect("stops presenting once the presented rows pass the share", () =>
+it.effect("spends no share on the presentation sources of dropped rows", () =>
 	Effect.gen(function* () {
-		const presentedChunks: string[][] = [];
-		const values = Array.from({ length: 250 }, (_, index) => `${index}`.padStart(8, "0"));
-		const present = (chunk: readonly { readonly value: string }[]) => {
-			presentedChunks.push(chunk.map((item) => item.value));
-			return Effect.succeed(chunk.map((item) => ({ value: `${item.value}!` })));
+		const rows = rowsOf(["a", "b", "c"]);
+		const page = (kept: number, moreAfter: boolean) => ({
+			...rows,
+			...attachPresentations(
+				rows.items.slice(0, kept),
+				["first", "second", "third"].map((slug) => payload(slug, { note: slug })),
+			),
+			pageInfo: { limit: 50, hasMore: moreAfter, nextCursor: moreAfter ? `c${kept - 1}` : null },
+		});
+		const share = entryBytes("rows", page(2, true));
+		const cut = (shareBytes: number) =>
+			cutPage("rows", { ...uncut([]), result: page(3, false) }, shareBytes);
+		expect(yield* cut(share)).toEqual(page(2, true));
+		expect(yield* cut(share - 1)).toEqual(page(1, true));
+	}),
+);
+
+it.effect("presents more rows only while the presented ones fit the share", () =>
+	Effect.gen(function* () {
+		const presentedChunks: number[] = [];
+		const items = Array.from({ length: 250 }, (_, index) => ({ value: `${index}` }));
+		const present = (note: string) => (chunk: readonly { readonly value: string }[]) => {
+			presentedChunks.push(chunk.length);
+			return Effect.succeed(chunk.map(({ value }) => payload("sample", { note, value })));
 		};
-		const items = values.map((value) => ({ value }));
-		const presented = yield* presentLeadingRows(
-			items,
-			entryBytes("rows", rowsOf(values.slice(0, 50))),
-			present,
-		);
-		expect(presentedChunks).toEqual([values.slice(0, 100)]);
-		expect(presented).toEqual(values.slice(0, 100).map((value) => ({ value: `${value}!` })));
+		const short = yield* presentLeadingRows(items, undefined, present("short"));
+		expect(presentedChunks).toEqual([100, 100, 50]);
+		const share = entryBytes("rows", { ...rowsOf([]), ...short });
 		presentedChunks.length = 0;
-		expect(yield* presentLeadingRows(items, undefined, present)).toHaveLength(250);
-		expect(presentedChunks).toEqual([
-			values.slice(0, 100),
-			values.slice(100, 200),
-			values.slice(200),
-		]);
+		expect(yield* presentLeadingRows(items, share, present("short"))).toEqual(short);
+		expect(presentedChunks).toEqual([100, 100, 50]);
+		presentedChunks.length = 0;
+		const long = yield* presentLeadingRows(items, share, present("x".repeat(500)));
+		expect(presentedChunks).toEqual([100]);
+		expect(long.items).toHaveLength(100);
 	}),
 );
 

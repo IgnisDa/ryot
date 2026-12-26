@@ -5,8 +5,9 @@ import {
 	type PluginActivationSource,
 } from "@ryot-io/contract/modules/plugins/authority";
 import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
-import { manifestTexts, type PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import { pluginManifestCompatibility } from "@ryot-io/contract/modules/plugins/manifest-upgrade";
+import { manifestTexts } from "@ryot-io/contract/modules/plugins/manifest/texts";
 import {
 	pluginPackageKey,
 	PluginPackageReference,

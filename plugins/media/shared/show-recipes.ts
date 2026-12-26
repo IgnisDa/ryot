@@ -31,14 +31,16 @@ import {
 	type Table,
 } from "./entity-selections";
 import {
-	episodicCoverageSelection,
-	episodicEpisodeMembership,
 	episodicEpisodeRecipe,
-	episodicEpisodeSelection,
 	episodicEpisodesRecipe,
-	episodicScopedCoverageSelection,
 	mediaEpisodicRecipes,
 } from "./episodic-recipes";
+import {
+	episodicCoverageSelection,
+	episodicEpisodeMembership,
+	episodicEpisodeSelection,
+	episodicScopedCoverageSelection,
+} from "./episodic-selections";
 import {
 	entitySchemaIs,
 	relationshipConnects,

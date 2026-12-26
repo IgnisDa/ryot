@@ -95,7 +95,9 @@ function PluginUserSettingsRoute() {
 			title={t(name ?? kernelMessage("client.settings.section.plugins"))}
 		>
 			<div className="grid gap-8">
-				{plugin === undefined ? null : <PluginPermissions plugin={plugin} />}
+				{plugin === undefined ? null : (
+					<PluginPermissions plugin={plugin} key={plugin.installationId} />
+				)}
 				{content}
 			</div>
 		</SettingsFrame>

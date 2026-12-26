@@ -158,7 +158,11 @@ const binding = (settled: BackgroundSubmissionOutcome[] = []): BackgroundSubmiss
 	settle: (_id, outcome) => settled.push(outcome),
 });
 
-const event = (id: string) => ({ itemIdentity: id, eventId: EventId.make(id) });
+const event = (id: string, kind: "create" | "update" = "create") => ({
+	kind,
+	itemIdentity: id,
+	eventId: EventId.make(id),
+});
 
 describe("background submission targets", () => {
 	const tasks: BackgroundSubmissionTarget = {
@@ -502,7 +506,7 @@ describe("background submission tray", () => {
 	);
 
 	it.effect(
-		"offers what can follow a save, carries every saved event, and undoes them together",
+		"offers what can follow a save, carries every created event, and undoes them together",
 		() =>
 			Effect.gen(function* () {
 				const test = harness();
@@ -518,7 +522,7 @@ describe("background submission tray", () => {
 					0,
 				)({
 					outcome: "success",
-					committed: { events: [event("event-1")] },
+					committed: { events: [event("event-1"), event("moved", "update")] },
 					value: {
 						count: 1,
 						followUps: {
@@ -543,8 +547,8 @@ describe("background submission tray", () => {
 					1,
 				)({
 					outcome: "success",
-					value: { count: 2 },
 					committed: { events: [event("event-2"), event("event-3")] },
+					value: { count: 2, followUpContext: { more: true, entry: "k1" } },
 				});
 				expect<string>(present(tray, only()).title).toBe("2 earlier logged");
 				present(tray, only()).rating?.onChange(80);
@@ -560,7 +564,7 @@ describe("background submission tray", () => {
 					operationSlug: "entry-follow-up",
 					input: {
 						action: { kind: "undo" },
-						context: { entry: "k1" },
+						context: { more: true, entry: "k1" },
 						eventIds: ["event-1", "event-2", "event-3", "event-4"],
 					},
 				});

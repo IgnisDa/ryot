@@ -1,5 +1,5 @@
 import { useManageReminders } from "@ryot-io/plugin-client-sdk/react";
-import type { MenuItem } from "@ryot-io/plugin-ui-sdk";
+import { type MenuItem, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
 import { useMediaMessages } from "../messages";
 
@@ -19,9 +19,9 @@ export function useMediaReminders(props: {
 		item,
 		error:
 			mutation.error === null ? null : (
-				<span role="alert" className="text-label text-danger">
+				<StatusMessage tone="error" className="text-label">
 					{text("reminders.failed")}
-				</span>
+				</StatusMessage>
 			),
 	};
 }

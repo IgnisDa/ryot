@@ -40,7 +40,7 @@ const destinationsQuery = createRyotQuery<boolean, readonly LibraryDestination[]
 
 type LibraryAddProps = {
 	readonly onClose: () => void;
-	/** Leaves the dialog for a title or for the page that creates one. */
+	/** Leaves the dialog for an item or for the page that creates one. */
 	readonly onOpen: (href: string) => void;
 	readonly onBack: (query: string) => void;
 	readonly initialQuery?: string | undefined;

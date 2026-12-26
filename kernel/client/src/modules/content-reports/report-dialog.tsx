@@ -287,7 +287,7 @@ function ReportForm(props: {
 								<p className="text-label text-text-muted">
 									{t(
 										kernelMessage("client.content-reports.recipient", {
-											subject: props.hideable ? "title" : "plugin",
+											subject: props.hideable ? "item" : "plugin",
 										}),
 									)}
 								</p>

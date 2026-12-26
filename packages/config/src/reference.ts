@@ -1,4 +1,4 @@
-import type { PluginMetadata } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginMetadata } from "@ryot-io/contract/modules/plugins/manifest/metadata";
 import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import {
 	isAppPropertyRequired,

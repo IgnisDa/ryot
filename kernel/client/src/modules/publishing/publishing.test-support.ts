@@ -14,12 +14,12 @@ import { Effect } from "effect";
 import { AuthenticatedApiError } from "#/api/authenticated";
 import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
 
-export const collection = { kind: "collection", id: EntityId.make("books") } as const;
+export const collection = { kind: "collection", id: EntityId.make("beds") } as const;
 
 export const listDraft: PageDraft = {
 	byline: true,
 	accent: "default",
-	title: "Winter books",
+	title: "Winter beds",
 	sections: [
 		{
 			id: "list",
@@ -41,7 +41,7 @@ const sources: ShareSources = {
 	items: [],
 	numbers: [],
 	startingPoints: [],
-	lists: [{ icon: null, source: collection, name: "Winter books" }],
+	lists: [{ icon: null, source: collection, name: "Winter beds" }],
 };
 
 const stale = () =>
@@ -131,7 +131,7 @@ export const createTestPublishing = (
 						state: "ready",
 						truncated: false,
 						fields: section.kind === "list" ? fields : [],
-						name: section.kind === "list" ? "Winter books" : null,
+						name: section.kind === "list" ? "Winter beds" : null,
 					})),
 					content: {
 						cover: null,

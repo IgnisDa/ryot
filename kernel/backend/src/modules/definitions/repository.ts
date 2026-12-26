@@ -1,11 +1,11 @@
 import { DbError } from "@ryot-io/contract/errors";
 import { sourceRequirements } from "@ryot-io/contract/modules/plugins/execution";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import {
 	integrationProviderEntitlement,
 	type PluginBrowserSource,
-	type PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
-import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
+} from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import {
 	type DeclarationReference,
 	definitionKey,

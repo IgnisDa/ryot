@@ -1,66 +1,39 @@
-import type { Text } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import { Button, MotionList, Notice } from "@ryot-io/plugin-ui-sdk";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
-import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { useAccountTimeZone } from "../account-time-zone";
 import { useFitnessMessages } from "../messages";
 import { clockTime } from "./clock";
-import { isWorkoutEditorSaving, type WorkoutEditorControllerSnapshot } from "./controller-types";
+import { isWorkoutEditorSaving } from "./controller-types";
 import type { SavedEntityId } from "./use-editor-actions";
+import type { EditorModel } from "./use-editor-model";
 
 const alert = <AppIcon name="circle-alert" />;
 
 const timerIcon = <AppIcon name="timer" />;
 
-export function EditorNotices(props: {
-	readonly live: boolean;
-	readonly paused: boolean;
-	readonly locked: boolean;
-	readonly compact: boolean;
-	readonly disabled: boolean;
-	readonly template: boolean;
-	readonly conflict: boolean;
-	readonly onSave: () => void;
-	readonly historical: boolean;
-	readonly hasContext: boolean;
-	readonly onFlush: () => void;
-	readonly unconfirmed: boolean;
-	readonly onReload: () => void;
-	readonly onResume: () => void;
-	readonly onDiscard: () => void;
-	readonly onSaveAgain: () => void;
-	readonly onRetryLoad: () => void;
-	readonly retryableRequest: boolean;
-	readonly measurementError: boolean;
-	readonly message: Text | undefined;
-	readonly onRetryRequest: () => void;
-	readonly onRetrySettings: () => void;
-	readonly onAllowExactAlerts: () => void;
-	readonly onRetryMeasurements: () => void;
-	readonly onDiscardUnconfirmed: () => void;
-	readonly saved: undefined | SavedEntityId;
-	readonly draft: undefined | WorkoutEditorDraft;
-	readonly snapshot: WorkoutEditorControllerSnapshot;
-	readonly exercises: { readonly isError: boolean; readonly refetch: () => void };
-}) {
+export function EditorNotices(props: { readonly editor: EditorModel }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
+	const { compact } = useRyotViewport();
 	const timeZone = useAccountTimeZone();
-	const { draft, saved, snapshot, exercises } = props;
-	const ready = snapshot.status === "ready" && draft !== undefined && props.hasContext;
+	const { draft, loaded, status, actions, request, session, overlays, exercises, measurement } =
+		props.editor;
+	const { saved, snapshot, controller } = session;
+	const ready = loaded === undefined || snapshot.status !== "ready" ? undefined : snapshot;
 	return (
 		<MotionList className="grid gap-3 empty:hidden">
-			{props.conflict && draft !== undefined ? (
+			{actions.conflict && draft !== undefined ? (
 				<Notice
 					icon={alert}
 					tone="danger"
 					title={text("client.notices.conflict-title")}
 					action={
-						props.disabled ? undefined : (
-							<Button size="sm" variant="secondary" onClick={props.onReload}>
+						status.disabled ? undefined : (
+							<Button size="sm" variant="secondary" onClick={() => overlays.open("reload")}>
 								{text("client.notices.reload")}
 							</Button>
 						)
@@ -69,19 +42,19 @@ export function EditorNotices(props: {
 					{text("client.notices.conflict-body")}
 				</Notice>
 			) : null}
-			{props.message === undefined ? null : (
+			{actions.message === undefined ? null : (
 				<Notice
 					icon={alert}
 					tone="danger"
 					action={
-						snapshot.status === "empty" && props.retryableRequest ? (
-							<Button size="sm" variant="secondary" onClick={props.onRetryRequest}>
+						snapshot.status === "empty" && request.requested ? (
+							<Button size="sm" variant="secondary" onClick={() => actions.setMessage(undefined)}>
 								{text("common.action.try-again")}
 							</Button>
 						) : undefined
 					}
 				>
-					{props.message}
+					{actions.message}
 				</Notice>
 			)}
 			{snapshot.contextError === undefined ? null : (
@@ -90,7 +63,11 @@ export function EditorNotices(props: {
 					icon={<AppIcon name="refresh-cw" />}
 					title={text("client.notices.settings-title")}
 					action={
-						<Button size="sm" variant="secondary" onClick={props.onRetrySettings}>
+						<Button
+							size="sm"
+							variant="secondary"
+							onClick={() => actions.run(controller.refreshContext())}
+						>
 							{text("common.action.try-again")}
 						</Button>
 					}
@@ -103,10 +80,10 @@ export function EditorNotices(props: {
 					title={text("client.notices.recovery-title")}
 					action={
 						<div className="flex flex-wrap gap-1.5">
-							<Button size="sm" onClick={props.onRetryLoad}>
+							<Button size="sm" onClick={() => actions.run(controller.load())}>
 								{text("common.action.try-again")}
 							</Button>
-							<Button size="sm" variant="dangerGhost" onClick={props.onDiscard}>
+							<Button size="sm" variant="dangerGhost" onClick={() => overlays.open("discard")}>
 								{text("client.notices.discard-unreadable")}
 							</Button>
 						</div>
@@ -117,10 +94,10 @@ export function EditorNotices(props: {
 			) : null}
 			{snapshot.status === "empty" && saved !== undefined ? (
 				<Notice tone="success" icon={<AppIcon name="circle-check" />}>
-					{text("client.notices.saved", { target: props.template ? "template" : "workout" })}
+					{text("client.notices.saved", { target: status.template ? "template" : "workout" })}
 				</Notice>
 			) : null}
-			{ready && props.template ? (
+			{loaded !== undefined && status.template ? (
 				<Notice
 					tone="info"
 					icon={<AppIcon name="layers-3" />}
@@ -129,36 +106,36 @@ export function EditorNotices(props: {
 					{text("client.notices.template-body")}
 				</Notice>
 			) : null}
-			{ready && props.historical ? (
+			{loaded !== undefined && status.historical ? (
 				<Notice
 					tone="info"
 					icon={<AppIcon name="calendar" />}
 					title={text("client.notices.historical-title")}
 				>
-					{draft.startedAt === undefined ? null : (
+					{loaded.draft.startedAt === undefined ? null : (
 						<p>
-							{draft.endedAt === undefined
+							{loaded.draft.endedAt === undefined
 								? text("client.notices.historical-when", {
-										start: clockTime(formatters, draft.startedAt, timeZone) ?? "",
-										date: formatDate(formatters, "date", draft.startedAt, timeZone),
+										start: clockTime(formatters, loaded.draft.startedAt, timeZone) ?? "",
+										date: formatDate(formatters, "date", loaded.draft.startedAt, timeZone),
 									})
 								: text("client.notices.historical-when-range", {
-										end: clockTime(formatters, draft.endedAt, timeZone) ?? "",
-										start: clockTime(formatters, draft.startedAt, timeZone) ?? "",
-										date: formatDate(formatters, "date", draft.startedAt, timeZone),
+										end: clockTime(formatters, loaded.draft.endedAt, timeZone) ?? "",
+										start: clockTime(formatters, loaded.draft.startedAt, timeZone) ?? "",
+										date: formatDate(formatters, "date", loaded.draft.startedAt, timeZone),
 									})}
 						</p>
 					)}
 					<p>{text("client.notices.historical-body")}</p>
 				</Notice>
 			) : null}
-			{ready && props.paused ? (
+			{loaded !== undefined && status.paused ? (
 				<Notice
 					tone="warning"
 					icon={<AppIcon name="pause" />}
 					title={text("client.notices.paused-title")}
 					action={
-						<Button size="sm" disabled={props.locked} onClick={props.onResume}>
+						<Button size="sm" disabled={status.locked} onClick={props.editor.clock.togglePause}>
 							{text("client.home.draft-live-resume")}
 						</Button>
 					}
@@ -166,7 +143,7 @@ export function EditorNotices(props: {
 					{text("client.notices.paused-body")}
 				</Notice>
 			) : null}
-			{ready && snapshot.uploading ? (
+			{ready?.uploading ? (
 				<Notice
 					tone="info"
 					icon={<AppIcon name="refresh-cw" />}
@@ -175,18 +152,18 @@ export function EditorNotices(props: {
 					{text("client.notices.uploading-body")}
 				</Notice>
 			) : null}
-			{ready && snapshot.uploadError !== undefined ? (
+			{ready?.uploadError !== undefined ? (
 				<Notice icon={alert} tone="danger" title={text("client.notices.upload-failed-title")}>
 					{text("client.notices.upload-failed-body")}
 				</Notice>
 			) : null}
-			{ready && snapshot.persistenceError !== undefined ? (
+			{ready?.persistenceError !== undefined ? (
 				<Notice
 					icon={alert}
 					tone="danger"
 					title={text("client.notices.storage-title")}
 					action={
-						<Button size="sm" onClick={props.onFlush}>
+						<Button size="sm" onClick={() => actions.run(controller.flush())}>
 							{text("client.notices.retry-storage")}
 						</Button>
 					}
@@ -194,18 +171,22 @@ export function EditorNotices(props: {
 					{text("client.notices.storage-body")}
 				</Notice>
 			) : null}
-			{ready && (snapshot.deviceError !== undefined || snapshot.timerError !== undefined) ? (
+			{ready?.deviceError !== undefined || ready?.timerError !== undefined ? (
 				<Notice tone="warning" icon={timerIcon}>
 					{text("client.notices.alerts-unavailable")}
 				</Notice>
 			) : null}
-			{ready && Object.values(snapshot.alertStatus).includes("inexact") ? (
+			{ready !== undefined && Object.values(ready.alertStatus).includes("inexact") ? (
 				<Notice
 					tone="warning"
 					icon={timerIcon}
 					action={
-						snapshot.canAllowExactAlerts ? (
-							<Button size="sm" variant="secondary" onClick={props.onAllowExactAlerts}>
+						ready.canAllowExactAlerts ? (
+							<Button
+								size="sm"
+								variant="secondary"
+								onClick={() => actions.run(controller.allowExactAlerts())}
+							>
 								{text("client.notices.allow-alerts")}
 							</Button>
 						) : undefined
@@ -217,15 +198,15 @@ export function EditorNotices(props: {
 			{snapshot.status === "ready" && draft?.submission !== undefined ? (
 				<SubmissionNotice
 					saved={saved}
-					onSave={props.onSave}
-					unconfirmed={props.unconfirmed}
-					onSaveAgain={props.onSaveAgain}
-					onDiscard={props.onDiscardUnconfirmed}
+					onSave={() => actions.save()}
+					unconfirmed={actions.unconfirmed}
 					saving={isWorkoutEditorSaving(snapshot)}
 					template={draft.submission.data.kind === "template"}
+					onSaveAgain={() => actions.releaseUnconfirmed(() => actions.save())}
+					onDiscard={() => actions.releaseUnconfirmed(() => overlays.open("discard"))}
 				/>
 			) : null}
-			{ready && exercises.isError ? (
+			{loaded !== undefined && exercises.isError ? (
 				<Notice
 					icon={alert}
 					tone="danger"
@@ -239,12 +220,12 @@ export function EditorNotices(props: {
 					{text("client.notices.exercises-body")}
 				</Notice>
 			) : null}
-			{ready && props.live && props.compact && props.measurementError ? (
+			{loaded !== undefined && status.live && compact && measurement.error ? (
 				<Notice
 					icon={alert}
 					tone="warning"
 					action={
-						<Button size="sm" variant="secondary" onClick={props.onRetryMeasurements}>
+						<Button size="sm" variant="secondary" onClick={measurement.retry}>
 							{text("common.action.try-again")}
 						</Button>
 					}

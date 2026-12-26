@@ -12,7 +12,7 @@ import { mountUpgradeScreen, upgradeRow, upgradeTotals } from "./report.test-sup
 const report = (totals: UpgradeReport["totals"]) => (): UpgradeReport => ({
 	totals,
 	nextOffset: null,
-	rows: totals.attention > 0 ? [upgradeRow("Episode 2", "attention")] : [],
+	rows: totals.attention > 0 ? [upgradeRow("Step 2", "attention")] : [],
 });
 
 const settled = (requests: readonly unknown[]) =>

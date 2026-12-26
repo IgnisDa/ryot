@@ -1,8 +1,4 @@
-import {
-	executeRyotqlRecipe,
-	type ScriptHost,
-	updateEventChange,
-} from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
@@ -13,11 +9,12 @@ import {
 	exists,
 	gt,
 	gte,
+	inArray,
 	literal,
 	lte,
-	neq,
 	not,
 	parameters,
+	propertyBoolean,
 	propertyText,
 	readAllPages,
 	schemaOwnerPredicate,
@@ -28,6 +25,7 @@ import {
 import { CalendarDate, EventId, IsoTimestamp } from "@ryot-io/plugin-kit/schema";
 
 import { eventSlugIsOneOf } from "../../shared/lifecycle-expressions";
+import type { MovedActivity } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 
 const PAGE_SIZE = 100;
@@ -47,17 +45,27 @@ const laterProgressRecipe = (() => {
 				description: "Where the run ended before",
 				label: catalogMessage("query-parameter.until"),
 			},
-			entityId: {
-				type: "string",
+			entityIds: {
+				type: "array",
 				validation: { required: true },
-				label: catalogMessage("query-parameter.entity"),
-				description: "Title or episode that was finished",
+				label: catalogMessage("query-parameter.ids"),
+				description: "Titles or episodes that were finished",
+				items: {
+					type: "string",
+					description: "Selected ID",
+					label: catalogMessage("query-parameter.id"),
+				},
 			},
-			finishId: {
-				type: "string",
+			finishIds: {
+				type: "array",
 				validation: { required: true },
-				label: catalogMessage("query-parameter.id"),
-				description: "Completion being moved, or empty for a new one",
+				label: catalogMessage("query-parameter.ids"),
+				description: "Completions being moved, none for new ones",
+				items: {
+					type: "string",
+					description: "Selected ID",
+					label: catalogMessage("query-parameter.id"),
+				},
 			},
 		},
 	});
@@ -77,9 +85,13 @@ const laterProgressRecipe = (() => {
 						propertyText(event, "calendarDate"),
 						Schema.NullOr(CalendarDate),
 					),
+					dateUnknown: selectedField(
+						propertyBoolean(event, "dateUnknown"),
+						Schema.NullOr(Schema.Boolean),
+					),
 				},
 				where: and(
-					eq(column(event, "entityId"), args.value("entityId")),
+					inArray(column(event, "entityId"), args.list("entityIds")),
 					schemaOwnerPredicate(event, "eventSchemaPluginId", { kind: "self" }),
 					eq(column(event, "eventSchemaSlug"), literal("progress")),
 					gt(column(event, "occurredAt"), args.value("finishedOn")),
@@ -90,7 +102,7 @@ const laterProgressRecipe = (() => {
 								eq(column(boundary, "entityId"), column(event, "entityId")),
 								eq(column(boundary, "eventSchemaPluginId"), column(event, "eventSchemaPluginId")),
 								eventSlugIsOneOf(boundary, ["complete", "list-state"]),
-								neq(column(boundary, "id"), args.value("finishId")),
+								not(inArray(column(boundary, "id"), args.list("finishIds"))),
 								gte(column(boundary, "occurredAt"), column(event, "occurredAt")),
 								lte(column(boundary, "occurredAt"), args.value("until")),
 							),
@@ -102,39 +114,27 @@ const laterProgressRecipe = (() => {
 	});
 })();
 
-export type MovedActivity = {
-	readonly id: EventId;
-	readonly occurredAt: string;
-	readonly calendarDate: null | string;
-};
-
-/** A finish keeps its run closed: progress of that run dated after it moves to when it ended. */
+/** A finish keeps its run closed: progress of the runs that ended at `until` moves with their end. */
 export const loadLaterProgress = (
 	host: Pick<ScriptHost, "executeRyotql">,
 	input: {
 		readonly until: string;
-		readonly entityId: string;
-		readonly finishId?: string;
 		readonly finishedOn: string;
+		readonly entityIds: readonly string[];
+		readonly finishIds?: readonly string[];
 	},
 ): Effect.Effect<readonly MovedActivity[], unknown> =>
 	readAllPages((after) =>
 		executeRyotqlRecipe(
 			host.executeRyotql,
 			laterProgressRecipe,
-			{ ...input, finishId: input.finishId ?? "" },
+			{ ...input, finishIds: input.finishIds ?? [] },
 			{ pages: { progress: { after } } },
 		),
-	).pipe(Effect.map(({ items }) => items));
-
-export const placeProgress = (
-	id: EventId,
-	at: { readonly occurredAt: string; readonly calendarDate: null | string | undefined },
-) =>
-	updateEventChange(id, {
-		occurredAt: at.occurredAt,
-		properties:
-			at.calendarDate === null || at.calendarDate === undefined
-				? { set: {}, remove: ["calendarDate"] }
-				: { remove: [], set: { calendarDate: at.calendarDate } },
-	});
+	).pipe(
+		Effect.map(({ items }) =>
+			items.map(({ dateUnknown, calendarDate, ...item }) =>
+				dateUnknown === true ? { ...item, dateUnknown } : { ...item, calendarDate },
+			),
+		),
+	);

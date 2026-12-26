@@ -36,7 +36,7 @@ export type FlagEntityBody = typeof FlagEntityBody.Type;
 export const ReportPluginBody = strictStruct({ pluginId: PluginId, ...ContentReport.fields });
 export type ReportPluginBody = typeof ReportPluginBody.Type;
 
-/** Resolving a title report hides the title from everyone on the instance. */
+/** Resolving an item report hides the item from everyone on the instance. */
 export const ReviewContentReportBody = strictStruct({
 	decision: Schema.Literals(["resolved", "dismissed"]),
 });

@@ -4,7 +4,7 @@ import { DateTime, Effect, Schema } from "@ryot-io/plugin-kit/effect";
 import { eventReadRecipe } from "@ryot-io/plugin-kit/ryotql";
 import type { JsonValue } from "@ryot-io/plugin-kit/schema";
 
-import { ConsumptionBasis, progressReachesTotal } from "../../shared/consumption";
+import { progressReachesTotal } from "../../shared/consumption";
 import { isPositional } from "../../shared/media-activity-profiles";
 import { MediaSandboxError } from "../lib/failures";
 import { eventTimestamp, jsonObject } from "../lib/records";
@@ -109,13 +109,7 @@ export const admitIntegrationProgress = (input: MediaImportWriteChunkInput, host
 						...(normalize ? { progressPercent: 100 } : {}),
 					};
 					const admitted = { ...event, properties: attributed };
-					const basis = admitted.properties["consumptionBasis"];
-					const completion =
-						progressPercent === 100 ||
-						progressReachesTotal(
-							admitted.properties,
-							Schema.is(ConsumptionBasis)(basis) ? basis : undefined,
-						);
+					const completion = progressPercent === 100 || progressReachesTotal(admitted.properties);
 					if (event.continuousProgress && !completion) {
 						return {
 							reason: "sample",

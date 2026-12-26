@@ -1,4 +1,4 @@
-import type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest/folds";
 import type { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
 import { and, column, eq, join, literal, pluginId, table } from "@ryot-io/ryotql";
 

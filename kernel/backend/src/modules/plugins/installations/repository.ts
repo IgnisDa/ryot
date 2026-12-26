@@ -683,6 +683,7 @@ export class PluginInstallationRepository extends Context.Service<PluginInstalla
 						.where(
 							and(
 								eq(schema.pluginInstallation.userId, userId),
+								isNull(schema.pluginInstallation.uninstalledAt),
 								inArray(schema.pluginInstallation.id, input.installationIds),
 							),
 						),

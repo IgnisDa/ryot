@@ -46,7 +46,7 @@ describe("RankingReport", () => {
 				formatValue={(value) => (value === null ? "Unknown" : String(value))}
 				rows={Array.from({ length: 12 }, (_, index) => ({
 					key: `row-${index}`,
-					detail: testText("2 workouts"),
+					detail: testText("2 entries"),
 					label: testText(`Row ${index}`),
 					value: index === 1 ? null : 20 - index,
 					onOpen: () => opened.push(`row-${index}`),
@@ -56,8 +56,8 @@ describe("RankingReport", () => {
 		expect(screen.getByRole("heading", { level: 2, name: "Ranked" })).toBeDefined();
 		const rows = within(screen.getByRole("list", { name: "Every row" })).getAllByRole("button");
 		expect(rows).toHaveLength(12);
-		expect(rows[1]?.textContent).toBe("Row 2182 workouts");
-		expect(rows[11]?.textContent).toBe("Row 1Unknown2 workouts");
+		expect(rows[1]?.textContent).toBe("Row 2182 entries");
+		expect(rows[11]?.textContent).toBe("Row 1Unknown2 entries");
 		rows[1]?.click();
 		expect(opened).toEqual(["row-2"]);
 	});

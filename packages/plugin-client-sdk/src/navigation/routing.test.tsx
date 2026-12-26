@@ -1092,7 +1092,7 @@ describe("PluginRouter", () => {
 						}),
 					);
 
-				show({ ...box, width: innerWidth, height: innerHeight });
+				show({ ...box, height: innerHeight, width: innerWidth - 0.5 });
 				expect(scroller()?.position).toBe("");
 
 				show({ ...box, height: 2_000, width: innerWidth });

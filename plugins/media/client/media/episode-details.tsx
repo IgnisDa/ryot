@@ -140,11 +140,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 				}
 				actions={
 					<>
-						<MediaEpisodeActions
-							mark={mark}
-							onLog={props.onLog}
-							verb={props.log.logger.copy.verb}
-						/>
+						<MediaEpisodeActions mark={mark} onLog={props.onLog} verb={props.log.logger.verb} />
 						<Button variant="secondary" onClick={props.onReview}>
 							<AppIcon name="star" />
 							{text("review.rate-or-review")}
@@ -154,7 +150,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 							triggerRef={menuRef}
 							label={text("episode.more-actions")}
 							items={[
-								...(mark.done && !mark.busy ? [mark.edit, mark.again] : []),
+								...(mark.done ? [mark.edit, mark.again] : []),
 								copies.item,
 								...(edit === undefined ? [] : [edit]),
 								reminders.item,
@@ -191,7 +187,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 function MediaEpisodeActions(props: {
 	readonly onLog: () => void;
 	readonly mark: ReturnType<typeof useEpisodeMark>;
-	readonly verb: MediaEpisodeLog["logger"]["copy"]["verb"];
+	readonly verb: MediaEpisodeLog["logger"]["verb"];
 }) {
 	const { mark, verb } = props;
 	const text = useMediaMessages();

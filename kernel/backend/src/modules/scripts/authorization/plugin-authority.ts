@@ -1,8 +1,8 @@
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
-	type PluginManifest,
 	PluginNetworkAccess,
 	pluginNetworkAccess,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/network-access";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { SandboxScriptKind } from "@ryot-io/contract/modules/scripts/schemas";
 import { Schema } from "effect";

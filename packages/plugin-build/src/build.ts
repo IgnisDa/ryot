@@ -1,9 +1,9 @@
 import {
 	type AuthoredPluginManifest,
-	PLUGIN_DEPENDENCY_LIMITS,
 	PluginManifest,
 } from "@ryot-io/contract/modules/plugins/manifest";
 import { manifestTextIssues } from "@ryot-io/contract/modules/plugins/manifest-text-issues";
+import { PLUGIN_DEPENDENCY_LIMITS } from "@ryot-io/contract/modules/plugins/manifest/metadata";
 import { duplicateStoredScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import type { PluginDiagnostic } from "@ryot-io/contract/modules/plugins/schemas";

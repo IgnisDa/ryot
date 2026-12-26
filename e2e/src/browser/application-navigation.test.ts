@@ -242,6 +242,19 @@ it.live("saves a first note on a phone without configuring a tracker", () =>
 		yield* search.waitFor({ state: "hidden" });
 		expect(page.url()).toBe(home);
 
+		yield* page.getByRole("link", { exact: true, name: "First light" }).click();
+		yield* page.waitForURL((url) => url.pathname === "/trackers/personal-journal");
+		yield* page.goBack();
+		yield* page.waitForURL(home);
+		yield* bar.getByRole("button", { name: "More" }).click();
+		yield* drawer.waitFor();
+		yield* page.goBack();
+		yield* drawer.waitFor({ state: "hidden" });
+		yield* page.goForward();
+		yield* page.waitForURL((url) => url.pathname === "/trackers/personal-journal");
+		yield* page.goBack();
+		yield* page.waitForURL(home);
+
 		yield* page.goBack();
 		yield* page.waitForURL("about:blank");
 	}).pipe(PlaywrightSpawner.withBrowser),

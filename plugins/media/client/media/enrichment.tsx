@@ -1,4 +1,5 @@
 import { useRequestEntityEnrichment } from "@ryot-io/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaMessages } from "../messages";
@@ -23,8 +24,8 @@ export const useMediaEnrichment = (
 export function MediaEnrichmentError() {
 	const text = useMediaMessages();
 	return (
-		<span role="alert" className="text-label text-danger">
+		<StatusMessage tone="error" className="text-label">
 			{text("refresh.failed")}
-		</span>
+		</StatusMessage>
 	);
 }

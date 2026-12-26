@@ -32,14 +32,14 @@ the operation's output to offer what a person can still do about it from that me
 | Field           | Meaning                                                                                 |
 | --------------- | --------------------------------------------------------------------------------------- |
 | `operationSlug` | The operation Ryot runs for whatever the person picks                                   |
-| `context`       | JSON your follow-up operation needs, sent back as it is                                 |
+| `context`       | JSON your follow-up operation needs                                                     |
 | `undo`          | Optional. `true` offers **Undo**                                                        |
 | `date`          | Optional. `true` offers **Change date**                                                 |
 | `rate`          | Optional. `true` offers a star rating in the person's scale                             |
 | `more`          | Optional. One more action: its `label`, and `done`, the message shown once it's applied |
 
 The follow-up operation takes `FollowUpInput`: the submission fields, `context`, `eventIds` (every
-event saved from this message so far) and `action`.
+event created from this message so far, not the ones it changed) and `action`.
 
 | `action.kind` | Carries                                |
 | ------------- | -------------------------------------- |
@@ -58,6 +58,10 @@ export const LogFollowUpInput = Schema.Struct({
   context: Schema.Struct({ entityId: Schema.String }),
 });
 ```
+
+`context` comes back as you returned it. When an action changes what the next one needs, such as a new
+date that **Undo** has to take back too, return the new context from the follow-up operation as
+`followUpContext`. `OperationFollowUpResult` holds that field.
 
 Check that the events in `eventIds` still exist and belong to your plugin before you change them.
 

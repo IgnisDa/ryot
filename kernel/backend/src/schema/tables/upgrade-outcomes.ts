@@ -36,12 +36,12 @@ export const upgradeOutcome = snakeCase.table(
 				| "item"
 				| "link"
 				| "list"
+				| "entry"
 				| "review"
 				| "session"
 				| "activity"
 				| "template"
 				| "preferences"
-				| "measurement"
 				| "integration"
 			>(),
 	},

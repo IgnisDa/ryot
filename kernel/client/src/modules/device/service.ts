@@ -1,5 +1,5 @@
 import type { PreparedClientPage } from "@ryot-io/contract/modules/pages/schemas";
-import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest/client";
 import { stampNamespace } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import type {
@@ -29,7 +29,15 @@ const MAX_SEARCH_LENGTH = 1024;
 
 export type AlertChannelNames = { readonly silent: Text; readonly audible: Text };
 
-type ScheduleRequest = Extract<PluginDeviceRequest, { action: "schedule" }>;
+export type DeviceNavigation = {
+	readonly open: (target: PluginNavigationTarget) => void;
+	readonly hrefOf: (target: PluginNavigationTarget) => string | undefined;
+};
+
+type ScheduleRequest = Extract<PluginDeviceRequest, { action: "schedule" }> & {
+	/** The app's address of the target, for an alert that opens the app itself. */
+	readonly href: string | undefined;
+};
 
 export class DevicePlatformError extends Schema.TaggedError<
 	DevicePlatformError,
@@ -94,7 +102,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 			let listenerScope: undefined | Scope.Closeable;
 			let channelNames: undefined | AlertChannelNames;
 			let channelsNamed: undefined | AlertChannelNames;
-			let navigate: undefined | ((target: PluginNavigationTarget) => void);
+			let navigation: undefined | DeviceNavigation;
 			const publish = () => listeners.notify();
 			const load = Effect.gen(function* () {
 				if (!loaded) {
@@ -131,9 +139,9 @@ export class DeviceService extends Context.Service<DeviceService>()(
 					pendingTap = undefined;
 					return;
 				}
-				if (alert.scope === activeScope && navigate) {
+				if (alert.scope === activeScope && navigation) {
 					pendingTap = undefined;
-					navigate(alert.target);
+					navigation.open(alert.target);
 				}
 			};
 			const start = mutex.withPermit(
@@ -209,7 +217,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 				);
 			const setScope = Effect.fn("DeviceService.setScope")(function* (
 				scope: ApiScope | undefined,
-				onNavigate?: (target: PluginNavigationTarget) => void,
+				nextNavigation?: DeviceNavigation,
 				allows?: (id: string, capability: PluginClientCapability) => boolean,
 			) {
 				const next = scope === undefined ? undefined : apiScopeKey(scope);
@@ -217,7 +225,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 					demands.clear();
 				}
 				activeScope = next;
-				navigate = onNavigate;
+				navigation = nextNavigation;
 				yield* mutex.withPermit(
 					Effect.gen(function* () {
 						if (activeScope !== next) {
@@ -383,7 +391,11 @@ export class DeviceService extends Context.Service<DeviceService>()(
 									yield* ensureChannels;
 									const allowed = () => activeScope === key && isAuthorized();
 									value = allowed()
-										? yield* platform.schedule(id, request, allowed)
+										? yield* platform.schedule(
+												id,
+												{ ...request, href: navigation?.hrefOf(request.target) },
+												allowed,
+											)
 										: { status: "denied" };
 									if (value.status !== "scheduled" && value.status !== "inexact") {
 										yield* commit({ ...state, alerts });

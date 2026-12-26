@@ -1,10 +1,10 @@
 import clsx from "clsx";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type { MediaSummaryOf } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import type { podcastRecipes } from "../../shared/podcast-recipes";
 import { MediaChildCreateAction } from "../entity-editor/edit-action";
-import type { MediaActivityLogger } from "../media/activity-log/state";
 import { mediaCursorPageError } from "../media/cursor-page-state";
 import {
 	MediaEpisodePages,
@@ -67,7 +67,7 @@ export function PodcastEpisodesTab(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly safeAreaTop: number;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly summary: undefined | PodcastSummary;
 }) {
 	const copy = useMediaCopy();

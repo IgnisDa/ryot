@@ -2,7 +2,8 @@ import { expect } from "bun:test";
 
 import { DemoOperationProtected } from "@ryot-io/contract/auth-middleware";
 import { badRequest } from "@ryot-io/contract/errors";
-import type { PluginManifest, PluginOperation } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import {
 	type PluginActivationReview,
 	PluginConflictError,
@@ -168,7 +169,11 @@ const authLayer = Layer.unwrap(
 	}),
 );
 
-const committed = { events: [{ itemIdentity: "change", eventId: EventId.make("event-change") }] };
+const committed = {
+	events: [
+		{ itemIdentity: "change", kind: "create" as const, eventId: EventId.make("event-change") },
+	],
+};
 
 const servicesLayer = Layer.unwrap(
 	Effect.gen(function* () {
@@ -1031,7 +1036,7 @@ layer(registryLayer)("agent tools", (test) => {
 								accent: "default",
 								title: "Reading list",
 								sections: [
-									{ id: "words", kind: "text", body: "Books for the winter" },
+									{ id: "words", kind: "text", body: "Beds for the winter" },
 									{
 										id: "item",
 										include: [],

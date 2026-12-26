@@ -6,7 +6,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 
 import { hiddenEntitiesQuery, showEntityMutation } from "./service";
 
-export function HiddenTitles() {
+export function HiddenItems() {
 	const t = useT();
 	const hidden = useRyotQuery(hiddenEntitiesQuery, undefined);
 	const show = useRyotMutation(showEntityMutation);

@@ -17,8 +17,9 @@ const wordsOf = (text: string) =>
 		.join(" ");
 
 /**
- * Searches as typed and, when the text ends in a year, also for the title within that year.
- * A year can belong to the title itself, so results with all of the text in their title stay first.
+ * Searches as typed and, when the text ends in a year, also for the best matches of the title within
+ * that year. A year can belong to the title itself, so results with all of the text in their title
+ * stay first. Only the first page asks twice, and it keeps what was typed when the extra search fails.
  */
 export const searchWithYear = <Failure, Requirements>(
 	input: ProviderSearchInput,
@@ -26,29 +27,27 @@ export const searchWithYear = <Failure, Requirements>(
 ): Effect.Effect<ProviderSearchResult, Failure, Requirements> => {
 	const asTyped = search({ ...input, year: null });
 	const { year, title } = TITLE_AND_YEAR.exec(input.query.trim())?.groups ?? {};
-	if (year === undefined || title === undefined) {
+	if (input.page > 1 || year === undefined || title === undefined) {
 		return asTyped;
 	}
-	return Effect.all([asTyped, search({ ...input, query: title, year: Number(year) })], {
-		concurrency: 2,
-	}).pipe(
-		Effect.map(([typed, released]) => {
+	const released = search({ ...input, query: title, year: Number(year) }).pipe(
+		Effect.map(({ items }) => items),
+		Effect.orElseSucceed((): ProviderSearchResult["items"] => []),
+	);
+	return Effect.all([asTyped, released], { concurrency: 2 }).pipe(
+		Effect.map(([typed, releasedItems]) => {
 			const items = new Map(
 				[
 					...typed.items.filter((item) => wordsOf(item.title).includes(wordsOf(input.query))),
-					...released.items,
+					...releasedItems,
 					...typed.items,
 				].map((item) => [item.externalId, item]),
 			);
 			return {
 				items: [...items.values()],
 				details: {
-					nextPage: typed.details?.nextPage ?? released.details?.nextPage ?? null,
-					totalItems: Math.max(
-						items.size,
-						typed.details?.totalItems ?? 0,
-						released.details?.totalItems ?? 0,
-					),
+					nextPage: typed.details?.nextPage ?? null,
+					totalItems: Math.max(items.size, typed.details?.totalItems ?? 0),
 				},
 			};
 		}),

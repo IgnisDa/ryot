@@ -7,10 +7,10 @@ import { EmptyState, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { useMediaMessages } from "../messages";
 import { MediaHistoryButton } from "./activity-history";
 import { MediaLogActivityButton } from "./activity-log/button";
-import type { MediaActivityLogger } from "./activity-log/state";
 import { MediaActivityActionsContext } from "./activity-row-menu";
 import {
 	type MediaActivityRowRender,
@@ -29,7 +29,7 @@ import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaLoadError, MediaRefreshStatus } from "./primitives";
 import { MediaReviewLink } from "./review";
 
-type MediaActivityEmptyAction = "write-review" | MediaActivityLogger;
+type MediaActivityEmptyAction = "write-review" | MediaActivityProfile;
 
 export function MediaActivityRecord<Row extends MediaActivityRowBase>(props: {
 	readonly compact: boolean;
@@ -100,7 +100,6 @@ function MediaActivityEmpty(props: {
 				) : (
 					<MediaLogActivityButton
 						logger={props.action}
-						compact={props.compact}
 						entityId={props.entityId}
 						onOpenChange={props.onOpenChange}
 					/>

@@ -7,7 +7,7 @@ import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { waitFor } from "@testing-library/dom";
+import { getByRole, getByText, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -30,6 +30,7 @@ import {
 } from "../../tests/client/home/fixtures";
 import { readyQueryResult } from "../../tests/client/query-result-fixture";
 import {
+	clickRyotElement,
 	flushRyotClient,
 	localDateTime,
 	mountRyotClient,
@@ -219,6 +220,17 @@ describe("ContinueRail", () => {
 			movieRail([heat, watchedMovie("movie-2", "Dune", 24), watchedMovie("movie-3", "Alien", 25)]),
 		);
 		expect(names()).toEqual(["Open Alien", "Open Heat", "Open Dune"]);
+		view.unmount();
+	});
+
+	it("measures an update of a started book against its page count", () => {
+		const book = flatRow("book-1", "Pet Sematary", "book", {
+			pages: 576,
+			latestActivityAt: localNoon(24),
+		});
+		const view = mountRyotClient(noopAdapter, movieRail([book]));
+		clickRyotElement(getByRole(view.container, "button", { name: "Update page" }));
+		expect(getByText(view.container, "of 576 pages")).toBeDefined();
 		view.unmount();
 	});
 

@@ -4,7 +4,7 @@ import { EntityId, EventId, RelationshipId } from "../../schema/brands";
 import { JsonValue } from "../../schema/json";
 import { IsoUtcString, strictStruct } from "../../schema/utils";
 import { CalendarDate } from "../analytics/reporting";
-import type { PluginFoldRollup } from "../plugins/manifest";
+import type { PluginFoldRollup } from "../plugins/manifest/folds";
 import { EventChange } from "./mutations";
 
 export const FOLD_LIMITS = {

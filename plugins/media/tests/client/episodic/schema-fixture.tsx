@@ -1,11 +1,11 @@
 import { Text } from "@ryot-io/i18n/text";
 
-import { mediaActivityLogger } from "../../../client/media/activity-log/state";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,
 } from "../../../client/media/episodic-activity-state";
 import { defineEpisodicMediaSchema } from "../../../client/media/episodic-schema";
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { type EpisodicFixtureActivityResult, episodicFixtureRecipes } from "./recipes";
 
@@ -36,7 +36,7 @@ export const episodicFixtureSchema = defineEpisodicMediaSchema({
 	recipes: episodicFixtureRecipes,
 	coverage: episodicFixtureCoverage,
 	presentationDetail: () => undefined,
-	logActivity: mediaActivityLogger("show", { verb: "watch", kind: "movie" }),
+	logActivity: mediaActivityProfiles.show,
 	episodeOrder: (episode: { readonly episodeNumber: number }) => [episode.episodeNumber],
 	episodeOrigin: (episode: { readonly episodeNumber: number }) =>
 		catalogMessage("home.episode-position", { episode: episode.episodeNumber }),

@@ -6,11 +6,14 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { Button, buttonClassName, Card, Dialog, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import type { Recipe } from "@ryot-io/ryotql";
-import { gettingStartedRecipe } from "@ryot-io/ryotql-recipes/getting-started";
+import {
+	type GettingStartedCheck,
+	gettingStartedRecipe,
+} from "@ryot-io/ryotql-recipes/getting-started";
 import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
+import { MAX_DOCUMENT_QUERIES } from "@ryot-io/ryotql/paging";
 import clsx from "clsx";
-import { Effect } from "effect";
+import { Array as Arr, Effect } from "effect";
 import { type ReactNode, useId, useState } from "react";
 
 import { defineKernelQuery, type KernelOperationContext } from "#/host-services";
@@ -24,6 +27,8 @@ type CatalogStep = PluginClientCatalog[number]["gettingStarted"][number] & {
 	readonly key: string;
 	readonly plugin: PluginClientCatalog[number];
 };
+
+const IMPORT = "import";
 
 type Row = {
 	readonly key: string;
@@ -49,19 +54,23 @@ const catalogSteps = (catalog: PluginClientCatalog): readonly CatalogStep[] =>
 /** Whether an enabled plugin has first steps, which replace the plain welcome on an empty Home. */
 export const offersSteps = (catalog: PluginClientCatalog) => catalogSteps(catalog).length > 0;
 
+const checksFor = (steps: readonly CatalogStep[]): readonly GettingStartedCheck[] => [
+	...steps.map(({ key, plugin, completedBy }) => ({
+		key,
+		completedBy: { ...completedBy, pluginId: plugin.pluginId },
+	})),
+	{ key: IMPORT, completedBy: { kind: "import" } },
+];
+
 const progressQuery = defineKernelQuery(
 	({ input, client }: KernelOperationContext<readonly CatalogStep[]>) =>
 		input.length === 0
 			? Effect.succeed(null)
-			: client.data.query(
-					gettingStartedRecipe(
-						input.map(({ key, plugin, completedBy }) => ({
-							key,
-							completedBy: { ...completedBy, pluginId: plugin.pluginId },
-						})),
-					),
-					{},
-				),
+			: Effect.forEach(
+					Arr.chunksOf(checksFor(input), MAX_DOCUMENT_QUERIES),
+					(checks) => client.data.query(gettingStartedRecipe(checks), {}),
+					{ concurrency: "unbounded" },
+				).pipe(Effect.map((items) => new Map(items.flatMap((entries) => [...entries])))),
 	{ cancelOnUnmount: true },
 );
 
@@ -83,7 +92,7 @@ const targetOf = (step: CatalogStep, items: ReadonlyMap<string, null | string>):
 
 const rowsFor = (
 	steps: readonly CatalogStep[],
-	{ items, imported }: Recipe.Success<ReturnType<typeof gettingStartedRecipe>>,
+	items: ReadonlyMap<string, null | string>,
 ): readonly Row[] => {
 	const rows: readonly Row[] = [
 		...steps.map((step) => ({
@@ -94,9 +103,9 @@ const rowsFor = (
 			done: typeof items.get(step.key) === "string",
 		})),
 		{
-			key: "import",
-			done: imported,
+			key: IMPORT,
 			target: { href: "/settings/import-data" },
+			done: typeof items.get(IMPORT) === "string",
 			title: kernelMessage("client.home.start.import"),
 			action: kernelMessage("client.home.start.import.action"),
 		},

@@ -1,14 +1,12 @@
 import { BrowserPageFact } from "@ryot-io/contract/modules/browser-sources/schemas";
 import type { PluginAuthorityChange } from "@ryot-io/contract/modules/plugins/authority";
 import { httpRequestOrigin } from "@ryot-io/contract/modules/plugins/http-origins";
-import {
-	type PluginManifest,
-	pluginNetworkAccess,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	AuthoredSchemaText,
 	ManifestText,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { pluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest/network-access";
 import type { SandboxHostCapability } from "@ryot-io/contract/modules/scripts/wire";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { KERNEL_NAMESPACE, type LocalMessage, stampNamespace } from "@ryot-io/i18n/message";

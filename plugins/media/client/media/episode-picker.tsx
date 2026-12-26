@@ -7,8 +7,8 @@ import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 
 import { useMediaMessages } from "../messages";
 import { podcastEpisodesQuery } from "../podcast/episodes-query";
+import { type ActivityEpisode, episodeCode, seasonLabel } from "./activity-log/episodes";
 import { activityLogSeasonsQuery, showSeasonChoicesQuery } from "./activity-log/queries";
-import { type ActivityEpisode, episodeCode, seasonLabel } from "./activity-log/state";
 
 export type EpisodePager = {
 	readonly isError: boolean;

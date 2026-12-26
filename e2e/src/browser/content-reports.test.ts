@@ -35,13 +35,13 @@ it.live("reports and hides a shared title until the administrator hides it for e
 		yield* media.getByRole("button", { exact: true, name: "More actions" }).click();
 		yield* media.getByRole("menuitem", { exact: true, name: "Report or hide…" }).click();
 
-		const dialog = page.getByRole("dialog", { name: "Report or hide title" });
+		const dialog = page.getByRole("dialog", { name: "Report or hide item" });
 		yield* dialog.getByText(movieName, { exact: true }).waitFor({ state: "visible" });
 		yield* dialog.getByRole("switch", { name: "Report to your server administrator" }).click();
 		yield* dialog.getByRole("radio", { name: "Sexual content" }).click();
 		yield* dialog.getByLabel("Details").fill(`Explicit poster ${suffix}`);
 		yield* dialog
-			.getByText(/Your server administrator receives this title/)
+			.getByText(/Your server administrator receives this item/)
 			.waitFor({ state: "visible" });
 		yield* dialog.getByRole("button", { exact: true, name: "Hide and report" }).click();
 		const sent = page.getByRole("dialog", { name: "Report sent" });
@@ -51,7 +51,7 @@ it.live("reports and hides a shared title until the administrator hides it for e
 		yield* page.goto(movieUrl);
 		yield* page.getByRole("heading", { level: 1, name: "Item not found" }).waitFor();
 
-		yield* page.goto(`${getFrontendUrl()}/settings/hidden-titles`);
+		yield* page.goto(`${getFrontendUrl()}/settings/hidden-items`);
 		yield* page.getByText(movieName, { exact: true }).waitFor({ state: "visible" });
 		const store = yield* browser.newContext({
 			viewport: { width: 390, height: 844 },
@@ -59,11 +59,11 @@ it.live("reports and hides a shared title until the administrator hides it for e
 		});
 		const mobile = yield* store.newPage;
 		yield* signInThroughHostedOAuth(mobile, reporter.email, reporter.password);
-		yield* mobile.goto(getFrontendUrl() + "/settings/hidden-titles");
-		yield* mobile.getByText("Restricted title", { exact: true }).waitFor();
+		yield* mobile.goto(getFrontendUrl() + "/settings/hidden-items");
+		yield* mobile.getByText("Restricted item", { exact: true }).waitFor();
 		expect(yield* mobile.getByText(movieName).count).toBe(0);
 		yield* page.getByRole("button", { name: `Show ${movieName} again` }).click();
-		yield* page.getByText("No hidden titles", { exact: true }).waitFor({ state: "visible" });
+		yield* page.getByText("No hidden items", { exact: true }).waitFor({ state: "visible" });
 		yield* page.goto(movieUrl);
 		yield* media
 			.getByRole("heading", { level: 1, exact: true, name: movieName })
@@ -79,7 +79,7 @@ it.live("reports and hides a shared title until the administrator hides it for e
 		yield* mobile.goto(getFrontendUrl() + "/instance-admin/reports");
 		yield* mobile.getByLabel("Admin access token").fill(getAdminAccessToken());
 		yield* mobile.getByRole("button", { exact: true, name: "Unlock" }).click();
-		yield* mobile.getByText("Restricted title", { exact: true }).first().waitFor();
+		yield* mobile.getByText("Restricted item", { exact: true }).first().waitFor();
 		expect(yield* mobile.getByText(movieName).count).toBe(0);
 		expect(yield* mobile.getByText("Explicit poster " + suffix).count).toBe(0);
 		const report = admin.getByRole("listitem").filter({ hasText: movieName });

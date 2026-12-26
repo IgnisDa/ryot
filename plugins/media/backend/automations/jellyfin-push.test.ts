@@ -4,6 +4,7 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import type { LogEntry, ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { UTC } from "@ryot-io/plugin-kit/schema";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
 
@@ -92,7 +93,7 @@ const createHost = (options: {
 		log: options.log ?? (() => Effect.succeed(null)),
 		executeRyotql: integrationPushRyotql(options.entity, providerSlugs),
 		getUserPreferences: () =>
-			hostSuccess({ disableIntegrations: options.disableIntegrations ?? false }),
+			hostSuccess({ timeZone: UTC, disableIntegrations: options.disableIntegrations ?? false }),
 		listIntegrations: () =>
 			hostSuccess({
 				items: options.integrations ?? [],

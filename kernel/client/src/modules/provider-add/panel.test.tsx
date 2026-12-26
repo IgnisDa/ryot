@@ -6,6 +6,7 @@ import type {
 	SearchProviderOptionsResponse,
 } from "@ryot-io/contract/modules/entity-providers/schemas";
 import { EntityId, EntitySchemaSlug, SandboxProviderId } from "@ryot-io/contract/schema/brands";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { createRyotQuery, RyotProvider } from "@ryot-io/plugin-client-sdk/react";
 import { createTestRyotClock } from "@ryot-io/plugin-client-sdk/testing";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
@@ -543,6 +544,44 @@ describe("provider search panel", () => {
 						providerId: providers[0].providerId,
 					},
 				]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"retries with the failed action after the preview was opened and closed",
+		() =>
+			Effect.gen(function* () {
+				const asked: (string | undefined)[] = [];
+				renderPanel({
+					initialQuery: "Sample",
+					search: (payload) => Effect.succeed(searchResponse(payload.page)),
+					entryActions: [
+						{ icon: "bookmark", eventSchemaSlug: "planned", label: testMessage("Plan it") },
+					],
+					importEntity: ({ entryEventSchemaSlug }) =>
+						Effect.sync(() => {
+							asked.push(entryEventSchemaSlug);
+							return {
+								status: "failed",
+								message: kernelMessage("client.provider-add.import.failed"),
+							} as const;
+						}),
+				});
+				fireEvent.click(
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Plan it: Result 1" })),
+				);
+				yield* Effect.promise(() => screen.findByRole("button", { name: "Retry adding Result 1" }));
+				fireEvent.click(screen.getByRole("button", { name: "More about Result 1" }));
+				fireEvent.click(
+					yield* Effect.promise(() => screen.findByRole("button", { name: "All results" })),
+				);
+				fireEvent.click(
+					yield* Effect.promise(() =>
+						screen.findByRole("button", { name: "Retry adding Result 1" }),
+					),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(asked).toEqual(["planned", "planned"])));
 			}),
 		testTimeout,
 	);

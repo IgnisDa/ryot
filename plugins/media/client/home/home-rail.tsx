@@ -13,8 +13,8 @@ import { fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { isValidElement, type ReactElement } from "react";
 
+import { mediaActivityProfile } from "../../shared/media-activity-profiles";
 import type { MediaImageAsset } from "../../shared/media-image";
-import { mediaActivityLoggerOf } from "../media/activity-log/loggers";
 import { type MarkableTitle, titleProgress } from "../media/activity-log/title-mark";
 import {
 	mediaArtworkClass,
@@ -127,15 +127,15 @@ function HomeFeature(props: { readonly tile: HomeTile; readonly compact: boolean
 	const text = useMediaMessages();
 	const art = tileArt(tile);
 	const name = useEntityName()(tile.item);
-	const logger = markable && mediaActivityLoggerOf(markable.schemaSlug);
-	const { form, openLog } = useTitleLogForm({ logger, compact, entityId: tile.item.id });
+	const logger = markable && mediaActivityProfile(markable.schemaSlug);
+	const { form, openLog } = useTitleLogForm({ logger, entityId: tile.item.id });
 	const title = markable && { ...markable, name };
 	const progress = title === undefined ? 0 : titleProgress(title);
 	const actions =
 		title === undefined || logger === undefined ? null : (
 			<div className={clsx("flex flex-wrap items-center gap-2", compact || "pt-1")}>
 				<TitleLeadActions title={title} logger={logger} onLog={openLog}>
-					<TitleCardMenu title={title} logger={logger} compact={compact} />
+					<TitleCardMenu title={title} logger={logger} />
 				</TitleLeadActions>
 			</div>
 		);

@@ -48,29 +48,21 @@ import {
 } from "./actions";
 import { toIso } from "./clock";
 import { isReadOnlyFrame } from "./controller";
-import {
-	isWorkoutEditorSaving,
-	type WorkoutEditorContext,
-	type WorkoutEditorSaveResult,
-} from "./controller-types";
+import { isWorkoutEditorSaving, type WorkoutEditorSaveResult } from "./controller-types";
 import { resolveSetRestTime, setExplicitRest, updateOccurrence } from "./draft-ops";
 import { historySetForOccurrence, previousSetIndex } from "./history-model";
 import { previousSetsInput } from "./previous-sets";
-import {
-	type EditorExercise,
-	loadEditorSource,
-	readHistorySets,
-	readPreviousSets,
-} from "./queries";
+import { loadEditorSource, readHistorySets, readPreviousSets } from "./queries";
 import type { InvalidSet } from "./set-grid";
 import { missingMeasurements, startExecution, unconfirmSet } from "./timers";
+import type { useEditorExercises } from "./use-editor-exercises";
+import type { useEditorOverlays } from "./use-editor-overlays";
 import type { useWorkoutEditor } from "./use-workout-editor";
 
 export type SavedEntityId = Extract<
 	WorkoutEditorSaveResult,
 	{ readonly kind: "saved" }
 >["entityId"];
-type Editor = ReturnType<typeof useWorkoutEditor>;
 
 const saveLimitBytes = 64 * 1024;
 
@@ -87,23 +79,17 @@ const checkIssueMessages = {
 } as const satisfies Record<WorkoutEditorValidationIssue["code"], keyof Catalog>;
 
 export function useEditorActions(input: {
-	readonly saved: Editor["saved"];
-	readonly closeMedia: () => void;
-	readonly saving: Editor["saving"];
-	readonly sounds: Editor["sounds"];
-	readonly closeOverlay: () => void;
-	readonly controller: Editor["controller"];
 	readonly draft: undefined | WorkoutEditorDraft;
 	readonly pendingAddExerciseId: string | undefined;
-	readonly context: undefined | WorkoutEditorContext;
-	readonly exercises: undefined | readonly EditorExercise[];
+	readonly session: ReturnType<typeof useWorkoutEditor>;
+	readonly overlays: ReturnType<typeof useEditorOverlays>;
+	readonly exercises: ReturnType<typeof useEditorExercises>;
 	readonly scrollTo: (id: string, contextId?: string) => void;
 	readonly onSaved: undefined | ((entityId: SavedEntityId) => void);
-	/** Told what was picked, so its name shows while the rest of the exercise loads. */
-	readonly onPicked: (exercises: readonly WorkoutExercisePickerResult["items"][number][]) => void;
 }) {
-	const { context, exercises, closeMedia, controller, closeOverlay, draft: editorDraft } = input;
-	const { saved, saving, scrollTo } = input;
+	const { overlays, scrollTo, exercises, draft: editorDraft } = input;
+	const { saved, saving, sounds, controller } = input.session;
+	const { context } = input.session.snapshot;
 	const t = useT();
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
@@ -138,20 +124,17 @@ export function useEditorActions(input: {
 		setMessage(undefined);
 		return controller.change(transform);
 	};
-	const feedback = (sound: Parameters<Editor["sounds"]["play"]>[0]) =>
-		run(input.sounds.play(sound, muted));
+	const feedback = (sound: Parameters<typeof sounds.play>[0]) => run(sounds.play(sound, muted));
 	const hapticFeedback = (kind: "impact" | "selection") =>
 		run(client.device({ kind, action: "haptic" }).pipe(Effect.ignore));
-	const exerciseOf = (occurrence: WorkoutEditorOccurrence) =>
-		exercises?.find(({ id }) => id === occurrence.exerciseId);
 
 	const blocked = (reason: Text) => {
 		setMessage(reason);
-		closeOverlay();
+		overlays.close();
 	};
 	const acknowledgeSave = useEffectEvent(() => {
-		closeMedia();
-		closeOverlay();
+		overlays.closeMedia();
+		overlays.close();
 	});
 	const settled = saved !== undefined && !saving;
 	useEffect(() => {
@@ -162,7 +145,7 @@ export function useEditorActions(input: {
 
 	const rejectSave = (reason: Text | undefined, conflicted: boolean) => {
 		setConflict(conflicted);
-		closeOverlay();
+		overlays.close();
 		setMessage(reason);
 		controller.change((rejected) =>
 			rejected.mode.kind === "live"
@@ -190,7 +173,7 @@ export function useEditorActions(input: {
 								restSettings: latest.context.settings,
 								unitSystem: latest.context.settings.unitSystem,
 								exerciseOverridesById: Object.fromEntries(
-									(exercises ?? []).map((exercise) => [exercise.id, exercise.overrides]),
+									(exercises.data ?? []).map((exercise) => [exercise.id, exercise.overrides]),
 								),
 							},
 						);
@@ -221,7 +204,7 @@ export function useEditorActions(input: {
 				}
 				if (result.kind === "unconfirmed") {
 					setUnconfirmedId(result.submissionId);
-					closeOverlay();
+					overlays.close();
 					return;
 				}
 				if (result.kind === "saved") {
@@ -246,7 +229,7 @@ export function useEditorActions(input: {
 							latest.persistenceError === undefined
 						);
 					},
-					() => Effect.sync(closeOverlay),
+					() => Effect.sync(overlays.close),
 				),
 			),
 		);
@@ -383,7 +366,7 @@ export function useEditorActions(input: {
 				scrollTo(`set-${appendedSets.firstId}`);
 			}
 		}
-		closeOverlay();
+		overlays.close();
 	};
 
 	const prefillFromHistory = (occurrence: WorkoutEditorOccurrence) =>
@@ -432,7 +415,7 @@ export function useEditorActions(input: {
 		if (context === undefined) {
 			return;
 		}
-		input.onPicked(selected);
+		exercises.addPicked(selected);
 		if (replacing !== undefined) {
 			const replacement = selected[0];
 			if (replacement?.kind === undefined || replacement.kind === null) {
@@ -545,7 +528,7 @@ export function useEditorActions(input: {
 		if (context === undefined || local === undefined) {
 			return;
 		}
-		const overrides = exerciseOf(occurrence)?.overrides ?? {};
+		const overrides = exercises.find(occurrence.exerciseId)?.overrides ?? {};
 		const time = schedule.now();
 		setInvalid(undefined);
 		if (set.included) {
@@ -644,7 +627,7 @@ export function useEditorActions(input: {
 					onReloaded();
 					setConflict(false);
 					setMessage(undefined);
-					closeOverlay();
+					overlays.close();
 				}
 			}),
 		);

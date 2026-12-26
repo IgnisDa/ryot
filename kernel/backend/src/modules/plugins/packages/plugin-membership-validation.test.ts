@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import type { PluginMembership } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginMembership } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { it } from "@voila.dev/effect-bun-test";
 import { Effect, Exit } from "effect";

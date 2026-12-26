@@ -6,10 +6,8 @@ import {
 	type ClientRendererDefinition,
 } from "@ryot-io/contract/modules/pages/schemas";
 import { findDependencyCycle } from "@ryot-io/contract/modules/plugins/dependencies";
-import {
-	CLIENT_SECTION_SLOTS,
-	comparePluginRoutePaths,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import { CLIENT_SECTION_SLOTS } from "@ryot-io/contract/modules/plugins/manifest/client";
+import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest/route-paths";
 import {
 	identityTupleKey,
 	pluginPackageKey,

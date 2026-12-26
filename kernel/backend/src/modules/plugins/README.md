@@ -298,7 +298,7 @@ as `WORKSPACE_VERSION`, so they accept the archives built there. Tests provide a
 
 `httpOrigins` lists the origins a plugin's scripts may call, and `server-url` fields of its
 configuration, integration provider settings and import inputs name the servers people enter
-(`pluginNetworkAccess` in `@ryot-io/contract/modules/plugins/manifest`). Manifest validation requires
+(`pluginNetworkAccess` in `@ryot-io/contract/modules/plugins/manifest/network-access`). Manifest validation requires
 every rate-limited origin and OAuth token endpoint to be listed, so the list is the plugin's whole
 outbound surface. Reference validation refuses a `*.` entry whose remaining domain is a public
 suffix (by the public suffix list, private domains included); enforcement is described in the

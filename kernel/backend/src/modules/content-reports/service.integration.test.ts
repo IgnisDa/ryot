@@ -163,7 +163,7 @@ layer(fixtureLayer.pipe(Layer.provide(makeAppConfigLayer())))((test) => {
 	);
 
 	test.effect(
-		"keeps a dismissed title visible and refuses titles that are not shared",
+		"keeps a dismissed item visible and refuses items that are not shared",
 		() =>
 			Effect.gen(function* () {
 				const service = yield* makeContentReportsService;

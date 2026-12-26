@@ -26,6 +26,7 @@ import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-
 import clsx from "clsx";
 import { type ReactNode, useState } from "react";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import type { ShowEpisodeOrder } from "../../shared/show-episode-order";
@@ -38,8 +39,7 @@ import {
 	showSeasonsRecipe,
 } from "../../shared/show-recipes";
 import { MediaChildCreateAction, MediaChildEditAction } from "../entity-editor/edit-action";
-import { logActivitySubmission } from "../media/activity-log/queries";
-import { isSubmitting, type MediaActivityLogger } from "../media/activity-log/state";
+import { isSubmitting, logActivitySubmission } from "../media/activity-log/queries";
 import { type MediaCursorPage, mediaCursorPageError } from "../media/cursor-page-state";
 import { watchEntityItems } from "../media/entity-watch";
 import { createMediaEpisodeCredits } from "../media/episode-credits";
@@ -223,7 +223,7 @@ export function ShowEpisodesTab(props: {
 	readonly compact: boolean;
 	readonly entityId: string;
 	readonly safeAreaTop: number;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly summary: undefined | { readonly isCustom: boolean; readonly nextUp: null | ShowEpisode };
 }) {
 	const text = useMediaMessages();
@@ -364,9 +364,9 @@ function ShowSeasonCheck(props: {
 				/>
 			</SettleOnDone>
 			{saving.error === null ? null : (
-				<p role="alert" className="text-label text-danger">
+				<StatusMessage tone="error" className="text-label">
 					{text("log.save-failed")}
-				</p>
+				</StatusMessage>
 			)}
 		</div>
 	);
@@ -378,7 +378,7 @@ function ShowOrderBrowser(props: {
 	readonly entityId: string;
 	readonly safeAreaTop: number;
 	readonly order: ShowEpisodeOrder;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 }) {
 	const { order } = props;
 	const text = useMediaMessages();
@@ -431,7 +431,7 @@ function ShowSeasonBrowser(props: {
 	readonly seasons: ShowSeasonList;
 	readonly selectedId: null | string;
 	readonly nextUp: null | ShowEpisode;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly currentSeason: null | number;
 	readonly lastSeasonNumber: null | number;
 	readonly onSelect: (seasonId: string) => void;
@@ -496,7 +496,7 @@ function ShowEpisodes(props: {
 	readonly state: ShowSeasonsState;
 	readonly selectedId: null | string;
 	readonly nextUp: null | ShowEpisode;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly currentSeason: null | number;
 	readonly order: null | ShowEpisodeOrder;
 	readonly onSelect: (seasonId: string) => void;
@@ -563,7 +563,7 @@ function ShowEpisodesWithOrder(props: {
 	readonly editable: boolean;
 	readonly safeAreaTop: number;
 	readonly nextUp: null | ShowEpisode;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly currentSeason: null | number;
 	readonly storage: Extract<DeviceStorageState<string>, { readonly status: "ready" }>;
 }) {

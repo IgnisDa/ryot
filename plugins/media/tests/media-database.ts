@@ -1,5 +1,5 @@
 import { foldRollupSlots } from "@ryot-io/contract/modules/events/folds";
-import { projectionKeyValues } from "@ryot-io/contract/modules/plugins/manifest";
+import { projectionKeyValues } from "@ryot-io/contract/modules/plugins/manifest/projections";
 import { stampRyotQLDocument } from "@ryot-io/contract/modules/ryotql/authored";
 import { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";

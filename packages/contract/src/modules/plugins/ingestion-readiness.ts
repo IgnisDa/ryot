@@ -8,7 +8,7 @@ import { IngestionBlockReason, IngestionPlan } from "../imports/ingestion";
 import type { SourcePlan } from "./execution";
 import { selectSourcePlan, sourceRequirements } from "./execution";
 import { SandboxSourceExecutionMetadata } from "./execution-metadata";
-import { PluginOAuthProvider } from "./manifest";
+import { PluginOAuthProvider } from "./manifest/integrations";
 
 export const IngestionReadinessMetadata = Schema.Struct({
 	availableConfigKeys: Schema.Array(Schema.String),

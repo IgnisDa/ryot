@@ -65,7 +65,12 @@ it.live(
 				{ installationId: "installation-1", capabilities: ["scheduled-alerts"] },
 			] as const;
 			const view = render(
-				<DeviceScope scope={scope} catalog={catalog} runtime={runtime} onNavigate={() => {}} />,
+				<DeviceScope
+					scope={scope}
+					catalog={catalog}
+					runtime={runtime}
+					navigation={{ open: () => {}, hrefOf: () => undefined }}
+				/>,
 			);
 			try {
 				yield* runtime
@@ -92,7 +97,7 @@ it.live(
 						catalog={catalog}
 						runtime={runtime}
 						scope={{ ...scope }}
-						onNavigate={() => {}}
+						navigation={{ open: () => {}, hrefOf: () => undefined }}
 					/>,
 				);
 				expect(cancelled).toEqual([]);
@@ -100,8 +105,8 @@ it.live(
 					<DeviceScope
 						catalog={catalog}
 						runtime={runtime}
-						onNavigate={() => {}}
 						scope={{ ...scope, userId: "user-2" }}
+						navigation={{ open: () => {}, hrefOf: () => undefined }}
 					/>,
 				);
 				expect(cancelled).toEqual([1]);

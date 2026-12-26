@@ -4,11 +4,11 @@ import type {
 	AutomationTrigger,
 	AutomationTriggerPayload,
 } from "@ryot-io/contract/modules/automations/lifecycle";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	PluginHook,
 	PluginHookTarget,
-	PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/hooks";
 import {
 	declaredOwnerPluginId,
 	type PluginPackageReference,

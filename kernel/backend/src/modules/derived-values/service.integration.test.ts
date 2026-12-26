@@ -10,7 +10,8 @@ import {
 	type FoldRollups,
 	type FoldSubjectInput,
 } from "@ryot-io/contract/modules/events/folds";
-import type { PluginFoldRollup, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest/folds";
 import {
 	EntityId,
 	EntitySchemaSlug,

@@ -1,6 +1,7 @@
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 
 import { animeRecipes } from "../../../shared/anime-recipes";
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type {
 	MediaActivityEventOf,
 	MediaPresentationDataOf,
@@ -10,7 +11,6 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { animeAiringTrailing, animeUpcomingEpisodes } from "../../anime/sections";
 import { mediaFlatActivityCopy, mediaListStateDetail } from "../../media/activity-copy";
-import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityCountFigure } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaCountFact, mediaCountLabels, type MediaSummaryFact } from "../../media/summary-state";
@@ -48,7 +48,7 @@ export const animeSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects.anime,
 	overviewLeading: mediaTrailersLeading,
 	overviewTrailing: animeAiringTrailing,
-	logActivity: mediaActivityLoggers.anime,
+	logActivity: mediaActivityProfiles.anime,
 	presentationFacts: animePresentationFacts,
 	measureFigure: { value: mediaActivityCountFigure, label: catalogMessage("property.episodes") },
 	creditCopy: {
@@ -58,8 +58,7 @@ export const animeSchema = defineFlatMediaSchema({
 	},
 	activityCopy: (copy) =>
 		mediaFlatActivityCopy<AnimeListStateSnapshot>(copy, {
-			verb: "watch",
-			kind: "anime",
+			...mediaActivityProfiles.anime,
 			snapshot: { source: "anilist", detail: mediaListStateDetail },
 		}),
 });

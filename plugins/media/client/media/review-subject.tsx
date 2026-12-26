@@ -2,15 +2,11 @@ import { useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import { SegmentedControl, Stepper } from "@ryot-io/plugin-ui-sdk";
 
 import type { MediaActivityLogContext } from "../../shared/activity-log-recipes";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { useMediaMessages } from "../messages";
+import { latestPositionIn, parsePositionNumber, positionLogUnit } from "./activity-log/draft";
+import { defaultSeasonNumber } from "./activity-log/episodes";
 import { activityLogContextQuery } from "./activity-log/queries";
-import {
-	defaultSeasonNumber,
-	latestPositionIn,
-	type MediaActivityLogger,
-	parsePositionNumber,
-	positionLogUnit,
-} from "./activity-log/state";
 import { ActivitySeasonSelector, EpisodeChoice } from "./episode-picker";
 import {
 	type ReviewSubjectDraft,
@@ -21,7 +17,7 @@ import {
 const modeDraft = (
 	mode: ReviewSubjectMode,
 	draft: ReviewSubjectDraft,
-	logger: MediaActivityLogger,
+	logger: MediaActivityProfile,
 	context: MediaActivityLogContext,
 ): ReviewSubjectDraft => {
 	if (mode === "position" && logger.family === "positional") {
@@ -45,7 +41,7 @@ const modeDraft = (
 export function ReviewSubjectPicker(props: {
 	readonly entityId: string;
 	readonly draft: ReviewSubjectDraft;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly onChange: (draft: ReviewSubjectDraft) => void;
 }) {
 	const { draft, logger, entityId } = props;
@@ -89,7 +85,7 @@ export function ReviewSubjectPicker(props: {
 function ReviewEpisodeChoice(props: {
 	readonly entityId: string;
 	readonly draft: ReviewSubjectDraft;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly onChange: (draft: ReviewSubjectDraft) => void;
 }) {
 	const { draft, logger, entityId } = props;
@@ -111,7 +107,7 @@ function PositionChoice(props: {
 	readonly draft: ReviewSubjectDraft;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (draft: ReviewSubjectDraft) => void;
-	readonly logger: Extract<MediaActivityLogger, { family: "positional" }>;
+	readonly logger: Extract<MediaActivityProfile, { family: "positional" }>;
 }) {
 	const { draft, logger, context } = props;
 	const text = useMediaMessages();

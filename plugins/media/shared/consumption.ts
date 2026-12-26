@@ -54,18 +54,17 @@ export type MediaProgress = {
 	readonly progressPercent: null | number;
 };
 
-export const progressReachesTotal = (
-	properties: Readonly<Record<string, unknown>>,
-	basis: undefined | ConsumptionBasis,
-	total = basis?.total ?? 0,
-) => {
-	const position = properties["position"];
+/** Whether recorded progress is at the end of what its own consumption basis measures. */
+export const progressReachesTotal = (properties: Readonly<Record<string, unknown>>) => {
+	const { position, progressPercent, consumptionBasis: basis } = properties;
 	return (
-		properties["progressPercent"] === 100 ||
-		(total > 0 &&
+		progressPercent === 100 ||
+		(Schema.is(ConsumptionBasis)(basis) &&
+			basis.total !== undefined &&
+			basis.total > 0 &&
 			Schema.is(MediaPosition)(position) &&
-			basis?.unit === position.unit &&
-			position.position >= total)
+			basis.unit === position.unit &&
+			position.position >= basis.total)
 	);
 };
 

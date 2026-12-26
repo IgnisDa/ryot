@@ -9,7 +9,7 @@ import type {
 	showSeasonEpisodesRecipe,
 	showSeasonsRecipe,
 } from "../../shared/show-recipes";
-import { seasonLabel } from "../media/activity-log/state";
+import { seasonLabel } from "../media/activity-log/episodes";
 import { optionalText } from "../media/activity-timeline";
 import { mediaDateLabel } from "../media/episodes-state";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "../media/query-state";

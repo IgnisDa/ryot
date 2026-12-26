@@ -15,22 +15,22 @@ import { it } from "@voila.dev/effect-bun-test";
 
 const Image = Schema.Struct({ url: Schema.NullOr(Schema.String) });
 
-const bookQuery = defineGraphqlQuery({
-	name: "Book",
+const bedQuery = defineGraphqlQuery({
+	name: "Bed",
 	variables: {
 		id: graphqlVariable("Int!", Schema.Int),
 		language: Schema.optional(graphqlVariable("String", Schema.String)),
 	},
 	result: (variable) =>
 		Schema.Struct({
-			book: graphqlField(
+			bed: graphqlField(
 				Schema.NullOr(
 					Schema.Struct({
 						id: Schema.Int,
 						description: graphqlField(Schema.NullOr(Schema.String), {
 							arguments: { asHtml: true },
 						}),
-						tags: graphqlField(Schema.Struct({ genre: Schema.Array(Schema.String) }), {
+						tags: graphqlField(Schema.Struct({ habit: Schema.Array(Schema.String) }), {
 							scalar: true,
 						}),
 						images: graphqlField(Schema.Array(Image), {
@@ -68,15 +68,15 @@ const responding =
 		});
 
 const endpoint = {
-	label: "Books",
+	label: "Beds",
 	headers: { Authorization: "key" },
-	url: "https://books.example/graphql",
+	url: "https://beds.example/graphql",
 };
 
 describe("defineGraphqlQuery", () => {
 	it("derives the selection, arguments and variables from the schemas", () => {
-		expect(bookQuery.document).toBe(
-			'query Book($id: Int!, $language: String) { book(id: $id) { id description(asHtml: true) tags images(limit: 2, order_by: [{ position: asc }], where: { kind: { _in: ["a", null] }, language: { _eq: $language } }) { url } } }',
+		expect(bedQuery.document).toBe(
+			'query Bed($id: Int!, $language: String) { bed(id: $id) { id description(asHtml: true) tags images(limit: 2, order_by: [{ position: asc }], where: { kind: { _in: ["a", null] }, language: { _eq: $language } }) { url } } }',
 		);
 	});
 });
@@ -88,10 +88,10 @@ describe("graphqlRequest", () => {
 			Effect.gen(function* () {
 				const requests: HttpRequest[] = [];
 				const data = {
-					book: { id: 1, images: [], description: null, tags: { genre: ["Fantasy"] } },
+					bed: { id: 1, images: [], description: null, tags: { habit: ["Climber"] } },
 				};
 				const host = { httpCall: responding({ status: 200, body: { data } }, requests) };
-				expect(yield* graphqlRequest(host, endpoint, bookQuery, { id: 1 })).toEqual(data);
+				expect(yield* graphqlRequest(host, endpoint, bedQuery, { id: 1 })).toEqual(data);
 				const [method, url, options] = requests[0] ?? [];
 				expect([method, url, options?.idempotent, options?.headers]).toEqual([
 					"POST",
@@ -101,8 +101,8 @@ describe("graphqlRequest", () => {
 				]);
 				expect(yield* decodeJson(options?.body)).toEqual({
 					variables: { id: 1 },
-					operationName: "Book",
-					query: bookQuery.document,
+					operationName: "Bed",
+					query: bedQuery.document,
 				});
 			}),
 		testTimeout,
@@ -115,12 +115,12 @@ describe("graphqlRequest", () => {
 				const errors = [{ status: 401, message: "Invalid token" }];
 				for (const status of [200, 401]) {
 					const host = { httpCall: responding({ status, body: { errors, data: null } }) };
-					const error = yield* Effect.flip(graphqlRequest(host, endpoint, bookQuery, { id: 1 }));
+					const error = yield* Effect.flip(graphqlRequest(host, endpoint, bedQuery, { id: 1 }));
 					expect(error).toMatchObject({
 						status,
 						errors,
 						_tag: "GraphqlError",
-						message: "Books GraphQL error: Invalid token",
+						message: "Beds GraphQL error: Invalid token",
 					});
 				}
 			}),
@@ -132,7 +132,7 @@ describe("graphqlRequest", () => {
 		() =>
 			Effect.gen(function* () {
 				const host = { httpCall: responding({ status: 403, body: { error: "denied" } }) };
-				const error = yield* Effect.flip(graphqlRequest(host, endpoint, bookQuery, { id: 1 }));
+				const error = yield* Effect.flip(graphqlRequest(host, endpoint, bedQuery, { id: 1 }));
 				expect(error).toMatchObject({ errors: [], status: 403, message: "HTTP 403" });
 			}),
 		testTimeout,
@@ -143,11 +143,11 @@ describe("graphqlRequest", () => {
 		() =>
 			Effect.gen(function* () {
 				const host = {
-					httpCall: responding({ status: 200, body: { data: { book: { id: "1" } } } }),
+					httpCall: responding({ status: 200, body: { data: { bed: { id: "1" } } } }),
 				};
-				const error = yield* Effect.flip(graphqlRequest(host, endpoint, bookQuery, { id: 1 }));
+				const error = yield* Effect.flip(graphqlRequest(host, endpoint, bedQuery, { id: 1 }));
 				expect(error).toBeInstanceOf(GraphqlResponseError);
-				expect(error.message).toStartWith("Books returned an unexpected Book response");
+				expect(error.message).toStartWith("Beds returned an unexpected Bed response");
 			}),
 		testTimeout,
 	);
@@ -158,7 +158,7 @@ describe("graphqlRequest", () => {
 			Effect.gen(function* () {
 				const failure = { message: "denied", data: { code: "destination-denied" } };
 				const host = { httpCall: () => Effect.fail(failure) };
-				expect(yield* Effect.flip(graphqlRequest(host, endpoint, bookQuery, { id: 1 }))).toBe(
+				expect(yield* Effect.flip(graphqlRequest(host, endpoint, bedQuery, { id: 1 }))).toBe(
 					failure,
 				);
 			}),

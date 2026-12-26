@@ -3,7 +3,7 @@ import {
 	useBackgroundSubmission,
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import type { MenuItem } from "@ryot-io/plugin-ui-sdk";
+import { type MenuItem, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { useState } from "react";
 
 import { catalogMessage } from "../../shared/messages.generated";
@@ -58,9 +58,9 @@ export function useMediaMonitoring(props: {
 		item,
 		error:
 			optimistic !== null && rolledBack ? (
-				<span role="alert" className="text-label text-danger">
+				<StatusMessage tone="error" className="text-label">
 					{text("monitoring.failed")}
-				</span>
+				</StatusMessage>
 			) : null,
 	};
 }

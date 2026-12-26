@@ -5,18 +5,19 @@ export { strictStruct } from "@ryot-io/contract/schema/utils";
 export { roundHalfUp } from "@ryot-io/contract/schema/numeric-normalization";
 export type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
 export { DataRecordEntry } from "@ryot-io/contract/modules/data-records/records";
-export { OperationFollowUps } from "@ryot-io/contract/modules/plugins/follow-ups";
 export { NumericActionInput } from "@ryot-io/contract/modules/applications/schemas";
 export { isEntitled, type Entitlement } from "@ryot-io/contract/schema/entitlement";
 export { UTC, TimeZone, isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
 export { PluginIdentityReference } from "@ryot-io/contract/modules/plugins/references";
+export type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest/folds";
 export type { AuthoredPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
 export { EntitySyncState, EnrichmentState } from "@ryot-io/contract/modules/entities/schemas";
 export { IsoTimestamp, FollowUpInput, NonBlankString, SubmissionEnvelope } from "./submission";
-export type {
-	PluginFoldRollup,
-	EntityArtworkShape,
-} from "@ryot-io/contract/modules/plugins/manifest";
+export type { EntityArtworkShape } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
+export {
+	OperationFollowUps,
+	OperationFollowUpResult,
+} from "@ryot-io/contract/modules/plugins/follow-ups";
 export {
 	JsonValue,
 	isJsonObject,

@@ -14,8 +14,9 @@ import { PropertySchema } from "../../schema/property-schema";
 import { strictStruct } from "../../schema/utils";
 import { ProviderLibraryMembership } from "../entity-providers/schemas";
 import { PluginDraftIdentity } from "../plugins/drafts";
-import { ClientSectionSlot, PluginDependencies } from "../plugins/manifest";
 import { AuthoredPropertySchema } from "../plugins/manifest-text";
+import { ClientSectionSlot } from "../plugins/manifest/client";
+import { PluginDependencies } from "../plugins/manifest/metadata";
 import { PluginPackageReference, SavedViewReference } from "../plugins/references";
 import { PluginMessageCatalogs } from "../plugins/schemas";
 

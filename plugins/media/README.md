@@ -459,7 +459,7 @@ provider says nothing, and a provider refresh fills them:
   dates, counts and lengths, without its name, artwork, description, genres or links. Its detail
   page drops the Overview tab and editing but keeps activity, progress, rating, collections and
   removal. The restriction also hides review text and spoiler flags in event properties. Editing
-  a rating leaves the hidden fields unchanged. Hidden titles and administrator reports use generic
+  a rating leaves the hidden fields unchanged. Hidden items and administrator reports use generic
   labels and omit submitted details for restricted titles.
   Related-title rails, credits, group members and suggestions exclude restricted titles,
   and discovery excludes sexual titles for every client. A title with no classification shows.
@@ -657,9 +657,17 @@ or completions for up to 490 show or podcast episodes of one parent, which leave
 one change set may write; the Log activity sheet sends a longer backfill as consecutive submissions. Completions and progress keep
 an optional `startedOn`; episode batches carry no start or time spent. Dates must satisfy
 `startedOn ≤ finishedOn ≤ submittedAt`; "now" and unknown dates use `submittedAt`. Picked dates are
-day-only by default and keep their `calendarDate`; **Add time** switches the sheet to local date and
+day-only by default and travel as the day itself; **Add time** switches the sheet to local date and
 time inputs in the user's time zone, and a timed entry writes an exact instant without
-`calendarDate`. Time spent and positions in minutes are entered as hours and minutes with the UI SDK
+`calendarDate`.
+
+`shared/activity-day.ts` places activity known only by its day. A finish happens at the end of that day
+in the user's time zone, never after it is saved, so it comes after everything else done that day.
+Unfinished progress stays at UTC midnight. Imports and integrations write every
+such event at its day's UTC midnight with a `calendarDate`; the consumption policy moves the ones
+that finish something and leaves any other instant alone. The shown day is always `calendarDate`.
+
+Time spent and positions in minutes are entered as hours and minutes with the UI SDK
 `DurationField`. Progress on one episode names its parent and counts in minutes of the episode's runtime.
 A finish dated before later progress of its run sends `endsRun`, or is dated afterwards from its saved
 message or an edit; `backend/operations/later-progress.ts` then moves that progress to the finish, because
@@ -693,8 +701,11 @@ its card or page already loads: the next episode or item, or the whole title. Co
 
 The log's output carries `followUps`, which the shell tray offers beside the saved message:
 `media-activity-follow-up` undoes the entry, moves it to another day, rates it (a finished title, a
-full season or a show's last episode), or marks the unwatched episodes before the logged one. It reads
-the events again before writing, so one changed or deleted since is refused. Deleting activity offers an
+full season or a show's last episode), or marks the unwatched episodes before the logged one. Another
+day is offered only when one change set can hold every record it would move. Its
+context keeps every progress and backlog entry the activity moved as it was before the first save. A new
+day places each of them again from there and returns the new context, so Undo restores them after any
+number of changes. It skips records deleted since. Deleting activity offers an
 undo that writes the same records back.
 
 `media-activity-update`, `media-activity-delete`, `media-review-update`, and `media-review-delete`
@@ -716,7 +727,7 @@ its writes as one change set. Inputs carry `submittedAt` and the background subm
 - `shared/media-activity-fields.ts` mirrors the declared event schemas; undeclared fields, and stored
   records carrying keys their schema no longer declares, are refused. Progress takes a position on
   Anime/Manga and a percent elsewhere. Moving a date sets `occurredAt` (and `startedOn` where
-  declared); an unknown date keeps `occurredAt`. Manga progress edits can switch unit, keeping a
+  declared), a day the record already has keeps `occurredAt`, and so does an unknown date. Manga progress edits can switch unit, keeping a
   chapter's volume only while the unit stays chapters.
 - Deletes accept up to 500 unique IDs, read in 100-ID chunks, and delete every ID that resolves in one
   change set. A refusal or conflict leaves every record untouched.

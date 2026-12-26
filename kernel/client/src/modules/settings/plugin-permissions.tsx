@@ -1,5 +1,5 @@
 import { clientCapabilityLabels } from "@ryot-io/contract/modules/plugins/activation-review";
-import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientCapability } from "@ryot-io/contract/modules/plugins/manifest/client";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { RowGroup, StatusMessage, SwitchRow } from "@ryot-io/plugin-ui-sdk";
@@ -12,6 +12,7 @@ import { capabilityDetails } from "#/modules/device/capability-copy";
 import { DeviceService } from "#/modules/device/service";
 import { IosLiveActivitiesService } from "#/modules/ios-live-activities/service";
 import { usePluginDataAccess } from "#/modules/plugins/catalog/data-access";
+import { usePluginCatalog } from "#/modules/plugins/catalog/provider";
 import { devicePermissionKey } from "#/persistence/plugin-permissions";
 import { ClientStorage } from "#/persistence/storage";
 
@@ -28,10 +29,13 @@ export function PluginPermissions(props: {
 	useSyncExternalStore(permissions.subscribe, () => permissions.snapshot(scope));
 	const { dataAllowed, capabilities, installationId } = props.plugin;
 	const dataAccess = usePluginDataAccess();
-	const [chosen, setChosen] = useState(dataAllowed);
+	const { catalog } = usePluginCatalog();
+	const [choice, setChoice] = useState({ catalog, allowed: dataAllowed });
+	// The choice shows until the catalog that carries it arrives, and from then on the catalog does.
+	const choosing = dataAccess.isPending || (choice.catalog === catalog && !dataAccess.isError);
 
 	function setData(allow: boolean) {
-		setChosen(allow);
+		setChoice({ catalog, allowed: allow });
 		dataAccess.set({ allowed: allow, installationIds: [installationId] });
 	}
 
@@ -60,7 +64,7 @@ export function PluginPermissions(props: {
 				<SwitchRow
 					onChange={setData}
 					disabled={dataAccess.isPending}
-					checked={dataAccess.isError ? dataAllowed : chosen}
+					checked={choosing ? choice.allowed : dataAllowed}
 					title={t(kernelMessage("client.permissions.access"))}
 					description={t(kernelMessage("client.permissions.access-detail"))}
 				/>

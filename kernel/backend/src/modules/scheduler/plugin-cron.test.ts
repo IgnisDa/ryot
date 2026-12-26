@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 
-import type { PluginCron, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginCron } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import { PluginPackageId, SandboxScriptId, UserId } from "@ryot-io/contract/schema/brands";
 import {
 	emptySandboxExecutionMetadata,

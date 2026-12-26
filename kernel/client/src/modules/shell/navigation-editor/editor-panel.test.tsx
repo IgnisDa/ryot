@@ -66,9 +66,9 @@ const arrangement = {
 	catalog: [
 		destination("seedlings", "Seedlings"),
 		destination("harvests", "Harvests"),
-		tracker("movies", "Movies"),
+		tracker("plants", "Plants"),
 		destination("garden", "Garden"),
-		tracker("books", "Books"),
+		tracker("beds", "Beds"),
 	],
 };
 
@@ -83,14 +83,14 @@ it.live("offers trackers first and keeps other pages under More pages", () =>
 		yield* Effect.addFinalizer(() => Effect.promise(view.dispose));
 		const heading = yield* Effect.promise(() => screen.findByRole("heading", { name: "Trackers" }));
 		const [trackers] = within(heading.parentElement ?? document.body).getAllByRole("list");
-		expect(addableNames(trackers)).toEqual(["Movies", "Books"]);
+		expect(addableNames(trackers)).toEqual(["Plants", "Beds"]);
 		expect(screen.queryByRole("button", { name: "Add Harvests" })).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "More pages" }));
 		yield* Effect.promise(() => screen.findByRole("button", { name: "Add Harvests" }));
 		expect(screen.getByRole("button", { name: "Add Garden" })).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "Add Books" }));
-		expect(screen.getByRole("button", { name: "Remove Books" })).toBeTruthy();
-		expect(addableNames(trackers)).toEqual(["Movies"]);
+		fireEvent.click(screen.getByRole("button", { name: "Add Beds" }));
+		expect(screen.getByRole("button", { name: "Remove Beds" })).toBeTruthy();
+		expect(addableNames(trackers)).toEqual(["Plants"]);
 	}),
 );
 
@@ -107,7 +107,7 @@ it.live("starts a new tracker and links to tracker management until there are ed
 		expect(screen.getByRole("link", { name: "Manage trackers" }).getAttribute("href")).toBe(
 			"/trackers",
 		);
-		fireEvent.click(screen.getByRole("button", { name: "Add Books" }));
+		fireEvent.click(screen.getByRole("button", { name: "Add Beds" }));
 		expect(screen.queryByRole("link", { name: "Manage trackers" })).toBeNull();
 	}),
 );

@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginFoldRollup } from "@ryot-io/contract/modules/plugins/manifest/folds";
 import type { AppPropertyDefinition } from "@ryot-io/contract/schema/property-schema";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { assert } from "@ryot-io/testing/assert";

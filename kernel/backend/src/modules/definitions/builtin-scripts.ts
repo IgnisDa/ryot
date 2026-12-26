@@ -1,4 +1,4 @@
-import type { PluginHookTarget } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginHookTarget } from "@ryot-io/contract/modules/plugins/manifest/hooks";
 
 import dataJsonChunks from "./kernel-scripts/data-json-chunks.sandbox";
 import dataJson from "./kernel-scripts/data-json.sandbox";

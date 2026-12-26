@@ -57,6 +57,12 @@ const workoutOccurrence = (clientId: string, overrides: Record<string, unknown> 
 	...overrides,
 });
 
+const superset = (...occurrenceIds: string[]) => ({
+	occurrenceIds,
+	color: "blue",
+	clientId: "group-1",
+});
+
 const workoutDraft = (overrides: Record<string, unknown> = {}): Effect.Effect<WorkoutEditorDraft> =>
 	Schema.decodeUnknownEffect(WorkoutEditorDraftSchema)({
 		startedAt,
@@ -568,6 +574,27 @@ describe("workout editor actions", () => {
 						occurrenceIds: ["remove-occurrence", "keep-occurrence"],
 					},
 				]);
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"rejoins a restored exercise to its superset as it is now",
+		() =>
+			Effect.gen(function* () {
+				const original = yield* workoutDraft({
+					supersets: [superset("removed", "leaves", "stays")],
+					occurrences: ["removed", "leaves", "stays", "joins"].map((id) => workoutOccurrence(id)),
+				});
+				const removed = removeWorkoutItems(original, ["removed"], []);
+				const restoredSupersets = (supersets: typeof original.supersets) =>
+					restoreWorkoutOccurrence({ ...removed, supersets }, original, "removed").supersets;
+
+				expect(restoredSupersets(removed.supersets)).toEqual(original.supersets);
+				expect(restoredSupersets([{ ...superset("stays", "joins"), color: "crimson" }])).toEqual([
+					{ ...superset("removed", "stays", "joins"), color: "crimson" },
+				]);
+				expect(restoredSupersets([])).toEqual([]);
 			}),
 		testTimeout,
 	);

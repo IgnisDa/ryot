@@ -22,7 +22,7 @@ export const SubmissionEnvelope = Schema.Struct({
 	submissionId: NonBlankString.pipe(Schema.check(Schema.isMaxLength(96))),
 });
 
-/** What the client sends the operation named by `followUps`, with every event saved so far. */
+/** What the client sends the operation named by `followUps`, with every event created so far. */
 export const FollowUpInput = Schema.Struct({
 	...SubmissionEnvelope.fields,
 	context: JsonValue,

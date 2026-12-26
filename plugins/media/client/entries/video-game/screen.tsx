@@ -7,6 +7,7 @@ import type { Recipe } from "@ryot-io/plugin-kit/ryotql";
 import { compareCodeUnits } from "@ryot-io/plugin-kit/schema";
 import { formatDuration } from "@ryot-io/plugin-ui-sdk";
 
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
@@ -14,7 +15,6 @@ import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { videoGameRelationKinds } from "../../../shared/video-game";
 import { videoGameDerivativesRecipe, videoGameRecipes } from "../../../shared/video-game-recipes";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { mediaCursorPageError } from "../../media/cursor-page-state";
 import { MediaCursorPages } from "../../media/cursor-pages";
@@ -209,9 +209,9 @@ export const videoGameSchema = defineFlatMediaSchema({
 	aspect: mediaSchemaAspects["video-game"],
 	overviewTrailing: videoGameOverviewTrailing,
 	presentationFacts: videoGamePresentationFacts,
-	logActivity: mediaActivityLoggers["video-game"],
+	logActivity: mediaActivityProfiles["video-game"],
 	group: { actionLabel: catalogMessage("group.view-franchise") },
-	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "play", kind: "video_game" }),
+	activityCopy: (copy) => mediaFlatActivityCopy(copy, mediaActivityProfiles["video-game"]),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
 		people: catalogMessage("credits.cast-credits"),

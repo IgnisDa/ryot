@@ -1,3 +1,4 @@
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type {
 	MediaActivityOf,
 	MediaPresentationDataOf,
@@ -7,8 +8,7 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { showRecipes } from "../../../shared/show-recipes";
 import { mediaEpisodicActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLoggers } from "../../media/activity-log/loggers";
-import { seasonMessage } from "../../media/activity-log/state";
+import { seasonMessage } from "../../media/activity-log/episodes";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,
@@ -91,12 +91,12 @@ export const showSchema = defineEpisodicMediaSchema({
 	aspect: mediaSchemaAspects.show,
 	episodeOrigin: showEpisodeOriginLabel,
 	overviewLeading: mediaTrailersLeading,
-	logActivity: mediaActivityLoggers.show,
+	logActivity: mediaActivityProfiles.show,
 	presentationFacts: showPresentationFacts,
 	presentationDetail: showPresentationDetail,
 	overviewTrailing: mediaWatchProvidersTrailing((summary) => summary),
 	activityCopy: (copy) =>
-		mediaEpisodicActivityCopy(copy.text, { kind: "show", verb: "watch", watched: "watched" }),
+		mediaEpisodicActivityCopy(copy.text, { ...mediaActivityProfiles.show, watched: "watched" }),
 	episodeOrder: (episode) => [
 		isSpecialsSeason(episode) ? 1 : 0,
 		episode.seasonNumber,

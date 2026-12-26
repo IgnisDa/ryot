@@ -6,7 +6,7 @@ import {
 	column,
 	defineRecipe,
 	eq,
-	isNotNull,
+	inArray,
 	literal,
 	MAX_PAGE_ROWS,
 	parameters,
@@ -50,10 +50,21 @@ const libraryIdParameters = parameters({
 			label: catalogMessage("query-parameter.id"),
 			description: "Schema of the provider's entries",
 		},
+		externalIds: {
+			type: "array",
+			validation: { required: true },
+			label: catalogMessage("query-parameter.id"),
+			description: "The provider's IDs of the entries to read",
+			items: {
+				type: "string",
+				description: "Provider ID",
+				label: catalogMessage("query-parameter.id"),
+			},
+		},
 	},
 });
 
-/** The server's own entries of one schema, which every account shares. */
+/** The server's own entries with these external IDs, which every account shares. */
 export const libraryIdsRecipe = (() => {
 	const entity = table("entity", "libraryEntry");
 	return defineRecipe({
@@ -68,7 +79,7 @@ export const libraryIdsRecipe = (() => {
 					externalId: selectedField(column(entity, "externalId"), Schema.String),
 				},
 				where: and(
-					isNotNull(column(entity, "externalId")),
+					inArray(column(entity, "externalId"), libraryIdParameters.list("externalIds")),
 					eq(column(entity, "ownership"), literal("global")),
 					schemaOwnerPredicate(entity, "entitySchemaPluginId", { kind: "self" }),
 					eq(column(entity, "entitySchemaSlug"), libraryIdParameters.value("entitySchemaSlug")),

@@ -24,18 +24,16 @@ import {
 	destinationOptions,
 	everyDestination,
 	idleGroups,
-	type LibraryCommit,
-	type LibraryView,
-	libraryViews,
 	loggedOptions,
 	logOptions,
-	runLibrarySearch,
 	scopeCoverage,
 	withinScope,
 } from "#/modules/command-center/model";
 import { type RecentDestination, recordRecent } from "#/modules/command-center/recents";
 import { dailyActions } from "#/modules/home/daily-actions";
 import { recentMomentsQuery } from "#/modules/home/journal-service";
+import { type LibraryCommit, runLibrarySearch } from "#/modules/library-search/search";
+import { type LibraryView, libraryViews } from "#/modules/library-search/views";
 import { LibraryAdd, useLibraryDestinations } from "#/modules/provider-add/library";
 import { ClientStorage } from "#/persistence/storage";
 import type { ClientRuntime } from "#/runtime";

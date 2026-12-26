@@ -58,12 +58,25 @@ export const EpisodicLifecycleStateSchema = Schema.Literals([
 ]);
 
 /** A title's length in minutes, whichever property its type keeps it in. */
-export const titleMinutes = (entity: TableReference) =>
+const titleMinutes = (entity: TableReference) =>
 	coalesce(
 		propertyNumber(entity, "runtime"),
 		propertyNumber(entity, "lengthMinutes"),
 		round(divide(propertyNumber(entity, "duration"), literal(60))),
 	);
+
+/** What a title's progress can be measured against, null where its type has no such length. */
+export const titleTotalsSelection = (entity: TableReference) => {
+	const total = (property: string) =>
+		selectedField(propertyNumber(entity, property), Schema.NullOr(Schema.Finite));
+	return {
+		pages: total("pages"),
+		volumes: total("volumes"),
+		episodes: total("episodes"),
+		chapters: total("chapters"),
+		runtime: selectedField(titleMinutes(entity), Schema.NullOr(Schema.Finite)),
+	};
+};
 
 export type EpisodicLifecycleState = Schema.Schema.Type<typeof EpisodicLifecycleStateSchema>;
 

@@ -1,7 +1,5 @@
-import {
-	type PluginManifest,
-	pluginNetworkAccess,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { pluginNetworkAccess } from "@ryot-io/contract/modules/plugins/manifest/network-access";
 import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
 import type { PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { eq, sql } from "drizzle-orm";

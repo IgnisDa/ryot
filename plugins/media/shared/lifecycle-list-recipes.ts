@@ -42,7 +42,7 @@ import {
 import { MediaPosition } from "./consumption";
 import { syncedMediaPresentationSelection } from "./entity-presentations";
 import { libraryLinkExists, libraryLinkJoin, type Table } from "./entity-selections";
-import { episodicEpisodeSelection } from "./episodic-recipes";
+import { episodicEpisodeSelection } from "./episodic-selections";
 import { librarySummary, storedLibraryProjection } from "./library-summary";
 import {
 	type EpisodicKindConfig,
@@ -54,6 +54,7 @@ import {
 	podcastEpisodicKindConfig,
 	type ScalarExpression,
 	showEpisodicKindConfig,
+	titleTotalsSelection,
 } from "./lifecycle-expressions";
 import { builtinMediaEntitySchemaSlugs, flatMediaSchemaSlugs } from "./media-schema-slugs";
 import { catalogMessage } from "./messages.generated";
@@ -224,7 +225,7 @@ export type EpisodicByLifecycleStateResult = Recipe.Success<
 >;
 /**
  * In-library flat media of every builtin schema in one of `states`, most recent lifecycle activity
- * first, with the current run's progress, or the position of a newer list-state snapshot.
+ * first, with its lengths and the current run's progress, or the position of a newer list-state snapshot.
  */
 export const flatByLifecycleStateRecipe = (input: {
 	readonly reference: PluginIdentityReference;
@@ -274,6 +275,7 @@ export const flatByLifecycleStateRecipe = (input: {
 				),
 				selection: {
 					...syncedMediaPresentationSelection(entity),
+					...titleTotalsSelection(entity),
 					state: selectedField(library.state, MediaLifecycleStateSchema),
 					latestActivityAt: selectedField(library.lastActivityAt, Schema.NullOr(IsoDateString)),
 					...mediaProgressSelection(lifecycle),

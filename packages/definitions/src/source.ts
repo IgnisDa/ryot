@@ -7,16 +7,16 @@ import {
 	type EntitySchemaBrowse,
 	resolveBrowseField,
 } from "@ryot-io/contract/modules/filters/browse";
-import type {
-	EntityEditorDeclaration,
-	PluginEntityEditor,
-	PluginManifest,
-	PluginProjection,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import {
 	type ManifestText,
 	stampPropertySchema,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type {
+	EntityEditorDeclaration,
+	PluginEntityEditor,
+} from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
+import type { PluginProjection } from "@ryot-io/contract/modules/plugins/manifest/projections";
 import { providerOperationScriptSlug } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import {
 	type DeclaredEntitySchemaReference,

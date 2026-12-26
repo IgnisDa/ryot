@@ -63,7 +63,7 @@ export const contentReport = snakeCase.table(
 	],
 );
 
-/** A title hidden from one person, or from everyone when `user_id` is null. */
+/** An item hidden from one person, or from everyone when `user_id` is null. */
 export const hiddenEntity = snakeCase.table(
 	"hidden_entity",
 	{

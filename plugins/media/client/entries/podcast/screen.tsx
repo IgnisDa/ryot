@@ -1,3 +1,4 @@
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type {
 	MediaActivityOf,
 	MediaPresentationDataOf,
@@ -7,7 +8,6 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import { podcastRecipes } from "../../../shared/podcast-recipes";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaEpisodicActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import {
 	type MediaEpisodicCoverage,
 	mediaEpisodicCoveragePercent,
@@ -84,12 +84,12 @@ export const podcastSchema = defineEpisodicMediaSchema({
 	coverage: podcastActivityCoverage,
 	aspect: mediaSchemaAspects.podcast,
 	episodeOrigin: podcastEpisodeOriginLabel,
-	logActivity: mediaActivityLoggers.podcast,
+	logActivity: mediaActivityProfiles.podcast,
 	presentationFacts: podcastPresentationFacts,
 	presentationDetail: podcastPresentationDetail,
 	episodeOrder: (episode) => [episode.episodeNumber],
 	activityCopy: (copy) =>
-		mediaEpisodicActivityCopy(copy.text, { verb: "listen", kind: "podcast", watched: "played" }),
+		mediaEpisodicActivityCopy(copy.text, { ...mediaActivityProfiles.podcast, watched: "played" }),
 	creditCopy: {
 		people: catalogMessage("credits.hosts-guests"),
 		notice: catalogMessage("credits.notice.podcast"),

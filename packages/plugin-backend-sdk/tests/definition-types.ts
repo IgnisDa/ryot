@@ -106,7 +106,7 @@ const totalsContract = defineQueryContract({
 		fields: {
 			kind: {
 				type: "string",
-				defaultValue: "book",
+				defaultValue: "bed",
 				label: { key: "kind" },
 				description: "Item kind",
 			},

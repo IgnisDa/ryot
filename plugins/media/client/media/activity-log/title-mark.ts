@@ -1,23 +1,26 @@
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { roundHalfUp } from "@ryot-io/plugin-kit/schema";
 
-import type { MediaItemUnit, MediaPosition } from "../../../shared/consumption";
+import type { ConsumptionUnit, MediaItemUnit, MediaPosition } from "../../../shared/consumption";
 import type { EpisodicLifecycleState } from "../../../shared/lifecycle-expressions";
+import type { MediaActivityEntry } from "../../../shared/media-activity-operations";
+import type { MediaActivityProfile } from "../../../shared/media-activity-profiles";
 import { catalogMessage } from "../../../shared/messages.generated";
-import {
-	type ActivityEntryDraft,
-	activityProgressUnit,
-	episodeCodeMessage,
-	type MediaActivityLogger,
-	positionLogUnit,
-	savedAmountMessage,
-} from "./state";
+import { activityProgressUnit, positionLogUnit, unitAmount } from "./draft";
+import { episodeCodeMessage } from "./episodes";
+import { savedAmountMessage } from "./labels";
 
 /** One press that saves activity: what it says before and after, and what it saves. */
 export type TitleMark = {
 	readonly saved: LocalMessage;
 	readonly action: LocalMessage;
-	readonly entry: ActivityEntryDraft;
+	readonly entry: MediaActivityEntry;
+};
+
+/** The unit and total a quick update of a long title counts in, and how far along it is. */
+export type TitleAmount = {
+	readonly unit: "pages" | "minutes";
+	readonly total: number | undefined;
+	readonly current: number | undefined;
 };
 
 /**
@@ -28,8 +31,8 @@ export type TitleLead =
 	| { readonly kind: "log" }
 	| { readonly kind: "mark"; readonly mark: TitleMark }
 	| { readonly kind: "finish"; readonly finish: TitleMark }
-	| { readonly kind: "update"; readonly finish: TitleMark }
-	| { readonly kind: "start"; readonly start: TitleMark; readonly finish: TitleMark };
+	| { readonly kind: "start"; readonly start: TitleMark; readonly finish: TitleMark }
+	| { readonly kind: "update"; readonly finish: TitleMark; readonly amount: TitleAmount };
 
 /** What a title's marks are worked out from; cards and title pages already load all of it. */
 export type MarkableTitle = TitleTotals & {
@@ -52,35 +55,34 @@ type TitleTotals = {
 	readonly [Total in "pages" | "runtime" | MediaItemUnit]?: null | number | undefined;
 };
 
-const longKinds: ReadonlySet<string> = new Set([
-	"book",
-	"audiobook",
-	"comic_book",
-	"video_game",
-	"visual_novel",
-]);
+const totalIn = (
+	title: MarkableTitle,
+	unit: ConsumptionUnit,
+	field: keyof TitleTotals,
+): number | undefined =>
+	title[field] ?? (title.position?.unit === unit ? (title.positionTotal ?? undefined) : undefined);
 
 const completeMark = (
-	logger: MediaActivityLogger,
+	logger: MediaActivityProfile,
 	title: Pick<MarkableTitle, "id" | "name">,
 	action: LocalMessage,
 ): TitleMark => ({
 	action,
 	entry: { kind: "complete", entityId: title.id, when: { kind: "now" } },
-	saved: catalogMessage("log.success.finished", { name: title.name, verb: logger.copy.verb }),
+	saved: catalogMessage("log.success.finished", { name: title.name, verb: logger.verb }),
 });
 
 const positionMark = (
-	logger: Extract<MediaActivityLogger, { readonly family: "positional" }>,
+	logger: Extract<MediaActivityProfile, { readonly family: "positional" }>,
 	title: MarkableTitle,
 ): TitleMark => {
-	const { verb } = logger.copy;
+	const { verb } = logger;
 	const unit = positionLogUnit(logger, title.position?.unit);
 	const latest = title.position?.unit === unit ? title.position.position : 0;
-	const total = title[unit] ?? title.positionTotal ?? null;
+	const total = totalIn(title, unit, unit);
 	const position = Math.floor(latest) + 1;
 	const action = catalogMessage("log.quick.position-label", { unit, verb, position });
-	if (total !== null && position >= total) {
+	if (total !== undefined && position >= total) {
 		return completeMark(
 			logger,
 			title,
@@ -100,8 +102,8 @@ const positionMark = (
 };
 
 /** What the check on a title saves: its next episode, or the whole title. Finished titles have none. */
-export const titleMark = (logger: MediaActivityLogger, title: MarkableTitle): null | TitleMark => {
-	const { verb } = logger.copy;
+export const titleMark = (logger: MediaActivityProfile, title: MarkableTitle): null | TitleMark => {
+	const { verb } = logger;
 	if (logger.family === "show" || logger.family === "podcast") {
 		const { nextUp } = title;
 		if (nextUp === null || nextUp === undefined) {
@@ -141,9 +143,25 @@ const isUnderway = (title: MarkableTitle) =>
 	title.state === "in_progress" ||
 	(title.state === "on_hold" && ((title.position ?? null) !== null || titleProgress(title) > 0));
 
-export const titleLead = (logger: MediaActivityLogger, title: MarkableTitle): TitleLead => {
-	const { verb } = logger.copy;
-	const long = logger.family === "flat" && longKinds.has(logger.copy.kind);
+const titleAmount = (
+	logger: MediaActivityProfile,
+	title: MarkableTitle,
+): undefined | TitleAmount => {
+	const progress = activityProgressUnit(logger);
+	if (progress === undefined) {
+		return undefined;
+	}
+	const { unit, field } = progress;
+	return {
+		unit,
+		total: totalIn(title, unit, field),
+		current: title.position?.unit === unit ? title.position.position : undefined,
+	};
+};
+
+export const titleLead = (logger: MediaActivityProfile, title: MarkableTitle): TitleLead => {
+	const { verb } = logger;
+	const long = logger.family === "flat" && logger.long === true;
 	if (title.state === "complete" && logger.family === "flat" && !long) {
 		return {
 			kind: "mark",
@@ -159,7 +177,8 @@ export const titleLead = (logger: MediaActivityLogger, title: MarkableTitle): Ti
 	}
 	const finish = { ...mark, action: catalogMessage("log.intent", { intent: "finished" }) };
 	if (isUnderway(title)) {
-		return { finish, kind: logger.copy.kind === "video_game" ? "finish" : "update" };
+		const amount = titleAmount(logger, title);
+		return amount === undefined ? { finish, kind: "finish" } : { finish, amount, kind: "update" };
 	}
 	return {
 		finish,
@@ -172,46 +191,27 @@ export const titleLead = (logger: MediaActivityLogger, title: MarkableTitle): Ti
 	};
 };
 
-/** The unit and total a quick update of a long title counts in; percent when it has no unit. */
-export const updateAmount = (logger: MediaActivityLogger, title: MarkableTitle) => {
-	const unit = activityProgressUnit(logger);
-	const { position } = title;
-	if (unit === undefined) {
-		const percent = title.progressPercent ?? undefined;
-		return {
-			total: 100,
-			unit: "percent" as const,
-			current: percent === undefined ? undefined : roundHalfUp(percent, 2),
-		};
-	}
-	return {
-		unit: unit.unit,
-		total: title[unit.field] ?? undefined,
-		current: position?.unit === unit.unit ? position.position : undefined,
-	};
+/** The amount typed into a quick update, or `undefined` when it cannot be saved. */
+export const parseTitleAmount = (draft: string) => {
+	const amount = unitAmount(draft);
+	return amount === 0 ? undefined : amount;
 };
 
 export const updateMark = (
-	logger: MediaActivityLogger,
 	title: MarkableTitle,
-	amount: number,
+	{ unit, total }: TitleAmount,
+	position: number,
 	finish: TitleMark,
-): TitleMark => {
-	const { unit, total } = updateAmount(logger, title);
-	if (total !== undefined && amount >= total) {
-		return finish;
-	}
-	const progress = { kind: "progress", entityId: title.id, when: { kind: "now" } } as const;
-	const action = catalogMessage("log.submit.save-progress");
-	return unit === "percent"
-		? {
-				action,
-				entry: { ...progress, progressPercent: amount },
-				saved: catalogMessage("log.success.percent", { percent: amount / 100 }),
-			}
+): TitleMark =>
+	total !== undefined && position >= total
+		? finish
 		: {
-				action,
-				saved: savedAmountMessage(unit, amount),
-				entry: { ...progress, position: { unit, position: amount } },
+				saved: savedAmountMessage(unit, position),
+				action: catalogMessage("log.submit.save-progress"),
+				entry: {
+					kind: "progress",
+					entityId: title.id,
+					when: { kind: "now" },
+					position: { unit, position },
+				},
 			};
-};

@@ -12,7 +12,8 @@ type InlineDocument = Extract<ExecutionRequest["source"], { kind: "inline" }>["d
 /**
  * Documents a client sent before, so it can name them by fingerprint instead of uploading them again.
  * Each account has its own, because the client picks the fingerprint. The least recently used go
- * first, and a client whose document is gone sends it once more.
+ * first, and a client whose document is gone sends it once more. One larger than the capacity is not
+ * kept, since it would push out every other one.
  */
 export const makeRememberedDocuments = (capacity = MAX_REMEMBERED_CHARACTERS) => {
 	let held = 0;
@@ -24,6 +25,9 @@ export const makeRememberedDocuments = (capacity = MAX_REMEMBERED_CHARACTERS) =>
 	const remember = (key: string, document: InlineDocument) => {
 		forget(key);
 		const size = JSON.stringify(document).length;
+		if (size > capacity) {
+			return;
+		}
 		documents.set(key, { size, document });
 		held += size;
 		for (const oldest of documents.keys()) {

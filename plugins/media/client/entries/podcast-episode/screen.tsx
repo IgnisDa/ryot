@@ -1,8 +1,8 @@
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
 
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import { podcastEpisodeRecipe } from "../../../shared/podcast-recipes";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
-import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { createMediaEntityQuery } from "../../media/detail-queries";
 import { openedEpisodePage } from "../../media/opened-child-page";
 import { PODCAST_EPISODE_RENDER } from "../../podcast/episodes";
@@ -10,7 +10,7 @@ import { podcastSchema } from "../podcast/screen";
 
 export default openedEpisodePage({
 	render: PODCAST_EPISODE_RENDER,
-	logger: mediaActivityLoggers.podcast,
+	logger: mediaActivityProfiles.podcast,
 	query: createMediaEntityQuery(podcastEpisodeRecipe, () => []),
 	parent: {
 		Screen: podcastSchema.Screen,

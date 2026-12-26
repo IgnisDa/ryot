@@ -1,5 +1,5 @@
-import { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest";
 import { stampPropertySchema } from "@ryot-io/contract/modules/plugins/manifest-text";
+import { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest/config-schema";
 import {
 	PluginInstallationHealth,
 	PluginInstallationIncompatibilityReason,

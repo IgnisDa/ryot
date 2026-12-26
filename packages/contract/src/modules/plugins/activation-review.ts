@@ -6,8 +6,8 @@ import { Match } from "effect";
 import type { SandboxHostCapability } from "../scripts/wire";
 import type { PluginAuthorityChange } from "./authority";
 import { ANY_HTTPS_ORIGIN } from "./http-origins";
-import type { PluginClientCapability } from "./manifest";
 import type { AuthoredSchemaText } from "./manifest-text";
+import type { PluginClientCapability } from "./manifest/client";
 import type { PluginPackageReference } from "./references";
 import type { PluginActivationReview } from "./schemas";
 

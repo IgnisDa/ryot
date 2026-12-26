@@ -5,7 +5,7 @@ import type {
 	AutomationTriggerPayload,
 	LifecycleCommand,
 } from "@ryot-io/contract/modules/automations/lifecycle";
-import type { PluginMembership } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginMembership } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import {
 	EntityId,
 	EntitySchemaSlug,

@@ -158,6 +158,7 @@ function NumberControl(props: {
 	readonly label: Text;
 	readonly value: string;
 	readonly whole: boolean;
+	readonly secret: boolean;
 	readonly onChange: (value: SchemaFormValue) => void;
 }) {
 	const [draft, setDraft] = useState<string>();
@@ -167,6 +168,8 @@ function NumberControl(props: {
 			aria-label={props.label}
 			value={draft ?? props.value}
 			onBlur={() => setDraft(undefined)}
+			type={props.secret ? "password" : "text"}
+			autoComplete={props.secret ? "off" : undefined}
 			inputMode={props.whole ? "numeric" : "decimal"}
 			onChange={(event) => {
 				const text = event.currentTarget.value;
@@ -681,6 +684,7 @@ function NodeControl(props: NodeProps) {
 						value={value}
 						label={field.label}
 						onChange={props.onChange}
+						secret={property.secret === true}
 						whole={property.type === "integer"}
 					/>
 				);

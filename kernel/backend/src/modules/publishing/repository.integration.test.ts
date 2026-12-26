@@ -211,11 +211,11 @@ layer(revisionDatabaseLayer)((test) => {
 					db.transaction(repo.makePublic(user, page, to, `${page}-key`));
 				expect(yield* claim(owner, "mine", address("maya"))).toBe(true);
 				expect(yield* claim(owner, "second", address("maya"))).toBe(false);
-				expect(yield* claim(owner, "second", address("other", "books"))).toBe(false);
-				expect(yield* claim(owner, "second", address("maya", "books"))).toBe(true);
-				expect(yield* claim(recipient, "theirs", address("maya", "films"))).toBe(false);
-				expect((yield* repo.resolvePublic("/@maya/books", false))?.title).toBe("second");
-				expect(yield* repo.resolvePublic("/@maya/books", true)).toBeUndefined();
+				expect(yield* claim(owner, "second", address("other", "beds"))).toBe(false);
+				expect(yield* claim(owner, "second", address("maya", "beds"))).toBe(true);
+				expect(yield* claim(recipient, "theirs", address("maya", "plants"))).toBe(false);
+				expect((yield* repo.resolvePublic("/@maya/beds", false))?.title).toBe("second");
+				expect(yield* repo.resolvePublic("/@maya/beds", true)).toBeUndefined();
 			}),
 		testTimeout,
 	);

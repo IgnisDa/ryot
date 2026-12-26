@@ -169,10 +169,11 @@ twelve with follow-ups; failures stay until dismissed. `background-operation-set
 accepting document only while its bridge session is active and the document has not been replaced.
 
 A successful result may carry `followUps` (`OperationFollowUps` in `@ryot-io/contract`): what a person
-can still do about the activity just saved. The tray keeps the entry open while a person hovers or
-focuses it and offers Undo, Change date, a star rating and one plugin-worded action. Choosing one
+can still do about the activity just saved. The tray keeps the entry open while a person hovers,
+focuses it or picks a date, and offers Undo, Change date, a star rating and one plugin-worded action. Choosing one
 invokes the operation `followUps` names, in the same entry and under a new idempotency key, with its opaque
-`context`, the action and every event ID the entry has committed so far. The tray knows nothing else
+`context`, the action and the ID of every event the entry has created so far; a result with a
+`followUpContext` replaces that context for the next action. The tray knows nothing else
 about the activity; a result whose `followUps` does not decode offers none.
 
 The shell renders the tray through the UI SDK `ActivityTray`: a bottom-right stack on desktop and a
@@ -330,8 +331,13 @@ Overlay dismissal follows ownership:
 - Every overlay registers a back interceptor: dialogs, sheets, drawers, menus and selects.
   Android hardware Back, the overlay edge-swipe and the browser's Back close the topmost one before
   history is popped, including at a destination root. `BackClosesOverlays` is the root route's
-  blocker for the browser's Back. A browser reports Back only between steps of one document, so it
-  also puts a step below the first page of a visit once something opens there.
+  blocker for the browser's Back.
+- A browser reports Back only between steps of one document, so `createVisitHistory` keeps a copy
+  of a visit's first page one step below it. Reaching the copy closes the topmost overlay and returns
+  to the page, or carries on out of the app. The copy is added when something opens on the first page
+  or the page is left for another, so it never discards steps ahead. It carries the router's own
+  state unread, under the `ryotVisitStep` mark; the router sees neither the copy nor the mark, so
+  `canGoBack`, entry keys, scroll and focus ignore it.
 - URL-state overlays push a history entry and close by popping it, with replace only for direct
   entry. Closing one from the browser's Back lets that same step through.
 - The app's own steps back go through `useStepBack`, which closes nothing on the way.
@@ -413,8 +419,9 @@ requests carry on; the plugin then schedules its running alerts again. The app k
 `SCHEDULE_EXACT_ALARM`, which the person grants, instead of `USE_EXACT_ALARM`, which Google Play
 limits to alarm and calendar apps. Notifications use the white `ic_stat_ryot` mark. Revocation and
 Doze can still delay or remove alerts. Audible alerts use the system sound. Web alerts require
-notification permission and a running host; closed-browser delivery is unsupported. No alert
-availability result replaces a plugin's persisted deadline.
+notification permission and a running host; closed-browser delivery is unsupported. A tap on a web
+alert goes back to the window that showed it, or opens the alert's target when no window is left. No
+alert availability result replaces a plugin's persisted deadline.
 
 Tracker location fields read the WebView's Geolocation API only when the person chooses "Use my
 location". iOS declares when-in-use access and Android declares coarse and fine location, which

@@ -1,9 +1,7 @@
 import { expect } from "bun:test";
 
-import type {
-	PluginConfigSchema,
-	PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest/config-schema";
 import { pluginConfigEnvironmentKey } from "@ryot-io/contract/modules/plugins/plugin-config";
 import { builtinSavedViewId, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import type {

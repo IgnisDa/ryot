@@ -29,7 +29,7 @@ import {
 } from "./catalog";
 import { type KindResolver, scalarExpressionKind, type ScalarKind } from "./expression-kind";
 import { type GroupedAggregate, groupedAggregateResumable } from "./grouped-aggregates";
-import { MAX_PAGE_ROWS } from "./paging";
+import { MAX_DOCUMENT_QUERIES, MAX_PAGE_ROWS } from "./paging";
 import type { QuerySet } from "./query-nodes";
 
 const MAX_QUERY_JOINS = 8;
@@ -37,7 +37,6 @@ const MAX_INCLUDE_DEPTH = 3;
 const MAX_INCLUDE_LIMIT = 100;
 const MAX_CORRELATED_DEPTH = 3;
 const MAX_JSON_ELEMENT_DEPTH = 3;
-const MAX_DOCUMENT_QUERIES = 10;
 
 export const savedViewDataSourceAccess: RyotQLAccess = {
 	type: "user",

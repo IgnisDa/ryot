@@ -35,7 +35,7 @@ layer(revisionDatabaseLayer)("plugin needs update", (it) => {
 		"counts a hook on a schema its dependency no longer declares",
 		() =>
 			Effect.gen(function* () {
-				const library = revisionPackage("library", "v1", "book");
+				const library = revisionPackage("library", "v1", "bed");
 				const dependency = {
 					scope: "system",
 					packageId: library.manifest.metadata.packageId,
@@ -50,7 +50,7 @@ layer(revisionDatabaseLayer)("plugin needs update", (it) => {
 						...reader.manifest.hooks,
 						{
 							stage: "after",
-							name: "Library books",
+							name: "Library beds",
 							slug: "reader.library",
 							executionScope: "user",
 							scriptSlug: hook.scriptSlug,
@@ -58,7 +58,7 @@ layer(revisionDatabaseLayer)("plugin needs update", (it) => {
 								{
 									resource: "entity",
 									operation: "create",
-									entitySchemaSlug: "book",
+									entitySchemaSlug: "bed",
 									owner: { kind: "package", ...dependency },
 								},
 							],
@@ -85,7 +85,7 @@ layer(revisionDatabaseLayer)("plugin needs update", (it) => {
 		"counts a fold reading a property its dependency no longer declares",
 		() =>
 			Effect.gen(function* () {
-				const library = revisionPackage("library", "v1", "book");
+				const library = revisionPackage("library", "v1", "bed");
 				const dependency = {
 					scope: "system",
 					packageId: library.manifest.metadata.packageId,
@@ -101,9 +101,9 @@ layer(revisionDatabaseLayer)("plugin needs update", (it) => {
 					folds: [
 						{
 							scriptSlug: "reader.task",
-							subject: { owner, entitySchemaSlug: "book" },
+							subject: { owner, entitySchemaSlug: "bed" },
 							events: [{ owner, eventSchemaSlug: "changed" }],
-							entityProperties: [{ owner, properties: ["kind"], entitySchemaSlug: "book" }],
+							entityProperties: [{ owner, properties: ["kind"], entitySchemaSlug: "bed" }],
 						},
 					],
 				};
@@ -122,13 +122,13 @@ layer(revisionDatabaseLayer)("plugin needs update", (it) => {
 				});
 				expect(yield* needsUpdate(installed.pluginId)).toBe(false);
 
-				const next = revisionPackage("library", "v2", "book", dependency.packageId);
-				const [book] = next.manifest.entitySchemas;
-				assert(book);
-				const { kind: _kind, ...fields } = book.propertiesSchema.fields;
+				const next = revisionPackage("library", "v2", "bed", dependency.packageId);
+				const [bed] = next.manifest.entitySchemas;
+				assert(bed);
+				const { kind: _kind, ...fields } = bed.propertiesSchema.fields;
 				const withoutKind: PluginManifest = {
 					...next.manifest,
-					entitySchemas: [{ ...book, propertiesSchema: { ...book.propertiesSchema, fields } }],
+					entitySchemas: [{ ...bed, propertiesSchema: { ...bed.propertiesSchema, fields } }],
 				};
 				yield* installRevisionPackage({
 					...next,

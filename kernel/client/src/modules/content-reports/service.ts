@@ -22,7 +22,7 @@ export type ContentReportSubmission =
 			readonly payload: ContractRequest<"contentReports", "reportPlugin">["payload"];
 	  };
 
-/** No refresh: a hidden title would re-resolve the page and unmount the open report dialog. */
+/** No refresh: a hidden item would re-resolve the page and unmount the open report dialog. */
 export const submitContentReportMutation = defineKernelMutation(
 	({ input, hostServices }: KernelOperationContext<ContentReportSubmission>) => {
 		const runContentReports = bindAuthenticatedGroup(

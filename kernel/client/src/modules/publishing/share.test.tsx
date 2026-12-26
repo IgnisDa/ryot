@@ -50,7 +50,7 @@ it.live(
 			fireEvent.click(screen.getByRole("checkbox", { name: "Your rating" }));
 			fireEvent.click(yield* button("Create link"));
 			yield* Effect.promise(() => screen.findByDisplayValue(/\/s\/page-1#/));
-			expect(publishing.calls).toEqual(["save Winter books", "publish Winter books"]);
+			expect(publishing.calls).toEqual(["save Winter beds", "publish Winter beds"]);
 			expect(publishing.pages.get("page-1")?.published?.sections[0]).toMatchObject({
 				include: ["year", "rating"],
 			});

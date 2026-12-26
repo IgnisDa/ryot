@@ -10,7 +10,7 @@ import type {
 import { ChangeSet, ChangeSetEntityUpdate } from "@ryot-io/contract/modules/changes/change-set";
 import type { ChangeSetEntityReference } from "@ryot-io/contract/modules/changes/references";
 import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
-import type { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginBeforeHook } from "@ryot-io/contract/modules/plugins/manifest/hooks";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {
 	AutomationRunId,

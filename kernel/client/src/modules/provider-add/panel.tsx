@@ -286,7 +286,9 @@ export function useProviderEntityImports(input: {
 							if (entry.status === "imported") {
 								input.onImported(entry.entityId);
 							}
-							if (input.showImported || entry.status !== "imported") {
+							if (entry.status === "failed") {
+								setEntry({ ...entry, entryEventSchemaSlug });
+							} else if (input.showImported || entry.status !== "imported") {
 								setEntry(entry);
 							}
 						}),

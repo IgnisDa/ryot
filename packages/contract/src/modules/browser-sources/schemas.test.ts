@@ -25,7 +25,7 @@ it("refuses observations a plugin could not interpret safely", () => {
 		{ ...playback, observedAt: "2026-01-01T09:59:00.000Z" },
 		{ ...playback, positionSeconds: -1 },
 		{ ...playback, activeSeconds: 60 },
-		{ ...playback, page: { url: "file:///home/person/film.mp4" } },
+		{ ...playback, page: { url: "file:///home/person/clip.mp4" } },
 		{ ...playback, page: { ...playback.page, cookies: "session=1" } },
 	]) {
 		expect(accepts([invalid])).toBe(false);

@@ -22,10 +22,10 @@ const payload = (
 describe("attached presentations", () => {
 	it("read back whole while each repeated value is sent once", () => {
 		const payloads = [
-			payload("book", { pages: 10, name: "One" }),
+			payload("bed", { pages: 10, name: "One" }),
 			payload("person", { name: "Two" }),
 			null,
-			payload("book", { pages: 30, name: "Three" }),
+			payload("bed", { pages: 30, name: "Three" }),
 		];
 		const page = attachPresentations(
 			[{ title: "One" }, { title: "Two" }, { title: "Untyped" }, { title: "Three" }],
@@ -37,7 +37,7 @@ describe("attached presentations", () => {
 	});
 
 	it("keep a value whose row field matches only some of the rows", () => {
-		const payloads = [payload("book", { rank: 1 }), payload("book", { rank: 2 })];
+		const payloads = [payload("bed", { rank: 1 }), payload("bed", { rank: 2 })];
 		const page = attachPresentations([{ position: 1 }, { position: 1 }], payloads);
 		expect(rowPresentations(page)).toEqual(payloads);
 	});

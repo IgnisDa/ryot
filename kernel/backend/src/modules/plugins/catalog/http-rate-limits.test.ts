@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 
-import type { PluginHttpRateLimit } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginHttpRateLimit } from "@ryot-io/contract/modules/plugins/manifest/http";
 import {
 	definitionKey,
 	definitionOwner,

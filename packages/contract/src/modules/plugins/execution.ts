@@ -3,12 +3,9 @@ import { Schema } from "effect";
 import { strictStruct } from "../../schema/utils";
 import type { IngestionPlan } from "../imports/ingestion";
 import type { SandboxSourceExecutionMetadata } from "./execution-metadata";
-import type {
-	PluginImportSource,
-	PluginIntegrationProvider,
-	PluginScript,
-	PluginWorkflow,
-} from "./manifest";
+import type { PluginImportSource } from "./manifest/import-sources";
+import type { PluginIntegrationProvider } from "./manifest/integrations";
+import type { PluginScript, PluginWorkflow } from "./manifest/scripts";
 
 type ExecutableManifest = {
 	readonly scripts: ReadonlyArray<PluginScript>;

@@ -15,7 +15,7 @@ import {
 import { catalog as kernelCatalog } from "@ryot-io/kernel-messages/locales/en";
 import { Result } from "effect";
 
-import { manifestKernelMessages, manifestTexts, type ManifestTextSource } from "./manifest";
+import { manifestKernelMessages, manifestTexts, type ManifestTextSource } from "./manifest/texts";
 
 const argumentKinds = (catalog: CompiledCatalog, key: string) => {
 	const message = Object.hasOwn(catalog, key) ? catalog[key] : undefined;

@@ -51,7 +51,7 @@ const inspection: PluginInspection = {
 		},
 		changes: [
 			{ kind: "site", origin: "https://api.example.com" },
-			{ kind: "site", origin: "http://media.lan:8096" },
+			{ kind: "site", origin: "http://garden.lan:8096" },
 			{ kind: "site", origin: "https://*.cdn.example.com" },
 			{ kind: "entered-server", source: { kind: "config" } },
 			{ kind: "operation", title: "Log tasting" },
@@ -177,7 +177,7 @@ it.live(
 			expect(wizard.getByText("Log tasting")).toBeTruthy();
 			expect(wizard.getByText("New action that can change your data")).toBeTruthy();
 			expect(wizard.getByText("api.example.com")).toBeTruthy();
-			expect(wizard.getByText("http://media.lan:8096")).toBeTruthy();
+			expect(wizard.getByText("http://garden.lan:8096")).toBeTruthy();
 			expect(wizard.getByText("Subdomains of cdn.example.com")).toBeTruthy();
 			expect(wizard.getByText("Servers you enter in its settings")).toBeTruthy();
 			expect(wizard.getByText("It can send your data to these sites.")).toBeTruthy();

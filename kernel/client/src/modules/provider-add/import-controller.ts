@@ -29,8 +29,13 @@ export type ProviderEntityImportEntry =
 	| { readonly status: "idle" }
 	| { readonly status: "queued" }
 	| { readonly status: "importing" }
-	| { readonly message: Message; readonly status: "failed" }
-	| { readonly status: "imported"; readonly entityId: EntityId };
+	| { readonly status: "imported"; readonly entityId: EntityId }
+	| {
+			readonly message: Message;
+			readonly status: "failed";
+			/** The library entry the failed attempt was to add, so that a retry asks for the same one. */
+			readonly entryEventSchemaSlug?: string | undefined;
+	  };
 
 type ProviderEntityImportState = ReadonlyMap<string, ProviderEntityImportEntry>;
 

@@ -16,7 +16,7 @@ import {
 const subjectNotFound = ContentReportSubjectNotFound.pipe(HttpApiSchema.status(404));
 
 export const ContentReportsGroup = HttpApiGroup.make("contentReports")
-	.annotate(OpenApi.Description, "Report shared content and hide titles.")
+	.annotate(OpenApi.Description, "Report shared content and hide items.")
 	.add(
 		HttpApiEndpoint.post("flagEntity", "/content-reports/entities", {
 			payload: FlagEntityBody,

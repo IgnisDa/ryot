@@ -86,7 +86,7 @@ describe("provider search result row", () => {
 		expect(view.container.firstElementChild?.getAttribute("aria-busy")).toBeNull();
 	});
 
-	it("records the pressed action and retries with it", () => {
+	it("adds with the pressed action and retries with the failed one", () => {
 		const adds: Array<string | undefined> = [];
 		const row = (entry: ProviderEntityImportEntry) => (
 			<ProviderSearchResultRow
@@ -112,7 +112,11 @@ describe("provider search result row", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Keep it: Fixture item" }));
 		fireEvent.click(screen.getByRole("button", { name: "Plan it: Fixture item" }));
 		view.rerender(
-			row({ status: "failed", message: kernelMessage("client.provider-add.import.failed") }),
+			row({
+				status: "failed",
+				entryEventSchemaSlug: "planned",
+				message: kernelMessage("client.provider-add.import.failed"),
+			}),
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Retry adding Fixture item" }));
 		expect(adds).toEqual([undefined, "planned", "planned"]);

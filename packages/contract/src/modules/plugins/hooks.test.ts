@@ -278,7 +278,7 @@ describe("lifecycle hook declarations", () => {
 					{
 						resource: "entity",
 						operation: "create",
-						entitySchemaSlug: "book",
+						entitySchemaSlug: "bed",
 						owner: { kind: "package", ...dependency },
 					},
 				] as const;

@@ -1,7 +1,5 @@
-import type {
-	AuthoredPluginManifest,
-	PluginScript,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { AuthoredPluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginScript } from "@ryot-io/contract/modules/plugins/manifest/scripts";
 import type { PluginPackageReference } from "@ryot-io/contract/modules/plugins/references";
 import type { CompiledCatalog } from "@ryot-io/i18n/catalog";
 import type { PluginArchiveCompiledScript } from "@ryot-io/plugin-archive";

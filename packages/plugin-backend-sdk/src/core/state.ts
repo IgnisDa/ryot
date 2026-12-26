@@ -1,4 +1,5 @@
 import { JsonValue } from "@ryot-io/contract/schema/json";
+import { TimeZone } from "@ryot-io/contract/schema/time-zone";
 import { strictStruct } from "@ryot-io/contract/schema/utils";
 import { Schema } from "@ryot-io/plugin-kit/effect";
 
@@ -40,7 +41,10 @@ export const getPluginConfigArgsSchema = Schema.Tuple([
 export const claimPersistentValueResultSchema = hostResultSchema(cacheClaimSchema);
 export const configValuesSchema = Schema.Record(Schema.String, JsonValue);
 export const getPluginConfigResultSchema = hostResultSchema(configValuesSchema);
-export const userPreferencesSchema = strictStruct({ disableIntegrations: Schema.Boolean });
+export const userPreferencesSchema = strictStruct({
+	timeZone: TimeZone,
+	disableIntegrations: Schema.Boolean,
+});
 export const getUserPreferencesArgsSchema = Schema.Tuple([]);
 export const getUserPreferencesResultSchema = hostResultSchema(userPreferencesSchema);
 export const getUserSettingsArgsSchema = Schema.Tuple([]);

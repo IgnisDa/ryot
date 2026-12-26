@@ -2,7 +2,7 @@ import type {
 	EventHistory,
 	HistoryAmount,
 	HistoryParam,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/event-history";
 import { type Message, stampNamespace } from "@ryot-io/i18n/message";
 
 export type HistoryFacts = {

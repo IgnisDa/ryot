@@ -14,76 +14,52 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { useState } from "react";
 
-import type {
-	WorkoutEditorDraft,
-	WorkoutEditorOccurrence,
-	WorkoutEditorSet,
-} from "../../shared/workout-editor-draft";
-import type { WorkoutPreferenceSettings } from "../../shared/workout-editor-preferences";
+import type { WorkoutEditorOccurrence, WorkoutEditorSet } from "../../shared/workout-editor-draft";
 import type { WorkoutSetLot } from "../../shared/workout-set";
 import { useFitnessMessages } from "../messages";
 import { joinMeta } from "../workout/format";
-import { editSet, newWorkoutSet } from "./actions";
+import { cycleWorkoutSuperset, editSet, newWorkoutSet, workoutProgressTarget } from "./actions";
 import {
-	type DraftChange,
+	focusOccurrence,
 	isTemplateDraft,
 	resolveSetRestTime,
 	updateOccurrence,
 } from "./draft-ops";
-import type { PickerExercise } from "./picker-model";
 import { usePreviousSets } from "./previous-sets";
-import type { EditorExercise } from "./queries";
-import { type InvalidSet, SetGrid } from "./set-grid";
+import { SetGrid } from "./set-grid";
 import { SetSheet } from "./set-sheet";
+import type { LoadedEditorProps } from "./use-editor-model";
 
 export type ExerciseSheet = "notes" | "history" | "replace" | "defaults" | "attachments";
 
-export function ExerciseCard(props: {
-	readonly now: number;
-	readonly pro: boolean;
-	readonly grouped: boolean;
-	readonly disabled: boolean;
-	readonly onCycle: () => void;
-	readonly unavailable: boolean;
-	readonly onDelete: () => void;
-	readonly onDeletedSet: () => void;
-	readonly countdownEnabled: boolean;
-	readonly draft: WorkoutEditorDraft;
-	readonly invalid: undefined | InvalidSet;
-	readonly currentSetId: string | undefined;
-	/** The exercise as it was picked, until the rest of it has loaded. */
-	readonly picked: undefined | PickerExercise;
-	readonly occurrence: WorkoutEditorOccurrence;
-	readonly settings: WorkoutPreferenceSettings;
-	readonly onAddedSet: (setId: string) => void;
-	readonly exercise: undefined | EditorExercise;
-	readonly onSetChanged: (setId: string) => void;
-	readonly onSheet: (sheet: ExerciseSheet) => void;
-	readonly onConfirm: (set: WorkoutEditorSet) => void;
-	readonly onPrevious: (set: WorkoutEditorSet) => void;
-	readonly onStartExecution: (set: WorkoutEditorSet) => void;
-	readonly onManage: (kind: "reorder" | "supersets") => void;
-	readonly onChange: (transform: Parameters<DraftChange>[0]) => boolean;
-}) {
+export function ExerciseCard(
+	props: LoadedEditorProps & {
+		readonly grouped: boolean;
+		readonly occurrence: WorkoutEditorOccurrence;
+	},
+) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const t = useT();
 	const list = formatters.list();
-	const { exercise, settings, onChange, occurrence, draft: editorDraft } = props;
+	const { editor, context, occurrence, draft: editorDraft } = props;
+	const { status, actions, overlays, exercises } = editor;
 	const { compact } = useRyotViewport();
-	const { picked } = props;
-	const loading = exercise === undefined && picked === undefined && !props.unavailable;
-	const disabled = props.disabled || (exercise === undefined && picked === undefined);
+	const exercise = exercises.find(occurrence.exerciseId);
+	const picked = exercises.findPicked(occurrence.exerciseId);
+	const unavailable = exercises.isUnavailable(occurrence.exerciseId);
+	const loading = exercise === undefined && picked === undefined && !unavailable;
+	const disabled = status.disabled || (exercise === undefined && picked === undefined);
 	const template = isTemplateDraft(editorDraft);
 	const change = (transform: (occurrence: WorkoutEditorOccurrence) => WorkoutEditorOccurrence) =>
-		onChange((draft) => updateOccurrence(draft, occurrence.clientId, transform));
+		actions.change((draft) => updateOccurrence(draft, occurrence.clientId, transform));
 	const patchSet = (id: string, transform: (set: WorkoutEditorSet) => WorkoutEditorSet) =>
-		onChange((draft) => editSet(draft, occurrence.clientId, id, transform));
+		actions.change((draft) => editSet(draft, occurrence.clientId, id, transform));
 	const previous = usePreviousSets(editorDraft, occurrence);
 	const [openSetId, setOpenSetId] = useState<string>();
 	const openSet = occurrence.sets.find(({ clientId }) => clientId === openSetId);
 	const restFor = (set: Pick<WorkoutEditorSet, "setLot" | "restChoice">) =>
-		resolveSetRestTime(set, settings, exercise?.overrides ?? {});
+		resolveSetRestTime(set, context.settings, exercise?.overrides ?? {});
 	const inheritedRestFor = (setLot: WorkoutSetLot) =>
 		restFor({ setLot, restChoice: { kind: "inherited" } });
 	const normalRest = inheritedRestFor("normal");
@@ -102,13 +78,36 @@ export function ExerciseCard(props: {
 		? text("client.card.planned", { count: occurrence.sets.length })
 		: text("client.card.done", { done, total: occurrence.sets.length });
 	const toggleCollapsed = () => change((item) => ({ ...item, isCollapsed: !item.isCollapsed }));
+	const confirm = (set: WorkoutEditorSet, manual: boolean) =>
+		actions.confirm(occurrence, set, manual);
+	const setChanged = (setId: string) =>
+		actions.setInvalid((current) => (current?.setId === setId ? undefined : current));
+	const openSheet = (kind: "reorder" | "supersets" | Exclude<ExerciseSheet, "attachments">) =>
+		overlays.open({ kind, occurrenceId: occurrence.clientId });
+	const remove = () => {
+		if (done > 0) {
+			overlays.open({ kind: "delete-exercise", occurrenceId: occurrence.clientId });
+		} else {
+			editor.removal.remove(occurrence);
+		}
+	};
+	const cycle = () => {
+		let targetId: string | undefined;
+		actions.change((draft) => {
+			targetId = cycleWorkoutSuperset(draft, occurrence.clientId);
+			return focusOccurrence(draft, targetId);
+		});
+		if (targetId !== undefined) {
+			editor.scrollTo(`occurrence-${targetId}`);
+		}
+	};
 	const meta = [
 		exercise && list.format(exercise.equipment.map(({ name: equipment }) => equipment)),
 		exercise && list.format(exercise.targets.map(({ name: target }) => target)),
 		progress,
 		attachments > 0 ? text("client.card.attachments", { count: attachments }) : undefined,
 	].filter((part) => part !== undefined && part !== "");
-	if (props.unavailable) {
+	if (unavailable) {
 		return (
 			<Card
 				tabIndex={-1}
@@ -129,12 +128,7 @@ export function ExerciseCard(props: {
 					tone="danger"
 					icon={<AppIcon name="circle-alert" />}
 					action={
-						<Button
-							size="sm"
-							variant="dangerGhost"
-							onClick={props.onDelete}
-							disabled={props.disabled}
-						>
+						<Button size="sm" onClick={remove} variant="dangerGhost" disabled={status.disabled}>
 							{text("client.card.remove-from-workout")}
 						</Button>
 					}
@@ -175,15 +169,15 @@ export function ExerciseCard(props: {
 					)}
 				</div>
 				{!compact && !template ? (
-					<Button size="sm" variant="ghost" onClick={() => props.onSheet("history")}>
+					<Button size="sm" variant="ghost" onClick={() => openSheet("history")}>
 						<AppIcon name="history" />
 						{text("client.history.title")}
 					</Button>
 				) : null}
 				<IconButton
 					size="sm"
-					disabled={props.disabled}
 					onClick={toggleCollapsed}
+					disabled={status.disabled}
 					aria-expanded={!occurrence.isCollapsed}
 					label={text(
 						occurrence.isCollapsed ? "client.workouts.expand" : "client.workouts.collapse",
@@ -208,54 +202,51 @@ export function ExerciseCard(props: {
 									{
 										key: "history",
 										label: text("client.history.title"),
-										onSelect: () => props.onSheet("history"),
+										onSelect: () => openSheet("history"),
 									},
 								]
 							: []),
-						{
-							key: "notes",
-							label: text("client.card.notes"),
-							onSelect: () => props.onSheet("notes"),
-						},
+						{ key: "notes", label: text("client.card.notes"), onSelect: () => openSheet("notes") },
 						{
 							key: "attachments",
-							onSelect: () => props.onSheet("attachments"),
 							label: text("client.editor.attachments-count", { count: attachments }),
+							onSelect: () =>
+								overlays.openMedia({ kind: "occurrence", occurrenceId: occurrence.clientId }),
 						},
 						{
 							disabled,
 							key: "defaults",
 							label: text("client.card.defaults"),
-							onSelect: () => props.onSheet("defaults"),
+							onSelect: () => openSheet("defaults"),
 						},
 						...(props.grouped
-							? [{ key: "cycle", onSelect: props.onCycle, label: text("client.card.cycle") }]
+							? [{ key: "cycle", onSelect: cycle, label: text("client.card.cycle") }]
 							: []),
 						{
 							key: "replace",
 							label: text("client.card.replace"),
-							disabled: props.disabled || !props.pro,
-							onSelect: () => props.onSheet("replace"),
+							onSelect: () => openSheet("replace"),
+							disabled: status.disabled || !context.pro,
 						},
 						{
 							key: "reorder",
-							disabled: props.disabled,
+							disabled: status.disabled,
 							label: text("client.card.reorder"),
-							onSelect: () => props.onManage("reorder"),
+							onSelect: () => openSheet("reorder"),
 						},
 						{
 							key: "superset",
-							disabled: props.disabled,
-							onSelect: () => props.onManage("supersets"),
+							disabled: status.disabled,
+							onSelect: () => openSheet("supersets"),
 							label: props.grouped
 								? text("client.card.edit-superset")
 								: text("client.supersets.create"),
 						},
 						{
 							key: "remove",
+							onSelect: remove,
 							destructive: true,
-							disabled: props.disabled,
-							onSelect: props.onDelete,
+							disabled: status.disabled,
 							label: text("client.card.remove"),
 						},
 					]}
@@ -267,7 +258,7 @@ export function ExerciseCard(props: {
 						{note === "" ? null : (
 							<button
 								type="button"
-								onClick={() => props.onSheet("notes")}
+								onClick={() => openSheet("notes")}
 								className="mx-1 flex items-start gap-2 rounded-md bg-surface-2 px-2.5 py-2 text-left text-label text-text-muted"
 							>
 								<AppIcon size="sm" name="sticky-note" className="mt-0.5 shrink-0" />
@@ -276,21 +267,21 @@ export function ExerciseCard(props: {
 						)}
 					</Collapse>
 					<SetGrid
-						now={props.now}
 						compact={compact}
 						draft={editorDraft}
 						previous={previous}
 						disabled={disabled}
-						invalid={props.invalid}
+						now={editor.clock.now}
 						occurrence={occurrence}
-						onComplete={props.onConfirm}
-						onStart={props.onStartExecution}
-						onCopyPrevious={props.onPrevious}
-						currentSetId={props.currentSetId}
-						countdownEnabled={props.countdownEnabled}
+						invalid={actions.invalid}
+						onStart={(set) => confirm(set, false)}
+						onComplete={(set) => confirm(set, true)}
 						onOpenSet={(set) => setOpenSetId(set.clientId)}
+						onCopyPrevious={(set) => actions.copyPrevious(occurrence, set)}
+						currentSetId={workoutProgressTarget(editorDraft)?.set.clientId}
+						countdownEnabled={actions.local?.startTimerForDurationExercises ?? false}
 						onChange={(id, transform) => {
-							props.onSetChanged(id);
+							setChanged(id);
 							patchSet(id, transform);
 						}}
 						restSeconds={(set) => {
@@ -321,7 +312,8 @@ export function ExerciseCard(props: {
 									};
 								});
 								if (added) {
-									props.onAddedSet(setId);
+									actions.feedback("add-set");
+									editor.scrollTo(`set-${setId}`);
 								}
 							}}
 						>
@@ -329,7 +321,7 @@ export function ExerciseCard(props: {
 							{text("client.card.add-set")}
 						</Button>
 						<Collapse open={note === ""}>
-							<Button size="sm" variant="ghost" onClick={() => props.onSheet("notes")}>
+							<Button size="sm" variant="ghost" onClick={() => openSheet("notes")}>
 								<AppIcon name="pencil" />
 								{text("property.note")}
 							</Button>
@@ -346,7 +338,7 @@ export function ExerciseCard(props: {
 			{openSet === undefined ? null : (
 				<SetSheet
 					set={openSet}
-					pro={props.pro}
+					pro={context.pro}
 					key="set-options"
 					exerciseName={name}
 					draft={editorDraft}
@@ -355,11 +347,11 @@ export function ExerciseCard(props: {
 					onClose={() => setOpenSetId(undefined)}
 					previous={previous.get(openSet.clientId)}
 					onCopyPrevious={() => {
-						props.onPrevious(openSet);
+						actions.copyPrevious(occurrence, openSet);
 						setOpenSetId(undefined);
 					}}
 					onChange={(transform) => {
-						props.onSetChanged(openSet.clientId);
+						setChanged(openSet.clientId);
 						patchSet(openSet.clientId, transform);
 					}}
 					inheritedRestSeconds={(() => {
@@ -376,7 +368,7 @@ export function ExerciseCard(props: {
 								: item,
 						);
 						if (deleted) {
-							props.onDeletedSet();
+							actions.feedback("delete-set");
 						}
 						setOpenSetId(undefined);
 					}}

@@ -8,7 +8,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useSyncExternalStore } from
 
 import { type ApiScope, apiScopeKey } from "#/api/scope";
 import { pluginCapabilityAvailable } from "#/modules/device/availability";
-import { DeviceService } from "#/modules/device/service";
+import { type DeviceNavigation, DeviceService } from "#/modules/device/service";
 
 type DeviceRuntime = ManagedRuntime.ManagedRuntime<DeviceService, never>;
 
@@ -67,10 +67,11 @@ export function ReturnShortcutBar(props: {
 export function DeviceScope(props: {
 	readonly scope: ApiScope;
 	readonly runtime: DeviceRuntime;
-	readonly onNavigate: (target: PluginNavigationTarget) => void;
+	readonly navigation: DeviceNavigation;
 	readonly catalog: readonly Pick<PluginClientCatalogEntry, "capabilities" | "installationId">[];
 }) {
-	const navigate = useEffectEvent(props.onNavigate);
+	const open = useEffectEvent(props.navigation.open);
+	const hrefOf = useEffectEvent(props.navigation.hrefOf);
 	const { userId, serverUrl } = props.scope;
 	useLayoutEffect(() => {
 		const service = props.runtime.runSync(DeviceService);
@@ -78,7 +79,7 @@ export function DeviceScope(props: {
 			props.runtime.runFork(
 				service.setScope(
 					{ userId, serverUrl },
-					(target) => navigate(target),
+					{ open: (target) => open(target), hrefOf: (target) => hrefOf(target) },
 					(id, capability) =>
 						pluginCapabilityAvailable(capability) &&
 						props.catalog.some(

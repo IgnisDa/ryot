@@ -4,7 +4,7 @@ import {
 	evaluateIngestionReadiness,
 	IngestionReadinessMetadata,
 } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
-import { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginImportSource } from "@ryot-io/contract/modules/plugins/manifest/import-sources";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import { PropertySchema } from "@ryot-io/contract/schema/property-schema";

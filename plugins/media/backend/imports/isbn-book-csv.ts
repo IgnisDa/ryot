@@ -89,6 +89,8 @@ export const adaptIsbnBookCsv = (
 		if (nextOffset) {
 			continue;
 		}
+		// Beside earlier finishes the status is how things stand now, after the last day it was read.
+		const statusAt = readCount > 0 ? importedAt : occurredAt;
 		if (lifecycleStatus === "complete" && readCount === 0) {
 			group.events.push(
 				createCompleteEvent({
@@ -98,13 +100,13 @@ export const adaptIsbnBookCsv = (
 				}),
 			);
 		} else if (lifecycleStatus === "progress") {
-			group.events.push(createProgressEvent(occurredAt));
+			group.events.push(createProgressEvent(statusAt));
 		} else if (lifecycleStatus === "backlog") {
-			group.events.push(createBacklogEvent(occurredAt));
+			group.events.push(createBacklogEvent(statusAt));
 		} else if (lifecycleStatus === "dropped") {
-			group.events.push(createDroppedEvent({ occurredAt }));
+			group.events.push(createDroppedEvent({ occurredAt: statusAt }));
 		} else if (lifecycleStatus === "on_hold") {
-			group.events.push(createOnHoldEvent({ occurredAt }));
+			group.events.push(createOnHoldEvent({ occurredAt: statusAt }));
 		}
 		const reviewEvent = createReviewEvent({ occurredAt, ...review });
 		if (reviewEvent) {

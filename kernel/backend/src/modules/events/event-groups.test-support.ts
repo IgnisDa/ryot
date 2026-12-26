@@ -1,10 +1,10 @@
 import type { ChangeSet } from "@ryot-io/contract/modules/changes/change-set";
 import type { PluginEventGroup } from "@ryot-io/contract/modules/plugins/event-groups";
-import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest";
 import type {
 	AuthoredPropertySchema,
 	ManifestText,
 } from "@ryot-io/contract/modules/plugins/manifest-text";
+import type { PluginEntityUserStatePolicy } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import { EntityId, EntitySchemaSlug } from "@ryot-io/contract/schema/brands";
 import { assert } from "@ryot-io/testing/assert";

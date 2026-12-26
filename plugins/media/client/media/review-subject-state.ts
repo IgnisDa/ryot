@@ -1,8 +1,8 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
 
 import type { MediaPosition } from "../../shared/consumption";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type { MediaText } from "../messages";
-import type { MediaActivityLogger } from "./activity-log/state";
 
 export type ReviewSubjectMode = "whole" | "season" | "episode" | "position";
 
@@ -53,7 +53,7 @@ export const reviewTarget = (
 
 export const reviewSubjectModes = (
 	text: MediaText,
-	logger: undefined | MediaActivityLogger,
+	logger: undefined | MediaActivityProfile,
 ): readonly {
 	readonly label: Text;
 	readonly content: Text;
@@ -65,7 +65,7 @@ export const reviewSubjectModes = (
 	const mode = (value: ReviewSubjectMode) => {
 		const label =
 			value === "whole"
-				? text("review.mode-whole", { kind: logger.copy.kind })
+				? text("review.mode-whole", { kind: logger.kind })
 				: text("review.mode", { mode: value });
 		return { value, label, content: label };
 	};

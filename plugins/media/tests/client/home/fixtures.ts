@@ -29,6 +29,7 @@ export const flatRow = (
 	name: string,
 	schemaSlug: string,
 	fields: {
+		readonly pages?: number;
 		readonly positionTotal?: number;
 		readonly position?: MediaPosition;
 		readonly latestActivityAt: string;
@@ -36,7 +37,12 @@ export const flatRow = (
 	},
 ) => ({
 	...mediaIdentity(id, name, schemaSlug),
+	volumes: null,
+	runtime: null,
+	episodes: null,
+	chapters: null,
 	state: "in_progress",
+	pages: fields.pages ?? null,
 	position: fields.position ?? null,
 	latestActivityAt: fields.latestActivityAt,
 	positionTotal: fields.positionTotal ?? null,

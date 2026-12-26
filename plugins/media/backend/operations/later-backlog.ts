@@ -1,8 +1,4 @@
-import {
-	executeRyotqlRecipe,
-	type ScriptHost,
-	updateEventChange,
-} from "@ryot-io/plugin-backend-sdk/core";
+import { executeRyotqlRecipe, type ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { Effect, Result } from "@ryot-io/plugin-kit/effect";
 import {
 	and,
@@ -15,7 +11,6 @@ import {
 	inArray,
 	literal,
 	lte,
-	neq,
 	not,
 	parameters,
 	readAllPages,
@@ -26,8 +21,8 @@ import {
 } from "@ryot-io/plugin-kit/ryotql";
 import { EventId, IsoTimestamp } from "@ryot-io/plugin-kit/schema";
 
+import type { MovedActivity } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
-import type { MovedActivity } from "./later-progress";
 
 const PAGE_SIZE = 100;
 
@@ -46,12 +41,6 @@ const laterBacklogRecipe = (() => {
 				label: catalogMessage("query-parameter.entity"),
 				description: "Title that may be in the backlog",
 			},
-			eventId: {
-				type: "string",
-				validation: { required: true },
-				label: catalogMessage("query-parameter.id"),
-				description: "Activity being moved, or empty for a new one",
-			},
 			until: {
 				type: "datetime",
 				validation: { required: true },
@@ -63,6 +52,17 @@ const laterBacklogRecipe = (() => {
 				validation: { required: true },
 				label: catalogMessage("query-parameter.ids"),
 				description: "Titles or episodes the activity is on",
+				items: {
+					type: "string",
+					description: "Selected ID",
+					label: catalogMessage("query-parameter.id"),
+				},
+			},
+			eventIds: {
+				type: "array",
+				validation: { required: true },
+				label: catalogMessage("query-parameter.ids"),
+				description: "Activity being moved, none for new activity",
 				items: {
 					type: "string",
 					description: "Selected ID",
@@ -96,7 +96,7 @@ const laterBacklogRecipe = (() => {
 								inArray(column(finish, "entityId"), args.list("entityIds")),
 								eq(column(finish, "eventSchemaPluginId"), column(event, "eventSchemaPluginId")),
 								eq(column(finish, "eventSchemaSlug"), literal("complete")),
-								neq(column(finish, "id"), args.value("eventId")),
+								not(inArray(column(finish, "id"), args.list("eventIds"))),
 								gt(column(finish, "occurredAt"), args.value("loggedAt")),
 								lte(column(finish, "occurredAt"), column(event, "occurredAt")),
 							),
@@ -118,18 +118,15 @@ export const loadLaterBacklog = (
 		readonly until: string;
 		readonly titleId: string;
 		readonly loggedAt: string;
-		readonly eventId?: string;
 		readonly entityIds: readonly string[];
+		readonly eventIds?: readonly string[];
 	},
 ): Effect.Effect<readonly MovedActivity[], unknown> =>
 	readAllPages((after) =>
 		executeRyotqlRecipe(
 			host.executeRyotql,
 			laterBacklogRecipe,
-			{ ...input, eventId: input.eventId ?? "" },
+			{ ...input, eventIds: input.eventIds ?? [] },
 			{ pages: { backlog: { after } } },
 		),
-	).pipe(Effect.map(({ items }) => items.map((item) => ({ ...item, calendarDate: null }))));
-
-export const placeBacklog = (id: EventId, occurredAt: string) =>
-	updateEventChange(id, { occurredAt });
+	).pipe(Effect.map(({ items }) => items));

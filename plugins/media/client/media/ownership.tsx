@@ -7,7 +7,7 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import { Button, Dialog, MenuButton, type MenuItem, StatusMessage } from "@ryot-io/plugin-ui-sdk";
-import { Form, submitForm, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ComponentProps, type RefObject, useState } from "react";
 
@@ -322,9 +322,9 @@ function CopyEditor(props: {
 						selector={(state) => Result.isFailure(copyDetails(props.initial, state.values))}
 					>
 						{(invalid) => (
-							<Button disabled={invalid} loading={props.pending} onClick={() => submitForm(form)}>
+							<form.SubmitButton disabled={invalid || props.pending}>
 								{text("common.action.save")}
-							</Button>
+							</form.SubmitButton>
 						)}
 					</form.Subscribe>
 				</>

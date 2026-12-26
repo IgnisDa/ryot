@@ -197,14 +197,14 @@ describe("RyotQL builders", () => {
 
 		expect(contract.parameters).toEqual({ fields: {} });
 		expect(
-			Result.getOrThrow(contract.decode(contractResponse([{ count: "2", kind: "book" }]))),
+			Result.getOrThrow(contract.decode(contractResponse([{ count: "2", kind: "bed" }]))),
 		).toEqual({
 			totals: {
-				items: [{ count: 2, kind: "book" }],
+				items: [{ count: 2, kind: "bed" }],
 				pageInfo: { limit: 20, hasMore: true, nextCursor: "next" },
 			},
 		});
-		expect(contract.decode(contractResponse([{ kind: "book" }]))).toMatchObject({
+		expect(contract.decode(contractResponse([{ kind: "bed" }]))).toMatchObject({
 			_tag: "Failure",
 			failure: {
 				message: "RyotQL query 'totals' is malformed: RyotQL field 'totals row' is malformed",

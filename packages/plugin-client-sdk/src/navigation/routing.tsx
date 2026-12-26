@@ -1,4 +1,4 @@
-import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest";
+import { comparePluginRoutePaths } from "@ryot-io/contract/modules/plugins/manifest/route-paths";
 import { pluginPath, savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
 import { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
 import { PluginPackageId } from "@ryot-io/contract/schema/brands";
@@ -428,6 +428,12 @@ const subscribeWindowSize = (listener: () => void) => {
 	return () => window.removeEventListener("resize", listener);
 };
 
+/** A frame's own size is in whole pixels, so it can differ this much from the size it was given. */
+const FRAME_SIZE_ROUNDING = 2;
+
+const sizeChanged = (reported: number, given: number) =>
+	Math.abs(reported - given) >= FRAME_SIZE_ROUNDING;
+
 /**
  * The box the host reports, once this frame has grown past it. The report and the resize arrive
  * separately, and applying the box before the frame grows would move the content.
@@ -436,7 +442,8 @@ const useExpandedBox = (box: undefined | PluginBridgeInlineBox) => {
 	const expanded = useSyncExternalStore(
 		subscribeWindowSize,
 		() =>
-			box !== undefined && (window.innerWidth !== box.width || window.innerHeight !== box.height),
+			box !== undefined &&
+			(sizeChanged(window.innerWidth, box.width) || sizeChanged(window.innerHeight, box.height)),
 	);
 	return expanded ? box : undefined;
 };

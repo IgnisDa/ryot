@@ -10,6 +10,8 @@ import {
 	useSyncExternalStore,
 } from "react";
 
+import { forgetFocusReturn } from "./return-focus";
+
 type ShortcutScope = { readonly parent?: ShortcutScope };
 type OverlayEntry = { readonly scope: ShortcutScope; readonly back?: undefined | (() => void) };
 
@@ -19,6 +21,7 @@ const overlays: OverlayEntry[] = [];
 
 export const ShortcutScopeContext = createContext(rootScope);
 export type OverlayBackAdapter = {
+	/** `popover` marks what leaves the screen in use, so it does not count as covering it. */
 	readonly register: (dismiss: () => boolean, options: { readonly popover: boolean }) => () => void;
 };
 const OverlayBackContext = createContext<undefined | OverlayBackAdapter>(undefined);
@@ -65,27 +68,6 @@ export const dismissTopOverlay = () => {
 	return true;
 };
 
-/** Runs `onBack` in place of a Back press while `enabled`; an open overlay still closes first. */
-export function useBackGuard(enabled: boolean, onBack: () => void) {
-	const adapter = useContext(OverlayBackContext);
-	const handleBack = useEffectEvent(onBack);
-	useLayoutEffect(
-		() =>
-			enabled
-				? adapter?.register(
-						() => {
-							if (!dismissTopOverlay()) {
-								handleBack();
-							}
-							return true;
-						},
-						{ popover: false },
-					)
-				: undefined,
-		[adapter, enabled],
-	);
-}
-
 export function useShortcut(
 	key: RegisterableHotkey,
 	handler: () => void,
@@ -100,6 +82,29 @@ export function useShortcut(
 		capture: options?.capture ?? false,
 		enabled: (options?.enabled ?? true) && isActive,
 	});
+}
+
+/** Runs `onBack` in place of a Back press while `enabled`; an open overlay takes the press first. */
+export function useBackGuard(enabled: boolean, onBack: () => void) {
+	const adapter = useContext(OverlayBackContext);
+	const handleBack = useEffectEvent(onBack);
+	useLayoutEffect(
+		() =>
+			enabled
+				? adapter?.register(
+						() => {
+							if (topOverlay() === undefined) {
+								handleBack();
+							} else {
+								dismissTopOverlay();
+							}
+							return true;
+						},
+						{ popover: true },
+					)
+				: undefined,
+		[adapter, enabled],
+	);
 }
 
 /** `popover` marks a small surface, such as a menu, that leaves the screen around it in use. */
@@ -120,6 +125,7 @@ export function useOverlayScope(
 		}
 		const entry = { scope, back: handlesBack ? handleBack : undefined };
 		overlays.push(entry);
+		forgetFocusReturn();
 		const unregister = handlesBack ? adapter?.register(dismissTopOverlay, { popover }) : undefined;
 		notify();
 		return () => {

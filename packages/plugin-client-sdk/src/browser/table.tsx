@@ -21,8 +21,8 @@ import type { ReactNode } from "react";
 import { useDisplayText } from "../i18n/messages";
 import { NavigationEnabledContext, PluginLink } from "../navigation/routing";
 import type { EntitySettle } from "../refresh/settle";
-import type { BrowserSorting } from "./controller";
 import { CellThumbnail, CellValue, isAssetCell } from "./display-value";
+import type { BrowserSorting } from "./sorting";
 
 export type BrowserColumns = readonly DeclaredBrowserColumns[number][];
 type BrowserItem = EntityBrowserResult["items"][number];

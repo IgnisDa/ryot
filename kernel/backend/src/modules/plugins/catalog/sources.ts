@@ -1,10 +1,10 @@
 import type { SourcePlan } from "@ryot-io/contract/modules/plugins/execution";
 import type { IngestionReadinessMetadata } from "@ryot-io/contract/modules/plugins/ingestion-readiness";
+import type { PluginConfigSchema } from "@ryot-io/contract/modules/plugins/manifest/config-schema";
 import type {
 	PluginBrowserSource,
-	PluginConfigSchema,
 	PluginIntegrationProvider,
-} from "@ryot-io/contract/modules/plugins/manifest";
+} from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import {
 	type DeclarationReference,
 	definitionOwner,

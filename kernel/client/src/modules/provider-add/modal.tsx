@@ -41,7 +41,7 @@ type EntityPickerModalState = {
 type EntityPickerModalProps = {
 	readonly onClose: () => void;
 	readonly schema: EntitySchemaReference;
-	/** Leaves the dialog for a title or for the page that creates one. */
+	/** Leaves the dialog for an item or for the page that creates one. */
 	readonly onOpen: (href: string) => void;
 	readonly initialQuery?: string | undefined;
 	readonly library?: undefined | ProviderLibraryMembership;

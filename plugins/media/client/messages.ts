@@ -28,8 +28,6 @@ export type CountKind = SelectCodes<Catalog, "count.value", "kind">;
 
 export type MediaGroupMemberUnit = SelectCodes<Catalog, "group.tab", "unit">;
 
-export type MediaTitleKind = SelectCodes<Catalog, "activity.row-completion", "kind">;
-
 export type MediaReviewKind = SelectCodes<Catalog, "activity.row-review-this", "kind">;
 
 export type MediaCopy = {

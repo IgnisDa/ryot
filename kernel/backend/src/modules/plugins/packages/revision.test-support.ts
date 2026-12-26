@@ -1,5 +1,6 @@
 import { BunCrypto } from "@effect/platform-bun";
-import type { PluginClientEntry, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientEntry } from "@ryot-io/contract/modules/plugins/manifest/client";
 import { UserId } from "@ryot-io/contract/schema/brands";
 import type { Entitlement } from "@ryot-io/contract/schema/entitlement";
 import { fixtureManifest, manifestCatalogs, testPluginPackageId } from "@ryot-io/contract/testing";

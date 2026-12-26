@@ -8,7 +8,7 @@ export type EntitySelection =
 	| { readonly kind: "ids"; readonly ids: ReadonlySet<string> }
 	| { readonly kind: "matching"; readonly excluded: ReadonlySet<string> };
 
-const emptySelection: EntitySelection = { kind: "ids", ids: new Set() };
+export const emptySelection: EntitySelection = { kind: "ids", ids: new Set() };
 
 const toggled = (values: ReadonlySet<string>, id: string) => {
 	const next = new Set(values);

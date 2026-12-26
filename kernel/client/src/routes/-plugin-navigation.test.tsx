@@ -436,7 +436,7 @@ describe("client page routes", () => {
 				const offer = (requestId: string, type: string) =>
 					bridge.port.postMessage({
 						requestId,
-						fileName: "Media.png",
+						fileName: "Page.png",
 						action: "export-file",
 						type: "device-request",
 						source: new Blob(["image"], { type }),
@@ -467,7 +467,7 @@ describe("client page routes", () => {
 				const dialog = yield* Effect.promise(() => screen.findByRole("dialog"));
 				fireEvent.click(within(dialog).getByRole("button", { name: "Save image" }));
 				yield* answered("saved", "done");
-				expect(view.downloads.map(({ fileName }) => fileName)).toEqual(["Media.png"]);
+				expect(view.downloads.map(({ fileName }) => fileName)).toEqual(["Page.png"]);
 				view.unmount();
 			}),
 		testTimeout,
@@ -602,12 +602,12 @@ describe("client page routes", () => {
 					return Effect.promise(() => waitFor(() => expect(view.search()).toEqual(search)));
 				};
 				yield* replace(
-					{ filters: null, search: "dune", sort: "name-desc" },
-					{ keep: "1", layout: "grid", search: "dune", sort: "name-desc" },
+					{ filters: null, search: "fern", sort: "name-desc" },
+					{ keep: "1", layout: "grid", search: "fern", sort: "name-desc" },
 				);
 				yield* replace(
 					{ layout: "list" },
-					{ keep: "1", layout: "list", search: "dune", sort: "name-desc" },
+					{ keep: "1", layout: "list", search: "fern", sort: "name-desc" },
 				);
 				yield* replace({ sort: null, search: null, filters: null }, { keep: "1", layout: "list" });
 				yield* Effect.promise(() =>
@@ -634,11 +634,11 @@ describe("client page routes", () => {
 				bridge.port.postMessage({
 					mode: "replace",
 					type: "page-search",
-					update: { filters: null, search: "dune", sort: "name-asc" },
+					update: { filters: null, search: "fern", sort: "name-asc" },
 				});
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(view.search()).toEqual({ layout: "grid", search: "dune", sort: "name-asc" }),
+						expect(view.search()).toEqual({ layout: "grid", search: "fern", sort: "name-asc" }),
 					),
 				);
 				expect(view.updates).toEqual([]);

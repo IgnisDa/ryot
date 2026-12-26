@@ -23,6 +23,10 @@ import { Deferred } from "effect";
 import { act, createRef } from "react";
 
 import {
+	type MediaActivityProfile,
+	mediaActivityProfiles,
+} from "../../../shared/media-activity-profiles";
+import {
 	type ActivityLogFake,
 	activityLogQuery,
 	choiceRow,
@@ -42,7 +46,6 @@ import { testMediaCopy } from "../../../tests/client/test-text";
 import { holdsLiteral, readsTableAlias } from "../../../tests/ryotql-test-utils";
 import { MediaLogActivityButton } from "./button";
 import { MediaActivityEditSheet } from "./edit-sheet";
-import { type MediaActivityLogger, mediaActivityLogger } from "./state";
 
 afterEach(() => {
 	document.body.innerHTML = "";
@@ -51,14 +54,12 @@ afterEach(() => {
 const NOW = DateTime.toEpochMillis(localDateTime({ day: 20, hour: 9, month: 10, year: 2026 }));
 const SUBMITTED_AT = new Date(NOW).toISOString();
 
-const watchCopy = { verb: "watch", kind: "movie" } as const;
-
-const movie = mediaActivityLogger("movie", watchCopy);
-const book = mediaActivityLogger("book", { verb: "read", kind: "book" });
-const game = mediaActivityLogger("video-game", { verb: "play", kind: "video_game" });
-const manga = mediaActivityLogger("manga", { verb: "read", kind: "manga" });
-const show = mediaActivityLogger("show", { ...watchCopy, kind: "show" });
-const podcast = mediaActivityLogger("podcast", { verb: "listen", kind: "podcast" });
+const movie = mediaActivityProfiles.movie;
+const book = mediaActivityProfiles.book;
+const game = mediaActivityProfiles["video-game"];
+const manga = mediaActivityProfiles.manga;
+const show = mediaActivityProfiles.show;
+const podcast = mediaActivityProfiles.podcast;
 
 const input = (element: HTMLElement, value: string) =>
 	act(() => {
@@ -70,6 +71,12 @@ const addSource = (element: HTMLElement, value: string) => {
 	act(() => {
 		fireEvent.keyDown(element, { key: "Enter" });
 	});
+};
+
+const chooseSeason = (name: string) => {
+	const option = getByRole(document.body, "option", { name });
+	void act(() => fireEvent.pointerDown(option, { pointerType: "mouse" }));
+	clickRyotElement(option);
 };
 
 const dialogOf = () => getByRole(document.body, "dialog", { name: "Log activity" });
@@ -84,9 +91,8 @@ const releaseQuery = (release: Deferred.Deferred<void>) =>
 const watchEntities = () => ({ update: () => undefined, dispose: () => undefined });
 
 const mountLog = (options: {
-	readonly compact?: boolean;
 	readonly fake?: ActivityLogFake;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly settings?: (read: number) => Record<string, unknown>;
 	readonly accept?: (attempt: number) => Effect.Effect<string, RyotClientError>;
 	readonly query?: (
@@ -112,11 +118,7 @@ const mountLog = (options: {
 			...background.adapter,
 			query: (request) => options.query?.(request) ?? answer(request),
 		},
-		<MediaLogActivityButton
-			entityId="entity-1"
-			logger={options.logger}
-			compact={options.compact ?? true}
-		/>,
+		<MediaLogActivityButton entityId="entity-1" logger={options.logger} />,
 	);
 	return { view, queries, requests: background.requests, settingsReads: () => settingsReads };
 };
@@ -161,7 +163,7 @@ const edit = () => getByRole(document.body, "dialog", { name: "Edit activity" })
 const mountEpisodeEdit = (options: {
 	readonly episodeId: string;
 	readonly fake: ActivityLogFake;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 }) => {
 	const background = createTestBackgroundSubmissions();
 	const record = {
@@ -346,12 +348,7 @@ it.live(
 					operation({
 						kind: "complete",
 						entityId: "entity-1",
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-20",
-							startedOn: "2026-10-20T00:00:00.000Z",
-							finishedOn: "2026-10-20T00:00:00.000Z",
-						},
+						when: { kind: "day", startedOn: "2026-10-20", finishedOn: "2026-10-20" },
 					}),
 				]);
 			} finally {
@@ -382,7 +379,7 @@ it.live(
 						kind: "progress",
 						entityId: "entity-1",
 						when: {
-							kind: "date",
+							kind: "time",
 							startedOn: "2026-10-17T08:05:00.000Z",
 							finishedOn: "2026-10-19T21:30:00.000Z",
 						},
@@ -567,11 +564,7 @@ it.live(
 							eventId: "event-1",
 							patch: objectContaining({
 								details: { consumedOn: ["Kindle", "Libby"] },
-								when: objectContaining({
-									kind: "date",
-									calendarDate: "2026-10-11",
-									finishedOn: "2026-10-11T00:00:00.000Z",
-								}),
+								when: objectContaining({ kind: "day", finishedOn: "2026-10-11" }),
 							}),
 							expected: objectContaining({
 								entityId: "entity-1",
@@ -585,11 +578,7 @@ it.live(
 				);
 				expect(request?.input).toHaveProperty("patch", {
 					details: { consumedOn: ["Kindle", "Libby"] },
-					when: {
-						kind: "date",
-						calendarDate: "2026-10-11",
-						finishedOn: "2026-10-11T00:00:00.000Z",
-					},
+					when: { kind: "day", finishedOn: "2026-10-11" },
 				});
 			} finally {
 				mounted.view.unmount();
@@ -775,11 +764,7 @@ it.live(
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s2e5", "s2e6"],
 						details: { consumedOn: ["Living room"] },
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-18",
-							finishedOn: "2026-10-18T00:00:00.000Z",
-						},
+						when: { kind: "day", finishedOn: "2026-10-18" },
 					}),
 				]);
 			} finally {
@@ -904,11 +889,7 @@ it.live(
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s2e5"],
 						details: { consumedOn: ["Living room"] },
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-18",
-							finishedOn: "2026-10-18T00:00:00.000Z",
-						},
+						when: { kind: "day", finishedOn: "2026-10-18" },
 					}),
 				]);
 			} finally {
@@ -952,9 +933,7 @@ it.live(
 				addSource(source, "Living room");
 				const form = getByRole(dialog, "form", { name: "Log activity" });
 				clickRyotElement(getByRole(dialog, "combobox", { name: "Season: Season 2" }));
-				const option = getByRole(document.body, "option", { name: "Specials" });
-				void act(() => fireEvent.pointerDown(option, { pointerType: "mouse" }));
-				clickRyotElement(option);
+				chooseSeason("Specials");
 				yield* eventually(() => expect(radio(dialog, "S0 · E1")).toBeDefined());
 				expect(dialogOf()).toBe(dialog);
 				expect(getByRole(dialog, "form", { name: "Log activity" })).toBe(form);
@@ -972,6 +951,30 @@ it.live(
 						details: { consumedOn: ["Living room"] },
 					}),
 				]);
+			} finally {
+				mounted.view.unmount();
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
+	"starts an episode of another season from its own saved amount",
+	() =>
+		Effect.gen(function* () {
+			const mounted = mountLog({ logger: show, fake: showFake() });
+			try {
+				const dialog = yield* openLog(mounted);
+				clickRyotElement(radio(dialog, "Progress"));
+				const amount = () => getByLabelText(dialog, "How far along?");
+				clickRyotElement(radio(dialog, "Percent"));
+				input(amount(), "30");
+				expect(amount()).toHaveProperty("value", "30");
+				clickRyotElement(getByRole(dialog, "combobox", { name: "Season: Season 2" }));
+				chooseSeason("Season 1");
+				yield* eventually(() => expect(radio(dialog, "S1 · E1")).toBeDefined());
+				clickRyotElement(radio(dialog, "Percent"));
+				expect(amount()).toHaveProperty("value", "");
 			} finally {
 				mounted.view.unmount();
 			}

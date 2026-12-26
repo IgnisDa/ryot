@@ -1,4 +1,4 @@
-import { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest";
+import { EntityEditorDeclaration } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
 import {
 	type EntitySchemaReference,
 	ownerIdentityReference,

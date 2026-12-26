@@ -1,6 +1,7 @@
 import { describe, expect } from "bun:test";
 
-import type { PluginClientEntry, PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginClientEntry } from "@ryot-io/contract/modules/plugins/manifest/client";
 import type { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
 import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
 import {

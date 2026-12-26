@@ -1,7 +1,5 @@
-import {
-	integrationProviderEntitlement,
-	type PluginManifest,
-} from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { integrationProviderEntitlement } from "@ryot-io/contract/modules/plugins/manifest/integrations";
 import { Effect, Schema } from "effect";
 
 const imports: Readonly<

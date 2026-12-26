@@ -1,4 +1,4 @@
-import type { PluginHook } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginHook } from "@ryot-io/contract/modules/plugins/manifest/hooks";
 import type { PluginId, UserId } from "@ryot-io/contract/schema/brands";
 
 export type BatchHookPin = {

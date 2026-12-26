@@ -135,7 +135,8 @@ row, rather than interpolating quantities across `updated_at`. Each row gets `so
 independent source records remain independent. Completion ordering keeps `finished_on` when present,
 otherwise the last update; partial progress uses its last update only for ordering. A completion
 with `finished_on` is dated by it: a UTC-midnight value (V1 date-only imports write UTC midnight)
-becomes its `calendarDate`, any other value an exact instant. Completions without `finished_on` and
+becomes its `calendarDate` and happens at the end of that day in the deployment's `TZ`, any other
+value is an exact instant. Completions without `finished_on` and
 all other observations carry `dateUnknown: true`; a show/podcast parent completion takes the date of
 the episode completion that finishes it.
 `startedOn` retains the available source start timestamp. Manual seconds convert to cumulative

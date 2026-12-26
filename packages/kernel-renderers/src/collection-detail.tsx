@@ -223,7 +223,7 @@ const CollectionBrowser = ({
 			name={header?.name ?? t(kernelMessage("definition.entity-schema.collection"))}
 			add={{
 				searchesOnline: false,
-				label: t(kernelMessage("renderer.collection-detail.add-titles")),
+				label: t(kernelMessage("renderer.collection-detail.add-items")),
 				open: () =>
 					openScreen(ryot.screens.changeCollectionMembers({ collectionId, kind: "fill" })),
 			}}

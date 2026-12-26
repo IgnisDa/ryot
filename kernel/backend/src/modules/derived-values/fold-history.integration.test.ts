@@ -59,8 +59,8 @@ layer(testLayer)((test) => {
 						yield* db
 							.insert(tables.entity)
 							.values({
-								id: "book",
-								name: "Book",
+								id: "bed",
+								name: "Bed",
 								userId: owner,
 								entitySchemaSlug: "library-item",
 								entitySchemaPluginId: library.pluginId,
@@ -69,7 +69,7 @@ layer(testLayer)((test) => {
 							{
 								occurredAt,
 								userId: owner,
-								entityId: "book",
+								entityId: "bed",
 								id: "library-event",
 								eventSchemaSlug: "changed",
 								eventSchemaPluginId: library.pluginId,
@@ -77,7 +77,7 @@ layer(testLayer)((test) => {
 							{
 								occurredAt,
 								userId: owner,
-								entityId: "book",
+								entityId: "bed",
 								id: "reader-event",
 								eventSchemaSlug: "changed",
 								eventSchemaPluginId: reader.pluginId,
@@ -107,7 +107,7 @@ layer(testLayer)((test) => {
 										fields: [field("id", column(event, "id"))],
 										where: foldSubjectEventPredicate(event, {
 											events,
-											subjects: [literal("book")],
+											subjects: [literal("bed")],
 											folds: [
 												{
 													events,

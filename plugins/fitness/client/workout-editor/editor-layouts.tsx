@@ -1,3 +1,4 @@
+import { useRyotViewport } from "@ryot-io/plugin-client-sdk/plugin";
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import { useFormatters } from "@ryot-io/plugin-client-sdk/react";
 import {
@@ -5,81 +6,50 @@ import {
 	Badge,
 	Button,
 	MenuButton,
-	type MenuItem,
 	RowGroup,
 	ScreenBarButton,
 } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
-import { type ComponentProps, type ReactNode, type RefObject, useRef } from "react";
+import { type ComponentProps, type ReactNode, useRef } from "react";
 
 import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import { useAccountTimeZone } from "../account-time-zone";
-import type { useMeasurementLogger } from "../measurements/measurement-logger";
 import { useFitnessMessages } from "../messages";
 import { clockTime } from "./clock";
-import type { WorkoutEditorContext } from "./controller-types";
-import type { EditorOverlay } from "./editor-overlays";
+import { EditorNotices } from "./editor-notices";
+import { ExerciseCards } from "./exercise-cards";
 import { DockTimers, RailTimers } from "./session-timers";
 import { EditorStats } from "./summary";
+import type { EditorModel, LoadedEditorProps } from "./use-editor-model";
+import type { EditorOverlay } from "./use-editor-overlays";
+import { workoutMenuItems } from "./workout-menu";
 
-type TimerProps = Omit<
-	ComponentProps<typeof DockTimers>,
-	"draft" | "onJumpToSet" | "onAddExercises"
->;
+type DraftProps = { readonly editor: EditorModel; readonly draft: WorkoutEditorDraft };
 
-type EditorLayoutProps = {
-	readonly now: number;
-	readonly title: Text;
-	readonly live: boolean;
-	readonly locked: boolean;
-	readonly cards: ReactNode;
-	readonly template: boolean;
-	readonly notices: ReactNode;
-	readonly historical: boolean;
-	readonly draft: WorkoutEditorDraft;
-	readonly context: WorkoutEditorContext;
-	readonly onOverlay: (overlay: EditorOverlay) => void;
-	readonly editorRoot: RefObject<null | HTMLDivElement>;
-	readonly onOpenDetails: (trigger: HTMLButtonElement) => void;
-};
-
-export function CompactDock(props: {
-	readonly live: boolean;
-	readonly locked: boolean;
-	readonly template: boolean;
-	readonly saveBlocked: boolean;
-	readonly safeAreaBottom: number;
-	readonly timerProps: TimerProps;
-	readonly draft: WorkoutEditorDraft;
-	readonly onJumpToSet: (setId: string) => void;
-	readonly onOverlay: (overlay: EditorOverlay) => void;
-}) {
+export function CompactDock({ draft, editor }: DraftProps) {
 	const text = useFitnessMessages();
+	const { safeAreaBottom } = useRyotViewport();
+	const { status, overlays } = editor;
 	return (
 		<ActionDock
-			safeAreaBottom={props.safeAreaBottom}
-			label={props.live ? text("client.editor.timers") : text("client.editor.editor-actions")}
+			safeAreaBottom={safeAreaBottom}
+			label={status.live ? text("client.editor.timers") : text("client.editor.editor-actions")}
 		>
-			{props.live ? (
-				<DockTimers
-					{...props.timerProps}
-					draft={props.draft}
-					onJumpToSet={props.onJumpToSet}
-					onAddExercises={() => props.onOverlay("picker")}
-				/>
+			{status.live ? (
+				<DockTimers draft={draft} editor={editor} />
 			) : (
 				<div className="flex items-center gap-2">
 					<Button
 						variant="secondary"
-						disabled={props.locked}
-						onClick={() => props.onOverlay("picker")}
+						disabled={status.locked}
+						onClick={() => overlays.open("picker")}
 					>
 						<AppIcon name="plus" />
 						{text("client.editor.exercise")}
 					</Button>
 					<span className="flex-1" />
-					<Button disabled={props.saveBlocked} onClick={() => props.onOverlay("finish")}>
-						{props.template
+					<Button disabled={status.saveBlocked} onClick={() => overlays.open("finish")}>
+						{status.template
 							? text("client.editor.save-template")
 							: text("client.editor.save-changes")}
 					</Button>
@@ -89,29 +59,21 @@ export function CompactDock(props: {
 	);
 }
 
-export function CompactBarActions(props: {
-	readonly live: boolean;
-	readonly paused: boolean;
-	readonly locked: boolean;
-	readonly menu: MenuItem[];
-	readonly template: boolean;
-	readonly finishLabel: string;
-	readonly saveBlocked: boolean;
-	readonly onTogglePause: () => void;
-	readonly onOverlay: (overlay: EditorOverlay) => void;
-	readonly onOpenDetails: (trigger: null | HTMLButtonElement) => void;
-}) {
+export function CompactBarActions({ draft, editor }: DraftProps) {
 	const text = useFitnessMessages();
+	const { clock, status, overlays } = editor;
 	const actionsTrigger = useRef<HTMLButtonElement>(null);
 	return (
 		<>
-			{props.live ? (
+			{status.live ? (
 				<ScreenBarButton
-					disabled={props.locked}
-					onClick={props.onTogglePause}
-					label={props.paused ? text("client.home.draft-live-resume") : text("client.editor.pause")}
+					disabled={status.locked}
+					onClick={clock.togglePause}
+					label={
+						status.paused ? text("client.home.draft-live-resume") : text("client.editor.pause")
+					}
 				>
-					<AppIcon size="lg" name={props.paused ? "play" : "pause"} />
+					<AppIcon size="lg" name={status.paused ? "play" : "pause"} />
 				</ScreenBarButton>
 			) : null}
 			<MenuButton
@@ -121,31 +83,33 @@ export function CompactBarActions(props: {
 				items={[
 					{
 						key: "details",
-						onSelect: () => props.onOpenDetails(actionsTrigger.current),
-						label: props.template
+						onSelect: () => overlays.openDetails(actionsTrigger.current),
+						label: status.template
 							? text("client.wsheets.template-details")
 							: text("client.wsheets.workout-details"),
 					},
-					...props.menu,
+					...workoutMenuItems(text, editor, draft),
 				]}
 			/>
 			<Button
 				size="sm"
 				className="ml-1"
-				disabled={props.saveBlocked}
-				onClick={() => props.onOverlay("finish")}
+				disabled={status.saveBlocked}
+				onClick={() => overlays.open("finish")}
 			>
-				{props.finishLabel}
+				{status.live ? text("client.editor.finish") : text("common.action.save")}
 			</Button>
 		</>
 	);
 }
 
-export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
+export function CompactEditor(props: LoadedEditorProps) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const timeZone = useAccountTimeZone();
-	const { draft, onOverlay } = props;
+	const { draft, editor, context } = props;
+	const { status, overlays, editorRoot } = editor;
+	const { title } = editor.heading;
 	return (
 		<div ref={editorRoot} className="grid gap-4 pb-44">
 			<header className="grid gap-3">
@@ -153,16 +117,16 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 					<button
 						type="button"
 						className="text-left [overflow-wrap:anywhere]"
-						onClick={(event) => props.onOpenDetails(event.currentTarget)}
+						onClick={(event) => overlays.openDetails(event.currentTarget)}
 						aria-label={text("client.editor.edit-details", {
-							title: props.title,
-							kind: props.template ? "template" : "workout",
+							title,
+							kind: status.template ? "template" : "workout",
 						})}
 					>
-						{props.title}
+						{title}
 					</button>
 				</h1>
-				{props.live ? (
+				{status.live ? (
 					<p className="-mt-2.5 text-label text-text-muted">
 						{clockTime(formatters, draft.startedAt, timeZone) === undefined
 							? text("client.editor.started-now")
@@ -175,48 +139,39 @@ export function CompactEditor({ editorRoot, ...props }: EditorLayoutProps) {
 					compact
 					draft={draft}
 					showActiveTime
-					now={props.now}
-					imperial={props.context.settings.unitSystem === "imperial"}
+					now={editor.clock.now}
+					imperial={context.settings.unitSystem === "imperial"}
 				/>
 			</header>
-			{props.notices}
-			{props.cards}
+			<EditorNotices editor={editor} />
+			<ExerciseCards {...props} />
 			<Button
 				width="full"
 				variant="secondary"
-				disabled={props.locked}
-				onClick={() => onOverlay("picker")}
+				disabled={status.locked}
+				onClick={() => overlays.open("picker")}
 			>
 				<AppIcon name="plus" />
 				{text("client.editor.add-exercises")}
 			</Button>
 			<p className="text-center text-label text-text-muted">
-				{props.live ? text("client.editor.footnote-live") : null}
-				{props.historical ? text("client.editor.footnote-historical") : null}
-				{props.template ? text("client.editor.footnote-template") : null}
+				{status.live ? text("client.editor.footnote-live") : null}
+				{status.historical ? text("client.editor.footnote-historical") : null}
+				{status.template ? text("client.editor.footnote-template") : null}
 			</p>
 		</div>
 	);
 }
 
-export function WideEditor({
-	editorRoot,
-	...props
-}: EditorLayoutProps & {
-	readonly finishLabel: string;
-	readonly discardLabel: string;
-	readonly saveBlocked: boolean;
-	readonly timerProps: TimerProps;
-	readonly discardBlocked: boolean;
-	readonly workoutAttachments: number;
-	readonly onOpenWorkoutMedia: () => void;
-	readonly measurement: ReturnType<typeof useMeasurementLogger>;
-}) {
+export function WideEditor(props: LoadedEditorProps) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
 	const timeZone = useAccountTimeZone();
-	const { draft, locked, onOverlay } = props;
-	const { setTrigger, trigger: _trigger, ...measurement } = props.measurement;
+	const { draft, editor, context } = props;
+	const { status, overlays, editorRoot } = editor;
+	const { title } = editor.heading;
+	const attachments = draft.images.length + draft.videos.length;
+	const { setTrigger, trigger: _trigger, ...measurement } = editor.measurement;
 	const toolbarButton = (
 		overlay: EditorOverlay,
 		icon: ComponentProps<typeof AppIcon>["name"],
@@ -225,9 +180,9 @@ export function WideEditor({
 	) => (
 		<Button
 			size="sm"
-			disabled={locked}
+			disabled={status.locked}
 			aria-label={extra.ariaLabel}
-			onClick={() => onOverlay(overlay)}
+			onClick={() => overlays.open(overlay)}
 			variant={extra.primary === true ? "primary" : "ghost"}
 		>
 			<AppIcon name={icon} />
@@ -243,13 +198,13 @@ export function WideEditor({
 				<header className="grid gap-3.5">
 					<div className="flex items-start gap-3">
 						<h1 className="min-w-0 flex-1 font-display text-title text-balance [overflow-wrap:anywhere]">
-							{props.title}
+							{title}
 						</h1>
 						<Button
 							size="sm"
 							variant="ghost"
-							disabled={locked}
-							onClick={(event) => props.onOpenDetails(event.currentTarget)}
+							disabled={status.locked}
+							onClick={(event) => overlays.openDetails(event.currentTarget)}
 						>
 							<AppIcon name="pencil" />
 							{text("client.editor.details")}
@@ -257,13 +212,13 @@ export function WideEditor({
 					</div>
 					<EditorStats
 						draft={draft}
-						now={props.now}
 						compact={false}
-						showActiveTime={!props.live}
-						imperial={props.context.settings.unitSystem === "imperial"}
+						now={editor.clock.now}
+						showActiveTime={!status.live}
+						imperial={context.settings.unitSystem === "imperial"}
 					/>
 				</header>
-				{props.notices}
+				<EditorNotices editor={editor} />
 				<div className="flex flex-wrap gap-1">
 					{toolbarButton("picker", "plus", text("client.editor.add-exercises"), { primary: true })}
 					{toolbarButton("reorder", "arrow-up-down", text("client.editor.reorder"))}
@@ -272,25 +227,25 @@ export function WideEditor({
 						ariaLabel: text("client.editor.delete-sets"),
 					})}
 				</div>
-				{props.cards}
+				<ExerciseCards {...props} />
 			</div>
 			<aside className="sticky top-5 grid gap-3" aria-label={text("client.workout.session")}>
-				{props.live ? (
+				{status.live ? (
 					<RailTimers
-						{...props.timerProps}
 						draft={draft}
+						editor={editor}
 						startedAt={clockTime(formatters, draft.startedAt, timeZone)}
 					/>
 				) : null}
 				<RowGroup>
-					{props.live ? (
+					{status.live ? (
 						<RailButton
 							icon="ruler"
 							ref={setTrigger}
 							onClick={measurement.log}
 							label={text("client.measurements.log")}
 							aria-label={text("client.measurements.log")}
-							disabled={locked || measurement.unavailable}
+							disabled={status.locked || measurement.unavailable}
 							trailing={
 								<span className="text-label text-text-muted">
 									{measurement.error
@@ -302,23 +257,21 @@ export function WideEditor({
 					) : null}
 					<RailButton
 						icon="image"
-						onClick={props.onOpenWorkoutMedia}
 						label={text("client.media.attachments")}
-						trailing={<Badge variant="neutral">{props.workoutAttachments}</Badge>}
-						aria-label={text("client.editor.attachments-count", {
-							count: props.workoutAttachments,
-						})}
+						onClick={() => overlays.openMedia({ kind: "workout" })}
+						trailing={<Badge variant="neutral">{attachments}</Badge>}
+						aria-label={text("client.editor.attachments-count", { count: attachments })}
 					/>
-					{props.live ? (
+					{status.live ? (
 						<RailButton
 							icon="sliders-horizontal"
-							onClick={() => onOverlay("preferences")}
 							label={text("client.editor.preferences")}
+							onClick={() => overlays.open("preferences")}
 							trailing={<AppIcon name="chevron-right" className="text-text-muted" />}
 						/>
 					) : null}
 				</RowGroup>
-				{props.live && measurement.error ? (
+				{status.live && measurement.error ? (
 					<Button size="sm" variant="secondary" onClick={measurement.retry}>
 						{text("common.action.try-again")}
 					</Button>
@@ -326,18 +279,20 @@ export function WideEditor({
 				<Button
 					size="lg"
 					width="full"
-					disabled={props.saveBlocked}
-					onClick={() => onOverlay("finish")}
+					disabled={status.saveBlocked}
+					onClick={() => overlays.open("finish")}
 				>
-					{props.finishLabel}
+					{status.live ? text("client.editor.finish") : text("common.action.save")}
 				</Button>
 				<Button
 					size="sm"
 					variant="dangerGhost"
-					disabled={props.discardBlocked}
-					onClick={() => onOverlay("discard")}
+					disabled={status.discardBlocked}
+					onClick={() => overlays.open("discard")}
 				>
-					{props.discardLabel}
+					{status.live
+						? text("client.overlays.discard-workout")
+						: text("client.overlays.discard-changes")}
 				</Button>
 			</aside>
 		</div>

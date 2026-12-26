@@ -1,4 +1,4 @@
-import type { PluginScriptQuery } from "@ryot-io/contract/modules/plugins/manifest";
+import type { PluginScriptQuery } from "@ryot-io/contract/modules/plugins/manifest/queries";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { PropertySchemaValue } from "@ryot-io/contract/schema/property-schema-inference";
 import { type Effect, Schema, Struct } from "@ryot-io/plugin-kit/effect";

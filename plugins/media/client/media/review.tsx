@@ -12,6 +12,7 @@ import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from "react";
 
 import type { MediaPosition } from "../../shared/consumption";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type {
 	MediaReviewCreateInput,
 	MediaReviewUpdateInput,
@@ -23,7 +24,7 @@ import {
 	mediaReviewUpdateContract,
 } from "../../shared/operation-contracts";
 import { useMediaMessages } from "../messages";
-import { eventPrecondition, type MediaActivityLogger } from "./activity-log/state";
+import { eventPrecondition } from "./activity-log/draft-edit";
 import type { MediaActivityEventRef } from "./activity-timeline";
 import { linkedOccurrenceId, ReviewAboutSelect, type ReviewCompletion } from "./review-about";
 import { ReviewSubjectPicker } from "./review-subject";
@@ -84,7 +85,7 @@ type MediaReviewFormProps = {
 	readonly entityId: string;
 	readonly onClose: () => void;
 	readonly fixed?: undefined | FixedReviewSubject;
-	readonly logger?: undefined | MediaActivityLogger;
+	readonly logger?: undefined | MediaActivityProfile;
 	readonly completion?: undefined | ReviewCompletion;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 };
@@ -96,7 +97,7 @@ type MediaReviewEditFormProps = {
 	readonly record: MediaActivityEventRef;
 	readonly position?: undefined | MediaPosition;
 	readonly subjectLabel?: undefined | LocalMessage;
-	readonly logger?: undefined | MediaActivityLogger;
+	readonly logger?: undefined | MediaActivityProfile;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 };
 

@@ -1,5 +1,6 @@
 import { createRyotMutation, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
 
 import { useMediaMessages } from "../messages";
 import type { MediaCollectionList } from "./summary-state";
@@ -20,9 +21,9 @@ export function useMediaCollections(props: {
 		label: text(props.collections.items.length === 0 ? "collections.add" : "collections.change"),
 		error:
 			mutation.error === null ? null : (
-				<span role="alert" className="text-label text-danger">
+				<StatusMessage tone="error" className="text-label">
 					{text("collections.open-failed")}
-				</span>
+				</StatusMessage>
 			),
 	};
 }

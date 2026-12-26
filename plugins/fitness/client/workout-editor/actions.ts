@@ -252,16 +252,33 @@ export const restoreWorkoutOccurrence = (
 	if (group === undefined) {
 		return { ...draft, occurrences };
 	}
-	const others = draft.supersets.filter(({ clientId }) => clientId !== group.clientId);
-	const occurrenceIds = group.occurrenceIds.filter(
-		(id) =>
-			occurrences.some(({ clientId }) => clientId === id) &&
-			!others.some((other) => other.occurrenceIds.includes(id)),
+	const current = draft.supersets.find(({ clientId }) => clientId === group.clientId);
+	if (current !== undefined) {
+		const rejoined = {
+			...current,
+			occurrenceIds: [
+				...group.occurrenceIds.filter(
+					(id) => id === occurrenceId || current.occurrenceIds.includes(id),
+				),
+				...current.occurrenceIds.filter((id) => !group.occurrenceIds.includes(id)),
+			],
+		};
+		return {
+			...draft,
+			occurrences,
+			supersets: draft.supersets.map((superset) => (superset === current ? rejoined : superset)),
+		};
+	}
+	const occurrenceIds = group.occurrenceIds.filter((id) =>
+		occurrences.some(({ clientId }) => clientId === id),
 	);
+	// A superset with more members left was deleted on purpose, so it stays deleted.
+	const endedByRemoval =
+		occurrenceIds.length === 2 && occurrenceIds.every((id) => supersetOf(draft, id) === undefined);
 	return {
 		...draft,
 		occurrences,
-		supersets: occurrenceIds.length < 2 ? others : [...others, { ...group, occurrenceIds }],
+		supersets: endedByRemoval ? [...draft.supersets, { ...group, occurrenceIds }] : draft.supersets,
 	};
 };
 

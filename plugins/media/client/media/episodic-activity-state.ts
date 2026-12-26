@@ -5,7 +5,7 @@ import { mergeConsumedOn } from "../../shared/consumed-on";
 import type { mediaReviewEventSelection } from "../../shared/media-recipes";
 import { catalogMessage } from "../../shared/messages.generated";
 import type { MediaCopy, MediaText } from "../messages";
-import { seasonMessage } from "./activity-log/state";
+import { seasonMessage } from "./activity-log/episodes";
 import {
 	absorbProgressRun,
 	anchorOf,

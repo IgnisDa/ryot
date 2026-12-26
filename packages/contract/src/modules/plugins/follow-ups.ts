@@ -18,6 +18,14 @@ export const OperationFollowUps = strictStruct({
 });
 export type OperationFollowUps = typeof OperationFollowUps.Type;
 
+/**
+ * What the operation behind a follow-up may return: the context for whatever the person picks next.
+ * Without one, the next follow-up gets the same context again.
+ */
+export const OperationFollowUpResult = Schema.Struct({
+	followUpContext: Schema.optionalKey(Schema.Json),
+});
+
 export const OperationFollowUpAction = Schema.Union([
 	strictStruct({ kind: Schema.Literal("undo") }),
 	strictStruct({ kind: Schema.Literal("more") }),
