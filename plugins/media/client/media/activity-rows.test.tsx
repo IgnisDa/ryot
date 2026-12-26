@@ -111,7 +111,7 @@ describe("grouped watch records", () => {
 					watchRecordRow({ id: "later", entityId: "episode-2", day: "2025-12-01T00:00:00.000Z" }),
 					watchRecordRow({ day, id: "that-day", entityId: "episode-2" }),
 					watchRecordRow({
-						day,
+						day: null,
 						id: "progress",
 						entityId: "episode-2",
 						eventSchemaSlug: "progress",

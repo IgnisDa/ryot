@@ -19,6 +19,7 @@ import { type RefObject, useState } from "react";
 
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
 import { mediaActivityPatchableKeys } from "../../../shared/media-activity-fields";
+import type { MediaActivityProfile } from "../../../shared/media-activity-profiles";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { useMediaMessages } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
@@ -37,13 +38,12 @@ import {
 	activityEditPatch,
 	eventPrecondition,
 	hasActivityErrors,
-	type MediaActivityLogger,
 } from "./state";
 
 type EditSheetProps = {
 	readonly onClose: () => void;
 	readonly intent: ActivityEditIntent;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly record: MediaActivityEventRef;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 };
@@ -233,7 +233,7 @@ function EditFields(props: {
 	readonly draft: ActivityDraft;
 	readonly ownProgress: boolean;
 	readonly errors: ActivityDraftErrors;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
 }) {

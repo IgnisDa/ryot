@@ -1,9 +1,9 @@
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { movieRecipes } from "../../../shared/movie-recipes";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import { mediaWatchProvidersTrailing } from "../../media/overview";
@@ -34,11 +34,11 @@ export const movieSchema = defineFlatMediaSchema({
 	facts: movieSummaryFacts,
 	aspect: mediaSchemaAspects.movie,
 	overviewLeading: mediaTrailersLeading,
-	logActivity: mediaActivityLoggers.movie,
+	logActivity: mediaActivityProfiles.movie,
 	presentationFacts: moviePresentationFacts,
 	group: { actionLabel: catalogMessage("group.view-movie-series") },
 	overviewTrailing: mediaWatchProvidersTrailing((summary) => summary),
-	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "watch", kind: "movie" }),
+	activityCopy: (copy) => mediaFlatActivityCopy(copy, mediaActivityProfiles.movie),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
 		people: catalogMessage("credits.cast-crew"),

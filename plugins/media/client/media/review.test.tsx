@@ -17,12 +17,12 @@ import { it } from "@voila.dev/effect-bun-test";
 import { Deferred } from "effect";
 import { act } from "react";
 
+import { mediaActivityProfiles } from "../../shared/media-activity-profiles";
 import {
 	decodeFlatSummary,
 	fixtureSummaryRecipe,
 } from "../../tests/client/flat-media/summary-fixture";
 import { clickRyotElement, mountRyotClient, pressRyotKey } from "../../tests/client/test-support";
-import { mediaActivityLogger } from "./activity-log/state";
 import { MediaReviewLink } from "./review";
 import { MediaSummaryHeader, RateRequestedContext } from "./summary-header";
 
@@ -56,7 +56,7 @@ it.live(
 						facts: [],
 						links: [],
 						identityDetail: undefined,
-						rail: { logActivity: mediaActivityLogger("movie", { verb: "watch", kind: "movie" }) },
+						rail: { logActivity: mediaActivityProfiles.movie },
 					}}
 				/>,
 			);

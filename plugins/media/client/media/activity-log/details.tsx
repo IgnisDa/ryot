@@ -21,6 +21,7 @@ import {
 	type MediaActivityDetailKey,
 } from "../../../shared/activity-details";
 import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
+import type { MediaActivityProfile } from "../../../shared/media-activity-profiles";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import {
 	rememberedDetailSuggestions,
@@ -28,13 +29,7 @@ import {
 } from "../../../shared/remembered-lists";
 import { useMediaCopy } from "../../messages";
 import { completionExtentChoices } from "../activity-details";
-import {
-	activityDetailKeys,
-	type ActivityDraft,
-	activityRuntimeHint,
-	intentEvent,
-	type MediaActivityLogger,
-} from "./state";
+import { activityDetailKeys, type ActivityDraft, activityRuntimeHint, intentEvent } from "./state";
 
 const UNRECORDED = "unrecorded";
 
@@ -45,7 +40,7 @@ const UNRECORDED = "unrecorded";
 export function ActivityDetailFields(props: {
 	readonly showAll?: true;
 	readonly draft: ActivityDraft;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly timeError: string | undefined;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
@@ -63,7 +58,7 @@ export function ActivityDetailFields(props: {
 		const key = rememberedListSettingKey(detail, context.schemaSlug);
 		return key === undefined ? undefined : settings.data?.[key];
 	};
-	const { verb } = logger.copy;
+	const { verb } = logger;
 	const storefront = keys.includes("platform");
 	const fields: Record<MediaActivityDetailKey, ReactNode> = {
 		timeSpent: (

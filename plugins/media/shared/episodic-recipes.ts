@@ -608,12 +608,9 @@ const episodicWatchDay = (event: Table, timeZone: EpisodicWatchDayInput["timeZon
 		castText(localDate(column(event, "occurredAt"), { timeZone })),
 	);
 
-const episodicWatchDayScope = (input: EpisodicWatchDayInput, event: Table, episode: Table) => ({
-	day: selectedField(episodicWatchDay(event, input.timeZone), Schema.String),
-	joins: [join("inner", episode, eq(column(event, "entityId"), column(episode, "id")))],
-	where: and(
-		entitySchemaPredicate(episode, input.config.episodeSchemaSlug, input.reference),
-		schemaOwnerPredicate(event, "eventSchemaPluginId", input.reference),
+/** Whether a record is a finished watch that belongs to the day it is dated to. */
+const countsOnWatchDay = (event: Table) =>
+	and(
 		eq(column(event, "eventSchemaSlug"), literal("complete")),
 		consumptionReady(event),
 		gt(consumptionNumber(event, "episodeCompletions"), literal(0)),
@@ -621,6 +618,15 @@ const episodicWatchDayScope = (input: EpisodicWatchDayInput, event: Table, episo
 			isNull(propertyBoolean(event, "dateUnknown")),
 			eq(propertyBoolean(event, "dateUnknown"), literal(false)),
 		),
+	);
+
+const episodicWatchDayScope = (input: EpisodicWatchDayInput, event: Table, episode: Table) => ({
+	day: selectedField(episodicWatchDay(event, input.timeZone), Schema.String),
+	joins: [join("inner", episode, eq(column(event, "entityId"), column(episode, "id")))],
+	where: and(
+		entitySchemaPredicate(episode, input.config.episodeSchemaSlug, input.reference),
+		schemaOwnerPredicate(event, "eventSchemaPluginId", input.reference),
+		countsOnWatchDay(event),
 		episodicEpisodeMembership(input.config, episode, input.entityId, `${input.alias}Member`),
 	),
 });
@@ -741,7 +747,7 @@ const episodicWatchRecordsParameters = parameters({
 	},
 });
 
-/** What is stored about watching some episodes, latest first, with the day each record counts towards. */
+/** What is stored about watching some episodes, latest first, with the watch day a record counts on. */
 export const episodicWatchRecordsRecipe = (structural: {
 	readonly reference: PluginIdentityReference;
 }) => {
@@ -763,10 +769,17 @@ export const episodicWatchRecordsRecipe = (structural: {
 				),
 				selection: {
 					...mediaEventSnapshotSelection(event),
-					day: selectedField(episodicWatchDay(event, reportingTimeZone), Schema.String),
 					eventSchemaSlug: selectedField(
 						column(event, "eventSchemaSlug"),
 						Schema.Literals(["complete", "progress"]),
+					),
+					day: selectedField(
+						conditional(
+							countsOnWatchDay(event),
+							episodicWatchDay(event, reportingTimeZone),
+							literal(null),
+						),
+						Schema.NullOr(Schema.String),
 					),
 				},
 			}),

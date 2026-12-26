@@ -4,13 +4,21 @@ import { Effect } from "@ryot-io/plugin-kit/effect";
 
 import { searchWithYear, type YearSearchInput } from "./search-year";
 
-const searched = (query: string, titles: (input: YearSearchInput) => readonly string[]) => {
+const searched = (
+	query: string,
+	titles: (input: YearSearchInput) => "unavailable" | readonly string[],
+	page = 1,
+) => {
 	const asked: [string, null | number][] = [];
-	return searchWithYear({ query, page: 1, pageSize: 20, restricted: false }, (input) => {
+	return searchWithYear({ page, query, pageSize: 20, restricted: false }, (input) => {
 		asked.push([input.query, input.year]);
+		const found = titles(input);
+		if (found === "unavailable") {
+			return Effect.fail("unavailable");
+		}
 		return Effect.succeed({
-			items: titles(input).map((title) => ({ title, externalId: title })),
-			details: { totalItems: 1, nextPage: input.year === null ? null : 2 },
+			items: found.map((title) => ({ title, externalId: title })),
+			details: { totalItems: 1, nextPage: input.year === null ? page + 1 : null },
 		});
 	}).pipe(
 		Effect.map((result) => ({ asked, result, titles: result.items.map(({ title }) => title) })),
@@ -46,6 +54,24 @@ describe("searchWithYear", () => {
 					"Blade Runner fan film",
 					"Making of Blade Runner",
 				]);
+			}),
+		));
+
+	it("keeps what the whole text found when the search within the year fails", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const { titles } = yield* searched("Klaus (2019)", ({ year }) =>
+					year === null ? ["Klaus Live 2019"] : "unavailable",
+				);
+				expect(titles).toEqual(["Klaus Live 2019"]);
+			}),
+		));
+
+	it("searches within the year only for the first page", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const { asked } = yield* searched("Klaus (2019)", () => [], 2);
+				expect(asked).toEqual([["Klaus (2019)", null]]);
 			}),
 		));
 

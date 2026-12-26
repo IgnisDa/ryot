@@ -11,13 +11,13 @@ import type {
 	EpisodicLifecycleState,
 	MediaLifecycleState,
 } from "../../shared/lifecycle-expressions";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type {
 	MediaEntitySummarySelection,
 	MediaGenresList,
 	MediaSummarySelection,
 } from "../../shared/media-recipes";
 import type { CountKind, MediaCopy, MediaText } from "../messages";
-import type { MediaActivityLogger } from "./activity-log/state";
 import type { MarkableTitle } from "./activity-log/title-mark";
 import { classifyRyotQueryResult, type MappedRyotQueryState } from "./query-state";
 
@@ -95,7 +95,7 @@ export type MediaStatusRailConfig = {
 	readonly ownable?: boolean | undefined;
 	/** What the title's marks are worked out from; set with `logActivity`. */
 	readonly markable?: undefined | MarkableTitle;
-	readonly logActivity: undefined | MediaActivityLogger;
+	readonly logActivity: undefined | MediaActivityProfile;
 	readonly status?:
 		| undefined
 		| {
@@ -356,7 +356,7 @@ const mediaOwnedFact = ({ text }: MediaCopy): MediaSummaryFact => ({
 /** The media header: rating first and production status last around the descriptor's facts, genres as tags. */
 export const mediaSummaryHeaderDetail =
 	<Summary extends MediaSummaryValue & { readonly state: EpisodicLifecycleState }>(input: {
-		readonly logActivity: MediaActivityLogger;
+		readonly logActivity: MediaActivityProfile;
 		readonly progress?: undefined | ((summary: Summary) => undefined | MediaProgress);
 		readonly facts: (summary: Summary, copy: MediaCopy) => readonly MediaSummaryFact[];
 		readonly links?:

@@ -8,6 +8,10 @@ import { it } from "@voila.dev/effect-bun-test";
 
 import { mediaActivityLogContextRecipe } from "../../../shared/activity-log-recipes";
 import { MediaActivityLogInput } from "../../../shared/media-activity-operations";
+import {
+	type MediaActivityProfile,
+	mediaActivityProfiles,
+} from "../../../shared/media-activity-profiles";
 import { contextTarget } from "../../../tests/client/activity-log/fixtures";
 import { rowsResult } from "../../../tests/client/query-result-fixture";
 import { testMediaText } from "../../../tests/client/test-text";
@@ -22,20 +26,16 @@ import {
 	chosenWhen,
 	defaultSeasonNumber,
 	initialActivityDraft,
-	type MediaActivityLogger,
-	mediaActivityLogger,
 	nextActivityPosition,
 	removeActivityTime,
 	selectedEpisode,
 } from "./state";
 
-const copy = { verb: "watch", kind: "movie" } as const;
-
-const flat = mediaActivityLogger("movie", copy);
-const pages = mediaActivityLogger("book", { verb: "read", kind: "book" });
-const positional = mediaActivityLogger("anime", copy);
-const manga = mediaActivityLogger("manga", { verb: "read", kind: "manga" });
-const show = mediaActivityLogger("show", copy);
+const flat = mediaActivityProfiles.movie;
+const pages = mediaActivityProfiles.book;
+const positional = mediaActivityProfiles.anime;
+const manga = mediaActivityProfiles.manga;
+const show = mediaActivityProfiles.show;
 
 const noRecentValues = (limit: number) => ({
 	items: [],
@@ -201,7 +201,7 @@ describe("picked dates", () => {
 	});
 });
 
-const errors = (value: ActivityDraft, logger: MediaActivityLogger = flat, extra = {}) =>
+const errors = (value: ActivityDraft, logger: MediaActivityProfile = flat, extra = {}) =>
 	activityLogErrors({
 		logger,
 		draft: value,
@@ -297,7 +297,7 @@ describe("validation", () => {
 
 const entry = (
 	value: Partial<ActivityDraft>,
-	logger: MediaActivityLogger = flat,
+	logger: MediaActivityProfile = flat,
 	episodeEntityIds: readonly string[] = [],
 	extra: Record<string, unknown> = {},
 ) =>
@@ -502,7 +502,7 @@ const stored = (properties: Record<string, Schema.Json>, entityId = "entity-1") 
 
 const edit = (input: {
 	readonly schemaSlug?: string;
-	readonly logger?: MediaActivityLogger;
+	readonly logger?: MediaActivityProfile;
 	readonly change: Partial<ActivityDraft>;
 	readonly record: ReturnType<typeof stored>;
 	readonly intent: "episode" | "finished" | "progress";

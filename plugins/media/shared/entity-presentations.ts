@@ -31,6 +31,7 @@ import {
 	syncedEntityIdentitySelection,
 	type Table,
 } from "./entity-selections";
+import { mediaActivityProfile } from "./media-activity-profiles";
 import { type MediaImage, MediaImageAssetSchema, MediaImageSchema } from "./media-image";
 import { averageUserRating } from "./user-rating";
 
@@ -133,17 +134,6 @@ export const mediaDetailArtworkSelection = (entity: Table, purpose: MediaImage["
 	};
 };
 
-/** The number that sizes up an entity of one schema, in that schema's own unit. */
-const AMOUNT_PROPERTY: Readonly<Record<string, string>> = {
-	movie: "runtime",
-	manga: "chapters",
-	anime: "episodes",
-	audiobook: "runtime",
-	"comic-book": "pages",
-	podcast: "totalEpisodes",
-	"visual-novel": "lengthMinutes",
-};
-
 const NOTE_PROPERTY: Readonly<Record<string, string>> = {
 	person: "birthPlace",
 	video: "creatorName",
@@ -152,7 +142,7 @@ const NOTE_PROPERTY: Readonly<Record<string, string>> = {
 };
 
 const mediaEntitySelection = (media: Table, slug: string) => {
-	const amount = AMOUNT_PROPERTY[slug];
+	const amount = mediaActivityProfile(slug)?.size?.property;
 	const note = NOTE_PROPERTY[slug];
 	return {
 		...syncedMediaPresentationSelection(media, mediaArtworkPurpose(slug)),

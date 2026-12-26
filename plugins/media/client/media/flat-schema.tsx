@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { type MediaProgress, sameMediaPosition } from "../../shared/consumption";
 import type { MediaLifecycleState } from "../../shared/lifecycle-expressions";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type {
 	MediaFlatActivityEvent,
 	MediaUnlinkedCreatorsOverview,
@@ -20,7 +21,6 @@ import {
 } from "./activity-copy";
 import { mediaActivityDetailsLabel } from "./activity-details";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
-import type { MediaActivityLogger } from "./activity-log/state";
 import {
 	MediaActivityReviewDetail,
 	type MediaActivityRowRender,
@@ -133,7 +133,7 @@ type MediaFlatSchemaDescriptor<
 > = {
 	readonly aspect: EntityArtworkShape;
 	readonly creditCopy: MediaCreditCopy;
-	readonly logActivity: MediaActivityLogger;
+	readonly logActivity: MediaActivityProfile;
 	readonly group?: { readonly actionLabel: LocalMessage };
 	readonly overviewLeading?: MediaOverviewSummarySection<Summary>;
 	readonly overviewTrailing?: MediaOverviewSummarySection<Summary>;

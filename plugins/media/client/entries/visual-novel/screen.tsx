@@ -1,9 +1,9 @@
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import type { MediaPresentationDataOf, MediaSummaryOf } from "../../../shared/media-recipes";
 import { catalogMessage } from "../../../shared/messages.generated";
 import { mediaSchemaAspects } from "../../../shared/schema-aspects";
 import { visualNovelRecipes } from "../../../shared/visual-novel-recipes";
 import { mediaFlatActivityCopy } from "../../media/activity-copy";
-import { mediaActivityLoggers } from "../../media/activity-log/loggers";
 import { mediaActivityTimeLabel } from "../../media/activity-timeline";
 import { defineFlatMediaSchema } from "../../media/flat-schema";
 import {
@@ -35,8 +35,8 @@ export const visualNovelSchema = defineFlatMediaSchema({
 	facts: visualNovelSummaryFacts,
 	aspect: mediaSchemaAspects["visual-novel"],
 	presentationFacts: visualNovelPresentationFacts,
-	logActivity: mediaActivityLoggers["visual-novel"],
-	activityCopy: (copy) => mediaFlatActivityCopy(copy, { verb: "play", kind: "visual_novel" }),
+	logActivity: mediaActivityProfiles["visual-novel"],
+	activityCopy: (copy) => mediaFlatActivityCopy(copy, mediaActivityProfiles["visual-novel"]),
 	measureFigure: { value: mediaActivityTimeLabel, label: catalogMessage("activity.figure-time") },
 	creditCopy: {
 		people: catalogMessage("credits.developers"),

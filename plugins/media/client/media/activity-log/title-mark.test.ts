@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
+import { mediaActivityProfiles } from "../../../shared/media-activity-profiles";
 import { testMediaCopy } from "../../../tests/client/test-text";
-import { mediaActivityLoggers } from "./loggers";
 import { type MarkableTitle, titleLead, titleMark, titleProgress, updateMark } from "./title-mark";
 
-const { show, book, anime, manga, movie, "video-game": game } = mediaActivityLoggers;
+const { show, book, anime, manga, movie, "video-game": game } = mediaActivityProfiles;
 
 const title = (overrides: Partial<MarkableTitle> = {}): MarkableTitle => ({
 	name: "Heat",
@@ -84,11 +84,23 @@ describe("titleLead", () => {
 		if (lead.kind !== "update") {
 			throw new Error("Expected an update");
 		}
-		expect(updateMark(book, reading, 120, lead.finish).entry).toMatchObject({
+		expect(updateMark(reading, lead.amount, 120, lead.finish).entry).toMatchObject({
 			kind: "progress",
 			position: { unit: "pages", position: 120 },
 		});
-		expect(updateMark(book, reading, 576, lead.finish).entry).toMatchObject({ kind: "complete" });
+		expect(updateMark(reading, lead.amount, 576, lead.finish).entry).toMatchObject({
+			kind: "complete",
+		});
+	});
+
+	it("measures an update against the total its latest position was saved with", () => {
+		const reading = { positionTotal: 320, state: "in_progress" } as const;
+		expect(
+			titleLead(book, title({ ...reading, position: { unit: "pages", position: 120 } })),
+		).toMatchObject({ amount: { total: 320, current: 120, unit: "pages" } });
+		expect(
+			titleLead(book, title({ ...reading, position: { position: 120, unit: "minutes" } })),
+		).toMatchObject({ amount: { unit: "pages", total: undefined, current: undefined } });
 	});
 });
 

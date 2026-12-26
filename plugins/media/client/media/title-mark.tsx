@@ -11,7 +11,6 @@ import {
 	CheckButton,
 	formatDuration,
 	MenuButton,
-	type MenuItem,
 	SettleOnDone,
 	StatusMessage,
 	TextField,
@@ -19,24 +18,26 @@ import {
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { type ReactNode, useRef, useState } from "react";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import { type ActivityLogOverlay, MediaActivityLogOverlay } from "./activity-log/button";
 import { logActivitySubmission } from "./activity-log/queries";
-import { isSubmitting, type MediaActivityLogger } from "./activity-log/state";
+import { isSubmitting } from "./activity-log/state";
 import { TimeAmountField } from "./activity-log/time-amount-field";
 import {
 	type MarkableTitle,
+	parseTitleAmount,
+	type TitleAmount,
 	type TitleLead,
 	titleLead,
 	type TitleMark,
 	titleMark,
 	titleProgress,
-	updateAmount,
 	updateMark,
 } from "./activity-log/title-mark";
 
-type TitleProps = { readonly title: MarkableTitle; readonly logger: MediaActivityLogger };
+type TitleProps = { readonly title: MarkableTitle; readonly logger: MediaActivityProfile };
 
 const useTitleMark = () => {
 	const saving = useBackgroundSubmission(logActivitySubmission);
@@ -81,12 +82,10 @@ const addToCollection = createRyotMutation<{ readonly entityId: string }, void>(
 );
 
 /** Everything else a card offers without opening its title. */
-export function TitleCardMenu(
-	props: TitleProps & { readonly compact: boolean; readonly tone?: "ghost" | "glass" },
-) {
+export function TitleCardMenu(props: TitleProps & { readonly tone?: "ghost" | "glass" }) {
 	const { title, logger } = props;
 	const text = useMediaMessages();
-	const { save, pending } = useTitleMark();
+	const { item: backlog } = useTitleBacklogItem(title);
 	const collections = useRyotMutation(addToCollection);
 	const triggerRef = useRef<null | HTMLButtonElement>(null);
 	const [open, setOpen] = useState<ActivityLogOverlay>();
@@ -100,15 +99,7 @@ export function TitleCardMenu(
 				disabled={collections.isPending}
 				items={[
 					{ key: "log", label: text("log.title"), onSelect: () => setOpen("log") },
-					...(title.state === "untracked" && !pending
-						? [
-								{
-									key: "backlog",
-									onSelect: () => save(backlogMark(title.id)),
-									label: text("log.submit.status", { status: "backlog" }),
-								},
-							]
-						: []),
+					...(backlog === undefined ? [] : [backlog]),
 					{
 						key: "collection",
 						label: text("collections.add"),
@@ -128,7 +119,6 @@ export function TitleCardMenu(
 					onChange={setOpen}
 					entityId={title.id}
 					triggerRef={triggerRef}
-					compact={props.compact}
 				/>
 			)}
 		</>
@@ -145,44 +135,44 @@ type LeadProps = TitleProps & { readonly onLog: (opener: HTMLButtonElement) => v
 
 /** The bookmark that adds an untracked title to the backlog. */
 export function TitleBacklogButton(props: { readonly title: MarkableTitle }) {
-	const { local } = useMediaCopy();
-	const { save, failed, pending } = useTitleMark();
-	const mark = backlogMark(props.title.id);
-	if (props.title.state !== "untracked") {
+	const { item, error } = useTitleBacklogItem(props.title);
+	if (item === undefined) {
 		return null;
 	}
 	return (
 		<>
-			<Button size="lg" disabled={pending} variant="secondary" onClick={() => save(mark)}>
+			<Button size="lg" variant="secondary" onClick={item.onSelect} disabled={item.disabled}>
 				<AppIcon name="bookmark" />
-				{local(mark.action)}
+				{item.label}
 			</Button>
-			{failed ? <SaveFailed /> : null}
+			{error}
 		</>
 	);
 }
 
+/** Adds an untracked title to the backlog; there is nothing to offer for any other. */
 export function useTitleBacklogItem(title: undefined | MarkableTitle) {
 	const { local } = useMediaCopy();
 	const { save, failed, pending } = useTitleMark();
 	const mark = title?.state === "untracked" ? backlogMark(title.id) : undefined;
-	const item: MenuItem | undefined =
-		mark === undefined
-			? undefined
-			: {
-					key: "backlog",
-					disabled: pending,
-					label: local(mark.action),
-					onSelect: () => save(mark),
-				};
-	return { item, error: failed ? <SaveFailed /> : null };
+	return {
+		error: failed ? <SaveFailed /> : null,
+		item:
+			mark === undefined
+				? undefined
+				: {
+						key: "backlog",
+						disabled: pending,
+						label: local(mark.action),
+						onSelect: () => save(mark),
+					},
+	};
 }
 
 /** The detailed log form, returning focus to whichever button opened it. */
 export function useTitleLogForm(props: {
 	readonly entityId: string;
-	readonly compact: boolean;
-	readonly logger: undefined | MediaActivityLogger;
+	readonly logger: undefined | MediaActivityProfile;
 }) {
 	const openerRef = useRef<null | HTMLButtonElement>(null);
 	const [open, setOpen] = useState<ActivityLogOverlay>();
@@ -198,7 +188,6 @@ export function useTitleLogForm(props: {
 					onChange={setOpen}
 					logger={props.logger}
 					triggerRef={openerRef}
-					compact={props.compact}
 					entityId={props.entityId}
 				/>
 			),
@@ -222,8 +211,8 @@ export function TitleLeadActions(
 				<UpdateForm
 					onSave={save}
 					title={title}
-					logger={logger}
 					finish={lead.finish}
+					amount={lead.amount}
 					onClose={() => setUpdating(false)}
 				/>
 			) : (
@@ -298,7 +287,7 @@ function LeadButtons(
 		return (
 			<>
 				<Button size="lg" disabled={pending} onClick={props.onUpdate}>
-					{text("log.quick.update", { unit: updateAmount(props.logger, props.title).unit })}
+					{text("log.quick.update", { unit: lead.amount.unit })}
 				</Button>
 				<MarkButton onSave={onSave} pending={pending} prominent={false} mark={lead.finish} />
 			</>
@@ -315,23 +304,20 @@ function LeadButtons(
 }
 
 function UpdateForm(
-	props: TitleProps & {
+	props: Pick<TitleProps, "title"> & {
 		readonly finish: TitleMark;
+		readonly amount: TitleAmount;
 		readonly onClose: () => void;
 		readonly onSave: (mark: TitleMark) => void;
 	},
 ) {
-	const { title, logger } = props;
 	const text = useMediaMessages();
 	const formatters = useFormatters();
-	const { unit, total, current } = updateAmount(logger, title);
+	const { unit, total, current } = props.amount;
 	const [draft, setDraft] = useState(current === undefined ? "" : String(current));
-	const amount = Number(draft.trim());
-	const valid = draft.trim() !== "" && Number.isFinite(amount) && amount > 0;
+	const amount = parseTitleAmount(draft);
 	let length: string | undefined;
-	if (unit === "percent") {
-		length = text("common.percent-sign");
-	} else if (total !== undefined) {
+	if (total !== undefined) {
 		length =
 			unit === "minutes"
 				? text("log.flat.hint-time", {
@@ -341,9 +327,9 @@ function UpdateForm(
 				: text("log.quick.of-total", { unit, total });
 	}
 	const save = () => {
-		if (valid) {
+		if (amount !== undefined) {
 			props.onClose();
-			props.onSave(updateMark(logger, title, amount, props.finish));
+			props.onSave(updateMark(props.title, props.amount, amount, props.finish));
 		}
 	};
 	return (
@@ -374,7 +360,7 @@ function UpdateForm(
 				/>
 			)}
 			<span className="text-label text-text-muted">{length}</span>
-			<Button size="lg" onClick={save} disabled={!valid}>
+			<Button size="lg" onClick={save} disabled={amount === undefined}>
 				{text("common.action.save")}
 			</Button>
 			<Button size="lg" variant="ghost" onClick={props.onClose}>

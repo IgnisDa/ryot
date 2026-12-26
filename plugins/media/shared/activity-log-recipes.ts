@@ -62,7 +62,7 @@ import {
 	sameSchemaOwner,
 	type ScalarExpression,
 	showEpisodicKindConfig,
-	titleMinutes,
+	titleTotalsSelection,
 } from "./lifecycle-expressions";
 import { mediaNumberField } from "./media-recipes";
 import { builtinMediaEntitySchemaSlugs } from "./media-schema-slugs";
@@ -236,11 +236,7 @@ export const mediaActivityLogContextRecipe = (structural: {
 				),
 				selection: {
 					...syncedEntityIdentitySelection(entity),
-					pages: mediaNumberField(entity, "pages"),
-					volumes: mediaNumberField(entity, "volumes"),
-					episodes: mediaNumberField(entity, "episodes"),
-					chapters: mediaNumberField(entity, "chapters"),
-					runtime: selectedField(titleMinutes(entity), Schema.NullOr(Schema.Finite)),
+					...titleTotalsSelection(entity),
 					...mediaProgressSelection(lifecycle),
 					timeSpent: selectedField(lifecycle.timeSpent, Schema.NullOr(Schema.Finite)),
 					latestActivityAt: selectedField(

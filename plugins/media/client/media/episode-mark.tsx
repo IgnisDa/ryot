@@ -8,6 +8,7 @@ import { localDateOf, type TimeZone, UTC } from "@ryot-io/plugin-kit/schema";
 import { CheckButton, MenuButton, type MenuItem, SettleOnDone } from "@ryot-io/plugin-ui-sdk";
 import { type RefObject, useRef, useState } from "react";
 
+import { progressReachesTotal } from "../../shared/consumption";
 import { catalogMessage } from "../../shared/messages.generated";
 import { useMediaCopy } from "../messages";
 import { MediaActivityEditSheet } from "./activity-log/edit-sheet";
@@ -40,7 +41,7 @@ export const useEpisodeMark = (props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) => {
 	const { log, episode } = props;
-	const { verb } = log.logger.copy;
+	const { verb } = log.logger;
 	const { text } = useMediaCopy();
 	const schedule = useRyotSchedule();
 	const stored = useStoredWatches();
@@ -60,7 +61,11 @@ export const useEpisodeMark = (props: {
 			},
 		});
 	const unmark = () =>
-		stored.read([episode.id], (watches) => {
+		stored.read([episode.id], (records) => {
+			const watches = records.filter(
+				({ properties, eventSchemaSlug }) =>
+					eventSchemaSlug === "complete" || progressReachesTotal(properties),
+			);
 			const label = catalogMessage("episode.unmarked", { verb, code: props.code });
 			if (watches.filter(({ eventSchemaSlug }) => eventSchemaSlug === "complete").length > 1) {
 				setOverlay({ label, watches, kind: "unmark" });
@@ -129,7 +134,7 @@ export function MediaEpisodeCheck(props: {
 	const { log } = props;
 	const copy = useMediaCopy();
 	const { text } = copy;
-	const { verb } = log.logger.copy;
+	const { verb } = log.logger;
 	const triggerRef = useRef<null | HTMLButtonElement>(null);
 	const mark = useEpisodeMark({ ...props, triggerRef });
 	const code = copy.local(props.code);

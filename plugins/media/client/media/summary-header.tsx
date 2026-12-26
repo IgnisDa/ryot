@@ -28,12 +28,12 @@ import {
 import clsx from "clsx";
 import { createContext, useContext, useEffect, useEffectEvent, useRef } from "react";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
 import { useMediaEditItem } from "../entity-editor/edit-action";
 import { useMediaCopy, useMediaMessages } from "../messages";
 import { mediaProgressLabel } from "./activity-copy";
-import type { MediaActivityLogger } from "./activity-log/state";
 import { type MarkableTitle, titleLead } from "./activity-log/title-mark";
 import { useMediaCollections } from "./collections";
 import { mediaArtworkClass } from "./entity-presentation";
@@ -242,7 +242,7 @@ function MediaStatus(props: { readonly status: NonNullable<MediaStatusRailConfig
 
 /** Leads that are one button leave room for a second: the backlog before tracking, a rating after. */
 const secondAction = (
-	logger: undefined | MediaActivityLogger,
+	logger: undefined | MediaActivityProfile,
 	title: undefined | MarkableTitle,
 ) => {
 	if (logger === undefined || title === undefined) {
@@ -299,7 +299,7 @@ function MediaActions(props: {
 		entitySchemaSlug: media.schemaSlug,
 		isCustom: media.isCustom && media.restriction === null,
 	});
-	const { form, openLog } = useTitleLogForm({ compact, entityId: media.id, logger: logActivity });
+	const { form, openLog } = useTitleLogForm({ entityId: media.id, logger: logActivity });
 	usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
 	const monitorable = media.providerName !== null && isMediaMonitorable(media.schemaSlug);
 	const reviewButton = (

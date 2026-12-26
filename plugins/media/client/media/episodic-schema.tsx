@@ -4,6 +4,7 @@ import type { EntityArtworkShape } from "@ryot-io/plugin-kit/schema";
 import { createElement, type ReactNode } from "react";
 
 import type { EpisodicLifecycleState } from "../../shared/lifecycle-expressions";
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import type { MediaOverviewRows, MediaUnlinkedCreatorsOverview } from "../../shared/media-recipes";
 import { type MediaCopy, type MediaText, useMediaCopy } from "../messages";
 import {
@@ -12,7 +13,6 @@ import {
 	type MediaActivitySegment,
 } from "./activity-copy";
 import { createMediaHistoryQuery, type MediaHistoryRecipe } from "./activity-history";
-import type { MediaActivityLogger } from "./activity-log/state";
 import type { MarkableTitle } from "./activity-log/title-mark";
 import { MediaActivityEpisodeMenu } from "./activity-row-menu";
 import {
@@ -109,7 +109,7 @@ type MediaEpisodicSchemaDescriptor<
 > = {
 	readonly aspect: EntityArtworkShape;
 	readonly creditCopy: MediaCreditCopy;
-	readonly logActivity: MediaActivityLogger;
+	readonly logActivity: MediaActivityProfile;
 	readonly episodeOrigin: (episode: Origin) => LocalMessage;
 	readonly episodeOrder: (episode: Origin) => readonly number[];
 	readonly coverage: (result: Activity) => MediaEpisodicCoverage;
@@ -129,7 +129,7 @@ type MediaEpisodicSchemaDescriptor<
 		readonly compact: boolean;
 		readonly entityId: string;
 		readonly safeAreaTop: number;
-		readonly logger: MediaActivityLogger;
+		readonly logger: MediaActivityProfile;
 		readonly summary: Summary | undefined;
 	}) => ReactNode;
 	readonly recipes: {

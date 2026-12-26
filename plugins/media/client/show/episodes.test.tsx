@@ -15,6 +15,7 @@ import { findByRole, fireEvent, getByRole, queryByRole, waitFor } from "@testing
 import { it } from "@voila.dev/effect-bun-test";
 import { act } from "react";
 
+import { mediaActivityProfiles } from "../../shared/media-activity-profiles";
 import {
 	type ActivityLogFake,
 	activityLogQuery,
@@ -32,11 +33,10 @@ import {
 } from "../../tests/client/show/episodes-fixture";
 import { flushRyotClient, localDateTime, mountRyotClient } from "../../tests/client/test-support";
 import { holdsLiteral, readsTableAlias, rowsPagination } from "../../tests/ryotql-test-utils";
-import { mediaActivityLogger } from "../media/activity-log/state";
 import { ShowEpisodesTab } from "./episodes";
 import type { ShowEpisode } from "./episodes-state";
 
-const SHOW_LOGGER = mediaActivityLogger("show", { kind: "show", verb: "watch" });
+const SHOW_LOGGER = mediaActivityProfiles.show;
 
 const rows = (items: readonly Record<string, unknown>[]) =>
 	rowsResult(items, { limit: 60, hasMore: false, nextCursor: null });

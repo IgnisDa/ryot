@@ -30,10 +30,13 @@ import {
 	mediaEntityPresentationSource,
 	type MediaPresentationData,
 } from "../../shared/entity-presentations";
+import {
+	type MediaActivityProfile,
+	mediaActivityProfile,
+} from "../../shared/media-activity-profiles";
 import type { MediaImageAsset } from "../../shared/media-image";
 import { mediaAspectOf } from "../../shared/schema-aspects";
 import { type MediaCopy, mediaMetadata, useMediaCopy, useMediaMessages } from "../messages";
-import type { MediaActivityLogger } from "./activity-log/state";
 import type { MarkableTitle } from "./activity-log/title-mark";
 import { mediaDateLabel } from "./date";
 import { MediaLibraryTitle } from "./library-title";
@@ -134,20 +137,20 @@ const prepareMediaPresentationRows = <Data extends MediaSavedViewPresentationSub
 
 type MediaTitleStatus = { readonly label: string; readonly tracked: boolean };
 
-type MediaMarks = { readonly title: MarkableTitle; readonly logger: MediaActivityLogger };
+type MediaMarks = { readonly title: MarkableTitle; readonly logger: MediaActivityProfile };
 
 /** The marks and the menu that sit on a card's artwork, over a box shaped like that artwork. */
 export function MediaCardActions(props: {
 	readonly compact: boolean;
 	readonly className: string;
 	readonly title: MarkableTitle;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 }) {
 	const { title, logger } = props;
 	return (
 		<div className={clsx("pointer-events-none absolute inset-x-0 top-0", props.className)}>
 			<div className="pointer-events-auto absolute top-1.5 right-1.5">
-				<TitleCardMenu tone="glass" title={title} logger={logger} compact={props.compact} />
+				<TitleCardMenu tone="glass" title={title} logger={logger} />
 			</div>
 			<div className="pointer-events-auto absolute right-1.5 bottom-1.5">
 				<TitleCheck tone="glass" title={title} logger={logger} />
@@ -333,7 +336,7 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 				{props.marks === undefined ? null : (
 					<div className="flex items-center gap-1">
 						<TitleCheck {...props.marks} />
-						<TitleCardMenu compact={props.compact} {...props.marks} />
+						<TitleCardMenu {...props.marks} />
 					</div>
 				)}
 			</article>
@@ -343,7 +346,7 @@ function MediaRowContent<Data extends MediaSavedViewPresentationSubject>(props: 
 
 export const defineMediaPresentationPair = <Data extends MediaSavedViewPresentationSubject>(input: {
 	readonly aspect: EntityArtworkShape;
-	readonly logger?: MediaActivityLogger;
+	readonly logger?: MediaActivityProfile;
 	readonly markable?: (data: Data) => MarkableTitle;
 	readonly source: (entitySchemaSlug: string) => SelectedRowsSource<Data>;
 	readonly Facts: (props: { readonly data: Data; readonly compact: boolean }) => ReactNode;
@@ -424,18 +427,18 @@ export const defineMediaPresentationPair = <Data extends MediaSavedViewPresentat
 	};
 };
 
+const AMOUNT_KINDS = {
+	pages: "page",
+	volumes: "volume",
+	episodes: "episode",
+	chapters: "chapter",
+} as const;
+
 const mediaAmountLabel = (copy: MediaCopy, schemaSlug: string, amount: number) => {
-	switch (schemaSlug) {
-		case "manga":
-			return mediaCountLabel(copy.text, amount, "chapter");
-		case "anime":
-		case "podcast":
-			return mediaCountLabel(copy.text, amount, "episode");
-		case "comic-book":
-			return mediaCountLabel(copy.text, amount, "page");
-		default:
-			return formatDuration(copy.formatters, amount * 60, "minute");
-	}
+	const unit = mediaActivityProfile(schemaSlug)?.size?.unit ?? "minutes";
+	return unit === "minutes"
+		? formatDuration(copy.formatters, amount * 60, "minute")
+		: mediaCountLabel(copy.text, amount, AMOUNT_KINDS[unit]);
 };
 
 export const mediaEntityFacts = (

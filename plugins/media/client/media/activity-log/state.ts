@@ -42,19 +42,15 @@ import {
 	type MediaEventSnapshot,
 } from "../../../shared/media-activity-operations";
 import {
-	type ActivityVerb,
 	episodeProgressUnit,
 	type MediaActivityProfile,
-	mediaActivityProfiles,
 	mediaItemUnits,
 } from "../../../shared/media-activity-profiles";
 import { catalogMessage } from "../../../shared/messages.generated";
-import type { MediaText, MediaTitleKind } from "../../messages";
+import type { MediaText } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
 
 export type ActivityWhenKind = "now" | "date" | "unknown" | "yesterday";
-
-export type MediaActivityLogger = MediaActivityProfile & { readonly copy: MediaActivityLogCopy };
 
 /** A local date and time in the user's time zone, written as an exact instant. */
 export type ActivityTimeDraft = {
@@ -73,11 +69,6 @@ export type ActivityEpisode = {
 	readonly position: null | MediaPosition;
 	readonly progressPercent: null | number;
 };
-
-export const mediaActivityLogger = (
-	entitySchemaSlug: keyof typeof mediaActivityProfiles,
-	copy: MediaActivityLogCopy,
-): MediaActivityLogger => ({ ...mediaActivityProfiles[entitySchemaSlug], copy });
 
 export type ActivityDraft = DurationDraft & {
 	readonly amount: string;
@@ -108,9 +99,7 @@ type MediaActivityStatus = (typeof mediaActivityStatuses)[number];
 
 type ActivityIntent = "status" | "episode" | "finished" | "progress";
 
-type PositionalLogger = Extract<MediaActivityLogger, { family: "positional" }>;
-
-type MediaActivityLogCopy = { readonly verb: ActivityVerb; readonly kind: MediaTitleKind };
+type PositionalLogger = Extract<MediaActivityProfile, { family: "positional" }>;
 
 type ActivityDateTimeDraft = {
 	readonly value: string;
@@ -118,19 +107,17 @@ type ActivityDateTimeDraft = {
 	readonly occurrence?: string;
 };
 
-export const EARLIER_PAGE_LIMIT = 100;
-
 const WHOLE_NUMBER = /^\d+$/;
 const DECIMAL_NUMBER = /^\d+(?:\.\d+)?$/;
 
-const INTENT_ORDER: Record<MediaActivityLogger["family"], readonly ActivityIntent[]> = {
+const INTENT_ORDER: Record<MediaActivityProfile["family"], readonly ActivityIntent[]> = {
 	show: ["episode", "progress", "status"],
 	flat: ["finished", "progress", "status"],
 	podcast: ["episode", "progress", "status"],
 	positional: ["progress", "finished", "status"],
 };
 
-export const activityIntents = (text: MediaText, logger: MediaActivityLogger) =>
+export const activityIntents = (text: MediaText, logger: MediaActivityProfile) =>
 	INTENT_ORDER[logger.family].map((value) => {
 		const label = text("log.intent", { intent: value });
 		return { value, label, content: label };
@@ -169,12 +156,12 @@ export const nextActivityPosition = (context: MediaActivityLogContext, unit: Med
 };
 
 export const isEpisodic = (
-	logger: MediaActivityLogger,
-): logger is Extract<MediaActivityLogger, { family: "show" | "podcast" }> =>
+	logger: MediaActivityProfile,
+): logger is Extract<MediaActivityProfile, { family: "show" | "podcast" }> =>
 	logger.family === "show" || logger.family === "podcast";
 
 /** The unit a title's own progress counts in, or an episode's for titles followed by episode. */
-export const activityProgressUnit = (logger: MediaActivityLogger) => {
+export const activityProgressUnit = (logger: MediaActivityProfile) => {
 	if (isEpisodic(logger)) {
 		return episodeProgressUnit;
 	}
@@ -198,14 +185,14 @@ export const episodeLogContext = (
 			};
 
 export const activityUnitTotal = (
-	logger: MediaActivityLogger,
+	logger: MediaActivityProfile,
 	context: MediaActivityLogContext,
 ) => {
 	const unit = activityProgressUnit(logger);
 	return unit === undefined ? null : context[unit.field];
 };
 
-const unitAmount = (amount: string) => {
+export const unitAmount = (amount: string) => {
 	const text = amount.trim();
 	const value = text === "" ? Number.NaN : Number(text);
 	return Number.isFinite(value) && value >= 0 ? value : undefined;
@@ -234,7 +221,7 @@ type ProgressUnit = NonNullable<ReturnType<typeof activityProgressUnit>>["unit"]
 
 /** The amount a flat title's progress draft records, in the unit it was entered in. */
 const draftAmount = (
-	logger: MediaActivityLogger,
+	logger: MediaActivityProfile,
 	draft: ActivityDraft,
 ): {
 	readonly progressPercent?: number;
@@ -251,7 +238,7 @@ const draftAmount = (
 
 /** The amount fields showing `recorded`, empty in the title's own unit when nothing was recorded. */
 const amountFields = (
-	logger: MediaActivityLogger,
+	logger: MediaActivityProfile,
 	recorded: {
 		readonly position: null | undefined | MediaPosition;
 		readonly progressPercent: null | number | undefined;
@@ -268,13 +255,13 @@ const amountFields = (
 };
 
 /** A title already under way is more often updated than finished. */
-const initialIntent = (logger: MediaActivityLogger, context: MediaActivityLogContext) =>
+const initialIntent = (logger: MediaActivityProfile, context: MediaActivityLogContext) =>
 	logger.family === "flat" && context.state === "in_progress"
 		? "progress"
 		: (INTENT_ORDER[logger.family][0] ?? "finished");
 
 export const initialActivityDraft = (
-	logger: MediaActivityLogger,
+	logger: MediaActivityProfile,
 	context: MediaActivityLogContext,
 	today: string,
 ): ActivityDraft => {
@@ -420,7 +407,7 @@ type DraftCheck = {
 	readonly today: string;
 	readonly text: MediaText;
 	readonly draft: ActivityDraft;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 };
 
@@ -571,7 +558,7 @@ export const activityEntryDraft = (input: {
 	readonly partial?: boolean;
 	readonly timeZone: TimeZone;
 	readonly draft: ActivityDraft;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	/** The episode a position belongs to on a title followed by episode. */
 	readonly episodeId?: string | undefined;
 	readonly context: MediaActivityLogContext;
@@ -653,7 +640,7 @@ export const activityLogInput = (
 
 export const episodeCode = (
 	text: MediaText,
-	logger: Pick<MediaActivityLogger, "family">,
+	logger: Pick<MediaActivityProfile, "family">,
 	episode: Pick<ActivityEpisode, "seasonNumber" | "episodeNumber">,
 ) =>
 	logger.family === "show"
@@ -664,7 +651,7 @@ export const episodeCode = (
 		: text("log.episode-code", { episode: episode.episodeNumber });
 
 export const episodeCodeMessage = (
-	logger: Pick<MediaActivityLogger, "family">,
+	logger: Pick<MediaActivityProfile, "family">,
 	episode: Pick<ActivityEpisode, "seasonNumber" | "episodeNumber">,
 ) =>
 	logger.family === "show"
@@ -719,12 +706,12 @@ export const selectedEpisode = (input: {
 
 export const episodeStateLabel = (input: {
 	readonly text: MediaText;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly nextUpId: string | undefined;
 	readonly episode: Pick<ActivityEpisode, "id" | "state">;
 }) => {
 	if (input.episode.state === "complete") {
-		return input.text("log.episode-state-done", { verb: input.logger.copy.verb });
+		return input.text("log.episode-state-done", { verb: input.logger.verb });
 	}
 	if (input.episode.state === "in_progress") {
 		return input.text("browse.status.in-progress");
@@ -735,7 +722,7 @@ export const episodeStateLabel = (input: {
 export const backfillSummary = (
 	text: MediaText,
 	formatters: Formatters,
-	logger: MediaActivityLogger,
+	logger: MediaActivityProfile,
 	earlier: readonly Pick<ActivityEpisode, "seasonNumber" | "episodeNumber">[],
 ) => {
 	const codes = earlier.slice(0, 3).map((episode) => episodeCode(text, logger, episode));
@@ -744,7 +731,7 @@ export const backfillSummary = (
 			? [...codes, text("log.backfill-more", { count: earlier.length - 3 })]
 			: codes;
 	return {
-		label: text("log.backfill-label", { count: earlier.length, verb: logger.copy.verb }),
+		label: text("log.backfill-label", { verb: logger.verb, count: earlier.length }),
 		detail: text("log.backfill-detail", {
 			codes: formatters.list({ type: "conjunction" }).format(listed),
 		}),
@@ -765,12 +752,12 @@ export const activityCopyLabels = (input: {
 	readonly text: MediaText;
 	readonly episodeCount: number;
 	readonly draft: ActivityDraft;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 	readonly episodeCode: undefined | { readonly text: string; readonly message: LocalMessage };
 }): { readonly submit: string; readonly offerReview: boolean; readonly success: LocalMessage } => {
 	const { text, draft, logger } = input;
-	const { verb } = logger.copy;
+	const { verb } = logger;
 	if (draft.intent === "finished") {
 		return {
 			offerReview: true,
@@ -834,12 +821,12 @@ export const activityCopyLabels = (input: {
 	};
 };
 
-export const activityStatusOptions = (text: MediaText, logger: MediaActivityLogger) =>
+export const activityStatusOptions = (text: MediaText, logger: MediaActivityProfile) =>
 	[
 		{
 			value: "backlog",
 			label: text("log.status.label", { status: "backlog" }),
-			detail: text("log.status.detail-backlog", { verb: logger.copy.verb }),
+			detail: text("log.status.detail-backlog", { verb: logger.verb }),
 		},
 		{
 			value: "on_hold",
@@ -849,7 +836,7 @@ export const activityStatusOptions = (text: MediaText, logger: MediaActivityLogg
 		{
 			value: "dropped",
 			label: text("log.status.label", { status: "dropped" }),
-			detail: text("log.status.detail-dropped", { verb: logger.copy.verb }),
+			detail: text("log.status.detail-dropped", { verb: logger.verb }),
 		},
 	] as const satisfies readonly {
 		readonly label: string;
@@ -859,7 +846,7 @@ export const activityStatusOptions = (text: MediaText, logger: MediaActivityLogg
 
 export const activityStatusNote = (
 	text: MediaText,
-	logger: MediaActivityLogger,
+	logger: MediaActivityProfile,
 	context: MediaActivityLogContext,
 ) => {
 	if (logger.family === "show" || logger.family === "podcast") {
@@ -919,7 +906,7 @@ export const activityEditDraft = (input: {
 	readonly timeZone: TimeZone;
 	readonly ref: MediaActivityEventRef;
 	readonly intent: ActivityEditIntent;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 }): ActivityDraft => {
 	const { ref } = input;
@@ -1013,7 +1000,7 @@ export const activityEditPatch = (input: {
 	readonly draft: ActivityDraft;
 	readonly initial: ActivityDraft;
 	readonly ref: MediaActivityEventRef;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 }): undefined | MediaActivityPatch => {
 	const { ref, draft, initial } = input;

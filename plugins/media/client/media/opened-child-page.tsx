@@ -12,9 +12,9 @@ import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
 import { EmptyState } from "@ryot-io/plugin-ui-sdk";
 import { type ReactNode, useRef, useState } from "react";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { useMediaMessages } from "../messages";
 import { useActivityLogSubmission } from "./activity-log/queries";
-import type { MediaActivityLogger } from "./activity-log/state";
 import { MediaEpisodeOverlays } from "./episode-overlays";
 import type { MediaEpisodeRender } from "./episodes";
 import { type MediaEpisode, mediaEpisodesManagedAssets } from "./episodes-state";
@@ -93,7 +93,7 @@ function OpenedEpisode<
 	Episode extends OpenedChild & MediaEpisode & { readonly isCustom: boolean },
 >(props: {
 	readonly episode: Episode;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly render: MediaEpisodeRender<Episode>;
 }) {
 	const { episode } = props;
@@ -126,7 +126,7 @@ export const openedEpisodePage = <
 	Episode extends OpenedChild & MediaEpisode & { readonly isCustom: boolean },
 >(input: {
 	readonly parent: OpenedChildParent;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly render: MediaEpisodeRender<Episode>;
 	readonly query: RyotQuery<{ readonly entityId: string }, null | Episode>;
 }) =>

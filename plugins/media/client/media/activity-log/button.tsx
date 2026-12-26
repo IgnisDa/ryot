@@ -2,13 +2,14 @@ import { usePluginIdentity, usePluginUserSettings } from "@ryot-io/plugin-client
 import { Button } from "@ryot-io/plugin-ui-sdk";
 import { type RefObject, useRef, useState } from "react";
 
+import type { MediaActivityProfile } from "../../../shared/media-activity-profiles";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
 import { useMediaMessages } from "../../messages";
 import { MediaReviewForm } from "../review";
 import type { ReviewCompletion } from "../review-about";
 import { type ActivityLogSubmission, useActivityLogSubmission } from "./queries";
 import { MediaActivityLogSheet } from "./sheet";
-import { isSubmitting, type MediaActivityLogger } from "./state";
+import { isSubmitting } from "./state";
 
 const reviewCompletion = (state: ActivityLogSubmission["state"]): undefined | ReviewCompletion => {
 	if (state.status === "settled") {
@@ -20,10 +21,9 @@ const reviewCompletion = (state: ActivityLogSubmission["state"]): undefined | Re
 export type ActivityLogOverlay = "log" | "review";
 
 export function MediaActivityLogOverlay(props: {
-	readonly compact: boolean;
 	readonly entityId: string;
 	readonly open: ActivityLogOverlay;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 	readonly onChange: (open: undefined | ActivityLogOverlay) => void;
 }) {
@@ -50,9 +50,8 @@ export function MediaActivityLogOverlay(props: {
 }
 
 export function MediaLogActivityButton(props: {
-	readonly compact: boolean;
 	readonly entityId: string;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly onOpenChange?: (open: boolean) => void;
 }) {
 	usePluginUserSettings(usePluginIdentity(PLUGIN_PACKAGE_ID).pluginId);
@@ -73,7 +72,6 @@ export function MediaLogActivityButton(props: {
 					open={open}
 					onChange={setOpen}
 					logger={props.logger}
-					compact={props.compact}
 					triggerRef={triggerRef}
 					entityId={props.entityId}
 				/>

@@ -12,9 +12,9 @@ import { artworkFit, fieldSyncState } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
 import { Children, type ReactNode } from "react";
 
+import { mediaActivityProfile } from "../../shared/media-activity-profiles";
 import type { MediaImageAsset } from "../../shared/media-image";
 import { useMediaCopy, useMediaMessages } from "../messages";
-import { mediaActivityLoggerOf } from "./activity-log/loggers";
 import type { MarkableTitle } from "./activity-log/title-mark";
 import {
 	mediaArtworkClass,
@@ -150,7 +150,7 @@ export function MediaEntityTile(props: {
 	const text = useMediaMessages();
 	const art = props.art ?? item.image ?? undefined;
 	const name = useEntityName()(item);
-	const logger = props.markable && mediaActivityLoggerOf(props.markable.schemaSlug);
+	const logger = props.markable && mediaActivityProfile(props.markable.schemaSlug);
 	const artworkClass = mediaArtworkClass({
 		layout: "rail",
 		aspect: props.aspect,

@@ -2,7 +2,7 @@ import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import {
 	useDisplayText,
 	useFormatters,
-	useRyotInfiniteQuery,
+	useRyotQuery,
 	useRyotSchedule,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
@@ -26,10 +26,14 @@ import {
 } from "@ryot-io/plugin-ui-sdk";
 import { formatDate } from "@ryot-io/plugin-ui-sdk/datetime";
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
-import { type RefObject, useMemo, useState } from "react";
+import { type RefObject, useState } from "react";
 
-import type { MediaActivityLogContext } from "../../../shared/activity-log-recipes";
+import type {
+	EpisodicEarlierUnwatched,
+	MediaActivityLogContext,
+} from "../../../shared/activity-log-recipes";
 import { MAX_ACTIVITY_EPISODES } from "../../../shared/media-activity-operations";
+import type { MediaActivityProfile } from "../../../shared/media-activity-profiles";
 import { type MediaText, useMediaMessages } from "../../messages";
 import {
 	ActivitySeasonSelector,
@@ -69,7 +73,6 @@ import {
 	hasActivityErrors,
 	initialActivityDraft,
 	isEpisodic,
-	type MediaActivityLogger,
 	nextActivityPosition,
 	parsePositionNumber,
 	positionLogUnit,
@@ -80,10 +83,11 @@ import {
 import { TimeAmountField } from "./time-amount-field";
 
 type Earlier =
-	| { readonly status: "none" }
 	| { readonly status: "loading" }
 	| { readonly status: "error"; readonly retry: () => void }
-	| { readonly status: "ready"; readonly episodes: readonly ActivityEpisode[] };
+	| { readonly status: "ready"; readonly episodes: EpisodicEarlierUnwatched["items"] };
+
+const NO_EARLIER: Earlier = { episodes: [], status: "ready" };
 
 const whenOption = (value: ActivityWhenKind, label: Text) => ({ value, label, content: label });
 
@@ -104,7 +108,7 @@ type ActivityLogDialogProps = {
 	readonly onClose: () => void;
 	readonly onReview?: () => void;
 	readonly log: ActivityLogSubmission;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 	readonly initialEpisode?: ActivityEpisode;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
@@ -118,7 +122,7 @@ type Body = {
 	readonly timeZone: TimeZone;
 	readonly draft: ActivityDraft;
 	readonly errors: ActivityDraftErrors;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly onSelect: (id: string) => void;
 	readonly pager: undefined | EpisodePager;
 	readonly seasonNumber: number | undefined;
@@ -134,7 +138,7 @@ export function MediaActivityLogSheet(props: {
 	readonly onClose: () => void;
 	readonly onReview?: () => void;
 	readonly log: ActivityLogSubmission;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly initialEpisode?: ActivityEpisode;
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
@@ -158,13 +162,13 @@ export function PositionProgress(props: {
 	readonly error: string | undefined;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
-	readonly logger: Extract<MediaActivityLogger, { family: "positional" }>;
+	readonly logger: Extract<MediaActivityProfile, { family: "positional" }>;
 }) {
 	const { draft, logger, context } = props;
 	const text = useMediaMessages();
 	const unit = positionLogUnit(logger, draft.positionUnit);
 	const total = activityPositionTotal(context, unit);
-	const label = text("log.position.label", { unit, verb: logger.copy.verb });
+	const label = text("log.position.label", { unit, verb: logger.verb });
 	const percent =
 		total === null || draft.position === undefined ? undefined : draft.position / total;
 	return (
@@ -202,8 +206,8 @@ export function PositionProgress(props: {
 			{props.error === undefined ? (
 				<p className="text-label text-text-muted">
 					{percent === undefined
-						? text("log.position.hint", { unit, verb: logger.copy.verb })
-						: text("log.position.hint-percent", { unit, percent, verb: logger.copy.verb })}
+						? text("log.position.hint", { unit, verb: logger.verb })
+						: text("log.position.hint-percent", { unit, percent, verb: logger.verb })}
 				</p>
 			) : (
 				<FieldMessage>{props.error}</FieldMessage>
@@ -215,7 +219,7 @@ export function PositionProgress(props: {
 export function FlatProgress(props: {
 	readonly draft: ActivityDraft;
 	readonly error: string | undefined;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
 }) {
@@ -311,7 +315,7 @@ export function WhenField(props: {
 	readonly today: string;
 	readonly timeZone: TimeZone;
 	readonly draft: ActivityDraft;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly error: undefined | DisplayText;
 	readonly kinds?: readonly ActivityWhenKind[];
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
@@ -324,13 +328,13 @@ export function WhenField(props: {
 	const { time } = draft;
 	let whenLabel = text("log.when.finish");
 	if (episode) {
-		whenLabel = text("log.when.episode", { verb: logger.copy.verb });
+		whenLabel = text("log.when.episode", { verb: logger.verb });
 	}
 	if (draft.intent === "progress") {
 		whenLabel = text("log.when.progress");
 	}
 	const finishedLabel = episode
-		? text("log.when.episode-on", { verb: logger.copy.verb })
+		? text("log.when.episode-on", { verb: logger.verb })
 		: text("log.when.finished");
 	const dateTimeField = (
 		key: "started" | "finished",
@@ -423,9 +427,27 @@ export function WhenField(props: {
 	);
 }
 
+/** The unwatched episodes before one, none of them while there is no episode to look before. */
+function useEarlierEpisodes(
+	episode: null | {
+		readonly parentEntityId: string;
+		readonly episodeEntityId: string;
+		readonly kind: "show" | "podcast";
+	},
+): Earlier {
+	const { data, isError, refetch } = useRyotQuery(earlierEpisodesQuery, episode);
+	if (episode === null) {
+		return NO_EARLIER;
+	}
+	if (isError) {
+		return { retry: refetch, status: "error" };
+	}
+	return data === undefined ? { status: "loading" } : { episodes: data, status: "ready" };
+}
+
 function StatusPicker(props: {
 	readonly draft: ActivityDraft;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
 }) {
@@ -525,48 +547,6 @@ function RunEndField(props: {
 	);
 }
 
-function useEarlierEpisodes(props: {
-	readonly entityId: string;
-	readonly episodeId: string | undefined;
-	readonly kind: "show" | "podcast" | undefined;
-}): Earlier {
-	const { kind, entityId, episodeId } = props;
-	const enabled = kind !== undefined && episodeId !== undefined;
-	const query = useRyotInfiniteQuery(
-		earlierEpisodesQuery,
-		{ kind: kind ?? "show", parentEntityId: entityId, episodeEntityId: episodeId ?? "" },
-		{
-			enabled,
-			initialPageParam: null,
-			getNextPageParam: () => null,
-			getPageInput: (input) => input,
-		},
-	);
-	const { pages, retry, isError, isPending } = query;
-	const earlier = useMemo((): Earlier => {
-		if (isError) {
-			return { retry, status: "error" };
-		}
-		if (isPending) {
-			return { status: "loading" };
-		}
-		const episodes = pages
-			.flat()
-			.map((item) => ({
-				id: item.id,
-				runtime: null,
-				position: null,
-				name: item.name,
-				progressPercent: null,
-				state: "untracked" as const,
-				seasonNumber: item.seasonNumber,
-				episodeNumber: item.episodeNumber,
-			}));
-		return { episodes, status: "ready" };
-	}, [isError, isPending, pages, retry]);
-	return enabled ? earlier : { status: "none" };
-}
-
 function ActivityLogFields(props: Body) {
 	const { draft, today, errors, logger, context } = props;
 	return (
@@ -653,9 +633,7 @@ function EpisodeStep(props: Body) {
 				/>
 			)}
 			{selected?.state === "complete" && props.draft.intent === "episode" ? (
-				<p className="text-text-muted">
-					{text("log.episodes.rewatch", { verb: logger.copy.verb })}
-				</p>
+				<p className="text-text-muted">{text("log.episodes.rewatch", { verb: logger.verb })}</p>
 			) : null}
 			{earlier.status === "error" ? (
 				<StatusMessage
@@ -720,11 +698,11 @@ function ActivityLogForm(
 		...values.edits,
 	});
 	const special = logger.family === "show" && selected?.seasonNumber === 0;
-	const checking =
-		selected !== undefined && !special && (logger.family === "show" || logger.family === "podcast")
-			? logger.family
-			: undefined;
-	const earlier = useEarlierEpisodes({ entityId, kind: checking, episodeId: selected?.id });
+	const earlier = useEarlierEpisodes(
+		selected === undefined || special || !isEpisodic(logger)
+			? null
+			: { kind: logger.family, parentEntityId: entityId, episodeEntityId: selected.id },
+	);
 	const plan = (values: ActivityLogValues) => {
 		const context = contextOf(values);
 		const draft = draftOf(values);
@@ -816,10 +794,8 @@ function ActivityLogForm(
 		},
 	});
 	/** Another episode starts from its own saved amount. */
-	const selectEpisode = (id: string) => {
+	const forgetAmount = () =>
 		form.setFieldValue("edits", ({ amount: _amount, amountUnit: _amountUnit, ...rest }) => rest);
-		props.onSelect(id);
-	};
 	const patch = (next: Partial<ActivityDraft>) =>
 		form.setFieldValue("edits", (current) => ({ ...current, ...next }));
 	return (
@@ -865,13 +841,19 @@ function ActivityLogForm(
 										onChange={patch}
 										timeZone={timeZone}
 										selected={selected}
-										onSelect={selectEpisode}
-										onSeason={props.onSeason}
 										backfill={values.backfill}
 										context={contextOf(values)}
 										seasonNumber={seasonNumber}
+										earlier={draft.intent === "progress" ? NO_EARLIER : earlier}
 										onBackfill={(backfill) => form.setFieldValue("backfill", backfill)}
-										earlier={draft.intent === "progress" ? { status: "none" } : earlier}
+										onSelect={(id) => {
+											forgetAmount();
+											props.onSelect(id);
+										}}
+										onSeason={(season) => {
+											forgetAmount();
+											props.onSeason(season);
+										}}
 									/>
 								</fieldset>
 								{log.error === null ? null : (

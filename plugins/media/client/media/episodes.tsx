@@ -12,9 +12,10 @@ import { fieldSyncState, isTitleProvisional, SyncPip } from "@ryot-io/plugin-ui-
 import clsx from "clsx";
 import { useRef, useState } from "react";
 
+import type { MediaActivityProfile } from "../../shared/media-activity-profiles";
 import { useMediaCopy } from "../messages";
 import { useActivityLogSubmission } from "./activity-log/queries";
-import type { ActivityEpisode, MediaActivityLogger } from "./activity-log/state";
+import type { ActivityEpisode } from "./activity-log/state";
 import type { MediaCursorPage } from "./cursor-page-state";
 import { MediaCursorPages, type MediaCursorPagesCopy } from "./cursor-pages";
 import { mediaAspectClass } from "./entity-presentation";
@@ -34,7 +35,7 @@ export type MediaEpisodePagesCopy = MediaCursorPagesCopy;
 
 export type MediaEpisodeLog = {
 	readonly parentEntityId: string;
-	readonly logger: MediaActivityLogger;
+	readonly logger: MediaActivityProfile;
 };
 
 export type MediaEpisodePageInput<Scope extends object = object> = Scope & {

@@ -6,7 +6,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/automation";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
-import { DateTime, Effect, Option, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { DateTime, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
@@ -210,12 +210,10 @@ const finishOfDay = Effect.fn("finishOfDay")(function* (
 	if (typeof day !== "string" || Date.parse(draft.occurredAt) !== Date.parse(dayInstant(day))) {
 		return undefined;
 	}
-	const basis = Schema.decodeUnknownOption(ConsumptionBasis)(properties["consumptionBasis"]);
 	const finishes =
 		draft.eventSchemaSlug === "complete" ||
 		draft.eventSchemaSlug === "item-complete" ||
-		(draft.eventSchemaSlug === "progress" &&
-			progressReachesTotal(properties, Option.getOrUndefined(basis)));
+		(draft.eventSchemaSlug === "progress" && progressReachesTotal(properties));
 	return finishes ? finishInstant(day, yield* timeZone, latest) : undefined;
 });
 

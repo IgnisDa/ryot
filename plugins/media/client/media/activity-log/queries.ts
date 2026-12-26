@@ -34,9 +34,10 @@ import {
 	mediaActivityUpdateContract,
 } from "../../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
-import { activityLogInput, EARLIER_PAGE_LIMIT } from "./state";
+import { activityLogInput } from "./state";
 
 const SEASON_CHOICES_LIMIT = 100;
+const EARLIER_PAGE_LIMIT = 100;
 
 export const activityLogContextQuery = createRyotQuery<
 	{ readonly entityId: string },
@@ -79,7 +80,7 @@ export const activityLogSeasonsQuery = createRyotQuery<
 );
 
 export const earlierEpisodesQuery = createRyotQuery<
-	{
+	null | {
 		readonly parentEntityId: string;
 		readonly episodeEntityId: string;
 		readonly kind: "show" | "podcast";
@@ -87,6 +88,9 @@ export const earlierEpisodesQuery = createRyotQuery<
 	EpisodicEarlierUnwatched["items"],
 	RyotClientError | PaginationError
 >(({ input, client }) => {
+	if (input === null) {
+		return Effect.succeed([]);
+	}
 	const recipe = episodicEarlierUnwatchedRecipe({
 		reference: client.pluginIdentity(PLUGIN_PACKAGE_ID),
 		config: input.kind === "show" ? showEpisodicKindConfig : podcastEpisodicKindConfig,

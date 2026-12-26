@@ -344,7 +344,7 @@ const NOW = DateTime.toEpochMillis(localDateTime({ day: 20, hour: 9, month: 10, 
 const mountDetails = (options: {
 	readonly state?: string;
 	readonly publishDate?: null | string;
-	readonly watches?: readonly string[];
+	readonly watches?: readonly Record<string, unknown>[];
 	readonly podcast?: Parameters<typeof activityLogQuery>[0]["podcast"];
 }) => {
 	const background = createTestBackgroundSubmissions(() =>
@@ -384,7 +384,7 @@ const mountDetails = (options: {
 				if (readsTableAlias(request, WATCH_RECORDS)) {
 					return Effect.succeed(
 						watchRecordsData(
-							(options.watches ?? []).map((id) => watchRecordRow({ id, entityId: "p1" })),
+							(options.watches ?? []).map((watch) => watchRecordRow({ entityId: "p1", ...watch })),
 						),
 					);
 				}
@@ -451,7 +451,7 @@ describe("episode details actions", () => {
 		"removes one stored listen at once but asks before removing several",
 		() =>
 			Effect.gen(function* () {
-				const once = mountDetails({ state: "complete", watches: ["listen-1"] });
+				const once = mountDetails({ state: "complete", watches: [{ id: "listen-1" }] });
 				clickUnmark(yield* openDetails(once));
 				yield* Effect.promise(() => waitFor(() => expect(once.requests).toHaveLength(1)));
 				expect(once.requests[0]).toMatchObject({
@@ -461,7 +461,10 @@ describe("episode details actions", () => {
 				});
 				once.view.unmount();
 				document.body.innerHTML = "";
-				const twice = mountDetails({ state: "complete", watches: ["listen-2", "listen-1"] });
+				const twice = mountDetails({
+					state: "complete",
+					watches: [{ id: "listen-2" }, { id: "listen-1" }],
+				});
 				clickUnmark(yield* openDetails(twice));
 				const confirmation = yield* Effect.promise(() =>
 					findByRole(document.body, "alertdialog", { name: "Delete 2 entries?" }),
@@ -474,6 +477,26 @@ describe("episode details actions", () => {
 					input: { eventIds: ["listen-2", "listen-1"] },
 				});
 				twice.view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"keeps how far a listen got when it unmarks the episode",
+		() =>
+			Effect.gen(function* () {
+				const mounted = mountDetails({
+					state: "complete",
+					watches: [
+						{ id: "finish" },
+						{ id: "end", eventSchemaSlug: "progress", properties: { progressPercent: 100 } },
+						{ id: "half", eventSchemaSlug: "progress", properties: { progressPercent: 50 } },
+					],
+				});
+				clickUnmark(yield* openDetails(mounted));
+				yield* Effect.promise(() => waitFor(() => expect(mounted.requests).toHaveLength(1)));
+				expect(mounted.requests[0]).toMatchObject({ input: { eventIds: ["finish", "end"] } });
+				mounted.view.unmount();
 			}),
 		testTimeout,
 	);
@@ -492,7 +515,7 @@ describe("episode details actions", () => {
 				});
 				untracked.view.unmount();
 				document.body.innerHTML = "";
-				const complete = mountDetails({ state: "complete", watches: ["listen-1"] });
+				const complete = mountDetails({ state: "complete", watches: [{ id: "listen-1" }] });
 				clickRyotElement(yield* rowCheck(complete, "E1 listened, change or unmark"));
 				clickRyotElement(getByRole(document.body, "menuitem", { name: "Edit date and details" }));
 				const sheet = yield* Effect.promise(() =>
