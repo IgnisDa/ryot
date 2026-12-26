@@ -490,10 +490,10 @@ export const mediaPlugin = definePlugin({
 		gettingStarted: {
 			rate: {
 				sortOrder: 20,
-				opens: { step: "add", kind: "item" },
 				title: catalogMessage("getting-started.rate.title"),
 				completedBy: { kind: "event", schemaSlug: "review" },
 				action: catalogMessage("getting-started.rate.action"),
+				opens: { step: "add", kind: "item", search: { rate: "1" } },
 			},
 			add: {
 				sortOrder: 10,

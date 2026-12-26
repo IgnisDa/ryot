@@ -381,7 +381,11 @@ export const PluginGettingStartedSteps = Schema.Record(
 		completedBy: PluginGettingStartedCompletion,
 		opens: Schema.Union([
 			strictStruct({ kind: Schema.Literal("trackers") }),
-			strictStruct({ step: pluginManifestSlug, kind: Schema.Literal("item") }),
+			strictStruct({
+				step: pluginManifestSlug,
+				kind: Schema.Literal("item"),
+				search: Schema.optional(Schema.Record(Schema.NonEmptyString, Schema.String)),
+			}),
 			strictStruct({ path: Schema.NonEmptyString, kind: Schema.Literal("route") }),
 		]),
 	}),

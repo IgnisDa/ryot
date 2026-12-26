@@ -25,7 +25,7 @@ import { mapMediaOverview, type MediaOverviewState } from "./overview-state";
 import { MediaPopulationFailure, MediaTranslationFailure } from "./population-failure";
 import { MediaLoadError, MediaRefreshStatus } from "./primitives";
 import { RatingOnlyContext } from "./review";
-import { MediaSummaryHeader, MediaSummarySkeleton } from "./summary-header";
+import { MediaSummaryHeader, MediaSummarySkeleton, RateRequestedContext } from "./summary-header";
 import {
 	type MediaEntitySummaryValue,
 	type MediaSummaryArtwork,
@@ -304,5 +304,9 @@ export const mediaDetailPage = (Screen: (props: EntityRendererProps) => ReactNod
 	if (location.kind !== "entity") {
 		return null;
 	}
-	return <Screen entityId={location.entityId} entitySchemaSlug={location.entitySchemaSlug} />;
+	return (
+		<RateRequestedContext value={new URLSearchParams(location.search).has("rate")}>
+			<Screen entityId={location.entityId} entitySchemaSlug={location.entitySchemaSlug} />
+		</RateRequestedContext>
+	);
 };

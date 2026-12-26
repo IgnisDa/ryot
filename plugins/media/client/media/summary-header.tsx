@@ -6,6 +6,7 @@ import {
 	useFormatters,
 	usePluginIdentity,
 	usePluginUserSettings,
+	useRyot,
 	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import {
@@ -25,7 +26,7 @@ import {
 	TranslationChip,
 } from "@ryot-io/plugin-ui-sdk/sync";
 import clsx from "clsx";
-import { useRef } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useRef } from "react";
 
 import { isMediaMonitorable } from "../../shared/media-schema-slugs";
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -62,6 +63,9 @@ import {
 	useTitleLogForm,
 } from "./title-mark";
 import { MediaUserDataControl } from "./user-data";
+
+/** Whether the page's address asks for the rating form. */
+export const RateRequestedContext = createContext(false);
 
 type MediaSummaryHeaderProps = {
 	readonly compact: boolean;
@@ -270,6 +274,17 @@ function MediaActions(props: {
 	const monitoring = useMediaMonitoring({ entityId: media.id, monitored: media.isMonitored });
 	const refresh = useMediaProviderRefresh(media);
 	const review = useMediaReviewForm({ entityId: media.id, logger: logActivity });
+	const ryot = useRyot();
+	const rateRequested = useContext(RateRequestedContext);
+	const openRequestedReview = useEffectEvent(() => {
+		ryot.navigation.pageSearch.replace({ rate: null });
+		review.openForm(menuRef.current);
+	});
+	useEffect(() => {
+		if (rateRequested) {
+			openRequestedReview();
+		}
+	}, [rateRequested]);
 	const backlog = useTitleBacklogItem(title);
 	const collections = useMediaCollections({ entityId: media.id, collections: media.collections });
 	const copies = useMediaCopies({

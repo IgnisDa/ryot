@@ -364,8 +364,8 @@ const gardenPlugin: PluginClientCatalog[number] = {
 			sortOrder: 20,
 			action: testMessage("Rate"),
 			title: testMessage("Rate it"),
-			opens: { step: "add", kind: "item" },
 			completedBy: { kind: "event", schemaSlug: "review" },
+			opens: { step: "add", kind: "item", search: { rate: "1" } },
 		},
 		{
 			slug: "add",
@@ -472,7 +472,7 @@ it.live("lists the first steps in order until each is done or the list is dismis
 		yield* Effect.promise(() => screen.findByText("New movie entry"));
 		yield* Effect.promise(() => home.view.router.navigate({ href: "/" }));
 		const rate = yield* Effect.promise(() => screen.findByRole("link", { name: "Rate" }));
-		expect(rate.getAttribute("href")).toBe("/e/plant-1");
+		expect(rate.getAttribute("href")).toBe("/e/plant-1?rate=1");
 		expect(screen.getByText("Add a plant").textContent).toBe("Add a plant Done");
 		expect(screen.getByText("Upcoming")).toBeDefined();
 

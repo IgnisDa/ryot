@@ -74,7 +74,11 @@ const targetOf = (step: CatalogStep, items: ReadonlyMap<string, null | string>):
 		return { href: pluginPath(plugin.packageId, opens.path) };
 	}
 	const item = items.get(`${plugin.pluginId}:${opens.step}`);
-	return typeof item === "string" ? { href: `/e/${item}` } : null;
+	if (typeof item !== "string") {
+		return null;
+	}
+	const search = new URLSearchParams(opens.search).toString();
+	return { href: `/e/${item}${search === "" ? "" : `?${search}`}` };
 };
 
 const rowsFor = (

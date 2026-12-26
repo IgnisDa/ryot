@@ -24,7 +24,7 @@ import {
 import { clickRyotElement, mountRyotClient, pressRyotKey } from "../../tests/client/test-support";
 import { mediaActivityLogger } from "./activity-log/state";
 import { MediaReviewLink } from "./review";
-import { MediaSummaryHeader } from "./summary-header";
+import { MediaSummaryHeader, RateRequestedContext } from "./summary-header";
 
 const input = (element: HTMLElement, value: string) =>
 	act(() => {
@@ -102,6 +102,43 @@ it.live(
 					waitFor(() => getByRole(document.body, "dialog")),
 				);
 				expect(getByLabelText(reopened, "Review (optional)")).toHaveProperty("value", "");
+			} finally {
+				mounted.unmount();
+			}
+		}),
+	testTimeout,
+);
+
+it.live(
+	"opens the rating form an address asks for and takes the request out of the address",
+	() =>
+		Effect.gen(function* () {
+			const searches: unknown[] = [];
+			const mounted = mountRyotClient(
+				{
+					...createTestBackgroundSubmissions().adapter,
+					navigatePageSearch: (mode, update) => searches.push({ mode, update }),
+				},
+				<RateRequestedContext value>
+					<MediaSummaryHeader
+						compact
+						artwork={{ aspect: "portrait" }}
+						media={decodeFlatSummary(fixtureSummaryRecipe)}
+						detail={{
+							tags: [],
+							facts: [],
+							links: [],
+							identityDetail: undefined,
+							rail: { logActivity: undefined },
+						}}
+					/>
+				</RateRequestedContext>,
+			);
+			try {
+				yield* Effect.promise(() =>
+					waitFor(() => getByRole(document.body, "dialog", { name: "Rate or review" })),
+				);
+				expect(searches).toEqual([{ mode: "replace", update: { rate: null } }]);
 			} finally {
 				mounted.unmount();
 			}
