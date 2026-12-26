@@ -323,13 +323,9 @@ function CopyEditor(props: {
 							selector={(state) => Result.isFailure(copyDetails(props.initial, state.values))}
 						>
 							{(invalid) => (
-								<Button
-									disabled={invalid}
-									loading={props.pending}
-									onClick={() => Effect.runFork(Effect.promise(() => form.handleSubmit()))}
-								>
+								<form.SubmitButton disabled={invalid || props.pending}>
 									{text("common.action.save")}
-								</Button>
+								</form.SubmitButton>
 							)}
 						</form.Subscribe>
 					</>

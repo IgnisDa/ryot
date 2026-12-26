@@ -5,7 +5,13 @@ import {
 } from "@ryot-io/plugin-client-sdk/react";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { localDateOf, type TimeZone, UTC } from "@ryot-io/plugin-kit/schema";
-import { CheckButton, MenuButton, type MenuItem, SettleOnDone } from "@ryot-io/plugin-ui-sdk";
+import {
+	CheckButton,
+	MenuButton,
+	type MenuItem,
+	SettleOnDone,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { type RefObject, useRef, useState } from "react";
 
 import { progressReachesTotal } from "../../shared/consumption";
@@ -171,9 +177,9 @@ export function MediaEpisodeCheck(props: {
 				)}
 			</SettleOnDone>
 			{mark.failure === undefined ? null : (
-				<p role="alert" className="text-label text-danger">
+				<StatusMessage tone="error" className="text-label">
 					{mark.failure}
-				</p>
+				</StatusMessage>
 			)}
 			{mark.overlay}
 		</div>

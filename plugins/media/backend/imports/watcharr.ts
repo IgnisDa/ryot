@@ -208,19 +208,19 @@ export const adaptWatcharrExportBatch = (
 			}
 		}
 
-		const occurredAt = latest ?? importedAt;
+		// The status is how things stand now, which is after every watch, even one known only by its day.
 		if (item.status === "PLANNED") {
-			pushEvent(createBacklogEvent(occurredAt));
+			pushEvent(createBacklogEvent(importedAt));
 		} else if (item.status === "WATCHING" && !hasHistory) {
-			pushEvent(createProgressEvent(occurredAt));
+			pushEvent(createProgressEvent(importedAt));
 		} else if (item.status === "DROPPED") {
-			pushEvent(createDroppedEvent({ occurredAt }));
+			pushEvent(createDroppedEvent({ occurredAt: importedAt }));
 		} else if (item.status === "FINISHED" && entitySchemaSlug === "movie" && !hasHistory) {
-			pushEvent(createCompleteEvent({ occurredAt, dateUnknown: true }));
+			pushEvent(createCompleteEvent({ dateUnknown: true, occurredAt: importedAt }));
 		}
 		const review = createReviewEvent({
-			occurredAt,
 			text: item.thoughts,
+			occurredAt: latest ?? importedAt,
 			rating: normalizeRating(String(item.rating), 10),
 		});
 		if (review) {

@@ -365,9 +365,9 @@ function ShowSeasonCheck(props: {
 				/>
 			</SettleOnDone>
 			{saving.error === null ? null : (
-				<p role="alert" className="text-label text-danger">
+				<StatusMessage tone="error" className="text-label">
 					{text("log.save-failed")}
-				</p>
+				</StatusMessage>
 			)}
 		</div>
 	);

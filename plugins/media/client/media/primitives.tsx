@@ -1,4 +1,9 @@
-import { type RyotQueryResult, type Text, useRyot } from "@ryot-io/plugin-client-sdk/react";
+import {
+	createRyotMutation,
+	type RyotQueryResult,
+	type Text,
+	useRyotMutation,
+} from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { Button, EmptyState, ProgressBar, StatusMessage } from "@ryot-io/plugin-ui-sdk";
 import { MarkdownContent, markdownPlainText } from "@ryot-io/plugin-ui-sdk/markdown";
@@ -40,22 +45,16 @@ export function MediaLoadError(props: { readonly message: Text; readonly onRetry
 	);
 }
 
+const openExternalLink = createRyotMutation<{ readonly url: string }, void>(({ input, client }) =>
+	client.links.open(input).pipe(Effect.asVoid),
+);
+
 export function useMediaOpenLink() {
-	const client = useRyot();
 	const text = useMediaMessages();
-	const [error, setError] = useState<null | string>(null);
+	const { error, mutate } = useRyotMutation(openExternalLink);
 	return {
-		error,
-		openLink: (url: string) => {
-			setError(null);
-			Effect.runFork(
-				client.links
-					.open({ url })
-					.pipe(
-						Effect.catchCause(() => Effect.sync(() => setError(text("primitives.link-failed")))),
-					),
-			);
-		},
+		openLink: (url: string) => mutate({ url }),
+		error: error === null ? null : text("primitives.link-failed"),
 	};
 }
 

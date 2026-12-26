@@ -17,7 +17,12 @@ import {
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import { EntitySchemaSlug } from "@ryot-io/plugin-kit/schema";
-import { DestructiveConfirmation, MenuButton, type MenuItem } from "@ryot-io/plugin-ui-sdk";
+import {
+	DestructiveConfirmation,
+	MenuButton,
+	type MenuItem,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { mediaEntityEditors } from "../../shared/media-entity-editors";
@@ -270,9 +275,9 @@ export function MediaUserDataControl(props: {
 			{reminders.error}
 			{[pickerError, search.error].map((error) =>
 				typeof error === "string" ? (
-					<span key={error} role="alert" className="text-label text-danger">
+					<StatusMessage key={error} tone="error" className="text-label">
 						{error}
-					</span>
+					</StatusMessage>
 				) : null,
 			)}
 			{deleting === undefined || entitySchemaSlug === undefined ? null : (
