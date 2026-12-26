@@ -13,6 +13,7 @@ import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { retryableEntityEditorSaveRequest } from "@ryot-io/plugin-client-sdk/entity-editor/request";
 import { ActionForm, Button, Field, StatusMessage, TextField } from "@ryot-io/plugin-ui-sdk";
+import { submitForm } from "@ryot-io/plugin-ui-sdk/form";
 import {
 	initialSchemaFormValues,
 	type SchemaAssetRenderer,
@@ -109,8 +110,8 @@ export function InlineEntityCreate(props: {
 	return (
 		<ActionForm
 			label={definitionName}
+			onSubmit={() => submitForm(form)}
 			className="flex min-h-0 flex-1 flex-col"
-			onSubmit={() => void form.handleSubmit()}
 		>
 			<div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4">
 				<h2 className="text-body font-semibold text-text">{definitionName}</h2>
@@ -143,7 +144,7 @@ export function InlineEntityCreate(props: {
 				<Button variant="ghost" onClick={props.onBack} disabled={status.kind === "saving"}>
 					{t(kernelMessage("common.action.back"))}
 				</Button>
-				<Button loading={status.kind === "saving"} onClick={() => void form.handleSubmit()}>
+				<Button onClick={() => submitForm(form)} loading={status.kind === "saving"}>
 					{t(kernelMessage("client.provider-add.create.submit"))}
 				</Button>
 			</SheetFooter>

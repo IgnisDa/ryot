@@ -9,6 +9,7 @@ import {
 	validationIssuesOf,
 } from "@ryot-io/plugin-client-sdk/react";
 import { ActionForm, Button, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import { submitForm } from "@ryot-io/plugin-ui-sdk/form";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
@@ -192,7 +193,7 @@ function PluginUserSettingsEditor(props: {
 				<ActionForm
 					label={t(props.setting.name)}
 					className="flex flex-col gap-4"
-					onSubmit={() => void form.handleSubmit()}
+					onSubmit={() => submitForm(form)}
 				>
 					<fieldset disabled={props.disabled || pending}>
 						<SchemaForm
@@ -225,7 +226,7 @@ function PluginUserSettingsEditor(props: {
 									<Button
 										variant="primary"
 										loading={save.isPending}
-										onClick={() => void form.handleSubmit()}
+										onClick={() => submitForm(form)}
 										disabled={props.disabled || pending || !isDirty}
 									>
 										{t(kernelMessage("common.action.save-changes"))}

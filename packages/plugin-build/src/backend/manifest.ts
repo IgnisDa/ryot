@@ -1,6 +1,6 @@
 import { sandboxManifestSchema } from "@ryot-io/plugin-backend-sdk/core";
 import { Result, Schema } from "effect";
-import * as ts from "typescript/unstable/ast";
+import * as ts from "typescript/ast";
 
 import {
 	type PluginBackendCompilerDiagnostic,

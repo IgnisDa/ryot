@@ -2,7 +2,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, FieldMessage, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
-import { useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+import { submitForm, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { Effect } from "effect";
 import { useRef } from "react";
 
@@ -78,13 +78,12 @@ export function TwoFactorForm(props: {
 					)}
 				</p>
 			</div>
-			<AuthForm onSubmit={() => void form.handleSubmit()}>
+			<AuthForm onSubmit={() => submitForm(form)}>
 				<form.Field
 					name="code"
 					validators={[
 						{
-							runOnMount: true,
-							triggers: ["change", "blur"],
+							triggers: ["mount", "change", "blur"],
 							run: ({ value }) =>
 								value.trim() === ""
 									? t(kernelMessage("client.auth.two-factor.code-required"))
@@ -204,7 +203,7 @@ export function CredentialsForm(props: {
 					]}
 				/>
 			)}
-			<AuthForm onSubmit={() => void form.handleSubmit()}>
+			<AuthForm onSubmit={() => submitForm(form)}>
 				<form.Subscribe selector={(state) => state.isSubmitting}>
 					{(isSubmitting) => (
 						<>
@@ -212,8 +211,7 @@ export function CredentialsForm(props: {
 								name="email"
 								validators={[
 									{
-										runOnMount: true,
-										triggers: ["change", "blur"],
+										triggers: ["mount", "change", "blur"],
 										run: ({ value }) => validateEmail(t, value),
 									},
 								]}
@@ -244,8 +242,7 @@ export function CredentialsForm(props: {
 								name="password"
 								validators={[
 									{
-										runOnMount: true,
-										triggers: ["change", "blur"],
+										triggers: ["mount", "change", "blur"],
 										run: ({ value }) => {
 											if (props.mode === "signup") {
 												return validateNewPassword(t, value);

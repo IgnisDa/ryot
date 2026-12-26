@@ -16,6 +16,6 @@
 		"@ryot-io/ts-utils": "workspace:*",
 		"bun-types": "catalog:",
 		"effect": "catalog:",
-		"oxc-parser": "0.162.0"
+		"oxc-parser": "0.164.0"
 	}
 }

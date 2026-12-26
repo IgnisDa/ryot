@@ -156,6 +156,70 @@ function WorkoutNotes(props: { readonly notes: readonly WorkoutNote[] }) {
 	);
 }
 
+function NoteEditor(props: {
+	readonly note: Note;
+	readonly onCancel: () => void;
+	readonly onChanged: () => void;
+	readonly ratingScale: RatingScale;
+}) {
+	const inputId = useId();
+	const messages = useFitnessMessages();
+	const rating = useRatingDraft(props.note.rating, props.ratingScale);
+	const update = useBackgroundSubmission(updateNote);
+	const { onChanged } = props;
+	const form = useAppForm({
+		defaultValues: { text: props.note.text ?? "" },
+		onSubmit: ({ value }) => {
+			if (rating.result.valid) {
+				update.submit(
+					{
+						note: { noteId: props.note.id, text: value.text.trim(), rating: rating.result.rating },
+					},
+					{ onAccepted: onChanged },
+				);
+			}
+		},
+	});
+	const message = failureMessage(messages, update.error, "save");
+	return (
+		<div className="flex flex-col gap-3">
+			<label htmlFor={inputId} className="sr-only">
+				{messages("client.exercise.notes.edit-label")}
+			</label>
+			<form.Field name="text">
+				{(field) => (
+					<TextArea
+						rows={3}
+						id={inputId}
+						value={field.value}
+						onBlur={field.handleBlur}
+						onChange={(event) => field.handleChange(event.currentTarget.value)}
+					/>
+				)}
+			</form.Field>
+			<RatingInput
+				value={rating.draft}
+				scale={props.ratingScale}
+				onChange={rating.setDraft}
+				disabled={update.isSending}
+			/>
+			<div className="flex gap-2">
+				<form.Subscribe selector={(state) => state.values.text.trim() === ""}>
+					{(empty) => (
+						<form.SubmitButton disabled={empty || !rating.result.valid || update.isSending}>
+							{update.isSending ? messages("common.status.saving") : messages("common.action.save")}
+						</form.SubmitButton>
+					)}
+				</form.Subscribe>
+				<Button variant="secondary" onClick={props.onCancel} disabled={update.isSending}>
+					{messages("common.action.cancel")}
+				</Button>
+			</div>
+			{message === undefined ? null : <StatusMessage tone="error">{message}</StatusMessage>}
+		</div>
+	);
+}
+
 function NoteRow(props: { readonly note: Note; readonly ratingScale: RatingScale }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
@@ -226,74 +290,6 @@ function NoteRow(props: { readonly note: Note; readonly ratingScale: RatingScale
 	);
 }
 
-function NoteEditor(props: {
-	readonly note: Note;
-	readonly onCancel: () => void;
-	readonly onChanged: () => void;
-	readonly ratingScale: RatingScale;
-}) {
-	const inputId = useId();
-	const messages = useFitnessMessages();
-	const rating = useRatingDraft(props.note.rating, props.ratingScale);
-	const update = useBackgroundSubmission(updateNote);
-	const { onChanged } = props;
-	const form = useAppForm({
-		defaultValues: { text: props.note.text ?? "" },
-		onSubmit: ({ value }) => {
-			if (rating.result.valid) {
-				update.submit(
-					{
-						note: { noteId: props.note.id, text: value.text.trim(), rating: rating.result.rating },
-					},
-					{ onAccepted: onChanged },
-				);
-			}
-		},
-	});
-	const message = failureMessage(messages, update.error, "save");
-	return (
-		<form.AppForm>
-			<div className="flex flex-col gap-3">
-				<label htmlFor={inputId} className="sr-only">
-					{messages("client.exercise.notes.edit-label")}
-				</label>
-				<form.Field name="text">
-					{(field) => (
-						<TextArea
-							rows={3}
-							id={inputId}
-							value={field.value}
-							onBlur={field.handleBlur}
-							onChange={(event) => field.handleChange(event.currentTarget.value)}
-						/>
-					)}
-				</form.Field>
-				<RatingInput
-					value={rating.draft}
-					scale={props.ratingScale}
-					onChange={rating.setDraft}
-					disabled={update.isSending}
-				/>
-				<div className="flex gap-2">
-					<form.Subscribe selector={(state) => state.values.text.trim() === ""}>
-						{(empty) => (
-							<form.SubmitButton disabled={empty || !rating.result.valid || update.isSending}>
-								{update.isSending
-									? messages("common.status.saving")
-									: messages("common.action.save")}
-							</form.SubmitButton>
-						)}
-					</form.Subscribe>
-					<Button variant="secondary" onClick={props.onCancel} disabled={update.isSending}>
-						{messages("common.action.cancel")}
-					</Button>
-				</div>
-				{message === undefined ? null : <StatusMessage tone="error">{message}</StatusMessage>}
-			</div>
-		</form.AppForm>
-	);
-}
-
 function NoteComposer(props: {
 	readonly exerciseId: string;
 	readonly onSaved: () => void;
@@ -333,43 +329,41 @@ function NoteComposer(props: {
 	});
 	const message = failureMessage(messages, create.error, "save");
 	return (
-		<form.AppForm>
-			<div className="flex flex-col gap-3">
-				<label htmlFor={inputId} className="text-label font-semibold text-text-muted">
-					{messages("client.exercise.notes.new-label")}
-				</label>
-				<form.Field name="text">
-					{(field) => (
-						<TextArea
-							rows={3}
-							id={inputId}
-							ref={textArea}
-							value={field.value}
-							onBlur={field.handleBlur}
-							placeholder={messages("client.exercise.notes.placeholder")}
-							onChange={(event) => field.handleChange(event.currentTarget.value)}
-						/>
-					)}
-				</form.Field>
-				<div className="flex flex-wrap items-end justify-between gap-3">
-					<RatingInput
-						value={rating.draft}
-						scale={props.ratingScale}
-						onChange={rating.setDraft}
-						disabled={create.isSending}
+		<div className="flex flex-col gap-3">
+			<label htmlFor={inputId} className="text-label font-semibold text-text-muted">
+				{messages("client.exercise.notes.new-label")}
+			</label>
+			<form.Field name="text">
+				{(field) => (
+					<TextArea
+						rows={3}
+						id={inputId}
+						ref={textArea}
+						value={field.value}
+						onBlur={field.handleBlur}
+						placeholder={messages("client.exercise.notes.placeholder")}
+						onChange={(event) => field.handleChange(event.currentTarget.value)}
 					/>
-					<form.Subscribe selector={(state) => state.values.text.trim() === ""}>
-						{(empty) => (
-							<form.SubmitButton disabled={empty || !rating.result.valid || create.isSending}>
-								{create.isSending
-									? messages("common.status.saving")
-									: messages("client.exercise.notes.save")}
-							</form.SubmitButton>
-						)}
-					</form.Subscribe>
-				</div>
-				{message === undefined ? null : <StatusMessage tone="error">{message}</StatusMessage>}
+				)}
+			</form.Field>
+			<div className="flex flex-wrap items-end justify-between gap-3">
+				<RatingInput
+					value={rating.draft}
+					scale={props.ratingScale}
+					onChange={rating.setDraft}
+					disabled={create.isSending}
+				/>
+				<form.Subscribe selector={(state) => state.values.text.trim() === ""}>
+					{(empty) => (
+						<form.SubmitButton disabled={empty || !rating.result.valid || create.isSending}>
+							{create.isSending
+								? messages("common.status.saving")
+								: messages("client.exercise.notes.save")}
+						</form.SubmitButton>
+					)}
+				</form.Subscribe>
 			</div>
-		</form.AppForm>
+			{message === undefined ? null : <StatusMessage tone="error">{message}</StatusMessage>}
+		</div>
 	);
 }

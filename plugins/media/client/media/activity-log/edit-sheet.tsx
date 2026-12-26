@@ -175,54 +175,52 @@ function EditForm(
 		},
 	});
 	return (
-		<form.AppForm>
-			<form.Subscribe selector={(state) => state.values.draft}>
-				{(draft) => {
-					const errors = errorsOf(draft);
-					return (
-						<Dialog
-							onClose={props.onClose}
-							triggerRef={props.triggerRef}
-							title={text("log.edit.title")}
-							dismissible={!update.isSending}
-							closeLabel={text("log.edit.close")}
-							footer={
-								<>
-									<Button variant="secondary" onClick={props.onClose} disabled={update.isSending}>
-										{text("common.action.cancel")}
-									</Button>
-									<form.SubmitButton
-										disabled={patchOf(draft) === undefined || hasActivityErrors(errors)}
-									>
-										{text("log.edit.save")}
-									</form.SubmitButton>
-								</>
-							}
-						>
-							<Form form={form} label={text("log.edit.title")} className="flex flex-col gap-4">
-								<fieldset disabled={update.isSending} className="flex min-w-0 flex-col gap-4">
-									<EditFields
-										draft={draft}
-										errors={errors}
-										logger={logger}
-										today={today()}
-										context={context}
-										timeZone={timeZone}
-										ownProgress={record.entityId === context.id}
-										onChange={(next) =>
-											form.setFieldValue("draft", (current) => ({ ...current, ...next }))
-										}
-									/>
-								</fieldset>
-								{update.error === null ? null : (
-									<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
-								)}
-							</Form>
-						</Dialog>
-					);
-				}}
-			</form.Subscribe>
-		</form.AppForm>
+		<form.Subscribe selector={(state) => state.values.draft}>
+			{(draft) => {
+				const errors = errorsOf(draft);
+				return (
+					<Dialog
+						onClose={props.onClose}
+						triggerRef={props.triggerRef}
+						title={text("log.edit.title")}
+						dismissible={!update.isSending}
+						closeLabel={text("log.edit.close")}
+						footer={
+							<>
+								<Button variant="secondary" onClick={props.onClose} disabled={update.isSending}>
+									{text("common.action.cancel")}
+								</Button>
+								<form.SubmitButton
+									disabled={patchOf(draft) === undefined || hasActivityErrors(errors)}
+								>
+									{text("log.edit.save")}
+								</form.SubmitButton>
+							</>
+						}
+					>
+						<Form form={form} label={text("log.edit.title")} className="flex flex-col gap-4">
+							<fieldset disabled={update.isSending} className="flex min-w-0 flex-col gap-4">
+								<EditFields
+									draft={draft}
+									errors={errors}
+									logger={logger}
+									today={today()}
+									context={context}
+									timeZone={timeZone}
+									ownProgress={record.entityId === context.id}
+									onChange={(next) =>
+										form.setFieldValue("draft", (current) => ({ ...current, ...next }))
+									}
+								/>
+							</fieldset>
+							{update.error === null ? null : (
+								<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
+							)}
+						</Form>
+					</Dialog>
+				);
+			}}
+		</form.Subscribe>
 	);
 }
 

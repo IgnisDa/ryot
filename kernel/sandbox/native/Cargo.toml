@@ -7,7 +7,7 @@ default-run = "ryot-sandboxd"
 
 [dependencies]
 base64 = { version = "0.23", default-features = false, features = ["std"] }
-deno_core = { version = "=0.414.0", default-features = false, features = ["v8", "reactor-tokio", "v8_use_custom_libcxx"] }
+deno_core = { version = "=0.415.0", default-features = false, features = ["v8", "reactor-tokio", "v8_use_custom_libcxx"] }
 deno_error = "=0.7.1"
 getrandom = "0.4"
 libc = "0.2"
@@ -23,7 +23,7 @@ landlock = "0.4"
 seccompiler = "0.5"
 
 [build-dependencies]
-deno_core = { version = "=0.414.0", default-features = false, features = ["v8", "reactor-tokio", "v8_use_custom_libcxx"] }
+deno_core = { version = "=0.415.0", default-features = false, features = ["v8", "reactor-tokio", "v8_use_custom_libcxx"] }
 deno_error = "=0.7.1"
 getrandom = "0.4"
 serde_json = "1"

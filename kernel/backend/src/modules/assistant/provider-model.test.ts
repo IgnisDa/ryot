@@ -140,7 +140,7 @@ it.effect("returns a bounded safe error for provider diagnostics", () =>
 );
 
 it.effect(
-	"turns tool arguments that are not JSON into a malformed call the round finishes with",
+	"turns tool arguments that are not JSON into a malformed call and keeps the round's later calls and usage",
 	() =>
 		Effect.gen(function* () {
 			const client = HttpClient.make((incoming) =>
@@ -160,7 +160,18 @@ it.effect(
 									],
 								}) +
 								sse({ tool_calls: [{ index: 0, function: { arguments: ' "x"}' } }] }) +
+								sse({
+									tool_calls: [
+										{
+											index: 1,
+											id: "good",
+											type: "function",
+											function: { name: "search", arguments: '{"query":"x"}' },
+										},
+									],
+								}) +
 								sse({}, "tool_calls") +
+								`data: ${stableStringify({ created: 1, choices: [], id: "response", model: "local", object: "chat.completion.chunk", usage: { total_tokens: 30, prompt_tokens: 20, completion_tokens: 10 } })}\n\n` +
 								"data: [DONE]\n\n",
 							{ headers: { "content-type": "text/event-stream" } },
 						),
@@ -175,7 +186,15 @@ it.effect(
 					type: "malformed-tool-call",
 					rawArguments: '{collections "x"}',
 				},
-				{ type: "finish", reason: "tool-calls", usage: { inputTokens: {}, outputTokens: {} } },
+				{ name: "search", type: "tool-call", modelCallId: "good", arguments: { query: "x" } },
+				{
+					type: "finish",
+					reason: "tool-calls",
+					usage: {
+						outputTokens: { text: 10, total: 10, reasoning: 0 },
+						inputTokens: { total: 20, uncached: 20, cacheRead: 0 },
+					},
+				},
 			]);
 		}),
 );

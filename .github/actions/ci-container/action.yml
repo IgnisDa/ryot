@@ -5,6 +5,7 @@ description: >-
 runs:
   using: composite
   steps:
+    - uses: ./.github/actions/docker-hub-mirror
     - name: Load the CI toolchain image
       id: image
       uses: ./.github/actions/ci-image

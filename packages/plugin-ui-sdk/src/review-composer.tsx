@@ -83,7 +83,7 @@ export function ReviewComposer(props: {
 			}
 			{...(props.triggerRef === undefined ? {} : { triggerRef: props.triggerRef })}
 			footer={
-				<form.AppForm>
+				<>
 					<Button onClick={onClose} variant="secondary" disabled={isSending}>
 						{t(kernelMessage("common.action.cancel"))}
 					</Button>
@@ -94,7 +94,7 @@ export function ReviewComposer(props: {
 							</form.SubmitButton>
 						)}
 					</form.Subscribe>
-				</form.AppForm>
+				</>
 			}
 		>
 			<Form form={form} label={props.title} className="flex flex-col gap-4">

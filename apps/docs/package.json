@@ -11,9 +11,9 @@
 		"check": "ryot-check && bun run tooling/check-phrases.ts"
 	},
 	"devDependencies": {
-		"@astrojs/markdown-remark": "7.3.10",
-		"@astrojs/mdx": "8.1.6",
-		"@astrojs/starlight": "0.43.2",
+		"@astrojs/markdown-remark": "7.4.0",
+		"@astrojs/mdx": "8.2.1",
+		"@astrojs/starlight": "0.43.4",
 		"@ryot-io/brand": "workspace:*",
 		"@ryot-io/config": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
@@ -27,7 +27,7 @@
 		"@ryot-io/release-notes": "workspace:*",
 		"@ryot-io/server": "workspace:*",
 		"@ryot-io/testing": "workspace:*",
-		"astro": "7.4.14",
+		"astro": "7.5.3",
 		"bun-types": "catalog:",
 		"effect": "catalog:",
 		"hast-util-select": "7.0.0",

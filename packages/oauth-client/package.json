@@ -15,7 +15,7 @@
 		"test": "ryot-test"
 	},
 	"dependencies": {
-		"@noble/hashes": "2.5.0",
+		"@noble/hashes": "2.5.1",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/ts-utils": "workspace:*",
 		"effect": "catalog:"

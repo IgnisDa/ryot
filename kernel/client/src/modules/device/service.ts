@@ -46,11 +46,6 @@ export class DevicePlatformError extends Schema.TaggedError<
 
 export const platformError = (cause: unknown) => new DevicePlatformError({ cause });
 
-export class AlertChannelsUnsupported extends Schema.TaggedError<
-	AlertChannelsUnsupported,
-	{ readonly brand: unique symbol }
->()("AlertChannelsUnsupported", {}) {}
-
 export class DevicePlatform extends Context.Service<
 	DevicePlatform,
 	{
@@ -60,7 +55,7 @@ export class DevicePlatform extends Context.Service<
 		readonly allowExactAlerts: Effect.Effect<PluginDeviceResult, DevicePlatformError>;
 		readonly nameAlertChannels: (
 			names: AlertChannelNames,
-		) => Effect.Effect<void, DevicePlatformError | AlertChannelsUnsupported>;
+		) => Effect.Effect<void, DevicePlatformError>;
 		readonly schedule: (
 			id: number,
 			request: ScheduleRequest,
@@ -135,9 +130,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 				if (names === undefined || channelsNamed === names) {
 					return;
 				}
-				yield* platform
-					.nameAlertChannels(names)
-					.pipe(Effect.catchTag("AlertChannelsUnsupported", () => Effect.void));
+				yield* platform.nameAlertChannels(names);
 				channelsNamed = names;
 			});
 			const routeTap = () => {

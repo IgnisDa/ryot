@@ -444,3 +444,32 @@ layer(deliveryTestLayer({ config: smtpConfig }))((test) => {
 		testTimeout,
 	);
 });
+
+layer(NotificationMailer.layer)((test) => {
+	test.effect(
+		"reports an address that cannot be sent to as failed",
+		() =>
+			Effect.gen(function* () {
+				const mailer = yield* NotificationMailer;
+				assertExitFails(
+					yield* Effect.exit(
+						mailer.send({
+							credentials: { user: "user", server: "127.0.0.1", password: "password" },
+							mail: {
+								html: "hello",
+								text: "hello",
+								subject: "Title",
+								from: "Ryot <no-reply@ryot.io>",
+								to: "recipient@example.com other@example.net",
+							},
+						}),
+					),
+					new NotificationDeliveryError({
+						outcome: "failed",
+						message: "SMTP sender or recipient was refused",
+					}),
+				);
+			}),
+		testTimeout,
+	);
+});

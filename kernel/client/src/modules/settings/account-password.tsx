@@ -6,7 +6,7 @@ import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, Dialog, FieldMessage } from "@ryot-io/plugin-ui-sdk";
-import { useAppForm } from "@ryot-io/plugin-ui-sdk/form";
+import { submitForm, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import { Effect } from "effect";
 import { useId, useRef, useState } from "react";
@@ -151,7 +151,7 @@ function ChangePasswordDialog(props: {
 						className="grid gap-4"
 						onSubmit={(event) => {
 							event.preventDefault();
-							void form.handleSubmit();
+							submitForm(form);
 						}}
 					>
 						<input hidden readOnly type="email" value={props.email} autoComplete="username" />

@@ -2,6 +2,7 @@ import type { JsonValue } from "@ryot-io/contract/schema/json";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import type { Text } from "@ryot-io/i18n/text";
 import { ActionForm, Button } from "@ryot-io/plugin-ui-sdk";
+import { submitForm } from "@ryot-io/plugin-ui-sdk/form";
 import {
 	initialSchemaFormValues,
 	SchemaForm,
@@ -38,7 +39,7 @@ export function PluginConfigForm(props: {
 		<ActionForm
 			label={props.submitLabel}
 			className="flex flex-col gap-4"
-			onSubmit={() => void form.handleSubmit()}
+			onSubmit={() => submitForm(form)}
 		>
 			<form.Subscribe selector={(state) => state.isDirty}>
 				{(isDirty) => <UnsavedChanges dirty={isDirty} />}
@@ -53,7 +54,7 @@ export function PluginConfigForm(props: {
 				/>
 			</fieldset>
 			<div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-				<Button variant="primary" disabled={props.pending} onClick={() => void form.handleSubmit()}>
+				<Button variant="primary" disabled={props.pending} onClick={() => submitForm(form)}>
 					{props.pending ? props.pendingLabel : props.submitLabel}
 				</Button>
 				{props.actions}

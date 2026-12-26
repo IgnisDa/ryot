@@ -90,98 +90,96 @@ export function MetricDialog(props: {
 			),
 	});
 	return (
-		<form.AppForm>
-			<Dialog
-				title={title}
-				onClose={onClose}
-				initialFocusRef={nameRef}
-				triggerRef={props.triggerRef}
-				dismissible={!create.isPending}
-				closeLabel={text("common.action.close")}
-				footer={
-					<>
-						<Button onClick={onClose} variant="secondary" disabled={create.isPending}>
-							{text("common.action.cancel")}
-						</Button>
-						<form.SubmitButton>{submitLabel}</form.SubmitButton>
-					</>
-				}
-			>
-				<Form form={form} label={title} className="flex flex-col gap-4">
-					<fieldset disabled={create.isPending} className="flex flex-col gap-4">
-						{suggested.length === 0 ? null : (
-							<div
-								role="group"
-								className="flex flex-wrap gap-2"
-								aria-label={text("client.measurements.common-label")}
-							>
-								{suggested.map(({ name, unit }) => (
-									<ChipButton key={name} onClick={() => create.mutate(metricInput(name, unit))}>
-										{name}
-									</ChipButton>
-								))}
-							</div>
-						)}
-						<form.Field
-							name="name"
-							validators={[
-								{
-									triggers: ["change", "blur"],
-									run: ({ value }) => {
-										const key = measurementMetricKey(value);
-										if (key.length === 0) {
-											return text("client.measurements.add.name-required");
-										}
-										return others.some((other) => other.key === key)
-											? text("client.measurements.add.duplicate")
-											: undefined;
-									},
+		<Dialog
+			title={title}
+			onClose={onClose}
+			initialFocusRef={nameRef}
+			triggerRef={props.triggerRef}
+			dismissible={!create.isPending}
+			closeLabel={text("common.action.close")}
+			footer={
+				<>
+					<Button onClick={onClose} variant="secondary" disabled={create.isPending}>
+						{text("common.action.cancel")}
+					</Button>
+					<form.SubmitButton>{submitLabel}</form.SubmitButton>
+				</>
+			}
+		>
+			<Form form={form} label={title} className="flex flex-col gap-4">
+				<fieldset disabled={create.isPending} className="flex flex-col gap-4">
+					{suggested.length === 0 ? null : (
+						<div
+							role="group"
+							className="flex flex-wrap gap-2"
+							aria-label={text("client.measurements.common-label")}
+						>
+							{suggested.map(({ name, unit }) => (
+								<ChipButton key={name} onClick={() => create.mutate(metricInput(name, unit))}>
+									{name}
+								</ChipButton>
+							))}
+						</div>
+					)}
+					<form.Field
+						name="name"
+						validators={[
+							{
+								triggers: ["change", "blur"],
+								run: ({ value }) => {
+									const key = measurementMetricKey(value);
+									if (key.length === 0) {
+										return text("client.measurements.add.name-required");
+									}
+									return others.some((other) => other.key === key)
+										? text("client.measurements.add.duplicate")
+										: undefined;
 								},
-							]}
-						>
-							{(field) => (
-								<field.TextField
-									ref={nameRef}
-									onInput={create.reset}
-									label={text("client.measurements.add.name")}
-								/>
-							)}
-						</form.Field>
-						<form.Subscribe
-							selector={(state) => measurementMetricUnit(measurementMetricKey(state.values.name))}
-						>
-							{(canonicalUnit) =>
-								canonicalUnit === undefined ? (
-									<form.Field name="unit">
-										{(field) => (
-											<field.TextField
-												optional
-												onInput={create.reset}
-												label={text("property.unit")}
-											/>
-										)}
-									</form.Field>
-								) : (
-									<Field
-										label={text("property.unit")}
-										hint={text("client.measurements.add.unit-hint", { unit: canonicalUnit })}
-									>
-										{(control) => <TextField {...control} readOnly value={canonicalUnit} />}
-									</Field>
-								)
-							}
-						</form.Subscribe>
-					</fieldset>
-					{create.error === null ? null : (
-						<StatusMessage tone="error">{text("client.measurements.add.failed")}</StatusMessage>
-					)}
-					{metric === undefined || metric.readingCount === 0 ? null : (
-						<p className="text-label text-text-muted">
-							{text("client.measurements.unit-change-hint")}
-						</p>
-					)}
-				</Form>
-			</Dialog>
-		</form.AppForm>
+							},
+						]}
+					>
+						{(field) => (
+							<field.TextField
+								ref={nameRef}
+								onInput={create.reset}
+								label={text("client.measurements.add.name")}
+							/>
+						)}
+					</form.Field>
+					<form.Subscribe
+						selector={(state) => measurementMetricUnit(measurementMetricKey(state.values.name))}
+					>
+						{(canonicalUnit) =>
+							canonicalUnit === undefined ? (
+								<form.Field name="unit">
+									{(field) => (
+										<field.TextField
+											optional
+											onInput={create.reset}
+											label={text("property.unit")}
+										/>
+									)}
+								</form.Field>
+							) : (
+								<Field
+									label={text("property.unit")}
+									hint={text("client.measurements.add.unit-hint", { unit: canonicalUnit })}
+								>
+									{(control) => <TextField {...control} readOnly value={canonicalUnit} />}
+								</Field>
+							)
+						}
+					</form.Subscribe>
+				</fieldset>
+				{create.error === null ? null : (
+					<StatusMessage tone="error">{text("client.measurements.add.failed")}</StatusMessage>
+				)}
+				{metric === undefined || metric.readingCount === 0 ? null : (
+					<p className="text-label text-text-muted">
+						{text("client.measurements.unit-change-hint")}
+					</p>
+				)}
+			</Form>
+		</Dialog>
 	);
 }

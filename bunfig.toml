@@ -36,6 +36,7 @@ ignorePatterns = [
 	"**/.wxt/**",
 	"**/build/**",
 	"**/.astro/**",
+	"kernel/client/ios/**",
 	"kernel/sandbox/native/**",
 	"kernel/sandbox/protocol-fixtures/**",
 ]

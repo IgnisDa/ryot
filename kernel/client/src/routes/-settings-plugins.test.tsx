@@ -16,11 +16,20 @@ import { AuthenticatedApiError } from "#/api/authenticated";
 import { type AuthenticatedApiOverrides, unused, uploadsTestLayer } from "#/api/ports.test-layer";
 import { FileDownloads } from "#/modules/downloads/file";
 import {
+	type ManagedPluginInstallation,
 	type PendingPluginActivation,
 	PluginManagementService,
 } from "#/modules/plugins/management/service";
-import { pendingActivation } from "#/modules/plugins/management/service.test-fixtures";
-import { makePublicApiStub, makeRouteApiStubs, mountRoute } from "#/routes/-route-fixtures";
+import {
+	managedInstallation,
+	pendingActivation,
+} from "#/modules/plugins/management/service.test-fixtures";
+import {
+	makePublicApiStub,
+	makeRouteApiStubs,
+	mountRoute,
+	pluginMessages,
+} from "#/routes/-route-fixtures";
 
 const inspection: PluginInspection = {
 	configSchema: {
@@ -86,34 +95,39 @@ const makeUploads = () => {
 
 const pageInfo = { limit: 100, hasMore: false, nextCursor: null };
 
-const managedPlugins = (pendingActivations: () => readonly PendingPluginActivation[]) =>
+type InstallationRow = Pick<PluginInspection, "configSchema"> &
+	Omit<ManagedPluginInstallation, "configSchema">;
+
+const managedPlugins = (
+	pendingActivations: () => readonly PendingPluginActivation[],
+	installations: Effect.Effect<readonly InstallationRow[]>,
+) =>
 	({
 		execute: (_scope, request) =>
-			Effect.sync(() => {
+			Effect.map(installations, (installed) => {
 				const queries = bindTestRequest(request.payload).queries;
 				const items = {
+					workspaces: [],
+					installations: installed,
 					activations: pendingActivations(),
 					user: [{ canChange: false, publisher: "test" }],
 				};
 				const name =
-					["activations", "user", "workspaces"].find((key) => key in queries) ?? "installations";
-				return {
-					data: {
-						[name]: {
-							pageInfo,
-							type: "rows" as const,
-							items: name === "activations" || name === "user" ? items[name] : [],
-						},
-					},
-				};
+					(["activations", "user", "workspaces"] as const).find((key) => key in queries) ??
+					"installations";
+				return { data: { [name]: { pageInfo, items: items[name], type: "rows" as const } } };
 			}),
 	}) satisfies AuthenticatedApiOverrides["ryotql"];
 
 const mountView = (
 	api: Partial<NonNullable<AuthenticatedApiOverrides["plugins"]>>,
 	pendingActivations: () => readonly PendingPluginActivation[] = () => [],
+	installations: Effect.Effect<readonly InstallationRow[]> = Effect.succeed([]),
 ) => {
-	const routeApi = makeRouteApiStubs({ plugins: api, ryotql: managedPlugins(pendingActivations) });
+	const routeApi = makeRouteApiStubs({
+		plugins: api,
+		ryotql: managedPlugins(pendingActivations, installations),
+	});
 	return mountRoute("/settings/plugins", {
 		overrides: Layer.mergeAll(
 			makePublicApiStub(["pro"]),
@@ -126,10 +140,8 @@ const mountView = (
 	});
 };
 
-const chooseArchive = Effect.gen(function* () {
-	fireEvent.click(
-		yield* Effect.promise(() => screen.findByRole("button", { name: "Install plugin" })),
-	);
+const chooseArchive = Effect.fn(function* (opener: string) {
+	fireEvent.click(yield* Effect.promise(() => screen.findByRole("button", { name: opener })));
 	const wizard = within(yield* Effect.promise(() => screen.findByRole("dialog")));
 	fireEvent.click(wizard.getByRole("button", { name: "Choose a file for Plugin archive" }));
 	const input = yield* Effect.promise(() =>
@@ -170,7 +182,7 @@ it.live(
 					});
 				},
 			});
-			const wizard = yield* chooseArchive;
+			const wizard = yield* chooseArchive("Install plugin");
 
 			yield* Effect.promise(() => wizard.findByText("Whiskey Shelf"));
 			expect(wizard.getByText("test/whiskey")).toBeTruthy();
@@ -253,7 +265,7 @@ it.live(
 							});
 				},
 			});
-			const wizard = yield* chooseArchive;
+			const wizard = yield* chooseArchive("Install plugin");
 			const acknowledge = () =>
 				fireEvent.click(
 					wizard.getByLabelText("I understand these risks and trust this plugin's publisher."),
@@ -286,6 +298,73 @@ it.live(
 );
 
 it.live(
+	"updates a plugin with the configuration just saved, even when the list refreshes late",
+	() =>
+		Effect.gen(function* () {
+			const refreshed = yield* Deferred.make<void>();
+			const updates: unknown[] = [];
+			let saved = false;
+			const installation = {
+				...managedInstallation({
+					health: "ready",
+					healthReason: null,
+					config: { region: "eu" },
+					incompatibilityReason: null,
+				}),
+				configSchema: inspection.configSchema,
+			};
+			mountView(
+				{
+					...pluginMessages(testCatalog(installation.pluginId, { "plugin.region": "Region" })),
+					inspect: () => Effect.succeed(inspection),
+					updatePluginState: () =>
+						Effect.sync(() => {
+							saved = true;
+							return { id: installation.installationId, pluginId: installation.pluginId };
+						}),
+					update: (_scope, request) =>
+						Effect.sync(() => {
+							updates.push(request.payload.config);
+							return {
+								status: "active" as const,
+								pluginId: installation.pluginId,
+								id: installation.installationId,
+							};
+						}),
+				},
+				undefined,
+				Effect.suspend(() =>
+					saved
+						? Effect.as(Deferred.await(refreshed), [{ ...installation, config: { region: "us" } }])
+						: Effect.succeed([installation]),
+				),
+			);
+			fireEvent.change(yield* Effect.promise(() => screen.findByLabelText("Region")), {
+				target: { value: "us" },
+			});
+			fireEvent.click(screen.getByRole("button", { name: "Save configuration" }));
+			yield* Effect.promise(() => screen.findByText("Configuration saved."));
+
+			const wizard = yield* chooseArchive("Update");
+			fireEvent.click(
+				yield* Effect.promise(() =>
+					wizard.findByLabelText("I understand these risks and trust this plugin's publisher."),
+				),
+			);
+			fireEvent.click(wizard.getByRole("button", { name: "Continue" }));
+			const region = () => wizard.getByLabelText<HTMLInputElement>("Region").value;
+			yield* Effect.promise(() => waitFor(() => expect(region()).toBe("eu")));
+			yield* Deferred.succeed(refreshed, undefined);
+			yield* Effect.promise(() => waitFor(() => expect(region()).toBe("us")));
+			fireEvent.click(wizard.getByRole("button", { name: "Update plugin" }));
+
+			yield* Effect.promise(() => screen.findByText("Plugin updated."));
+			expect(updates).toEqual([{ region: "us" }]);
+		}),
+	testTimeout,
+);
+
+it.live(
 	"checks a fresh upload while the configure step waits, then asks for review again",
 	() =>
 		Effect.gen(function* () {
@@ -306,7 +385,7 @@ it.live(
 							);
 				},
 			});
-			const wizard = yield* chooseArchive;
+			const wizard = yield* chooseArchive("Install plugin");
 
 			yield* Effect.promise(() => wizard.findByText("Whiskey Shelf"));
 			fireEvent.click(

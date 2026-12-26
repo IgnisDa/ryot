@@ -1,4 +1,4 @@
-import * as ts from "typescript/unstable/ast";
+import * as ts from "typescript/ast";
 
 export type TypeScriptReference =
 	| Reference<"import-type", ts.ImportTypeNode>

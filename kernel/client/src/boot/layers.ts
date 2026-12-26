@@ -24,6 +24,7 @@ import { PluginCatalogEventsService } from "#/modules/plugins/catalog/events";
 import { PluginCatalogService } from "#/modules/plugins/catalog/service";
 import { PluginManagementService } from "#/modules/plugins/management/service";
 import { ProviderAddService } from "#/modules/provider-add/service";
+import { LocalNetworkLive } from "#/modules/server/local-network";
 import { SetupChanges } from "#/modules/setup-changes/service";
 import { PhotoImages } from "#/modules/trackers/photo-service";
 
@@ -36,6 +37,7 @@ export const ClientLive = Layer.mergeAll(
 	ExternalLinksLive,
 	InstanceAdminLive,
 	ImportsService.layer,
+	LocalNetworkLive,
 	IntegrationsLive.pipe(Layer.provideMerge(DeepLinkClaims.layer)),
 	NotificationChannelsService.layer,
 	ClientPageFreshness.layer,

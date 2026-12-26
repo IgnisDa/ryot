@@ -71,7 +71,7 @@
 		"fix": "ryot-fix"
 	},
 	"dependencies": {
-		"@effect/atom-react": "4.2.1",
+		"@effect/atom-react": "4.2.2",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
 		"@ryot-io/kernel-messages": "workspace:*",
@@ -84,7 +84,7 @@
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"effect": "catalog:",
-		"html-to-image": "1.11.13",
+		"html-to-image": "2.3.8",
 		"react": "catalog:",
 		"react-dom": "catalog:"
 	},

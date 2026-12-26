@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import type * as ts from "typescript/unstable/ast";
+import type * as ts from "typescript/ast";
 
 import { type TypeScriptProjectConfiguration, withTypeScriptProject } from "../typescript/session";
 import { createSandboxExecutionAnalyzer } from "./execution";

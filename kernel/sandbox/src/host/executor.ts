@@ -13,6 +13,7 @@ import {
 	sandboxContextError,
 } from "../protocol/limits";
 import {
+	type SandboxInvocationResponse,
 	SandboxInvocationResponseSchema,
 	SandboxInvocationSchema,
 	type SidecarDoneFrame,
@@ -40,6 +41,11 @@ import {
 	SidecarGenerationError,
 	SidecarRecoverySuspended,
 } from "./supervisor";
+
+type FinishedInvocation = {
+	readonly response: SandboxInvocationResponse;
+	readonly harvest: null | { readonly chunkHandles: ReadonlyArray<string> };
+};
 
 const decodeResponse = Schema.decodeUnknownEffect(SandboxInvocationResponseSchema, {
 	onExcessProperty: "error",
@@ -133,7 +139,7 @@ export class SandboxExecutor extends Context.Service<SandboxExecutor>()(
 									},
 									input,
 								);
-						const result = yield* supervisor.run({
+						const result = yield* supervisor.run<FinishedInvocation>({
 							lease,
 							lane: input.lane,
 							principal: input.principal,

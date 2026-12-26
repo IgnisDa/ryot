@@ -374,71 +374,69 @@ function ActivityLogForm(
 	const patch = (next: Partial<ActivityDraft>) =>
 		form.setFieldValue("edits", (current) => ({ ...current, ...next }));
 	return (
-		<form.AppForm>
-			<form.Subscribe selector={(state) => state.values}>
-				{(values) => {
-					const draft = draftOf(values);
-					const { today, labels, errors, blocked } = plan(values);
-					return (
-						<Dialog
-							onClose={props.onClose}
-							title={text("log.title")}
-							dismissible={!log.isSending}
-							triggerRef={props.triggerRef}
-							closeLabel={text("log.close")}
-							footer={
-								<>
-									<Button variant="secondary" onClick={props.onClose} disabled={log.isSending}>
-										{text("common.action.cancel")}
-									</Button>
-									<form.SubmitButton disabled={blocked}>{labels.submit}</form.SubmitButton>
-								</>
-							}
-						>
-							<Form form={form} label={text("log.title")} className="flex flex-col gap-4">
-								{activityIntents(text, logger).length < 2 ? null : (
-									<SegmentedControl
-										fill
-										value={draft.intent}
-										label={text("log.intent-label")}
-										options={activityIntents(text, logger)}
-										onChange={(intent) => patch({ intent })}
-									/>
-								)}
-								<fieldset disabled={locked} className="flex min-w-0 flex-col gap-4">
-									<ActivityLogFields
-										draft={draft}
-										today={today}
-										pager={pager}
-										errors={errors}
-										locked={locked}
-										logger={logger}
-										onChange={patch}
-										timeZone={timeZone}
-										selected={selected}
-										backfill={values.backfill}
-										context={contextOf(values)}
-										seasonNumber={seasonNumber}
-										earlier={draft.intent === "progress" ? NO_EARLIER : earlier}
-										onBackfill={(backfill) => form.setFieldValue("backfill", backfill)}
-										onSelect={(id) => {
-											forgetAmount();
-											props.onSelect(id);
-										}}
-										onSeason={(season) => {
-											forgetAmount();
-											props.onSeason(season);
-										}}
-									/>
-								</fieldset>
-								{log.error === null ? null : (
-									<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
-								)}
-							</Form>
-						</Dialog>
-					);
-				}}
-			</form.Subscribe>
-		</form.AppForm>
+		<form.Subscribe selector={(state) => state.values}>
+			{(values) => {
+				const draft = draftOf(values);
+				const { today, labels, errors, blocked } = plan(values);
+				return (
+					<Dialog
+						onClose={props.onClose}
+						title={text("log.title")}
+						dismissible={!log.isSending}
+						triggerRef={props.triggerRef}
+						closeLabel={text("log.close")}
+						footer={
+							<>
+								<Button variant="secondary" onClick={props.onClose} disabled={log.isSending}>
+									{text("common.action.cancel")}
+								</Button>
+								<form.SubmitButton disabled={blocked}>{labels.submit}</form.SubmitButton>
+							</>
+						}
+					>
+						<Form form={form} label={text("log.title")} className="flex flex-col gap-4">
+							{activityIntents(text, logger).length < 2 ? null : (
+								<SegmentedControl
+									fill
+									value={draft.intent}
+									label={text("log.intent-label")}
+									options={activityIntents(text, logger)}
+									onChange={(intent) => patch({ intent })}
+								/>
+							)}
+							<fieldset disabled={locked} className="flex min-w-0 flex-col gap-4">
+								<ActivityLogFields
+									draft={draft}
+									today={today}
+									pager={pager}
+									errors={errors}
+									locked={locked}
+									logger={logger}
+									onChange={patch}
+									timeZone={timeZone}
+									selected={selected}
+									backfill={values.backfill}
+									context={contextOf(values)}
+									seasonNumber={seasonNumber}
+									earlier={draft.intent === "progress" ? NO_EARLIER : earlier}
+									onBackfill={(backfill) => form.setFieldValue("backfill", backfill)}
+									onSelect={(id) => {
+										forgetAmount();
+										props.onSelect(id);
+									}}
+									onSeason={(season) => {
+										forgetAmount();
+										props.onSeason(season);
+									}}
+								/>
+							</fieldset>
+							{log.error === null ? null : (
+								<StatusMessage tone="error">{text("log.save-failed")}</StatusMessage>
+							)}
+						</Form>
+					</Dialog>
+				);
+			}}
+		</form.Subscribe>
 	);
 }

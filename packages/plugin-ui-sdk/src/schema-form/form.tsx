@@ -25,6 +25,7 @@ import { toDateTimeInput } from "../datetime";
 import { AppIcon } from "../icon";
 import { SegmentedControl } from "../segmented-control";
 import { MultiSelect, Select } from "../select";
+import { submitForm } from "../submit-form";
 import { RowGroup, useInsideCard } from "../surface";
 import { SwitchRow } from "../switch-row";
 import { TagInput } from "../tag-input";
@@ -116,7 +117,7 @@ export function useSchemaForm(props: {
 										value.fields,
 										t,
 										props.mode ?? "create",
-										formApi?.defaultValues.fields,
+										formApi.defaultValues.fields,
 									),
 								],
 					);
@@ -124,7 +125,7 @@ export function useSchemaForm(props: {
 						return undefined;
 					}
 					const errors = createErrorMap();
-					errors.form = issues.map(([, message]) => message).join("; ");
+					errors.addFormError(issues.map(([, message]) => message).join("; "));
 					return errors;
 				},
 			},
@@ -323,7 +324,7 @@ export function SchemaForm(props: SchemaFormProps) {
 							if (next) {
 								next.focus();
 							} else {
-								void props.form.handleSubmit();
+								submitForm(props.form);
 							}
 						}}
 					>

@@ -11,7 +11,7 @@
 		"@ryot-io/i18n": "workspace:*",
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"react-email": "6.11.19"
+		"react-email": "6.11.23"
 	},
 	"devDependencies": {
 		"@types/react": "catalog:"
