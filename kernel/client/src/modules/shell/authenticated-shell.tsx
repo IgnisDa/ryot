@@ -21,6 +21,7 @@ import {
 import { Effect } from "effect";
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { UsagePlaceContext } from "#/modules/analytics/place";
 import { arrangementQuery } from "#/modules/applications/service";
 import { assistantAttentionEntries, useAssistantActivity } from "#/modules/assistant/activity";
 import { AssistantPanel, useAssistantPanel } from "#/modules/assistant/panel";
@@ -446,18 +447,20 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 				/>
 			)}
 			{addingTracker && <AddTrackerDialog onClose={() => setAddingTracker(false)} />}
-			<CommandCenter
-				{...hostServices}
-				open={searchOpen}
-				catalog={catalog}
-				onSignOut={signOut}
-				onClose={() => setSearchOpen(false)}
-				onNavigate={(href) => void navigate({ href })}
-				onAsk={(text) => {
-					setSearchOpen(false);
-					assistantPanel.ask(text);
-				}}
-			/>
+			<UsagePlaceContext value="search">
+				<CommandCenter
+					{...hostServices}
+					open={searchOpen}
+					catalog={catalog}
+					onSignOut={signOut}
+					onClose={() => setSearchOpen(false)}
+					onNavigate={(href) => void navigate({ href, state: { ryotPlace: "search" } })}
+					onAsk={(text) => {
+						setSearchOpen(false);
+						assistantPanel.ask(text);
+					}}
+				/>
+			</UsagePlaceContext>
 		</div>
 	);
 }

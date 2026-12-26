@@ -9,10 +9,11 @@ import {
 } from "@ryot-io/ryotql-recipes/saved-view-records";
 import { jsonValueEquals } from "@ryot-io/ts-utils/json";
 import { Effect, Result } from "effect";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AuthenticatedApi, bindAuthenticatedGroup } from "#/api/authenticated";
 import type { ApiScope } from "#/api/scope";
+import { useTrackUsage } from "#/modules/analytics/usage";
 import { arrangementQuery } from "#/modules/applications/service";
 import { CommandCenterDialog } from "#/modules/command-center/command-center-dialog";
 import {
@@ -224,6 +225,24 @@ export function CommandCenter(props: CommandCenterProps) {
 		[filter, pages, shown, idle, searching, trimmed, t, formatters],
 	);
 
+	const pending = searching && (!fresh || !shown.complete);
+	const nothingFound = useRef(false);
+	const trackUsage = useTrackUsage();
+	useEffect(() => {
+		nothingFound.current = !pending && results.empty && results.failed.length === 0;
+	}, [pending, results]);
+	useEffect(() => {
+		if (!open) {
+			return undefined;
+		}
+		trackUsage({ action: "screen", screen: "search" });
+		return () => {
+			if (nothingFound.current) {
+				trackUsage({ action: "search-empty" });
+			}
+		};
+	}, [open, trackUsage]);
+
 	const select = (option: CommandOption) => {
 		if (option.action === "sign-out") {
 			props.onClose();
@@ -286,10 +305,10 @@ export function CommandCenter(props: CommandCenterProps) {
 			onClosed={reset}
 			onSelect={select}
 			results={results}
+			pending={pending}
 			onClose={props.onClose}
 			onFilterChange={setFilter}
 			stale={searching && !fresh}
-			pending={searching && (!fresh || !shown.complete)}
 			onAdd={addTypes.data?.length ? () => setAdding(true) : undefined}
 			ask={searching ? { text: trimmed, onAsk: () => props.onAsk(trimmed) } : undefined}
 			onQueryChange={(next) => {
