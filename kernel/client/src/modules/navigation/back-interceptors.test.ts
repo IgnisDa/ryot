@@ -75,6 +75,22 @@ describe("createBackInterceptors", () => {
 		expect(steps).toEqual(["back", "back"]);
 	});
 
+	it("still makes the app's next step back after an overlay fails to close", () => {
+		const steps: string[] = [];
+		const interceptors = createBackInterceptors();
+		const remove = interceptors.register(() => {
+			interceptors.leave(() => steps.push("failed"));
+			throw new Error("Could not close");
+		});
+		expect(() => interceptors.stopsStepBack()).toThrow("Could not close");
+		remove();
+
+		interceptors.register(() => true);
+		expect(interceptors.stopsStepBack()).toBe(true);
+		interceptors.leave(() => steps.push("back"));
+		expect(steps).toEqual(["back"]);
+	});
+
 	it("runs kernel overlays before iframe overlays regardless of registration order", () => {
 		const calls: string[] = [];
 		const interceptors = createBackInterceptors();
