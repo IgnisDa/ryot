@@ -305,7 +305,9 @@ const advanceWorkout = (draft: WorkoutEditorDraft, occurrenceId: string): Workou
 			?.sets.find(({ included }) => !included)?.clientId,
 	);
 	return updateOccurrence(focused, occurrenceId, (occurrence) =>
-		occurrence.sets.length > 0 && occurrence.sets.every(({ included }) => included)
+		target !== undefined &&
+		occurrence.sets.length > 0 &&
+		occurrence.sets.every(({ included }) => included)
 			? { ...occurrence, isCollapsed: true }
 			: occurrence,
 	);

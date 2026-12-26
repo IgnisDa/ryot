@@ -1300,9 +1300,9 @@ describe("WorkoutEditorScreen", () => {
 					);
 					expect(
 						within(exercise)
-							.getByRole("button", { name: "Expand Weight exercise" })
+							.getByRole("button", { name: "Collapse Weight exercise" })
 							.getAttribute("aria-expanded"),
-					).toBe("false");
+					).toBe("true");
 					expect(within(exercise).getByText("2/2 done")).toBeTruthy();
 					page.dispose();
 				} finally {

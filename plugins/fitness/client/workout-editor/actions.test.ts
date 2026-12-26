@@ -697,7 +697,7 @@ describe("workout editor actions", () => {
 	);
 
 	it.effect(
-		"collapses the final exercise without reopening it or selecting a completed set",
+		"leaves the final exercise open without selecting a completed set",
 		() =>
 			Effect.gen(function* () {
 				const result = completeWorkoutSet(yield* workoutDraft(), {
@@ -709,7 +709,7 @@ describe("workout editor actions", () => {
 					occurrenceId: "occurrence-1",
 					settings: preferences({ normalRestTime: 0 }),
 				});
-				expect(findOccurrence(result, "occurrence-1").isCollapsed).toBe(true);
+				expect(findOccurrence(result, "occurrence-1").isCollapsed).toBe(false);
 				expect(result.activeOccurrenceId).toBeUndefined();
 				expect(result.activeSetId).toBeUndefined();
 				expect(workoutProgressTarget(result)).toBeUndefined();
