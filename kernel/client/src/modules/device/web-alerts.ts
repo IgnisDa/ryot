@@ -4,16 +4,6 @@ import { platformError } from "#/modules/device/service";
 
 const WORKER_PATH = "/notification-worker.js";
 
-export type WebAlert = {
-	readonly body: string;
-	/** The address of the window that shows the alert. */
-	readonly page: string;
-	readonly title: string;
-	readonly audible: boolean;
-	/** Where the alert leads, or `undefined` when the app has no address for it. */
-	readonly href: string | undefined;
-};
-
 /** The part of `navigator.serviceWorker` that shows alerts. */
 type AlertWorkers = {
 	readonly register: (path: string) => Promise<AlertWorker>;
@@ -25,6 +15,16 @@ type AlertWorker = {
 	readonly getNotifications: (filter: {
 		tag?: string;
 	}) => Promise<readonly { readonly close: () => void }[]>;
+};
+
+type WebAlert = {
+	readonly body: string;
+	/** The address of the window that shows the alert. */
+	readonly page: string;
+	readonly title: string;
+	readonly audible: boolean;
+	/** Where the alert leads, or `undefined` when the app has no address for it. */
+	readonly href: string | undefined;
 };
 
 const AlertTap = Schema.Struct({ tag: Schema.FiniteFromString, kind: Schema.Literal("alert-tap") });

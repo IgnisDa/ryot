@@ -90,9 +90,7 @@ const entityRestriction = <Text extends Schema.Top>(label: Text) =>
 		hiddenEventProperties: Schema.optional(Schema.Array(Schema.NonEmptyString)),
 	});
 
-export const PluginEntityRestriction = entityRestriction(ManifestText);
-
-export type PluginEntityRestriction = Schema.Schema.Type<typeof PluginEntityRestriction>;
+const PluginEntityRestriction = entityRestriction(ManifestText);
 
 export const EntityRestriction = entityRestriction(Message);
 

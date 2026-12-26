@@ -8,12 +8,6 @@ import type { RyotClientError } from "../client/errors";
 import { useRyot, useRyotSchedule } from "../queries/provider";
 import type { useEntitySelection } from "./selection";
 
-export type BulkBatch = {
-	readonly submittedAt: string;
-	readonly entityIds: EntityIds;
-	readonly idempotencyKey: string;
-};
-
 export type BulkRunStatus =
 	| { readonly phase: "choosing" | "preparing" }
 	| (BulkProgress & { readonly phase: "writing" })
@@ -46,6 +40,12 @@ export type BrowserBulkAction = {
 type EntityIds = readonly [string, ...string[]];
 
 type BulkProgress = { readonly total: number; readonly finished: number };
+
+type BulkBatch = {
+	readonly submittedAt: string;
+	readonly entityIds: EntityIds;
+	readonly idempotencyKey: string;
+};
 
 type BulkRun = {
 	readonly failure: () => BulkRunStatus;

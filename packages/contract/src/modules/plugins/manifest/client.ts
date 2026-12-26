@@ -65,7 +65,7 @@ const PluginEntityPresentation = strictStruct({
 
 type PluginEntityPresentation = typeof PluginEntityPresentation.Type;
 
-export const PluginClientEntities = Schema.Record(
+const PluginClientEntities = Schema.Record(
 	pluginManifestSlug,
 	strictStruct({
 		createRoute: Schema.optional(Schema.String),
