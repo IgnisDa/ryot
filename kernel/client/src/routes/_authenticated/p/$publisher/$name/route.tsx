@@ -3,16 +3,14 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { EmptyState } from "@ryot-io/plugin-ui-sdk";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { ClientPageNotice } from "#/modules/pages/notice";
+import { ClientPageNotice, PageLoadError } from "#/modules/pages/notice";
 import type { ClientPagePreparation } from "#/modules/pages/preparation/prepare";
 import { AppScreen } from "#/modules/shell/app-screen";
 
 export const Route = createFileRoute("/_authenticated/p/$publisher/$name")({
 	component: Outlet,
+	errorComponent: PageLoadError,
 	notFoundComponent: PluginNotFound,
-	errorComponent: () => (
-		<ClientPageNotice title={kernelMessage("client.route.plugin.page-unavailable")} />
-	),
 });
 
 export function PluginRoutePage({ preparation }: { readonly preparation: ClientPagePreparation }) {

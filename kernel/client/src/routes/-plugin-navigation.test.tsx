@@ -1429,7 +1429,9 @@ describe("client page routes", () => {
 				expect(view.getDocumentLoads()).toBe(1);
 
 				yield* Deferred.fail(preparation, new AuthenticatedApiError({ cause: "unavailable" }));
-				yield* Effect.promise(() => screen.findByRole("heading", { name: "Page unavailable" }));
+				yield* Effect.promise(() =>
+					screen.findByRole("heading", { name: "Couldn't load this page" }),
+				);
 				expect(frame.isConnected).toBe(true);
 				expect(frame.closest("main")).not.toBe(screen.getByRole("main"));
 
