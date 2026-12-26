@@ -32,6 +32,7 @@ import { PluginUserSettingsReader } from "#modules/plugins/preferences/user-sett
 import { samePluginPin } from "#modules/scripts/authorization/principal";
 import { ScriptExecutionService } from "#modules/scripts/executions/service";
 import { DatabaseSession } from "#platform/db/session";
+import { UsageObserver } from "#platform/usage";
 
 import { genericIngestionBatchResult, reconcileGenericIngestionBatch } from "./batch-results";
 import { IngestionCaptures } from "./capture-service";
@@ -86,6 +87,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 			const states = yield* ImportSourceStateStore;
 			const execution = yield* IngestionExecution;
 			const captures = yield* IngestionCaptures;
+			const usage = yield* UsageObserver;
 			const sandbox = yield* ScriptExecutionService;
 			const inputReady = Effect.fn("IntegrationIngestion.inputReady")(function* (
 				scope: IngestionScope,
@@ -457,6 +459,9 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 					);
 				const scope = { runId: admitted.runId, userId: integration.userId };
 				if (failureReason) {
+					if (admitted.created) {
+						yield* usage.importEnded(scope);
+					}
 					return { ...scope, release: false };
 				}
 				const blocked =
@@ -473,6 +478,7 @@ export class IntegrationIngestion extends Context.Service<IntegrationIngestion>(
 			const expire = Effect.fn("IntegrationIngestion.expire")(function* (scope: IngestionScope) {
 				const expired = yield* repository.expireBlocked({ scope, now: yield* DateTime.nowAsDate });
 				if (expired) {
+					yield* usage.importEnded(scope);
 					yield* execution.cleanup(scope);
 				}
 				return expired;

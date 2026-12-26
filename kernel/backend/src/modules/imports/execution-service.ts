@@ -12,6 +12,7 @@ import { WorkflowEngine, WorkflowInstance } from "effect/workflow/WorkflowEngine
 import type { PluginIngestionRetirementPolicy } from "#modules/plugins/packages/ingestion-retirement";
 import { ScriptExecutionWorkflow } from "#modules/scripts/executions/workflow";
 import { DatabaseSession } from "#platform/db/session";
+import { UsageObserver } from "#platform/usage";
 import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
 import { interruptWorkflowAndWait, isExecutionSettled } from "#platform/workflow/interruption";
 
@@ -41,6 +42,7 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 			const pins = yield* ImportWorkflowPinning;
 			const database = yield* DatabaseSession;
 			const engine = yield* WorkflowEngine;
+			const usage = yield* UsageObserver;
 			const notifications = yield* WorkflowExecutionNotifications;
 			// A plugin's chunks are written by its script, which only exists once a chunk has started.
 			const chunkWriter = Effect.fnUntraced(function* (
@@ -177,18 +179,19 @@ export class IngestionExecution extends Context.Service<IngestionExecution>()(
 						});
 					}),
 				);
-				if (
+				const cancelled =
 					!settled &&
-					(yield* repository.getIngestionRunControl(input.scope))?.status === "cancelling"
-				) {
-					yield* database.transaction(
+					(yield* repository.getIngestionRunControl(input.scope))?.status === "cancelling" &&
+					(yield* database.transaction(
 						repository.settleIngestion({
 							scope: input.scope,
 							status: "cancelled",
 							finishedAt: yield* DateTime.nowAsDate,
 							...(policy.kind === "quarantine" ? { failureReason: policy.reason } : {}),
 						}),
-					);
+					));
+				if (settled || cancelled) {
+					yield* usage.importEnded(input.scope);
 				}
 				if (policy.kind === "removal") {
 					yield* cleanup(input.scope);
