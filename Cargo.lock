@@ -4293,6 +4293,7 @@ dependencies = [
  "reqwest 0.12.25",
  "sea-orm",
  "serde",
+ "serde_json",
  "supporting-service",
  "tracing",
  "traits",
