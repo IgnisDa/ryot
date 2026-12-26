@@ -1026,6 +1026,7 @@
 	"client.library-picker.empty": "Deine Bibliothek ist leer",
 	"client.library-picker.failed": "Deine Bibliothek konnte nicht geladen werden.",
 	"client.library-picker.no-matches": "Nichts in deiner Bibliothek passt zu „{query}“",
+	"client.library-picker.partly-failed": "Ein Teil deiner Bibliothek konnte nicht durchsucht werden.",
 	"client.library-picker.search": "Deine Bibliothek durchsuchen",
 	"client.links.from": "Von",
 	"client.links.full": "{count, plural, one {Du hast # Eintrag verknüpft, mehr geht nicht.} other {Du hast # Einträge verknüpft, mehr geht nicht.}}",

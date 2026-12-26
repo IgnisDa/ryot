@@ -1614,6 +1614,7 @@
 		"message": "Nothing in your library matches “{query}”",
 		"description": "{query} is the text the person typed."
 	},
+	"client.library-picker.partly-failed": "Some of your library couldn't be searched.",
 	"client.library-picker.search": "Search your library",
 	"client.links.from": {
 		"message": "From",

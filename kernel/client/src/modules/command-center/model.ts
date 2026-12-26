@@ -3,36 +3,31 @@ import type {
 	ApplicationArrangement,
 	ApplicationDestination,
 } from "@ryot-io/contract/modules/applications/schemas";
-import type { TrackerMatches } from "@ryot-io/contract/modules/applications/trackers";
 import type { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
-import type { SavedViewReference } from "@ryot-io/contract/modules/plugins/references";
-import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
-import {
-	EntityBrowserSavedViewSettings,
-	type SavedViewDisplayValue,
-} from "@ryot-io/contract/modules/saved-views/schemas";
+import type { SavedViewDisplayValue } from "@ryot-io/contract/modules/saved-views/schemas";
 import { formatDisplayText } from "@ryot-io/i18n/format";
 import type { Message } from "@ryot-io/i18n/message";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { RyotClientError } from "@ryot-io/plugin-client-sdk";
-import { decodeLibrarySearch, decodeLibrarySimilar } from "@ryot-io/ryotql-recipes/library-search";
-import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import type { LibrarySearchViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
-import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
-import { sortBy } from "@ryot-io/ts-utils/lodash";
-import { Effect, Fiber, Result, Schema } from "effect";
+import type { LibrarySearchHit } from "@ryot-io/ryotql-recipes/saved-views";
+import { Result } from "effect";
 
 import { ASSISTANT_NAME } from "#/modules/assistant/presentation";
 import type { PinnedAction } from "#/modules/home/daily-actions";
-import { savedViewHref } from "#/modules/plugins/catalog/location";
+import {
+	type FoundView,
+	type LibraryCommit,
+	rankedHits,
+	type RecordMatch,
+} from "#/modules/library-search/search";
+import {
+	destinationScope,
+	KERNEL_OWNER,
+	type LibraryView,
+	schemaScope,
+} from "#/modules/library-search/views";
 import { settingsGroups } from "#/modules/settings/sections";
 
-export const SEARCH_DEBOUNCE_MS = 120;
-export const COMMIT_BUDGET_MS = 450;
-const LIBRARY_HITS_PER_VIEW = 8;
-/** Shorter queries share too few letter groups with a name to tell a misspelling from another word. */
-const SIMILAR_QUERY_MIN = 4;
 const TOP_RESULT_LIMIT = 5;
 const PAGE_PREVIEW_LIMIT = 3;
 const IDLE_GROUP_LIMIT = 4;
@@ -44,8 +39,6 @@ type Arrangement = typeof ApplicationArrangement.Type;
 export const ALL_FILTER = "all";
 export const PAGES_FILTER = "pages";
 export const RECORDS_FILTER = "records";
-
-export type RecordMatch = (typeof TrackerMatches.Type)["matches"][number];
 
 export type CommandFilter = {
 	readonly key: string;
@@ -68,25 +61,6 @@ export type CommandResults = {
 	readonly filters: readonly CommandFilter[];
 };
 
-export type LibraryCommit = {
-	readonly query: string;
-	readonly complete: boolean;
-	readonly records: undefined | RecordsOutcome;
-	readonly outcomes: readonly { readonly view: LibraryView; readonly outcome: ViewOutcome }[];
-};
-
-export type LibraryView = {
-	readonly id: string;
-	readonly href: string;
-	readonly icon: string;
-	readonly name: string;
-	/** Whether the view can also look for titles spelled much like a query. */
-	readonly similar: boolean;
-	readonly scope: readonly string[];
-	readonly reference: SavedViewReference;
-	readonly settings: EntityBrowserSavedViewSettings;
-};
-
 export type CommandOption = {
 	readonly id: string;
 	readonly href: string;
@@ -103,15 +77,8 @@ export type CommandOption = {
 
 type SearchScope = null | readonly string[];
 
-type ViewOutcome = Result.Result<LibrarySearchResult, "failed">;
-type RecordsOutcome = Result.Result<readonly RecordMatch[], "failed">;
-
 const matchesText = (text: string, query: string) =>
 	text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
-
-const destinationScope = (key: string) => `destination:${key}`;
-const schemaScope = (owner: string, slug: string) => `schema:${owner}:${slug}`;
-const KERNEL_OWNER = "kernel";
 
 export const activeDestinations = (arrangement: Arrangement): readonly ApplicationDestination[] => {
 	const byKey = new Map(arrangement.catalog.map((destination) => [destination.key, destination]));
@@ -138,34 +105,6 @@ export const scopeCoverage = (
 
 export const withinScope = (scope: SearchScope, coverage: ReadonlySet<string>) =>
 	scope === null || scope.every((part) => coverage.has(part));
-
-type ScopeSources = {
-	readonly plugins: PluginClientCatalog;
-	readonly destinations: readonly ApplicationDestination[];
-};
-
-const libraryViewScope = (
-	sources: ScopeSources,
-	href: string,
-	settings: EntityBrowserSavedViewSettings,
-): readonly string[] => {
-	const destination = sources.destinations.find(
-		(candidate) => candidate.kind === "view" && candidate.href === href,
-	);
-	if (destination !== undefined) {
-		return [destinationScope(destination.key)];
-	}
-	return settings.subject.schemas.map(({ slug, owner }) => {
-		if (owner.kind === "kernel") {
-			return schemaScope(KERNEL_OWNER, slug);
-		}
-		if (owner.kind === "package") {
-			return schemaScope(owner.packageId, slug);
-		}
-		const plugin = sources.plugins.find(({ pluginId }) => pluginId === owner.pluginId);
-		return schemaScope(plugin?.packageId ?? `plugin:${owner.pluginId}`, slug);
-	});
-};
 
 export const destinationOptions = (input: {
 	readonly t: Translate;
@@ -267,196 +206,6 @@ export const logOptions = (
 const filterOptions = (options: readonly CommandOption[], query: string) =>
 	query.trim() === "" ? options : options.filter(({ label }) => matchesText(label, query));
 
-export const libraryViews = (
-	records: readonly LibrarySearchViewRecord[],
-	t: Translate,
-	sources: ScopeSources,
-): readonly LibraryView[] =>
-	records.flatMap((record): readonly LibraryView[] => {
-		const settings = Schema.decodeUnknownResult(EntityBrowserSavedViewSettings)(record.settings);
-		const href = savedViewHref(record.reference, record.packageId);
-		if (
-			Result.isFailure(settings) ||
-			href === undefined ||
-			settings.success.controls?.search === undefined
-		) {
-			return [];
-		}
-		return [
-			{
-				href,
-				id: record.id,
-				icon: record.icon,
-				settings: settings.success,
-				reference: record.reference,
-				similar: record.findsSimilar,
-				name: formatDisplayText(t, record.name),
-				scope: libraryViewScope(sources, href, settings.success),
-			},
-		];
-	});
-
-type LibraryExecute<Failure> = (request: PluginExecutionRequest) => Effect.Effect<unknown, Failure>;
-const searchLibraryView = <Failure>(
-	view: LibraryView,
-	query: string,
-	execute: LibraryExecute<Failure>,
-): Effect.Effect<LibrarySearchResult, Failure | RyotClientError> =>
-	Effect.gen(function* () {
-		const search = view.settings.controls?.search;
-		if (search === undefined) {
-			return yield* new RyotClientError({ reason: "invalid-input" });
-		}
-		const argumentsValue = { [search]: query };
-		const hits = yield* execute({
-			arguments: argumentsValue,
-			pages: { librarySearch: { limit: LIBRARY_HITS_PER_VIEW } },
-			source: { kind: "savedView", query: "librarySearch", reference: view.reference },
-		});
-		const subtitleKind = view.settings.summary.subtitle?.displayKind ?? null;
-		const page = decodeLibrarySearch(hits, undefined, subtitleKind);
-		if (Result.isFailure(page)) {
-			return yield* new RyotClientError({ reason: "malformed-result" });
-		}
-		if (page.success.hits.length < LIBRARY_HITS_PER_VIEW) {
-			return page.success;
-		}
-		const count = yield* execute({
-			arguments: argumentsValue,
-			source: {
-				result: "count",
-				kind: "savedView",
-				query: "librarySearch",
-				reference: view.reference,
-			},
-		});
-		const decoded = decodeLibrarySearch(hits, { response: count }, subtitleKind);
-		return Result.isFailure(decoded)
-			? yield* new RyotClientError({ reason: "malformed-result" })
-			: decoded.success;
-	});
-
-/** Titles spelled much like the query, for when nothing matches it exactly. */
-const searchSimilar = <Failure>(
-	view: LibraryView,
-	query: string,
-	execute: LibraryExecute<Failure>,
-): Effect.Effect<LibrarySearchResult, Failure | RyotClientError> =>
-	Effect.gen(function* () {
-		const search = view.settings.controls?.search;
-		if (search === undefined || !view.similar) {
-			return { hits: [], total: 0 };
-		}
-		const hits = yield* execute({
-			arguments: { [search]: query },
-			pages: { librarySimilar: { limit: LIBRARY_HITS_PER_VIEW } },
-			source: { kind: "savedView", query: "librarySimilar", reference: view.reference },
-		});
-		const decoded = decodeLibrarySimilar(hits, view.settings.summary.subtitle?.displayKind ?? null);
-		return Result.isFailure(decoded)
-			? yield* new RyotClientError({ reason: "malformed-result" })
-			: decoded.success;
-	});
-
-const foundNothing = (
-	outcomes: Iterable<ViewOutcome>,
-	records: undefined | RecordsOutcome,
-): boolean =>
-	records !== undefined &&
-	Result.isSuccess(records) &&
-	records.success.length === 0 &&
-	[...outcomes].every((outcome) => Result.isSuccess(outcome) && outcome.success.total === 0);
-
-export const runLibrarySearch = <Failure>(input: {
-	readonly query: string;
-	readonly views: readonly LibraryView[];
-	readonly execute: LibraryExecute<Failure>;
-	readonly onCommit: (commit: LibraryCommit) => void;
-	readonly searchRecords: Effect.Effect<readonly RecordMatch[], unknown>;
-}) =>
-	Effect.gen(function* () {
-		yield* Effect.sleep(SEARCH_DEBOUNCE_MS);
-		const settled = new Map<string, ViewOutcome>();
-		const shown: LibraryView[] = [];
-		let records: undefined | RecordsOutcome;
-		let committed = false;
-		let finished = false;
-		const needsSimilar = () =>
-			input.query.length >= SIMILAR_QUERY_MIN && foundNothing(settled.values(), records);
-		const commit = () =>
-			input.onCommit({
-				records,
-				query: input.query,
-				complete:
-					settled.size === input.views.length &&
-					records !== undefined &&
-					(finished || !needsSimilar()),
-				outcomes: shown.flatMap((view) => {
-					const outcome = settled.get(view.id);
-					return outcome === undefined ? [] : [{ view, outcome }];
-				}),
-			});
-		const searches = yield* Effect.forkChild(
-			Effect.all(
-				[
-					input.searchRecords.pipe(
-						Effect.match({
-							onFailure: (): RecordsOutcome => Result.fail("failed"),
-							onSuccess: (matches): RecordsOutcome => Result.succeed(matches),
-						}),
-						Effect.flatMap((outcome) =>
-							Effect.sync(() => {
-								records = outcome;
-								if (committed) {
-									commit();
-								}
-							}),
-						),
-					),
-					Effect.forEach(
-						input.views,
-						(view) =>
-							searchLibraryView(view, input.query, input.execute).pipe(
-								Effect.match({
-									onFailure: (): ViewOutcome => Result.fail("failed"),
-									onSuccess: (result): ViewOutcome => Result.succeed(result),
-								}),
-								Effect.flatMap((outcome) =>
-									Effect.sync(() => {
-										settled.set(view.id, outcome);
-										if (committed) {
-											shown.push(view);
-											commit();
-										}
-									}),
-								),
-							),
-						{ discard: true, concurrency: "unbounded" },
-					),
-				],
-				{ discard: true, concurrency: 2 },
-			),
-		);
-		yield* Effect.race(Fiber.join(searches), Effect.sleep(COMMIT_BUDGET_MS));
-		committed = true;
-		shown.push(...input.views.filter(({ id }) => settled.has(id)));
-		commit();
-		yield* Fiber.join(searches);
-		if (needsSimilar()) {
-			yield* Effect.forEach(
-				input.views,
-				(view) =>
-					searchSimilar(view, input.query, input.execute).pipe(
-						Effect.map((result) => settled.set(view.id, Result.succeed(result))),
-						Effect.ignore,
-					),
-				{ discard: true, concurrency: "unbounded" },
-			);
-			finished = true;
-			commit();
-		}
-	});
-
 const recordOption = (group: string, match: RecordMatch): CommandOption => {
 	const target = new URLSearchParams(
 		match.entryId === null ? { item: match.itemId } : { entry: match.entryId },
@@ -492,16 +241,6 @@ const hitOption = (
 		description: subtitle === "" ? undefined : subtitle,
 		art: view.settings.summary.image === null ? undefined : { image: hit.image },
 	};
-};
-
-type FoundView = { readonly view: LibraryView; readonly result: LibrarySearchResult };
-
-export const rankedHits = (found: readonly FoundView[], query: string) => {
-	const exact = query.toLocaleLowerCase();
-	return sortBy(
-		found.flatMap(({ view, result }) => result.hits.map((hit) => ({ hit, view }))),
-		[({ hit }) => hit.rank, ({ hit }) => hit.name.toLocaleLowerCase() !== exact],
-	);
 };
 
 export const idleGroups = (input: {

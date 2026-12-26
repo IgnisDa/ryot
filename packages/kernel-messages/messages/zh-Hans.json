@@ -1599,6 +1599,7 @@
 	"client.library-picker.empty": "你的收藏库是空的",
 	"client.library-picker.failed": "无法加载你的收藏库。",
 	"client.library-picker.no-matches": "收藏库中没有与“{query}”匹配的内容",
+	"client.library-picker.partly-failed": "无法搜索你的部分收藏库内容。",
 	"client.library-picker.search": "搜索你的收藏库",
 	"client.navigation.skip-to-content": "跳至内容",
 	"client.navigation.document-title": "{title} — {application}",

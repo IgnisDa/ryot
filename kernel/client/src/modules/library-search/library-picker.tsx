@@ -4,7 +4,14 @@ import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { ManagedAssetProvider } from "@ryot-io/plugin-client-sdk/react";
-import { Button, EmptyState, IconButton, SearchField, StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import {
+	Button,
+	EmptyState,
+	IconButton,
+	LoadMoreButton,
+	SearchField,
+	StatusMessage,
+} from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
 import { Array as Arr } from "effect";
@@ -40,7 +47,7 @@ export function LibraryItemContent(props: {
 	);
 }
 
-/** Chooses among the person's own titles: one at a time, or several to act on together. */
+/** Chooses among the person's own items: one at a time, or several to act on together. */
 export function LibraryPicker(props: {
 	readonly title: Text;
 	readonly onClose: () => void;
@@ -53,12 +60,14 @@ export function LibraryPicker(props: {
 	const { several } = props;
 	const [query, setQuery] = useState("");
 	const [chosen, setChosen] = useState<readonly EntityId[]>([]);
-	const search = useLibrarySearch({ query, enabled: true, schema: props.schema });
-	const items = search.items.filter(({ entityId }) => props.excluding?.includes(entityId) !== true);
-	const assets = useMemo(
-		() => managedImages(search.items.map(({ image }) => image)),
-		[search.items],
-	);
+	const search = useLibrarySearch({
+		query,
+		enabled: true,
+		schema: props.schema,
+		excluding: props.excluding,
+	});
+	const { items } = search;
+	const assets = useMemo(() => managedImages(items.map(({ image }) => image)), [items]);
 	const choose = (entityId: EntityId) => {
 		if (several === undefined) {
 			props.onChosen([entityId]);
@@ -86,15 +95,6 @@ export function LibraryPicker(props: {
 				/>
 			</div>
 			<div className="min-h-64 flex-1 overflow-y-auto px-2 pb-4">
-				{search.failed ? (
-					<StatusMessage
-						tone="error"
-						className="px-2"
-						action={{ onClick: search.retry, label: t(kernelMessage("common.action.try-again")) }}
-					>
-						{t(kernelMessage("client.library-picker.failed"))}
-					</StatusMessage>
-				) : null}
 				{items.length === 0 && !search.pending && !search.failed ? (
 					<EmptyState
 						title={t(
@@ -118,6 +118,30 @@ export function LibraryPicker(props: {
 						))}
 					</ul>
 				</ManagedAssetProvider>
+				{search.failed && !search.pending ? (
+					<StatusMessage
+						tone="error"
+						className="px-2"
+						action={{ onClick: search.retry, label: t(kernelMessage("common.action.try-again")) }}
+					>
+						{t(
+							kernelMessage(
+								items.length === 0
+									? "client.library-picker.failed"
+									: "client.library-picker.partly-failed",
+							),
+						)}
+					</StatusMessage>
+				) : null}
+				{search.hasMore ? (
+					<div className="flex justify-center pt-3">
+						<LoadMoreButton
+							onClick={search.loadMore}
+							onVisible={search.loadMore}
+							isFetchingNextPage={search.isFetchingNextPage}
+						/>
+					</div>
+				) : null}
 			</div>
 			{several === undefined ? null : (
 				<SheetFooter>

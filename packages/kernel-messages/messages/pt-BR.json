@@ -1586,6 +1586,7 @@
 	"client.library-picker.empty": "Sua biblioteca está vazia",
 	"client.library-picker.failed": "Não foi possível carregar sua biblioteca.",
 	"client.library-picker.no-matches": "Nada na sua biblioteca corresponde a “{query}”",
+	"client.library-picker.partly-failed": "Não foi possível pesquisar em parte da sua biblioteca.",
 	"client.library-picker.search": "Pesquisar na sua biblioteca",
 	"client.navigation.skip-to-content": "Pular para o conteúdo",
 	"client.navigation.document-title": "{title} — {application}",

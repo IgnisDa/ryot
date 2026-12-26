@@ -1026,6 +1026,7 @@
 	"client.library-picker.empty": "Tu biblioteca está vacía",
 	"client.library-picker.failed": "No se pudo cargar tu biblioteca.",
 	"client.library-picker.no-matches": "Nada en tu biblioteca coincide con «{query}»",
+	"client.library-picker.partly-failed": "No se ha podido buscar en una parte de tu biblioteca.",
 	"client.library-picker.search": "Buscar en tu biblioteca",
 	"client.links.from": "Desde",
 	"client.links.full": "{count, plural, one {Has vinculado # entrada, el máximo permitido.} other {Has vinculado # entradas, el máximo permitido.}}",

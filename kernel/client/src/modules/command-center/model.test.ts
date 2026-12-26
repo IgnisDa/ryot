@@ -1,178 +1,39 @@
 import { describe, expect } from "bun:test";
 
-import type { ApplicationDestination } from "@ryot-io/contract/modules/applications/schemas";
-import type { PluginExecutionRequest } from "@ryot-io/contract/modules/ryotql/request";
 import type { SavedViewDisplayValue } from "@ryot-io/contract/modules/saved-views/schemas";
-import {
-	EntitySchemaSlug,
-	PluginId,
-	PluginPackageId,
-	SavedViewId,
-} from "@ryot-io/contract/schema/brands";
+import { EntitySchemaSlug, PluginId } from "@ryot-io/contract/schema/brands";
 import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
-import { testCatalog } from "@ryot-io/plugin-client-sdk/testing";
 import { displayValueText } from "@ryot-io/plugin-ui-sdk/table";
-import type { PluginClientCatalog } from "@ryot-io/ryotql-recipes/plugin-client-catalog";
-import type { LibrarySearchViewRecord } from "@ryot-io/ryotql-recipes/saved-view-records";
-import type { LibrarySearchHit, LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
+import type { LibrarySearchResult } from "@ryot-io/ryotql-recipes/saved-views";
 import { arrayContaining } from "@ryot-io/testing/matchers";
-import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
-import { Effect, Fiber, Result } from "effect";
-import { TestClock } from "effect/testing";
+import { Result } from "effect";
 
 import {
 	activeDestinations,
 	ALL_FILTER,
 	commandResults,
-	COMMIT_BUDGET_MS,
 	destinationOptions,
 	idleGroups,
-	type LibraryCommit,
-	type LibraryView,
-	libraryViews,
 	PAGES_FILTER,
-	type RecordMatch,
 	RECORDS_FILTER,
-	runLibrarySearch,
 	scopeCoverage,
-	SEARCH_DEBOUNCE_MS,
 	withinScope,
 } from "#/modules/command-center/model";
-import { testTranslate } from "#/modules/i18n/provider.test-support";
+import {
+	destinationCatalog,
+	hit,
+	record,
+	scopeSources,
+	searchResult,
+	settings,
+	t,
+} from "#/modules/library-search/fixtures.test-support";
+import type { LibraryCommit, RecordMatch } from "#/modules/library-search/search";
+import { type LibraryView, libraryViews } from "#/modules/library-search/views";
 
 const displayValue = (value: SavedViewDisplayValue) =>
 	displayValueText(testKernelText, testFormatters, value);
-
-const libraryTransport =
-	<Failure>(read: () => Effect.Effect<LibrarySearchResult, Failure>, similar = searchResult()) =>
-	(request: PluginExecutionRequest) =>
-		(request.source.kind === "savedView" && request.source.query === "librarySimilar"
-			? Effect.succeed(similar)
-			: read()
-		).pipe(
-			Effect.map((result) =>
-				request.source.kind === "savedView" && request.source.result === "count"
-					? { data: { librarySearch: { type: "aggregate", items: [{ count: result.total }] } } }
-					: {
-							data: {
-								[request.source.kind === "savedView" ? request.source.query : ""]: {
-									type: "rows",
-									items: result.hits.map((item) => ({
-										...item,
-										subtitle: item.subtitle?.value ?? null,
-									})),
-								},
-							},
-						},
-			),
-		);
-
-const settings = {
-	pageSize: 20,
-	tableColumns: null,
-	defaultLayout: "grid",
-	sourceName: "selection",
-	layouts: ["grid", "list"],
-	controls: { search: "search" },
-	summary: { image: null, subtitle: null },
-	subject: {
-		entityAlias: "entity",
-		schemas: [{ owner: { kind: "kernel" }, slug: EntitySchemaSlug.make("item") }],
-	},
-} as const;
-
-const record = (
-	id: string,
-	overrides: Partial<LibrarySearchViewRecord> & {
-		readonly settings?: LibrarySearchViewRecord["settings"];
-	} = {},
-): LibrarySearchViewRecord => ({
-	settings,
-	icon: "list",
-	packageId: null,
-	findsSimilar: true,
-	name: `View ${id}`,
-	id: SavedViewId.make(id),
-	reference: { slug: id, kind: "kernel" },
-	...overrides,
-});
-
-const t = testTranslate([testCatalog("plugin-1", { "plugin.name": "Fixture" })]);
-
-const catalog: PluginClientCatalog = [
-	{
-		sortOrder: 0,
-		icon: "puzzle",
-		scope: "system",
-		health: "ready",
-		isHidden: false,
-		dataAllowed: true,
-		gettingStarted: [],
-		createRoutes: null,
-		contentHash: "hash",
-		hasRootRoute: false,
-		assistantStarters: null,
-		installationId: "installation-1",
-		pluginId: PluginId.make("plugin-1"),
-		packageId: PluginPackageId.make("test/plugin-1"),
-		name: { key: "plugin.name", namespace: "plugin-1" },
-	},
-	{
-		sortOrder: 1,
-		icon: "puzzle",
-		isHidden: true,
-		scope: "system",
-		health: "ready",
-		dataAllowed: true,
-		gettingStarted: [],
-		createRoutes: null,
-		contentHash: "hash",
-		hasRootRoute: false,
-		assistantStarters: null,
-		installationId: "installation-2",
-		pluginId: PluginId.make("plugin-2"),
-		packageId: PluginPackageId.make("test/plugin-2"),
-		name: { key: "plugin.name", namespace: "plugin-2" },
-	},
-];
-
-const destination = (
-	key: string,
-	overrides: Partial<ApplicationDestination> = {},
-): ApplicationDestination => ({
-	key,
-	slug: key,
-	name: key,
-	search: [],
-	icon: "list",
-	kind: "view",
-	packageId: null,
-	href: `/v/k/${key}`,
-	installationId: null,
-	...overrides,
-});
-
-const destinationCatalog: readonly ApplicationDestination[] = [
-	destination("queue", { name: "Queue" }),
-	destination("favorites", {
-		href: "/e/col-1",
-		icon: "layers-3",
-		name: "Favorites",
-		kind: "collection",
-		search: ["collection"],
-	}),
-	destination("fixture", {
-		name: "Fixture",
-		kind: "overview",
-		search: ["pokemon"],
-		href: "/p/test/plugin-1",
-		installationId: "installation-1",
-		packageId: PluginPackageId.make("test/plugin-1"),
-	}),
-	destination("view-a", { name: "View a", href: "/v/k/a" }),
-	destination("items", { name: "Items", search: ["item"] }),
-];
 
 const arrangement = (active: readonly string[], selection: null | readonly string[] = null) => ({
 	active,
@@ -181,25 +42,6 @@ const arrangement = (active: readonly string[], selection: null | readonly strin
 	catalog: destinationCatalog,
 	applicationId: "application-1",
 });
-
-const scopeSources = { plugins: catalog, destinations: destinationCatalog };
-
-const hit = (name: string, rank = 2, extra: Partial<LibrarySearchHit> = {}): LibrarySearchHit => ({
-	rank,
-	name,
-	image: null,
-	subtitle: null,
-	entityId: `id-${name}`,
-	...extra,
-});
-
-const searchResult = (...hits: readonly LibrarySearchHit[]): LibrarySearchResult => ({
-	hits,
-	total: hits.length,
-});
-
-const views = (): readonly LibraryView[] =>
-	libraryViews([record("a"), record("b")], t, scopeSources);
 
 const resultViews = () =>
 	libraryViews([record("tasks"), record("journals"), record("items")], t, scopeSources);
@@ -294,21 +136,6 @@ describe("what search opens on", () => {
 });
 
 describe("command center library views", () => {
-	it("keeps the views whose settings can be read and have a search", () => {
-		const found = libraryViews(
-			[
-				record("keep"),
-				record("no-search", { settings: { ...settings, controls: {} } }),
-				record("broken", { settings: { nope: true } }),
-			],
-			t,
-			scopeSources,
-		);
-
-		expect(found.map(({ id }) => id)).toEqual(["keep"]);
-		expect(found[0]?.href).toBe("/v/k/keep");
-	});
-
 	it("scopes a view by its own place, otherwise by every schema it browses", () => {
 		const found = libraryViews(
 			[
@@ -353,242 +180,6 @@ describe("command center library views", () => {
 		expect(searched(["queue", "favorites"])).toEqual([]);
 		expect(searched([])).toEqual([]);
 	});
-});
-
-describe("command center library search", () => {
-	it.effect(
-		"waits for the debounce, then commits every settled view at once",
-		() =>
-			Effect.gen(function* () {
-				let queries = 0;
-				const commits: LibraryCommit[] = [];
-				const fiber = yield* Effect.forkChild(
-					runLibrarySearch({
-						query: "du",
-						views: views(),
-						searchRecords: Effect.succeed([]),
-						onCommit: (commit) => commits.push(commit),
-						execute: libraryTransport(() =>
-							Effect.sync(() => {
-								queries += 1;
-								return searchResult(hit("Dusk"));
-							}),
-						),
-					}),
-				);
-
-				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS - 1);
-				expect(queries).toBe(0);
-				yield* TestClock.adjust(1);
-				yield* Fiber.join(fiber);
-
-				expect(queries).toBe(2);
-				expect(commits.map(({ complete, outcomes }) => [complete, outcomes.length])).toEqual([
-					[true, 2],
-				]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"commits settled views at the budget and appends late views below them",
-		() =>
-			Effect.gen(function* () {
-				let calls = 0;
-				const commits: LibraryCommit[] = [];
-				const fiber = yield* Effect.forkChild(
-					runLibrarySearch({
-						query: "du",
-						views: views(),
-						searchRecords: Effect.succeed([]),
-						onCommit: (commit) => commits.push(commit),
-						execute: libraryTransport(() => {
-							calls += 1;
-							return calls === 1
-								? Effect.sleep(COMMIT_BUDGET_MS * 2).pipe(Effect.as(searchResult(hit("Late"))))
-								: Effect.succeed(searchResult(hit("Early")));
-						}),
-					}),
-				);
-
-				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS + COMMIT_BUDGET_MS - 1);
-				expect(commits).toEqual([]);
-				yield* TestClock.adjust(1);
-				expect(
-					commits.map(({ complete, outcomes }) => [complete, outcomes.map(({ view }) => view.id)]),
-				).toEqual([[false, ["b"]]]);
-				yield* TestClock.adjust(COMMIT_BUDGET_MS);
-				yield* Fiber.join(fiber);
-
-				expect(commits.at(-1)?.complete).toBe(true);
-				expect(commits.at(-1)?.outcomes.map(({ view }) => view.id)).toEqual(["b", "a"]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"interrupts in-flight queries when the search is superseded",
-		() =>
-			Effect.gen(function* () {
-				let interrupted = 0;
-				const fiber = yield* Effect.forkChild(
-					runLibrarySearch({
-						query: "d",
-						views: views(),
-						onCommit: () => undefined,
-						searchRecords: Effect.succeed([]),
-						execute: libraryTransport(() =>
-							Effect.never.pipe(
-								Effect.onInterrupt(() =>
-									Effect.sync(() => {
-										interrupted += 1;
-									}),
-								),
-							),
-						),
-					}),
-				);
-				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS);
-				yield* Effect.yieldNow;
-				yield* Fiber.interrupt(fiber);
-
-				expect(interrupted).toBe(2);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"looks for similar names only when nothing matches exactly",
-		() =>
-			Effect.gen(function* () {
-				const found = Effect.fnUntraced(function* (exact: LibrarySearchResult) {
-					const commits: LibraryCommit[] = [];
-					const fiber = yield* Effect.forkChild(
-						runLibrarySearch({
-							query: "Dsuk",
-							views: views(),
-							searchRecords: Effect.succeed([]),
-							onCommit: (commit) => commits.push(commit),
-							execute: libraryTransport(() => Effect.succeed(exact), searchResult(hit("Dusk"))),
-						}),
-					);
-					yield* TestClock.adjust(SEARCH_DEBOUNCE_MS);
-					yield* Fiber.join(fiber);
-					const last = commits.at(-1);
-					expect(last?.complete).toBe(true);
-					return last?.outcomes.flatMap(({ outcome }) =>
-						Result.isSuccess(outcome) ? outcome.success.hits.map(({ name }) => name) : [],
-					);
-				});
-				expect(yield* found(searchResult())).toEqual(["Dusk", "Dusk"]);
-				expect(yield* found(searchResult(hit("Dsuk")))).toEqual(["Dsuk", "Dsuk"]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"asks for a view's count only when its page of hits is full",
-		() =>
-			Effect.gen(function* () {
-				const counted: string[] = [];
-				const commits: LibraryCommit[] = [];
-				const full = Array.from({ length: 8 }, (_, index) => hit(`Dusk ${index}`));
-				const fiber = yield* Effect.forkChild(
-					runLibrarySearch({
-						query: "du",
-						views: views(),
-						searchRecords: Effect.succeed([]),
-						onCommit: (commit) => commits.push(commit),
-						execute: (request) => {
-							const slug =
-								request.source.kind === "savedView" && request.source.reference.kind === "kernel"
-									? request.source.reference.slug
-									: "";
-							if (request.source.kind === "savedView" && request.source.result === "count") {
-								counted.push(slug);
-							}
-							return libraryTransport(() =>
-								Effect.succeed(
-									slug === "a" ? { total: 30, hits: full } : searchResult(hit("Dune")),
-								),
-							)(request);
-						},
-					}),
-				);
-				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS);
-				yield* Fiber.join(fiber);
-
-				expect(counted).toEqual(["a"]);
-				expect(
-					commits
-						.at(-1)
-						?.outcomes.map(({ outcome }) =>
-							Result.isSuccess(outcome) ? outcome.success.total : undefined,
-						),
-				).toEqual([30, 1]);
-			}),
-		testTimeout,
-	);
-
-	it.effect(
-		"reports a failing view without affecting the others",
-		() =>
-			Effect.gen(function* () {
-				let calls = 0;
-				const commits: LibraryCommit[] = [];
-				const fiber = yield* Effect.forkChild(
-					runLibrarySearch({
-						query: "d",
-						views: views(),
-						searchRecords: Effect.succeed([]),
-						onCommit: (commit) => commits.push(commit),
-						execute: libraryTransport(() => {
-							calls += 1;
-							return calls === 1 ? Effect.fail("boom") : Effect.succeed(searchResult(hit("ok")));
-						}),
-					}),
-				);
-				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS);
-				yield* Fiber.join(fiber);
-
-				expect(commits.at(-1)?.outcomes.map(({ outcome }) => Result.isFailure(outcome))).toEqual([
-					true,
-					false,
-				]);
-			}),
-		testTimeout,
-	);
-});
-
-describe("command center record search", () => {
-	it.effect(
-		"stays incomplete until late tracker records settle, then commits them",
-		() =>
-			Effect.gen(function* () {
-				const commits: LibraryCommit[] = [];
-				const fiber = yield* Effect.forkChild(
-					runLibrarySearch({
-						query: "du",
-						views: views(),
-						onCommit: (commit) => commits.push(commit),
-						execute: libraryTransport(() => Effect.succeed(searchResult())),
-						searchRecords: Effect.sleep(COMMIT_BUDGET_MS * 2).pipe(
-							Effect.andThen(Effect.fail("boom")),
-						),
-					}),
-				);
-				yield* TestClock.adjust(SEARCH_DEBOUNCE_MS + COMMIT_BUDGET_MS);
-				expect(commits.map(({ records, complete }) => [complete, records])).toEqual([
-					[false, undefined],
-				]);
-				yield* TestClock.adjust(COMMIT_BUDGET_MS);
-				yield* Fiber.join(fiber);
-
-				expect(commits.at(-1)?.complete).toBe(true);
-				expect(commits.at(-1)?.records).toEqual(Result.fail("failed"));
-			}),
-		testTimeout,
-	);
 });
 
 describe("command center results", () => {

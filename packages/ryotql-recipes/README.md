@@ -43,7 +43,8 @@ Results and page requests use the authored query name in all modes.
 `librarySearch` query and a `librarySimilar` query for names that `resemble` the text, closest
 spelling first. Each hit's `rank` compares across views, lower first. Global search
 requests the rows and count of the first, and the rows of the second only when no view has a match.
-`decodeLibrarySearch` and `decodeLibrarySimilar` decode them.
+`decodeLibraryHits` decodes a page of either query with its next cursor, and `decodeLibraryCount` the
+count.
 
 Controls declare browse targets, projected-output targets, or a flat composite of both. An outputs
 target can name a rows projection with `query`.

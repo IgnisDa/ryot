@@ -1,5 +1,6 @@
 import { AssetLocator } from "@ryot-io/contract/modules/assets/schemas";
 import type { ScalarExpression, TableReference } from "@ryot-io/contract/modules/ryotql/authored";
+import { RowsPageInfo } from "@ryot-io/contract/modules/ryotql/language";
 import type { SavedViewDisplayKind } from "@ryot-io/contract/modules/saved-views/schemas";
 import { SavedViewDisplayValue } from "@ryot-io/contract/modules/saved-views/schemas";
 import { JsonValue } from "@ryot-io/contract/schema/json";
@@ -89,25 +90,33 @@ const hit = Schema.Struct({
 	image: Schema.NullOr(AssetLocator),
 });
 const envelope = Schema.Struct({ data: Schema.Record(Schema.String, Schema.Unknown) });
-const hitsResult = Schema.Struct({ items: Schema.Array(hit), type: Schema.Literal("rows") });
+const hitsResult = Schema.Struct({
+	pageInfo: RowsPageInfo,
+	items: Schema.Array(hit),
+	type: Schema.Literal("rows"),
+});
 const countResult = Schema.Struct({
 	type: Schema.Literal("aggregate"),
 	items: Schema.Array(Schema.Struct({ count: Schema.Finite })),
 });
 
-const decodeHits = (
-	hits: unknown,
+/** One page of a library search's hits, and where the next one starts. */
+export const decodeLibraryHits = (
+	response: unknown,
 	query: "librarySearch" | "librarySimilar",
 	subtitleKind: null | SavedViewDisplayKind,
 ) =>
 	Result.gen(function* () {
-		const { data } = yield* Schema.decodeUnknownResult(envelope)(hits);
-		const page = yield* Schema.decodeUnknownResult(hitsResult)(data[query]);
-		if (new Set(page.items.map((item) => item.entityId)).size !== page.items.length) {
+		const { data } = yield* Schema.decodeUnknownResult(envelope)(response);
+		const { items, pageInfo } = yield* Schema.decodeUnknownResult(hitsResult)(data[query]);
+		if (new Set(items.map(({ entityId }) => entityId)).size !== items.length) {
 			return yield* Result.fail(new Error("Library search contains duplicate entities"));
 		}
-		return yield* Result.all(
-			page.items.map((item) =>
+		if (pageInfo.hasMore && !pageInfo.nextCursor) {
+			return yield* Result.fail(new Error("Library search has more hits but no cursor"));
+		}
+		const hits = yield* Result.all(
+			items.map((item) =>
 				Result.map(
 					Schema.decodeUnknownResult(Schema.NullOr(SavedViewDisplayValue))(
 						subtitleKind === null ? null : { value: item.subtitle, displayKind: subtitleKind },
@@ -116,32 +125,16 @@ const decodeHits = (
 				),
 			),
 		);
+		return { hits, nextCursor: pageInfo.hasMore ? pageInfo.nextCursor : null };
 	});
 
-export const decodeLibrarySimilar = (hits: unknown, subtitleKind: null | SavedViewDisplayKind) =>
-	Result.map(decodeHits(hits, "librarySimilar", subtitleKind), (items) => ({
-		hits: items,
-		total: items.length,
-	}));
-
-/** Without a `count`, the hits are every match. */
-export const decodeLibrarySearch = (
-	hits: unknown,
-	count: undefined | { readonly response: unknown },
-	subtitleKind: null | SavedViewDisplayKind,
-) =>
+export const decodeLibraryCount = (response: unknown) =>
 	Result.gen(function* () {
-		const decoded = yield* decodeHits(hits, "librarySearch", subtitleKind);
-		if (count === undefined) {
-			return { hits: decoded, total: decoded.length };
-		}
-		const countEnvelope = yield* Schema.decodeUnknownResult(envelope)(count.response);
-		const totals = yield* Schema.decodeUnknownResult(countResult)(
-			countEnvelope.data["librarySearch"],
-		);
-		const total = totals.items[0];
-		if (totals.items.length !== 1 || total === undefined) {
+		const { data } = yield* Schema.decodeUnknownResult(envelope)(response);
+		const { items } = yield* Schema.decodeUnknownResult(countResult)(data["librarySearch"]);
+		const [total] = items;
+		if (items.length !== 1 || total === undefined) {
 			return yield* Result.fail(new Error("Library search count must contain one row"));
 		}
-		return { hits: decoded, total: total.count };
+		return total.count;
 	});
