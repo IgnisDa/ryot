@@ -65,8 +65,12 @@ server’s outbound network policy.
 ## Reading the totals
 
 In Umami, use UTC and **Events → Properties → Sum** for the `daily-` events. The timestamp is
-midnight at the start of the reported day. Most events have an `accounts` property with the number of
-accounts that contributed; the other properties count occurrences.
+midnight at the start of the reported day, so choose a range longer than the last 24 hours. Most
+events have an `accounts` property with the number of accounts that contributed; the other properties
+count occurrences.
+
+Umami lists only the 500 most frequent pairs of event and property. To reach a rarer one, filter by
+its event name first. The number of events shows how many totals were sent, not how much Ryot was used.
 
 | Event                                                                                                                              | Properties                                                                                                |
 | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
