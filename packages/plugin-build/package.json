@@ -30,7 +30,7 @@
 	},
 	"dependencies": {
 		"@effect/platform-bun": "catalog:",
-		"@oxc-project/types": "0.161.0",
+		"@oxc-project/types": "0.164.0",
 		"@ryot-io/brand": "workspace:*",
 		"@ryot-io/contract": "workspace:*",
 		"@ryot-io/i18n": "workspace:*",
@@ -52,7 +52,7 @@
 		"postcss-value-parser": "4.2.0",
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"rolldown": "1.4.0",
+		"rolldown": "1.6.0",
 		"tailwindcss": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:"

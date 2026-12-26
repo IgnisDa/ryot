@@ -46,7 +46,7 @@
 		"testcontainers": "12.2.3",
 		"ts-pattern": "5.9.2",
 		"typescript": "7.0.2",
-		"vite": "8.4.2"
+		"vite": "8.4.6"
 	},
 	"scripts": {
 		"fix": "turbo fix",
