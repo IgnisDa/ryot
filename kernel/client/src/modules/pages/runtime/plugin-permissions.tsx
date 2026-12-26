@@ -65,14 +65,18 @@ export function deviceOwner(identity: Identity, catalog: PluginClientCatalog) {
 			row.contentHash === owner.contentHash,
 	);
 }
-/** The installed plugins behind a page that the person has not allowed to use their data yet. */
+const allowedInstallations = (catalog: PluginClientCatalog): ReadonlySet<null | string> =>
+	new Set(catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])));
+
+/**
+ * The plugins behind a page that may not use the person's data yet. A preview asks for all of them,
+ * since its draft can differ from what the person allowed.
+ */
 const awaitingData = (identity: Identity, catalog: PluginClientCatalog) => {
-	const allowed = new Set(catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])));
-	return identity.contributors.flatMap((row) =>
-		row.kind !== "plugin" || row.installationId === null || allowed.has(row.installationId)
-			? []
-			: [row.installationId],
-	);
+	const allowed = allowedInstallations(catalog);
+	return identity.contributors
+		.filter((row) => row.kind === "plugin")
+		.filter((row) => identity.kind === "plugin-draft" || !allowed.has(row.installationId));
 };
 
 export const awaitsDataConsent = (identity: Identity, catalog: PluginClientCatalog) =>
@@ -95,17 +99,10 @@ export function usePluginPermissions(input: {
 	const [failed, setFailed] = useState(false);
 	const [mutex] = useState(() => Semaphore.makeUnsafe(1));
 	useSyncExternalStore(permissions.subscribe, () => permissions.snapshot(scope));
-	const plugins = identity.contributors.filter((row) => row.kind === "plugin");
 	const preview = identity.kind === "plugin-draft";
 	const [acceptedPreview, setAcceptedPreview] = useState<string>();
 	const dataAccess = usePluginDataAccess();
-	const allowed = new Set(catalog.flatMap((row) => (row.dataAllowed ? [row.installationId] : [])));
-	const missing = awaitingData(identity, catalog);
-	const waiting = preview
-		? plugins
-		: plugins.filter(
-				({ installationId }) => installationId === null || !allowed.has(installationId),
-			);
+	const waiting = awaitingData(identity, catalog);
 	const consented = () =>
 		waiting.length === 0 || (preview && acceptedPreview === identity.compositionHash);
 	const owner = input.embedded ? undefined : deviceOwner(identity, catalog);
@@ -190,8 +187,9 @@ export function usePluginPermissions(input: {
 			}),
 		);
 	const allowData = () => {
-		if (Arr.isArrayNonEmpty(missing)) {
-			dataAccess.set({ allowed: true, installationIds: missing });
+		const installationIds = waiting.flatMap((row) => row.installationId ?? []);
+		if (Arr.isArrayNonEmpty(installationIds)) {
+			dataAccess.set({ allowed: true, installationIds });
 		}
 	};
 	const error =
@@ -219,7 +217,10 @@ export function usePluginPermissions(input: {
 				<HomeDataConsent
 					{...consent}
 					onDecline={() => permissions.decide(scope, DATA_ACCESS_ASKED, true)}
-					open={allowed.size === 0 && permissions.decision(scope, DATA_ACCESS_ASKED) === undefined}
+					open={
+						allowedInstallations(catalog).size === 0 &&
+						permissions.decision(scope, DATA_ACCESS_ASKED) === undefined
+					}
 				/>
 			) : (
 				<PluginDataConsent

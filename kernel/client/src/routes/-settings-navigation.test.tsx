@@ -1040,6 +1040,7 @@ describe("plugin preferences", () => {
 						expect(saved).toEqual([{ allowed: false, installationIds: ["installation-1"] }]),
 					),
 				);
+				expect(access.getAttribute("aria-checked")).toBe("false");
 
 				fireEvent.click(screen.getByRole("switch", { name: "Keep the screen awake" }));
 				expect(permissions.decision(scope, awake)).toBe(true);
