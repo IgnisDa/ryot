@@ -2,7 +2,7 @@
 	"type": "base",
 	"version": "10",
 	"dialect": "postgres",
-	"id": "3c881331-3f3b-4401-beda-519993c3c36c",
+	"id": "e58905aa-6b43-4d45-8c7d-6399a4fbcfdc",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"footprints": [
 		{
@@ -24076,12 +24076,38 @@
 		{
 			"schema": "public",
 			"table": "usage_day",
+			"name": "last",
+			"type": "text",
+			"typeSchema": null,
+			"notNull": false,
+			"dimensions": 0,
+			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_day",
 			"name": "day",
 			"type": "integer",
 			"typeSchema": null,
 			"notNull": true,
 			"dimensions": 0,
 			"default": null,
+			"generated": null,
+			"identity": null,
+			"entityType": "columns"
+		},
+		{
+			"schema": "public",
+			"table": "usage_day",
+			"name": "active",
+			"type": "boolean",
+			"typeSchema": null,
+			"notNull": true,
+			"dimensions": 0,
+			"default": "false",
 			"generated": null,
 			"identity": null,
 			"entityType": "columns"

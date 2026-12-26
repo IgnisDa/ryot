@@ -1655,7 +1655,9 @@ CREATE TABLE "usage_consent" (
 );
 --> statement-breakpoint
 CREATE TABLE "usage_day" (
+	"last" text,
 	"day" integer NOT NULL,
+	"active" boolean DEFAULT false NOT NULL,
 	"counts" jsonb NOT NULL,
 	"user_id" text NOT NULL
 );
