@@ -239,16 +239,19 @@ export function SetGrid(props: {
 										type="button"
 										onClick={() => props.onCopyPrevious(set)}
 										disabled={props.disabled || summary === undefined}
-										className="min-w-0 truncate rounded-sm px-0.5 py-1.5 text-left text-label text-text-muted tabular-nums enabled:hover:text-text enabled:hover:underline disabled:cursor-default"
 										aria-label={
 											summary === undefined
 												? text("client.grid.copy-previous-values", { index: number })
 												: text("client.grid.copy-previous", { summary, index: number })
 										}
+										className={clsx(
+											"min-w-0 rounded-sm px-0.5 py-1.5 text-left text-label text-text-muted tabular-nums enabled:hover:text-text enabled:hover:underline disabled:cursor-default",
+											!compact && "truncate",
+										)}
 									>
 										{compact && summary !== undefined
 											? previousValues(formatters, text, previous, occurrence).map((value) => (
-													<span key={value} className="block truncate">
+													<span key={value} className="block text-balance">
 														{value}
 													</span>
 												))
