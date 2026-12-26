@@ -154,7 +154,12 @@ const rows = (items: readonly Record<string, unknown>[]) => ({
 	pageInfo: { limit: 100, hasMore: false, nextCursor: null },
 });
 
-type EditorStorage = { offline?: boolean; holdWrites?: boolean; value: null | JsonValue };
+type EditorStorage = {
+	offline?: boolean;
+	holdWrites?: boolean;
+	holdCleanup?: boolean;
+	value: null | JsonValue;
+};
 
 const previousWeightSet = {
 	rpe: 8,
@@ -227,7 +232,11 @@ const openEditor = (
 				answered.has(request.requestId) ||
 				(request.type === "device-storage-request" &&
 					request.action === "set" &&
-					storage.holdWrites)
+					storage.holdWrites) ||
+				(request.type === "device-request" &&
+					request.action === "cancel" &&
+					storage.holdCleanup &&
+					storage.value === null)
 			) {
 				continue;
 			}
@@ -696,6 +705,54 @@ describe("WorkoutEditorScreen", () => {
 							occurrences: [{ sets: [{ measurements: { reps: 9, weight: 22.5 } }] }],
 						},
 					});
+					page.dispose();
+				} finally {
+					disposePluginBridges();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"opens the saved workout after the device is slow to clear its alerts",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				try {
+					yield* Effect.promise(() => clock.setTime(startedAtMillis));
+					const storage: EditorStorage = {
+						value: yield* Effect.fromResult(encodeWorkoutEditorDraft(yield* confirmedDraft())),
+					};
+					const opened: string[] = [];
+					const { page, saveRequested, answerPending } = openEditor(clock, storage, [], {
+						onSaved: (entityId) => opened.push(entityId),
+					});
+					yield* waitForEditor(answerPending);
+					storage.holdCleanup = true;
+					click(screen.getByRole("button", { name: "Finish" }));
+					click(
+						within(screen.getByRole("dialog", { name: "Finish workout?" })).getByRole("button", {
+							name: "Save workout",
+						}),
+					);
+					yield* saveRequested;
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							answerPending();
+							expect(storage.value).toBeNull();
+							expect(screen.getByText("Workout saved")).toBeTruthy();
+						}),
+					);
+					expect(opened).toEqual([]);
+
+					storage.holdCleanup = false;
+					yield* Effect.promise(() =>
+						waitFor(() => {
+							answerPending();
+							expect(opened).toEqual(["saved-workout"]);
+						}),
+					);
 					page.dispose();
 				} finally {
 					disposePluginBridges();

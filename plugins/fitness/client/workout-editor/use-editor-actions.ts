@@ -89,6 +89,7 @@ const checkIssueMessages = {
 export function useEditorActions(input: {
 	readonly saved: Editor["saved"];
 	readonly closeMedia: () => void;
+	readonly saving: Editor["saving"];
 	readonly sounds: Editor["sounds"];
 	readonly closeOverlay: () => void;
 	readonly controller: Editor["controller"];
@@ -102,7 +103,7 @@ export function useEditorActions(input: {
 	readonly onPicked: (exercises: readonly WorkoutExercisePickerResult["items"][number][]) => void;
 }) {
 	const { context, exercises, closeMedia, controller, closeOverlay, draft: editorDraft } = input;
-	const { saved, scrollTo } = input;
+	const { saved, saving, scrollTo } = input;
 	const t = useT();
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
@@ -152,11 +153,12 @@ export function useEditorActions(input: {
 		closeMedia();
 		closeOverlay();
 	});
+	const settled = saved !== undefined && !saving;
 	useEffect(() => {
-		if (saved !== undefined) {
+		if (settled) {
 			acknowledgeSave();
 		}
-	}, [saved]);
+	}, [settled]);
 
 	const rejectSave = (reason: Text | undefined, conflicted: boolean) => {
 		setConflict(conflicted);

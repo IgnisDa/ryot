@@ -120,6 +120,7 @@ export function WorkoutEditorScreen(props: {
 	});
 	const actions = useEditorActions({
 		saved,
+		saving,
 		sounds,
 		context,
 		controller,
