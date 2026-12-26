@@ -1,5 +1,5 @@
 import { createRyotMutation, useRyotMutation } from "@ryot-io/plugin-client-sdk/react";
-import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { Effect } from "@ryot-io/plugin-kit/effect";
 import {
 	Button,
 	ChipButton,
@@ -11,8 +11,10 @@ import {
 import { Form, useAppForm } from "@ryot-io/plugin-ui-sdk/form";
 import { type RefObject, useEffect, useRef } from "react";
 
-import type { MeasurementMetricCreateOutput } from "../../shared/measurement-metric-operations";
-import { MeasurementMetricCreateInput } from "../../shared/measurement-metric-operations";
+import type {
+	MeasurementMetricCreateInput,
+	MeasurementMetricCreateOutput,
+} from "../../shared/measurement-metric-operations";
 import { measurementMetricKey, measurementMetricUnit } from "../../shared/measurement-metrics";
 import type { MeasurementSummary } from "../../shared/measurement-recipes";
 import {
@@ -69,14 +71,11 @@ export function MetricDialog(props: {
 	} else if (create.isPending) {
 		submitLabel = text("common.status.saving");
 	}
-	const save = (name: string, unit: string) =>
-		Schema.decodeEffect(MeasurementMetricCreateInput)({
-			name,
-			unit: measurementMetricUnit(measurementMetricKey(name)) ?? unit,
-		}).pipe(
-			Effect.flatMap((input) => create.mutateEffect({ ...input, metricId: metric?.id })),
-			Effect.ignore,
-		);
+	const metricInput = (name: string, unit: string) => ({
+		name: name.trim(),
+		metricId: metric?.id,
+		unit: measurementMetricUnit(measurementMetricKey(name)) ?? unit.trim(),
+	});
 	const suggested =
 		metric === undefined
 			? commonMetrics
@@ -85,7 +84,10 @@ export function MetricDialog(props: {
 			: [];
 	const form = useAppForm({
 		defaultValues: { name: metric?.name ?? "", unit: metric?.unit ?? "" },
-		onSubmit: ({ value }) => Effect.runPromise(save(value.name, value.unit)),
+		onSubmit: ({ value }) =>
+			Effect.runPromise(
+				create.mutateEffect(metricInput(value.name, value.unit)).pipe(Effect.ignore),
+			),
 	});
 	return (
 		<form.AppForm>
@@ -114,7 +116,7 @@ export function MetricDialog(props: {
 								aria-label={text("client.measurements.common-label")}
 							>
 								{suggested.map(({ name, unit }) => (
-									<ChipButton key={name} onClick={() => Effect.runFork(save(name, unit))}>
+									<ChipButton key={name} onClick={() => create.mutate(metricInput(name, unit))}>
 										{name}
 									</ChipButton>
 								))}

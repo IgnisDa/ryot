@@ -283,6 +283,7 @@ function ReadingActions(props: {
 						{
 							key: "delete",
 							icon: "trash-2",
+							destructive: true,
 							onSelect: () => setConfirming(true),
 							label: text("common.action.delete"),
 						},
