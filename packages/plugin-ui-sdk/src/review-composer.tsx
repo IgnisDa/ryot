@@ -82,6 +82,20 @@ export function ReviewComposer(props: {
 				props.ratingOnly || ratingScales[props.scale].input === "number" ? ratingRef : textRef
 			}
 			{...(props.triggerRef === undefined ? {} : { triggerRef: props.triggerRef })}
+			footer={
+				<form.AppForm>
+					<Button onClick={onClose} variant="secondary" disabled={isSending}>
+						{t(kernelMessage("common.action.cancel"))}
+					</Button>
+					<form.Subscribe selector={(state) => state.values}>
+						{(values) => (
+							<form.SubmitButton disabled={!review(values).canSave}>
+								{t(kernelMessage(isSending ? "common.status.saving" : save))}
+							</form.SubmitButton>
+						)}
+					</form.Subscribe>
+				</form.AppForm>
+			}
 		>
 			<Form form={form} label={props.title} className="flex flex-col gap-4">
 				{props.subject}
@@ -110,7 +124,7 @@ export function ReviewComposer(props: {
 				)}
 				<form.Subscribe selector={(state) => state.values}>
 					{(values) => {
-						const { hasText, canSave, hasContent } = review(values);
+						const { hasText, hasContent } = review(values);
 						return (
 							<>
 								{hasText ? (
@@ -135,24 +149,17 @@ export function ReviewComposer(props: {
 								{props.errorMessage && !isSending ? (
 									<StatusMessage tone="error">{props.errorMessage}</StatusMessage>
 								) : null}
-								<div className="flex flex-wrap gap-2">
-									<form.SubmitButton disabled={!canSave}>
-										{t(kernelMessage(isSending ? "common.status.saving" : save))}
-									</form.SubmitButton>
-									<Button type="button" onClick={onClose} variant="secondary" disabled={isSending}>
-										{t(kernelMessage("common.action.cancel"))}
+								{props.onDelete ? (
+									<Button
+										ref={deleteTrigger}
+										disabled={isSending}
+										variant="dangerGhost"
+										className="self-start"
+										onClick={() => setDeletion("confirming")}
+									>
+										{t(kernelMessage("ui.review.delete"))}
 									</Button>
-									{props.onDelete ? (
-										<Button
-											ref={deleteTrigger}
-											disabled={isSending}
-											variant="dangerGhost"
-											onClick={() => setDeletion("confirming")}
-										>
-											{t(kernelMessage("ui.review.delete"))}
-										</Button>
-									) : null}
-								</div>
+								) : null}
 							</>
 						);
 					}}
