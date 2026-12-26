@@ -61,10 +61,10 @@ const goldenRelease = "11.0.0";
 const goldenPath = Bun.fileURLToPath(new URL(`./fixtures/${goldenRelease}.zip`, import.meta.url));
 const writeGolden = Bun.env["RYOT_WRITE_GOLDEN_BACKUP"] === "1";
 const owner = UserId.make("owner");
-const readAt = new Date("2026-10-01T09:30:00.000Z");
+const checkedAt = new Date("2026-10-01T09:30:00.000Z");
 const localTempDir = `/tmp/ryot-backup-golden-${crypto.randomUUID()}`;
 
-const readingManifest: PluginManifest = {
+const recordsManifest: PluginManifest = {
 	crons: [],
 	hooks: [],
 	folds: [],
@@ -82,38 +82,36 @@ const readingManifest: PluginManifest = {
 	ryotRelease: goldenRelease,
 	configSchema: { fields: {}, unknownKeys: "strict" },
 	metadata: {
-		icon: "book",
+		icon: "box",
 		version: "1.0.0",
-		name: { key: "reading.name" },
-		description: { key: "reading.description" },
-		packageId: PluginPackageId.make("golden/reading"),
+		name: { key: "records.name" },
+		description: { key: "records.description" },
+		packageId: PluginPackageId.make("golden/records"),
 	},
 	relationshipSchemas: [
 		{
-			slug: "sequel",
-			sourceEntitySchemaSlug: "book",
-			targetEntitySchemaSlug: "book",
-			name: { key: "reading.sequel" },
+			slug: "follows",
+			sourceEntitySchemaSlug: "record",
+			targetEntitySchemaSlug: "record",
+			name: { key: "records.follows" },
 			propertiesSchema: { fields: {} },
 		},
 	],
 	entitySchemas: [
 		{
-			icon: "book",
-			slug: "book",
-			name: { key: "reading.book" },
+			icon: "box",
+			slug: "record",
+			name: { key: "records.record" },
 			propertiesSchema: {
-				fields: {
-					pages: { type: "integer", description: "Pages", label: { key: "reading.pages" } },
-				},
+				fields: { size: { type: "integer", description: "Size", label: { key: "records.size" } } },
 			},
 			eventSchemas: [
 				{
-					slug: "read",
-					name: { key: "reading.read" },
+					slug: "checked",
+					name: { key: "records.checked" },
 					propertiesSchema: {
 						fields: {
-							rating: { type: "number", description: "Rating", label: { key: "reading.rating" } },
+							score: { type: "number", description: "Score", label: { key: "records.score" } },
 						},
 					},
 				},
@@ -132,15 +130,15 @@ const seedKernelDefinitions = Effect.gen(function* () {
 const seedGoldenAccount = Effect.gen(function* () {
 	yield* seedKernelDefinitions;
 	yield* provisionAccount(owner);
-	const catalogs = manifestCatalogs(readingManifest);
+	const catalogs = manifestCatalogs(recordsManifest);
 	const { pluginId } = yield* installRevisionPackage(
 		{
 			catalogs,
 			scripts: [],
-			manifest: readingManifest,
+			manifest: recordsManifest,
 			source: fixturePluginSource,
-			recordedManifest: readingManifest,
-			contentHash: pluginContentHash(fixturePluginSource.hash, readingManifest, catalogs),
+			recordedManifest: recordsManifest,
+			contentHash: pluginContentHash(fixturePluginSource.hash, recordsManifest, catalogs),
 		},
 		owner,
 	);
@@ -149,7 +147,7 @@ const seedGoldenAccount = Effect.gen(function* () {
 		db
 			.update(tables.user)
 			.set({
-				name: "Golden Reader",
+				name: "Golden Owner",
 				pluginPublisher: "golden",
 				preferences: {
 					weekStart: null,
@@ -166,19 +164,19 @@ const seedGoldenAccount = Effect.gen(function* () {
 		db.insert(tables.entity).values([
 			{
 				userId: owner,
-				name: "The Hobbit",
-				id: "golden-hobbit",
-				entitySchemaSlug: "book",
-				properties: { pages: 310 },
+				id: "golden-first",
+				name: "First record",
+				properties: { size: 310 },
+				entitySchemaSlug: "record",
 				entitySchemaPluginId: pluginId,
 			},
 			{
 				userId: owner,
-				id: "golden-fellowship",
-				entitySchemaSlug: "book",
-				properties: { pages: 423 },
+				id: "golden-second",
+				name: "Second record",
+				properties: { size: 423 },
+				entitySchemaSlug: "record",
 				entitySchemaPluginId: pluginId,
-				name: "The Fellowship of the Ring",
 			},
 			{
 				userId: owner,
@@ -186,7 +184,7 @@ const seedGoldenAccount = Effect.gen(function* () {
 				id: "golden-favourites",
 				entitySchemaPluginId: null,
 				entitySchemaSlug: "collection",
-				properties: { description: "Books to reread" },
+				properties: { description: "Records to keep" },
 			},
 		]),
 	);
@@ -195,17 +193,17 @@ const seedGoldenAccount = Effect.gen(function* () {
 			{
 				userId: owner,
 				properties: {},
-				id: "golden-sequel",
-				sourceEntityId: "golden-hobbit",
-				relationshipSchemaSlug: "sequel",
-				targetEntityId: "golden-fellowship",
+				id: "golden-follows",
+				sourceEntityId: "golden-first",
+				targetEntityId: "golden-second",
+				relationshipSchemaSlug: "follows",
 				relationshipSchemaPluginId: pluginId,
 			},
 			{
 				userId: owner,
 				id: "golden-member",
 				properties: { rank: 0 },
-				sourceEntityId: "golden-hobbit",
+				sourceEntityId: "golden-first",
 				relationshipSchemaPluginId: null,
 				relationshipSchemaSlug: "member-of",
 				targetEntityId: "golden-favourites",
@@ -217,11 +215,11 @@ const seedGoldenAccount = Effect.gen(function* () {
 			.insert(tables.event)
 			.values({
 				userId: owner,
-				id: "golden-read",
-				occurredAt: readAt,
-				eventSchemaSlug: "read",
-				entityId: "golden-hobbit",
-				properties: { rating: 4.5 },
+				id: "golden-checked",
+				occurredAt: checkedAt,
+				entityId: "golden-first",
+				eventSchemaSlug: "checked",
+				properties: { score: 4.5 },
 				eventSchemaPluginId: pluginId,
 			}),
 	);
@@ -233,9 +231,9 @@ const seedGoldenAccount = Effect.gen(function* () {
 				state: "cancelled",
 				reason: "cancelled",
 				id: "golden-reminder",
-				entityTitle: "The Hobbit",
-				entityId: "golden-hobbit",
-				message: "Lend it to Sam",
+				entityId: "golden-first",
+				message: "Check it again",
+				entityTitle: "First record",
 			}),
 	);
 });
@@ -371,9 +369,13 @@ layer(goldenLayer)((test) => {
 						goldenRelease,
 						{ health: "ready", incompatibilityReason: null },
 					],
-					[UserId.make("later-reader"), "11.4.2", { health: "ready", incompatibilityReason: null }],
 					[
-						UserId.make("next-major-reader"),
+						UserId.make("later-release"),
+						"11.4.2",
+						{ health: "ready", incompatibilityReason: null },
+					],
+					[
+						UserId.make("next-major-release"),
 						"12.0.0",
 						{ health: "incompatible", incompatibilityReason: "rebuild-required" },
 					],
@@ -401,7 +403,7 @@ layer(goldenLayer)((test) => {
 							.where(eq(tables.user.id, userId)),
 					);
 					expect(profile).toMatchObject({
-						name: "Golden Reader",
+						name: "Golden Owner",
 						pluginPublisher: "golden",
 						preferences: { ratingScale: "five", reportingTimeZone: "Asia/Tokyo" },
 					});
@@ -411,7 +413,7 @@ layer(goldenLayer)((test) => {
 							.from(tables.plugin)
 							.where(eq(tables.plugin.ownerId, userId)),
 					);
-					expect(plugin?.packageId).toBe(readingManifest.metadata.packageId);
+					expect(plugin?.packageId).toBe(recordsManifest.metadata.packageId);
 					const [workspace] = yield* session.run((db) =>
 						db
 							.select({
@@ -443,16 +445,12 @@ layer(goldenLayer)((test) => {
 						{
 							name: "Favourites",
 							entitySchemaSlug: "collection",
-							properties: { description: "Books to reread" },
+							properties: { description: "Records to keep" },
 						},
-						{
-							entitySchemaSlug: "book",
-							properties: { pages: 423 },
-							name: "The Fellowship of the Ring",
-						},
-						{ name: "The Hobbit", entitySchemaSlug: "book", properties: { pages: 310 } },
+						{ name: "First record", properties: { size: 310 }, entitySchemaSlug: "record" },
+						{ name: "Second record", properties: { size: 423 }, entitySchemaSlug: "record" },
 					]);
-					const [read] = yield* session.run((db) =>
+					const [checked] = yield* session.run((db) =>
 						db
 							.select({
 								entityName: tables.entity.name,
@@ -462,13 +460,13 @@ layer(goldenLayer)((test) => {
 							.from(tables.event)
 							.innerJoin(tables.entity, eq(tables.entity.id, tables.event.entityId))
 							.where(
-								and(eq(tables.event.userId, userId), eq(tables.event.eventSchemaSlug, "read")),
+								and(eq(tables.event.userId, userId), eq(tables.event.eventSchemaSlug, "checked")),
 							),
 					);
-					expect(read).toEqual({
-						occurredAt: readAt,
-						entityName: "The Hobbit",
-						properties: { rating: 4.5 },
+					expect(checked).toEqual({
+						occurredAt: checkedAt,
+						entityName: "First record",
+						properties: { score: 4.5 },
 					});
 					const relationships = yield* session.run((db) =>
 						db
@@ -477,14 +475,14 @@ layer(goldenLayer)((test) => {
 							.where(eq(tables.relationship.userId, userId))
 							.orderBy(tables.relationship.relationshipSchemaSlug),
 					);
-					expect(relationships).toEqual([{ slug: "member-of" }, { slug: "sequel" }]);
+					expect(relationships).toEqual([{ slug: "follows" }, { slug: "member-of" }]);
 					const [reminder] = yield* session.run((db) =>
 						db
 							.select({ state: tables.reminder.state, message: tables.reminder.message })
 							.from(tables.reminder)
 							.where(eq(tables.reminder.userId, userId)),
 					);
-					expect(reminder).toEqual({ state: "cancelled", message: "Lend it to Sam" });
+					expect(reminder).toEqual({ state: "cancelled", message: "Check it again" });
 				}
 			}),
 		testTimeout,
@@ -494,7 +492,7 @@ layer(goldenLayer)((test) => {
 		"asks an earlier release to update before it restores the golden backup",
 		() =>
 			Effect.gen(function* () {
-				const userId = UserId.make("earlier-reader");
+				const userId = UserId.make("earlier-release");
 				const session = yield* DatabaseSession;
 				const error = yield* restoreGolden(userId).pipe(
 					Effect.provideService(ServerRelease, "10.6.3"),

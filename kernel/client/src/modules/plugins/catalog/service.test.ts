@@ -42,6 +42,7 @@ const row = {
 	pluginId: "plugin-1",
 	packageId: "test/fixture",
 	contentHash: "source-hash",
+	activationId: "activation",
 	installationId: "installation-1",
 	name: { key: "plugin.name", namespace: "plugin-1" },
 } as const;

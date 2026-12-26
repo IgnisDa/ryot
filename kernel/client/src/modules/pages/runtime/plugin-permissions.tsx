@@ -187,9 +187,12 @@ export function usePluginPermissions(input: {
 			}),
 		);
 	const allowData = () => {
-		const installationIds = waiting.flatMap((row) => row.installationId ?? []);
-		if (Arr.isArrayNonEmpty(installationIds)) {
-			dataAccess.set({ allowed: true, installationIds });
+		const asked = new Set(waiting.map((row) => row.installationId));
+		const installations = catalog
+			.filter((row) => asked.has(row.installationId))
+			.map(({ activationId, installationId }) => ({ activationId, installationId }));
+		if (Arr.isArrayNonEmpty(installations)) {
+			dataAccess.set({ installations, allowed: true });
 		}
 	};
 	const error =

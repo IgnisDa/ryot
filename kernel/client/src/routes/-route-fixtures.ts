@@ -116,6 +116,7 @@ export const catalog: PluginClientCatalog = [
 		hasRootRoute: false,
 		assistantStarters: null,
 		contentHash: "source-hash",
+		activationId: "activation-1",
 		installationId: "installation-1",
 		pluginId: PluginId.make("plugin-1"),
 		packageId: PluginPackageId.make("test/plugin-1"),

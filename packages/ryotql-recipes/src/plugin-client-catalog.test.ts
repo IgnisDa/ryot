@@ -15,6 +15,7 @@ const row = {
 	pluginId: "plugin-1",
 	packageId: "ryot/other",
 	contentHash: "source-hash",
+	activationId: "activation-1",
 	installationId: "installation-1",
 	name: { key: "test.fixture", namespace: "plugin-1" },
 } as const;

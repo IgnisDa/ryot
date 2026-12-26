@@ -1047,7 +1047,12 @@ describe("plugin preferences", () => {
 				expect(access.getAttribute("aria-checked")).toBe("false");
 				yield* Effect.promise(() =>
 					waitFor(() =>
-						expect(saved).toEqual([{ allowed: false, installationIds: ["installation-1"] }]),
+						expect(saved).toEqual([
+							{
+								allowed: false,
+								installations: [{ activationId: "activation-1", installationId: "installation-1" }],
+							},
+						]),
 					),
 				);
 				expect(access.getAttribute("aria-checked")).toBe("false");

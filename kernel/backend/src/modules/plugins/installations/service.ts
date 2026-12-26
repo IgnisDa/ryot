@@ -2144,7 +2144,12 @@ export class PluginInstallationService extends Context.Service<PluginInstallatio
 
 			const setDataAccess = Effect.fn("PluginInstallationService.setDataAccess")(
 				(userId: UserId, payload: SetPluginDataAccessBody) =>
-					transaction(userId, installations.setDataAccess(userId, payload)),
+					transaction(
+						userId,
+						database
+							.acquireUserWriteLock(userId)
+							.pipe(Effect.andThen(installations.setDataAccess(userId, payload))),
+					),
 			);
 
 			const saveUserSettings = Effect.fn("PluginInstallationService.saveUserSettings")(

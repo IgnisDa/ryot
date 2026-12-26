@@ -249,6 +249,7 @@ function mount(options: {
 			),
 		);
 	};
+	const dataAccess: unknown[] = [];
 	const downloads: FileDownloadRequest[] = [];
 	const operations: Parameters<PluginOperationsService["Service"]["invoke"]>[0][] = [];
 	let catalogLoads = 0;
@@ -301,10 +302,6 @@ function mount(options: {
 				collections: options.collections,
 				ryotql: { execute: options.ryotql },
 				pages: { prepare, document: loadDocument },
-				plugins: pluginMessages(
-					testMessageCatalog("Provider 1", "Unit", "Other"),
-					...(options.catalogs ?? []),
-				),
 				applications: {
 					arrangement: () =>
 						Effect.sync(() => {
@@ -312,6 +309,16 @@ function mount(options: {
 							return { ...arrangement };
 						}),
 					...options.applications,
+				},
+				plugins: {
+					...pluginMessages(
+						testMessageCatalog("Provider 1", "Unit", "Other"),
+						...(options.catalogs ?? []),
+					),
+					setDataAccess: (_scope, { payload }) =>
+						Effect.sync(() => {
+							dataAccess.push(payload);
+						}),
 				},
 			}),
 			operationsLayer,
@@ -328,6 +335,7 @@ function mount(options: {
 		...view,
 		targets,
 		downloads,
+		dataAccess,
 		operations,
 		getCatalogLoads: () => catalogLoads,
 		getDocumentLoads: () => documentLoads,
@@ -405,6 +413,7 @@ describe("client page routes", () => {
 					...allowed,
 					dataAllowed: false,
 					name: testMessage("Other"),
+					activationId: "activation-2",
 					installationId: "installation-2",
 					pluginId: PluginId.make("plugin-2"),
 				};
@@ -422,6 +431,17 @@ describe("client page routes", () => {
 						Effect.succeed({ ...prepared, identity: { ...prepared.identity, contributors } }),
 				});
 				yield* Effect.promise(() => screen.findByRole("heading", { name: "Turn on Other?" }));
+				fireEvent.click(screen.getByTestId("allow-plugin-data"));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(view.dataAccess).toEqual([
+							{
+								allowed: true,
+								installations: [{ activationId: "activation-2", installationId: "installation-2" }],
+							},
+						]),
+					),
+				);
 				view.unmount();
 			}),
 		testTimeout,
