@@ -346,7 +346,8 @@ A browser integration counts again when its observer changes, or it receives ano
 of the address; its `minimumSeconds` never counts. Every added operation counts; a schema property, a hook slug, or screens, queries and saved views never count. The base is recomputed from the active revision with the current code. A first installation has no base.
 
 `validateAdditiveSchemaEvolution` checks private updates, system ingestion and restores. It
-allows new schemas, optional properties and additional static choices. It rejects removals, narrowed
+allows new schemas, optional properties, additional static choices, and changes that only affect
+presentation, such as labels and the `multiline` format. It rejects removals, narrowed
 choices, changed property types or rules, new required properties on existing schemas, and
 event-group changes that affect existing event types.
 An incompatible update answers `schema-evolution-failed` before activation and leaves the active

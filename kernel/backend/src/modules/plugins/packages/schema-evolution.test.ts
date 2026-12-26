@@ -18,6 +18,18 @@ const entityWithFields = (
 	return { ...entity, propertiesSchema: { ...entity.propertiesSchema, fields } };
 };
 
+const notesManifest = (format: { readonly format?: { readonly kind: "multiline" } }) => {
+	const manifest = fixtureManifest();
+	return {
+		...manifest,
+		entitySchemas: [
+			entityWithFields(manifest, {
+				notes: { ...format, type: "string", description: "Notes", label: { key: "test.notes" } },
+			}),
+		],
+	};
+};
+
 const evolve = (next: (previous: PluginManifest) => PluginManifest) => {
 	const previous = fixtureManifest();
 	return Effect.runSyncExit(validateAdditiveSchemaEvolution(previous, next(previous)));
@@ -74,6 +86,16 @@ it("accepts relabelled and redescribed properties, including nested ones", () =>
 		);
 		return { ...previous, entitySchemas: [entityWithFields(previous, fields)] };
 	});
+	expect(Exit.isSuccess(exit)).toBe(true);
+});
+
+it("accepts a text property becoming multiline", () => {
+	const exit = Effect.runSyncExit(
+		validateAdditiveSchemaEvolution(
+			notesManifest({}),
+			notesManifest({ format: { kind: "multiline" } }),
+		),
+	);
 	expect(Exit.isSuccess(exit)).toBe(true);
 });
 
