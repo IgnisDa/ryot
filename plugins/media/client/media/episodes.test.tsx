@@ -5,7 +5,7 @@ import type { RyotClientAdapter } from "@ryot-io/plugin-client-sdk";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { waitFor } from "@testing-library/dom";
+import { fireEvent, getAllByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import {
@@ -42,6 +42,7 @@ const SECOND_PAGE = [
 ];
 
 const [SUMMARY_NEXT_UP] = decodeEpisodicEpisodePage({ episodes: SECOND_PAGE }).items;
+const [FIRST_NEXT_UP] = decodeEpisodicEpisodePage({ episodes: FIRST_PAGE }).items;
 
 function Pages(props: { readonly nextUp?: null | EpisodicFixtureEpisode }) {
 	return (
@@ -102,6 +103,29 @@ describe("media episode pages", () => {
 				expect(view.container.textContent).toContain("Seven");
 				expect(documents).toHaveLength(1);
 				expect(loadMore(view.container)).not.toBeUndefined();
+				view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"keeps an opened episode's dialog on it when next up moves on",
+		() =>
+			Effect.gen(function* () {
+				const { adapter } = pagingAdapter();
+				const view = mountRyotClient(adapter, <Pages nextUp={FIRST_NEXT_UP} />);
+				yield* Effect.promise(() => flushRyotClient());
+				yield* Effect.promise(() =>
+					waitFor(() => expect(view.container.textContent).toContain("Next up")),
+				);
+
+				const [nextUp] = getAllByRole(view.container, "button", { name: "Open Nine" });
+				expect(nextUp).toBeDefined();
+				fireEvent.click(nextUp ?? view.container);
+				for (const next of [SUMMARY_NEXT_UP, null]) {
+					view.rerender(<Pages nextUp={next} />);
+					expect(queryByRole(document.body, "dialog", { name: "Nine" })).not.toBeNull();
+				}
 				view.unmount();
 			}),
 		testTimeout,
