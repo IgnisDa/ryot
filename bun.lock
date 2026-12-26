@@ -689,7 +689,7 @@
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "effect": "catalog:",
-        "html-to-image": "1.11.13",
+        "html-to-image": "2.3.8",
         "react": "catalog:",
         "react-dom": "catalog:",
       },
@@ -2776,7 +2776,7 @@
 
     "html-escaper": ["html-escaper@3.0.3", "", {}, "sha512-RuMffC89BOWQoY0WKGpIhn5gX3iI54O6nRA0yC124NYVtzjmFWBIiFd8M0x+ZdX0P9R4lADg1mgP8C7PxGOWuQ=="],
 
-    "html-to-image": ["html-to-image@1.11.13", "", {}, "sha512-cuOPoI7WApyhBElTTb9oqsawRvZ0rHhaHwghRLlTuffoD1B2aDemlCruLeZrUIIdvG7gs9xeELEPm6PhuASqrg=="],
+    "html-to-image": ["html-to-image@2.3.8", "", {}, "sha512-4z0ds1DvE7rvIn9PsqTQYDGaHNF0tRxuceHr15RVsmWzN+hoZ66mE7rry7vUwlQSxVEOtNaPnfOKfhSAcM1BHQ=="],
 
     "html-to-text": ["html-to-text@10.0.1", "", { "dependencies": { "@selderee/plugin-htmlparser2": "~0.12.0", "deepmerge-ts": "^8.0.1", "dom-serializer": "^2.0.0", "htmlparser2": "^10.1.0", "selderee": "~0.12.0" } }, "sha512-GiVhRI1BatGARSCmlXWNCjDT0cWrwBWoeduLoV0WSKAgaV/wa+hUWy5LiQLUs4UwiUrE52ZCMfBGiKD87TDPrg=="],
 
