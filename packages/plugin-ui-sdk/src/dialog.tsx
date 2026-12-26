@@ -17,8 +17,8 @@ const containerClasses = {
 
 const panelClasses = {
 	side: "h-full max-w-md",
-	sheet: "max-h-[92%] rounded-t-xl",
 	center: "max-h-[min(90%,48rem)] rounded-xl",
+	sheet: "max-h-[calc(100%-4rem)] rounded-t-xl",
 } as const;
 
 /** On a compact screen every dialog but an alert opens as a bottom sheet. */
