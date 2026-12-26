@@ -30,6 +30,15 @@ export const indexSystemPlugin = Effect.fn("indexSystemPlugin")(function* (bytes
 			metadata: { packageId: manifest.metadata.packageId },
 			importSources: manifest.importSources.map(({ slug }) => ({ slug })),
 			integrationProviders: manifest.integrationProviders.map(({ slug }) => ({ slug })),
+			entitySchemas: manifest.entitySchemas.map(({ slug, name, eventSchemas }) => ({
+				slug,
+				name,
+				eventSchemas: eventSchemas.map((event) => ({
+					slug: event.slug,
+					history: event.history,
+					eventGroup: event.eventGroup,
+				})),
+			})),
 		},
 	};
 });

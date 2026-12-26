@@ -413,11 +413,18 @@ export const usageConsent = snakeCase.table("usage_consent", {
 		.references(() => user.id, { onDelete: "cascade" }),
 });
 
+/** Counts by metric, then by what is counted for it. */
+export type UsageCounts = Record<string, Record<string, number>>;
+
 export const usageDay = snakeCase.table(
 	"usage_day",
 	{
+		/** The account's last counted action that day, until the day is reported. */
+		last: text(),
 		day: integer().notNull(),
-		counts: jsonb().$type<Record<string, number>>().notNull(),
+		/** Whether someone opened the app that day, rather than only an import or connected app writing. */
+		active: boolean().default(false).notNull(),
+		counts: jsonb().$type<UsageCounts>().notNull(),
 		userId: text()
 			.notNull()
 			.references(() => usageConsent.userId, { onDelete: "cascade" }),

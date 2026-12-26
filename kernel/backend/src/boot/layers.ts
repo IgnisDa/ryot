@@ -1,4 +1,5 @@
 import { BunCrypto, BunServices } from "@effect/platform-bun";
+import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { ExecutionFileStore } from "@ryot-io/sandbox/host/execution-files";
 import { Effect, Layer } from "effect";
 
@@ -150,6 +151,7 @@ import { LocalStorageService } from "#platform/storage/local-storage";
 import { S3Service } from "#platform/storage/s3";
 import { SignedTickets } from "#platform/storage/signed-tickets";
 import { TransientValues } from "#platform/transient-values";
+import { UsageObserver } from "#platform/usage";
 
 import { AdmittedWorkflowCatalogueLive } from "./admitted-workflows";
 import { FrequentCronJobLive } from "./frequent-cron-job";
@@ -191,11 +193,27 @@ const CoreInfrastructureDependenciesLive = BaseInfrastructureServicesLive.pipe(
 	Layer.provideMerge(ConfigLive),
 );
 
+const UsageCatalogLive = Layer.effect(
+	UsageCatalog,
+	Effect.map(SystemPlugins, ({ sources }) =>
+		usageCatalog(
+			kernelDefinitionSource().entitySchemas,
+			sources.map(({ manifest }) => ({ ...manifest, packageId: manifest.metadata.packageId })),
+		),
+	),
+).pipe(Layer.provide(SystemPlugins.layer));
+
+// Feature Layers read the observer while they are built, so it sits below all of them.
+const UsageLive = Layer.effect(
+	UsageObserver,
+	Effect.map(UsageService, ({ observer }) => observer),
+).pipe(Layer.provideMerge(UsageService.layer), Layer.provide(UsageCatalogLive));
+
 const ApplicationInfrastructureLive = Layer.merge(
 	WorkflowEngineLive,
 	GenericImportChunks.layer,
 ).pipe(
-	Layer.provideMerge(Layer.merge(JobQueue.layer, JobHandlers.layer)),
+	Layer.provideMerge(Layer.mergeAll(JobQueue.layer, JobHandlers.layer, UsageLive)),
 	Layer.provideMerge(CoreInfrastructureDependenciesLive),
 );
 
@@ -263,16 +281,6 @@ const ServicesLive = Layer.mergeAll(
 	TranslationsServiceLive,
 	UploadServicesLive,
 	UserLifecycleServiceLive,
-	UsageService.layer.pipe(
-		Layer.provide(
-			Layer.effect(
-				UsageCatalog,
-				Effect.map(SystemPlugins, (plugins) =>
-					usageCatalog(plugins.sources.map((source) => source.manifest)),
-				),
-			).pipe(Layer.provide(SystemPlugins.layer)),
-		),
-	),
 	UserBootstrapLive,
 	PagesServiceLive,
 	ClientArtifactGrantServiceLive,
