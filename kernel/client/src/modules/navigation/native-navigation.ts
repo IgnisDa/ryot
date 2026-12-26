@@ -8,6 +8,7 @@ import {
 	type DeepLinkNavigator,
 	NativeAppError,
 	type NativeAppSource,
+	takeLaunchUrl,
 } from "#/modules/navigation/deep-link";
 
 export const nativeListener = <E>(add: Effect.Effect<PluginListenerHandle, E>) =>
@@ -17,10 +18,6 @@ const nativeAppError = (cause: unknown) => new NativeAppError({ cause });
 
 const capacitorAppSource: NativeAppSource = {
 	exitApp: () => void App.exitApp(),
-	getLaunchUrl: () =>
-		Effect.tryPromise({ catch: nativeAppError, try: () => App.getLaunchUrl() }).pipe(
-			Effect.map((launch) => launch?.url ?? null),
-		),
 	onBackButton: (handler) =>
 		nativeListener(
 			Effect.tryPromise({
@@ -34,6 +31,13 @@ const capacitorAppSource: NativeAppSource = {
 				catch: nativeAppError,
 				try: () => App.addListener("appUrlOpen", (event) => handler(event.url)),
 			}),
+		),
+	getLaunchUrl: () =>
+		takeLaunchUrl(
+			globalThis.sessionStorage,
+			Effect.tryPromise({ catch: nativeAppError, try: () => App.getLaunchUrl() }).pipe(
+				Effect.map((launch) => launch?.url ?? null),
+			),
 		),
 };
 

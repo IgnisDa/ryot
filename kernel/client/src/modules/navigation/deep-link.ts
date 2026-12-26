@@ -57,6 +57,21 @@ export class DeepLinkClaims extends Context.Service<
 	static readonly layer = Layer.sync(this, makeDeepLinkClaims);
 }
 
+const LAUNCH_URL_TAKEN_KEY = "ryot:launch-url-taken";
+
+// The platform keeps answering with the same launch URL after the page reloads.
+export const takeLaunchUrl = <E>(
+	storage: Pick<Storage, "getItem" | "setItem">,
+	launchUrl: Effect.Effect<null | string, E>,
+) =>
+	Effect.suspend(() => {
+		if (storage.getItem(LAUNCH_URL_TAKEN_KEY) !== null) {
+			return Effect.succeed(null);
+		}
+		storage.setItem(LAUNCH_URL_TAKEN_KEY, "true");
+		return launchUrl;
+	});
+
 const isAppScheme = (scheme: string): boolean =>
 	OAUTH_NATIVE_APPLICATION_IDS.some((candidate) => candidate === scheme);
 
