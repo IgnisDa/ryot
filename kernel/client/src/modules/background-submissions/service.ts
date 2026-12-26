@@ -87,8 +87,8 @@ type SubmissionRecord = {
 	place: ApiScope["place"];
 	readonly session: object;
 	request: PluginOperationRequest;
-	/** Whether the entry offered anything to do next, and whether someone did. */
-	offers: "none" | "used" | "open";
+	/** Whether the entry offers things to do next and nobody has done any of them. */
+	offering: boolean;
 	state: BackgroundSubmissionState;
 	createdEventIds: readonly string[];
 	followUps: undefined | OperationFollowUps;
@@ -207,7 +207,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 			const open = Effect.fn("BackgroundSubmissionService.open")(function* (options: {
 				readonly scope: ApiScope;
 				readonly onSucceeded: () => void;
-				/** An entry that offered things to do next is gone, with or without any of them done. */
+				/** Someone did something an entry offered, or the entry is gone without that. */
 				readonly onOffersClosed: (used: boolean) => void;
 			}) {
 				const context = yield* Effect.context();
@@ -251,11 +251,15 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					};
 					listeners.notify();
 				};
+				const closeOffers = (record: SubmissionRecord, used: boolean) => {
+					if (record.offering) {
+						record.offering = false;
+						options.onOffersClosed(used);
+					}
+				};
 				const remove = (record: SubmissionRecord) => {
 					records.delete(record.id);
-					if (record.offers !== "none") {
-						options.onOffersClosed(record.offers === "used");
-					}
+					closeOffers(record, false);
 				};
 				const schedule = (delayMs: number, run: () => void) => {
 					const fiber: Fiber.Fiber<void> = runFork(
@@ -328,7 +332,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 					if (action === undefined) {
 						record.followUps = Option.getOrUndefined(decodeFollowUps(saved.value))?.followUps;
 						record.createdEventIds = createdEventIds(saved);
-						record.offers = record.followUps === undefined ? "none" : "open";
+						record.offering = record.followUps !== undefined;
 						return;
 					}
 					record.createdEventIds = [...record.createdEventIds, ...createdEventIds(saved)];
@@ -506,7 +510,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 						record.dismissal?.interruptUnsafe();
 						record.dismissal = undefined;
 						record.followingUp = action;
-						record.offers = "used";
+						closeOffers(record, true);
 						record.place = "follow-up";
 						record.label =
 							action.kind === "more"
@@ -544,7 +548,7 @@ export class BackgroundSubmissionService extends Context.Service<BackgroundSubmi
 							target,
 							held: false,
 							rating: null,
-							offers: "none",
+							offering: false,
 							reserved: true,
 							fiber: undefined,
 							createdEventIds: [],

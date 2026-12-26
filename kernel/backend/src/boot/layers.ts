@@ -426,6 +426,7 @@ export const MigrationInfrastructureLive = Layer.mergeAll(
 	Layer.provideMerge(S3Service.layer),
 	Layer.provideMerge(PluginConfigEncryptionKey.layer),
 	Layer.provideMerge(EntitlementService.layer),
+	Layer.provideMerge(EgressHttpClientLive),
 	Layer.provideMerge(DatabaseSession.layer),
 	Layer.provideMerge(ConfigLive),
 );

@@ -586,7 +586,6 @@ describe("background submission tray", () => {
 				expect<string>(present(tray, only()).title).toBe("Undone");
 				expect(only().followUps).toBeUndefined();
 				expect(settled).toEqual([{ status: "succeeded" }]);
-				expect(offersClosed).toEqual([]);
 				tray.dismiss(only().id);
 				expect(offersClosed).toEqual([true]);
 			}),
