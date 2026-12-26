@@ -4,9 +4,11 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import clsx from "clsx";
+import { useEffect } from "react";
 
 import { activateLink } from "#/modules/navigation/link-activation";
 import { HOME_HREF, type NavigationItem } from "#/modules/shell/destinations";
+import { bottomBar } from "#/modules/theme/bottom-bar";
 
 /** What the bar takes above the safe area, for content that floats over the page. */
 export const PHONE_BAR_HEIGHT = 56;
@@ -28,6 +30,7 @@ export function PhoneBar(props: {
 	readonly destinations: readonly NavigationItem[];
 }) {
 	const t = useT();
+	useEffect(() => bottomBar.show(), []);
 	return (
 		<nav
 			data-surface="pine"

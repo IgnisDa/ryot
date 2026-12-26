@@ -423,6 +423,13 @@ Capacitor has no variant system, so platform build configuration owns app identi
 | ---------- | ----------------- | ------------- |
 | Name       | Ryot Debug        | Ryot          |
 | Identifier | `io.ryot.app.dev` | `io.ryot.app` |
+It sets no `backgroundColor`: until the page paints, `RyotBridgeViewController` on iOS and the
+`window_background` colour resource on Android follow the phone's light or dark setting.
+
+`ThemeController` sets the system bar icon style from the theme in use. Android WebViews before 140
+cannot draw behind the system bars, so Capacitor pads the window there; the `WindowColors` native
+plugin colours it with the page colour at the top and, while the phone tab bar is shown, the tab
+bar's colour at the bottom.
 | Icon       | Blue `#4dabf7`    | Orange        |
 
 iOS reads the name, bundle identifier, and icon set from per-configuration Xcode settings. Android

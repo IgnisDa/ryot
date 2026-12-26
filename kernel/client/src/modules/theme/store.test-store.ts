@@ -11,12 +11,10 @@ export const makeTestThemeStore = (initial: ThemePreference): ThemeStore => {
 		setOverride: () => undefined,
 		subscribe: listeners.subscribe,
 		getPreference: () => preference,
-		getSnapshot: () => {
-			throw new Error("not used");
-		},
 		setPreference: (next) => {
 			preference = next;
 			listeners.notify();
 		},
+		getSnapshot: () => ({ resolvedMode: preference === "dark" ? "dark" : "light" }),
 	};
 };

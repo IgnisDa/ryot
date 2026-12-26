@@ -19,8 +19,10 @@ import { BackClosesOverlays } from "#/modules/navigation/step-back";
 import { ServerService } from "#/modules/server/service";
 import { useIsDesktop } from "#/modules/shell/breakpoint";
 import { useSafeAreaInsets } from "#/modules/shell/safe-area";
+import { bottomBar } from "#/modules/theme/bottom-bar";
 import { ThemeController } from "#/modules/theme/controller";
 import type { ThemeStore } from "#/modules/theme/store";
+import { paintSystemBars } from "#/modules/theme/system-bars";
 import type { ClientRuntime } from "#/runtime";
 
 export type RouterContext = {
@@ -109,7 +111,12 @@ function RootComponent() {
 					<PageTitleProvider>
 						<DeviceLifecycle runtime={runtime} />
 						<SkipToContentLink />
-						<ThemeController theme={theme} runtime={runtime} />
+						<ThemeController
+							theme={theme}
+							runtime={runtime}
+							bottomBar={bottomBar}
+							paintSystemBars={paintSystemBars}
+						/>
 						<MainViewProvider>
 							<Outlet />
 						</MainViewProvider>
