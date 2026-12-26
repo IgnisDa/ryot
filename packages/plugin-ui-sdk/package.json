@@ -71,7 +71,7 @@
 		"@ryot-io/ts-utils": "workspace:*",
 		"@tanstack/charts": "1.6.1",
 		"@tanstack/react-form": "2.0.0-alpha.4",
-		"@tanstack/react-hotkeys": "0.35.0",
+		"@tanstack/react-hotkeys": "1.1.0",
 		"@types/mdast": "catalog:",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",

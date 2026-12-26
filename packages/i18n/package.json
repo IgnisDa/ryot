@@ -34,7 +34,7 @@
 		"@ryot-io/ts-utils": "workspace:*",
 		"@types/react": "catalog:",
 		"effect": "catalog:",
-		"intl-messageformat": "12.2.1",
+		"intl-messageformat": "13.0.0",
 		"react": "catalog:"
 	},
 	"devDependencies": {

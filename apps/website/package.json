@@ -15,11 +15,11 @@
 	"dependencies": {
 		"@conform-to/zod": "1.21.5",
 		"@effect/platform-bun": "catalog:",
-		"@isaacs/ttlcache": "2.1.5",
+		"@isaacs/ttlcache": "3.0.2",
 		"@marsidev/react-turnstile": "1.7.0",
 		"@paddle/paddle-js": "1.6.6",
 		"@paddle/paddle-node-sdk": "3.13.0",
-		"@polar-sh/sdk": "1.6.0",
+		"@polar-sh/sdk": "1.9.0",
 		"@react-email/render": "catalog:",
 		"@react-router/fs-routes": "8.5.5",
 		"@react-router/node": "8.5.5",
@@ -70,7 +70,7 @@
 		"rehype-slug": "6.0.0",
 		"remark-frontmatter": "5.0.0",
 		"remark-mdx-frontmatter": "6.0.0",
-		"rollup": "4.70.2",
+		"rollup": "5.2.1",
 		"smtp-server": "3.23.3",
 		"testcontainers": "catalog:",
 		"vite": "catalog:"

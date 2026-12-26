@@ -36,9 +36,9 @@
 		"fix": "ryot-fix"
 	},
 	"dependencies": {
-		"@fontsource-variable/geist": "5.3.1",
-		"@fontsource-variable/sofia-sans": "5.3.1",
-		"@fontsource-variable/sofia-sans-condensed": "5.3.1"
+		"@fontsource-variable/geist": "6.0.0",
+		"@fontsource-variable/sofia-sans": "6.0.0",
+		"@fontsource-variable/sofia-sans-condensed": "6.0.0"
 	},
 	"devDependencies": {
 		"@effect/platform-bun": "catalog:",
