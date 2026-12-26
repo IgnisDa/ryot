@@ -6,10 +6,11 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { useEffect, useReducer, useRef, useState } from "react";
 
-import { resolveServerOrigin, type ServerMode } from "#/api/origin";
+import { resolveServerOrigin, type ServerMode, type ServerOrigin } from "#/api/origin";
 import { isNativePlatform } from "#/modules/navigation/native-navigation";
 import { usePageTitle } from "#/modules/navigation/page-title";
 import { initialConnectionState, reduceConnectionState } from "#/modules/server/connection-state";
+import { LocalNetwork } from "#/modules/server/local-network";
 import { sanitizeRedirect } from "#/modules/server/redirect";
 import { decideOnboardingCompletion, decideOnboardingGate } from "#/modules/server/route-gates";
 import { ServerService } from "#/modules/server/service";
@@ -51,6 +52,24 @@ export const Route = createFileRoute("/onboarding")({
 	},
 });
 
+/** Explains why Android asks for local network access before the system prompt appears. */
+const localNetworkBlock = Effect.fn("localNetworkBlock")(
+	function* (origin: ServerOrigin, explained: boolean) {
+		const localNetwork = yield* LocalNetwork;
+		if (explained) {
+			return (yield* localNetwork.request) ? undefined : ("network-access-denied" as const);
+		}
+		return (yield* localNetwork.needsPermission(origin))
+			? ("network-access-needed" as const)
+			: undefined;
+	},
+	Effect.catchTag("LocalNetworkError", (error) =>
+		Effect.logWarning("Checking local network access failed", error.cause).pipe(
+			Effect.as(undefined),
+		),
+	),
+);
+
 function Onboarding() {
 	const t = useT();
 	const { runtime } = Route.useRouteContext();
@@ -75,7 +94,9 @@ function Onboarding() {
 	let submitLabel = t(kernelMessage("common.action.continue"));
 	if (checking) {
 		submitLabel = t(kernelMessage("client.route.onboarding.checking"));
-	} else if (connection.status === "error") {
+	} else if (connection.status === "network-access-needed") {
+		submitLabel = t(kernelMessage("client.route.onboarding.allow-local-network"));
+	} else if (connection.status === "error" || connection.status === "network-access-denied") {
 		submitLabel = t(kernelMessage("common.action.try-again"));
 	}
 
@@ -89,12 +110,23 @@ function Onboarding() {
 			return Promise.resolve();
 		}
 
+		const accessExplained = connection.status === "network-access-needed";
 		dispatch({ type: "started" });
 		connectionController.current?.abort();
 		const controller = new AbortController();
 		connectionController.current = controller;
 		return runtime.runPromiseExit(
 			Effect.gen(function* () {
+				if (mode === "self-hosted") {
+					const blocked = yield* localNetworkBlock(result.origin, accessExplained);
+					if (controller.signal.aborted) {
+						return;
+					}
+					if (blocked !== undefined) {
+						dispatch({ type: blocked });
+						return;
+					}
+				}
 				const connected = yield* serverService
 					.connect(result.origin)
 					.pipe(Effect.matchCause({ onSuccess: () => true, onFailure: () => false }));
@@ -175,6 +207,16 @@ function Onboarding() {
 				</fieldset>
 
 				<div aria-live="polite">
+					{connection.status === "network-access-needed" && (
+						<p role="status" className="ui-form-status text-text-muted">
+							{t(kernelMessage("client.route.onboarding.local-network-needed"))}
+						</p>
+					)}
+					{connection.status === "network-access-denied" && (
+						<p role="alert" className="ui-form-status text-danger">
+							{t(kernelMessage("client.route.onboarding.local-network-denied"))}
+						</p>
+					)}
 					{connection.status === "error" && (
 						<p role="alert" className="ui-form-status text-danger">
 							{t(

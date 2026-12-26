@@ -1,14 +1,8 @@
-import { ExceptionCode } from "@capacitor/core";
 import type { LocalNotificationsPlugin } from "@capacitor/local-notifications";
 import type { PluginDeviceRequest } from "@ryot-io/plugin-client-contract";
-import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
 import { Clock, DateTime, Effect } from "effect";
 
-import {
-	type AlertChannelNames,
-	AlertChannelsUnsupported,
-	platformError,
-} from "#/modules/device/service";
+import { type AlertChannelNames, platformError } from "#/modules/device/service";
 
 type NativeAlerts = Pick<
 	LocalNotificationsPlugin,
@@ -19,19 +13,13 @@ type NativeAlerts = Pick<
 	| "checkExactNotificationSetting"
 >;
 
-/** Android 7 has no notification channels, so Capacitor rejects channel calls as unavailable. */
-const channelError = (cause: unknown) =>
-	isObjectRecord(cause) && cause["code"] === ExceptionCode.Unavailable
-		? new AlertChannelsUnsupported()
-		: platformError(cause);
-
 /** Android keeps an existing channel's settings and updates only its name, so this also renames them. */
 export const createNativeAlertChannels = Effect.fn("createNativeAlertChannels")(function* (
 	platform: Pick<LocalNotificationsPlugin, "createChannel">,
 	names: AlertChannelNames,
 ) {
 	yield* Effect.tryPromise({
-		catch: channelError,
+		catch: platformError,
 		try: () =>
 			platform.createChannel({
 				importance: 4,
@@ -41,7 +29,7 @@ export const createNativeAlertChannels = Effect.fn("createNativeAlertChannels")(
 			}),
 	});
 	yield* Effect.tryPromise({
-		catch: channelError,
+		catch: platformError,
 		try: () =>
 			platform.createChannel({
 				importance: 2,
@@ -114,20 +102,14 @@ export const scheduleNativeAlert = Effect.fn("scheduleNativeAlert")(function* (
 			catch: platformError,
 			try: () => platform.checkExactNotificationSetting(),
 		})).exact_alarm === "granted";
-	let sound: string | undefined;
-	if (request.audible) {
-		sound = "default";
-	} else if (android) {
-		sound = "silent.wav";
-	}
 	const notification = {
 		id,
-		sound,
 		foreground: false,
 		body: request.body,
 		title: request.title,
 		isExactMandatory: false,
 		isExactNotification: false,
+		sound: request.audible ? "default" : undefined,
 		channelId: request.audible ? "scheduled-audible" : "scheduled-silent",
 		schedule: {
 			repeats: false,

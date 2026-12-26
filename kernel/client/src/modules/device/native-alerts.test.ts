@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 
 import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
-import { Text } from "@ryot-io/i18n/text";
 import type { PluginDeviceRequest } from "@ryot-io/plugin-client-contract";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -10,7 +9,6 @@ import { DateTime, Effect } from "effect";
 import {
 	allowExactNativeAlerts,
 	cancelNativeAlert,
-	createNativeAlertChannels,
 	scheduleNativeAlert,
 } from "#/modules/device/native-alerts";
 
@@ -52,32 +50,6 @@ it.effect(
 			);
 			expect(pending).toEqual([{ notifications: [{ id: 7 }] }]);
 			expect(delivered).toEqual([{ ids: [7] }]);
-		}),
-	testTimeout,
-);
-
-it.effect(
-	"classifies unavailable channel calls separately from other platform failures",
-	() =>
-		Effect.gen(function* () {
-			const names = { silent: Text("Silent"), audible: Text("Audible") };
-			const unavailable = yield* Effect.flip(
-				createNativeAlertChannels(
-					{
-						createChannel: () =>
-							Promise.reject(Object.assign(new Error("not available"), { code: "UNAVAILABLE" })),
-					},
-					names,
-				),
-			);
-			expect(unavailable._tag).toBe("AlertChannelsUnsupported");
-			const failed = yield* Effect.flip(
-				createNativeAlertChannels(
-					{ createChannel: () => Promise.reject(new Error("failed")) },
-					names,
-				),
-			);
-			expect(failed._tag).toBe("DevicePlatformError");
 		}),
 	testTimeout,
 );
@@ -234,7 +206,7 @@ it.effect(
 );
 
 it.effect(
-	"selects a quiet Android channel and bundled silence for pre-channel devices",
+	"sends muted Android alerts to the quiet channel without a sound",
 	() =>
 		Effect.gen(function* () {
 			const h = harness({ exact: true });
@@ -242,7 +214,7 @@ it.effect(
 				yield* scheduleNativeAlert(h.adapter, true, 7, { ...request, audible: false }, () => true),
 			).toEqual({ status: "scheduled" });
 			expect(h.calls[0]?.notifications[0]).toMatchObject({
-				sound: "silent.wav",
+				sound: undefined,
 				channelId: "scheduled-silent",
 			});
 		}),

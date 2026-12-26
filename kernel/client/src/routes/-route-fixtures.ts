@@ -66,6 +66,7 @@ import { ClientPageFreshness } from "#/modules/pages/preparation/freshness";
 import { makePluginCatalogEventsTestLayer } from "#/modules/plugins/catalog/events.test-layer";
 import { makePluginCatalog } from "#/modules/plugins/catalog/service.test-layer";
 import { ProviderAddService } from "#/modules/provider-add/service";
+import { LocalNetwork } from "#/modules/server/local-network";
 import { ServerService } from "#/modules/server/service";
 import { SetupChanges } from "#/modules/setup-changes/service";
 import type { ThemeStore } from "#/modules/theme/store";
@@ -123,6 +124,10 @@ export const catalog: PluginClientCatalog = [
 ];
 
 export const DeviceRouteStubs = Layer.mergeAll(
+	Layer.succeed(LocalNetwork, {
+		request: Effect.succeed(true),
+		needsPermission: () => Effect.succeed(false),
+	}),
 	PhotoImages.layer,
 	IosLiveActivitiesService.layer.pipe(Layer.provide(unsupportedIosLiveActivityPlatform)),
 	DeviceService.layer.pipe(

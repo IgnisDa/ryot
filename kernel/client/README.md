@@ -385,7 +385,7 @@ targets.
 
 The kernel registers the native capability with its custom bridge view controller and renders
 ActivityKit cards in the Live Activities widget extension. The iOS 16.2 feature does not change the
-app's iOS 15 minimum; Android and web are unsupported. Debug and release widget-extension identifiers
+app's iOS 16 minimum; Android and web are unsupported. Debug and release widget-extension identifiers
 are `io.ryot.app.dev.liveactivities` and `io.ryot.app.liveactivities`.
 
 The kernel derives an opaque native owner from server, user, and installation scope; native IDs never
@@ -412,8 +412,7 @@ and `allow-exact-alerts` opens the system setting, outside the device service's 
 requests carry on; the plugin then schedules its running alerts again. The app keeps
 `SCHEDULE_EXACT_ALARM`, which the person grants, instead of `USE_EXACT_ALARM`, which Google Play
 limits to alarm and calendar apps. Notifications use the white `ic_stat_ryot` mark. Revocation and
-Doze can still delay or remove alerts. Audible alerts use the system sound. `res/raw/silent.wav`
-supplies silence on Android 7, where notification channels do not exist. Web alerts require
+Doze can still delay or remove alerts. Audible alerts use the system sound. Web alerts require
 notification permission and a running host; closed-browser delivery is unsupported. No alert
 availability result replaces a plugin's persisted deadline.
 
@@ -445,6 +444,10 @@ Both platforms register only their variant's identifier as the deep-link scheme.
 `resolveDeepLinkHref` folds a custom scheme's authority into its path and accepts HTTP(S) paths;
 other schemes are ignored. Native launch URLs replace the current entry. Android hardware Back pops
 the global router history and exits only when no entry remains.
+
+Android 17 and later block connections to the local network until the person allows them. Onboarding
+asks only when a self-hosted address resolves to a private address: `LocalNetwork` explains the
+request first, then the native `LocalNetworkPlugin` shows the system prompt.
 
 On iOS, the bridge controller sizes the WebView with UIKit's keyboard layout guide. The shell and
 its iframes receive the same reduced layout height when the docked keyboard opens. In a browser the
@@ -554,7 +557,7 @@ interface locale.
   `DeviceLifecycle` renders them in the interface locale and recreates both channels at startup and
   whenever the rendered names change. A failed naming is logged and retried with the latest names
   before the next alert is scheduled, so alerts never target a missing channel. Android keeps an existing channel's user settings and updates
-  only its name. Android 7 has no channels; Capacitor reports them unavailable and naming is skipped. The unused `Default` channel that Capacitor's notification plugin creates keeps its
+  only its name. The unused `Default` channel that Capacitor's notification plugin creates keeps its
   English name.
 
 To add a locale, add its kernel catalog (see the
