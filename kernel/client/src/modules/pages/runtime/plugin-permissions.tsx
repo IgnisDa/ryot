@@ -38,6 +38,7 @@ export function deviceCapability(
 			cancel: "scheduled-alerts",
 			schedule: "scheduled-alerts",
 			"export-file": "file-sharing",
+			"allow-exact-alerts": "scheduled-alerts",
 		} as const
 	)[request.action];
 }

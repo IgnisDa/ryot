@@ -407,10 +407,15 @@ also requires a physical iOS device with the debugger detached.
 
 Android scheduling first creates an inexact alert, then upgrades through the non-prompting update
 API when exact-alarm access is available. This avoids an automatic Settings redirect if permission
-changes during scheduling. Revocation and Doze can still delay or remove alerts. Audible alerts use
-the system sound. `res/raw/silent.wav` supplies silence on Android 7, where notification channels do
-not exist. Web alerts require notification permission and a running host; closed-browser delivery is
-unsupported. No alert availability result replaces a plugin's persisted deadline.
+changes during scheduling. An alert left inexact for want of that access reports `canAllowExact`,
+and `allow-exact-alerts` opens the system setting, outside the device service's lock so other
+requests carry on; the plugin then schedules its running alerts again. The app keeps
+`SCHEDULE_EXACT_ALARM`, which the person grants, instead of `USE_EXACT_ALARM`, which Google Play
+limits to alarm and calendar apps. Notifications use the white `ic_stat_ryot` mark. Revocation and
+Doze can still delay or remove alerts. Audible alerts use the system sound. `res/raw/silent.wav`
+supplies silence on Android 7, where notification channels do not exist. Web alerts require
+notification permission and a running host; closed-browser delivery is unsupported. No alert
+availability result replaces a plugin's persisted deadline.
 
 Tracker location fields read the WebView's Geolocation API only when the person chooses "Use my
 location". iOS declares when-in-use access and Android declares coarse and fine location, which
@@ -418,11 +423,6 @@ Capacitor's WebView requests at that moment; the app never requests background l
 
 Capacitor has no variant system, so platform build configuration owns app identity.
 `capacitor.config.ts` always records production identity and must not branch on environment.
-
-|            | Debug             | Release       |
-| ---------- | ----------------- | ------------- |
-| Name       | Ryot Debug        | Ryot          |
-| Identifier | `io.ryot.app.dev` | `io.ryot.app` |
 It sets no `backgroundColor`: until the page paints, `RyotBridgeViewController` on iOS and the
 `window_background` colour resource on Android follow the phone's light or dark setting.
 
@@ -430,6 +430,11 @@ It sets no `backgroundColor`: until the page paints, `RyotBridgeViewController` 
 cannot draw behind the system bars, so Capacitor pads the window there; the `WindowColors` native
 plugin colours it with the page colour at the top and, while the phone tab bar is shown, the tab
 bar's colour at the bottom.
+
+|            | Debug             | Release       |
+| ---------- | ----------------- | ------------- |
+| Name       | Ryot Debug        | Ryot          |
+| Identifier | `io.ryot.app.dev` | `io.ryot.app` |
 | Icon       | Blue `#4dabf7`    | Orange        |
 
 iOS reads the name, bundle identifier, and icon set from per-configuration Xcode settings. Android

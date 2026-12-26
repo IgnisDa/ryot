@@ -603,6 +603,7 @@
 	"client.media.video-label": "{label} 视频 {index, number}",
 	"client.notices.alerts-inexact": "此设备的计时提醒可能延迟。此处的休息仍会准时结束。",
 	"client.notices.alerts-unavailable": "计时提醒可能不会响起，请保持此页面打开。",
+	"client.notices.allow-alerts": "允许",
 	"client.notices.cleanup-unfinished": "无法清除此设备上的草稿。",
 	"client.notices.conflict-body": "你的草稿已保留。保存不会覆盖较新的版本。",
 	"client.notices.conflict-title": "此训练已在其他位置更改",

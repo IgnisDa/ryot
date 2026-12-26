@@ -40,6 +40,7 @@ type WorkoutEditorController = {
 	readonly subscribe: (listener: () => void) => () => void;
 	readonly getSnapshot: () => WorkoutEditorControllerSnapshot;
 	readonly refreshContext: () => Effect.Effect<void, unknown>;
+	readonly allowExactAlerts: () => Effect.Effect<void, unknown>;
 	readonly start: (draft: WorkoutEditorDraft) => Effect.Effect<boolean, unknown>;
 	readonly reconcile: (expected?: ExpectedCountdowns) => Effect.Effect<void, unknown>;
 	readonly change: (transform: (draft: WorkoutEditorDraft) => WorkoutEditorDraft) => boolean;
@@ -152,6 +153,7 @@ export const createWorkoutEditorController = (
 		uploading: false,
 		timerError: undefined,
 		deviceError: undefined,
+		canAllowExactAlerts: false,
 		persistenceError: undefined,
 		...contextState(),
 	});
@@ -207,6 +209,14 @@ export const createWorkoutEditorController = (
 			}
 		}),
 	);
+
+	const allowExactAlerts = () =>
+		Effect.gen(function* () {
+			if (yield* alerts.allowExact) {
+				yield* deviceSemaphore.withPermit(Effect.sync(alerts.forgetAttempts));
+				yield* syncDevice;
+			}
+		});
 
 	const flushDraft = writeDraft.pipe(Effect.andThen(syncDevice));
 
@@ -415,6 +425,7 @@ export const createWorkoutEditorController = (
 		reconcile,
 		getSnapshot,
 		refreshContext,
+		allowExactAlerts,
 		discard: () => removeDraft(false),
 		dispose: () => {
 			disposed = true;

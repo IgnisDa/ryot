@@ -212,19 +212,22 @@ Recoverable drafts use the device storage capability directly, not `useDeviceSto
 Register an Effect with `persistence.registerFlush` to make navigation and document replacement wait
 for durable input. A failed flush keeps the document open; remove the registration on disposal.
 
-`device` accepts plugin-scoped `schedule`, `cancel`, `awake`, and `return-shortcut` actions.
-Declare the corresponding `client.capabilities` in the manifest. The host identifies the caller
-from the prepared frame, including for `haptic` and `export-file`. A device or Live Activity call
-can return `denied` when access is refused or `unsupported` when the feature is unavailable.
-Continue without the feature in either case. Keep timer deadlines in the draft, tolerate ordinary
-screen sleep, and avoid retrying a denied request on each edit.
-Scheduling takes one key, UTC deadline, bounded title/body, semantic navigation target, and audible
-flag. It reports `scheduled`, `inexact`, `denied`, or `unsupported`; cancellation removes pending and
-delivered alerts. Native IDs and authenticated scope never cross the bridge. Awake demand and haptics
-apply only to active foreground pages. Return shortcuts persist only a label and navigation target.
-Haptics use `kind: "impact"` for pickup and `kind: "selection"` for reorder drops.
-Scheduled alerts own their completion sound; callers must not duplicate it with application audio
-when scheduling reports `scheduled` or `inexact`. Muting uses a silent alert instead.
+`device` accepts plugin-scoped `schedule`, `cancel`, `allow-exact-alerts`, `awake`, and
+`return-shortcut` actions. Declare the corresponding `client.capabilities` in the manifest. The host
+identifies the caller from the prepared frame, including for `haptic` and `export-file`. A device or
+Live Activity call can return `denied` when access is refused or `unsupported` when the feature is
+unavailable. Continue without the feature in either case. Keep timer deadlines in the draft,
+tolerate ordinary screen sleep, and avoid retrying a denied request on each edit. Scheduling takes
+one key, UTC deadline, bounded title/body, semantic navigation target, and audible flag. It reports
+`scheduled`, `inexact`, `denied`, or `unsupported`; cancellation removes pending and delivered
+alerts. An `inexact` result with `canAllowExact` means the person can allow exact alerts: call
+`allow-exact-alerts` when they ask, which returns `done` or `denied` once they leave system
+settings, then schedule the pending alerts again. It needs the `scheduled-alerts` capability. Native
+IDs and authenticated scope never cross the bridge. Awake demand and haptics apply only to active
+foreground pages. Return shortcuts persist only a label and navigation target. Haptics use `kind:
+"impact"` for pickup and `kind: "selection"` for reorder drops. Scheduled alerts own their
+completion sound; callers must not duplicate it with application audio when scheduling reports
+`scheduled` or `inexact`. Muting uses a silent alert instead.
 
 `collections.reorderMembership` moves a member before/after an anchor or to the collection's start/end.
 Submit its loaded order revision and one immutable idempotency key/time. Transport retries retain that

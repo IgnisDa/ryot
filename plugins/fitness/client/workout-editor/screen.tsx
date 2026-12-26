@@ -393,6 +393,7 @@ export function WorkoutEditorScreen(props: {
 			onRetryLoad={() => actions.run(controller.load())}
 			onRetrySettings={() => actions.run(controller.refreshContext())}
 			onSaveAgain={() => actions.releaseUnconfirmed(() => actions.save())}
+			onAllowExactAlerts={() => actions.run(controller.allowExactAlerts())}
 			onDiscardUnconfirmed={() => actions.releaseUnconfirmed(() => setOverlay("discard"))}
 		/>
 	);

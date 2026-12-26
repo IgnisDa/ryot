@@ -243,14 +243,28 @@ export const createAlertSynchronizer = (host: {
 				host.updateReady((currentState) => ({
 					...currentState,
 					deviceError: undefined,
+					canAllowExactAlerts: result.canAllowExact === true,
 					alertStatus: { ...currentState.alertStatus, [timer]: result.status },
 				}));
 				alertAttempts.set(timer, wanted);
 			}
 		});
 
+	const allowExact = Effect.gen(function* () {
+		const result = yield* runDevice({ pluginId: ports.pluginId, action: "allow-exact-alerts" });
+		return result?.status === "done";
+	});
+
+	/** Makes the next synchronization schedule every running alert again. */
+	const forgetAttempts = () => {
+		alertAttempts.clear();
+		host.updateReady((current) => ({ ...current, alertStatus: {}, canAllowExactAlerts: false }));
+	};
+
 	return {
 		readNow,
+		allowExact,
+		forgetAttempts,
 		dispose: cancelTimerCallbacks,
 		synchronize: (draft: undefined | WorkoutEditorDraft, removedDraftId?: string) =>
 			Effect.gen(function* () {

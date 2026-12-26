@@ -31,7 +31,7 @@ export type AlertChannelNames = { readonly silent: Text; readonly audible: Text 
 
 type ScheduleRequest = Extract<PluginDeviceRequest, { action: "schedule" }>;
 
-class DevicePlatformError extends Schema.TaggedError<
+export class DevicePlatformError extends Schema.TaggedError<
 	DevicePlatformError,
 	{ readonly brand: unique symbol }
 >()("DevicePlatformError", { cause: Schema.Unknown }) {}
@@ -49,6 +49,7 @@ export class DevicePlatform extends Context.Service<
 		readonly haptic: (kind: PluginHapticKind) => Effect.Effect<void>;
 		readonly cancel: (id: number) => Effect.Effect<void, DevicePlatformError>;
 		readonly awake: (enabled: boolean) => Effect.Effect<void, DevicePlatformError>;
+		readonly allowExactAlerts: Effect.Effect<PluginDeviceResult, DevicePlatformError>;
 		readonly nameAlertChannels: (
 			names: AlertChannelNames,
 		) => Effect.Effect<void, DevicePlatformError | AlertChannelsUnsupported>;
@@ -64,6 +65,18 @@ export class DevicePlatform extends Context.Service<
 		) => Effect.Effect<void, DevicePlatformError, Scope.Scope>;
 	}
 >()("@ryot-io/kernel-client/modules/device/service/DevicePlatform") {}
+
+const installedOwner = (
+	contributors: PreparedClientPage["identity"]["contributors"],
+	pluginId: string,
+) => {
+	const owner = contributors.find(
+		(contributor) => contributor.kind === "plugin" && contributor.pluginId === pluginId,
+	);
+	return owner?.kind === "plugin" && owner.installationId !== null
+		? { installationId: owner.installationId }
+		: undefined;
+};
 
 export class DeviceService extends Context.Service<DeviceService>()(
 	"@ryot-io/kernel-client/modules/device/service/DeviceService",
@@ -244,6 +257,28 @@ export class DeviceService extends Context.Service<DeviceService>()(
 						yield* updateAwake();
 					}),
 				);
+			/** Outside the mutex, so other requests are not held while the person is in system settings. */
+			const allowExactAlerts = (
+				scope: ApiScope,
+				contributors: PreparedClientPage["identity"]["contributors"],
+				pluginId: string,
+				isAuthorized: () => boolean,
+			): Effect.Effect<PluginDeviceOutcome> =>
+				Effect.suspend<PluginDeviceOutcome, never, never>(() => {
+					if (
+						activeScope !== apiScopeKey(scope) ||
+						installedOwner(contributors, pluginId) === undefined
+					) {
+						return Effect.succeed({ outcome: "failure", reason: "invalid-request" } as const);
+					}
+					if (!isAuthorized()) {
+						return Effect.succeed({ outcome: "success", value: { status: "denied" } } as const);
+					}
+					return platform.allowExactAlerts.pipe(
+						Effect.map((value) => ({ value, outcome: "success" }) as const),
+						Effect.orElseSucceed(() => ({ outcome: "failure", reason: "transport" }) as const),
+					);
+				});
 			const outcome = (
 				scope: ApiScope,
 				contributors: PreparedClientPage["identity"]["contributors"],
@@ -251,8 +286,11 @@ export class DeviceService extends Context.Service<DeviceService>()(
 				active: boolean,
 				request: Exclude<PluginDeviceRequest, { action: "export-file" }>,
 				isAuthorized: () => boolean,
-			): Effect.Effect<PluginDeviceOutcome> =>
-				mutex
+			): Effect.Effect<PluginDeviceOutcome> => {
+				if (request.action === "allow-exact-alerts") {
+					return allowExactAlerts(scope, contributors, request.pluginId, isAuthorized);
+				}
+				return mutex
 					.withPermit(
 						Effect.gen(function* () {
 							yield* load;
@@ -269,11 +307,8 @@ export class DeviceService extends Context.Service<DeviceService>()(
 								}
 								return { outcome: "success", value: { status: "done" } } as const;
 							}
-							const owner = contributors.find(
-								(contributor) =>
-									contributor.kind === "plugin" && contributor.pluginId === request.pluginId,
-							);
-							if (owner?.kind !== "plugin" || owner.installationId === null) {
+							const owner = installedOwner(contributors, request.pluginId);
+							if (owner === undefined) {
 								return { outcome: "failure", reason: "invalid-request" } as const;
 							}
 							let target: undefined | PluginNavigationTarget;
@@ -366,6 +401,7 @@ export class DeviceService extends Context.Service<DeviceService>()(
 						}).pipe(Effect.uninterruptible),
 					)
 					.pipe(Effect.orElseSucceed(() => ({ outcome: "failure", reason: "transport" }) as const));
+			};
 			return {
 				start,
 				revoke,

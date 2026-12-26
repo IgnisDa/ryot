@@ -26,6 +26,7 @@ const variants = [
 		body: Schema.String.check(Schema.isMaxLength(256)),
 	}),
 	strictStruct({ ...owner, key, action: Schema.Literal("cancel") }),
+	strictStruct({ ...owner, action: Schema.Literal("allow-exact-alerts") }),
 	strictStruct({ ...owner, enabled: Schema.Boolean, action: Schema.Literal("awake") }),
 	strictStruct({ kind: PluginHapticKind, action: Schema.Literal("haptic") }),
 	strictStruct({
@@ -39,6 +40,8 @@ export const PluginDeviceRequest = Schema.Union(variants);
 export type PluginDeviceRequest = typeof PluginDeviceRequest.Type;
 
 export const PluginDeviceResult = strictStruct({
+	/** Set on an inexact alert the person can make exact with `allow-exact-alerts`. */
+	canAllowExact: Schema.optionalKey(Schema.Boolean),
 	status: Schema.Literals(["done", "scheduled", "inexact", "denied", "unsupported"]),
 });
 export type PluginDeviceResult = typeof PluginDeviceResult.Type;

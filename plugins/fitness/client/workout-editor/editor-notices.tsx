@@ -38,6 +38,7 @@ export function EditorNotices(props: {
 	readonly message: Text | undefined;
 	readonly onRetryRequest: () => void;
 	readonly onRetrySettings: () => void;
+	readonly onAllowExactAlerts: () => void;
 	readonly onRetryMeasurements: () => void;
 	readonly onDiscardUnconfirmed: () => void;
 	readonly saved: undefined | SavedEntityId;
@@ -199,7 +200,17 @@ export function EditorNotices(props: {
 				</Notice>
 			) : null}
 			{ready && Object.values(snapshot.alertStatus).includes("inexact") ? (
-				<Notice tone="warning" icon={timerIcon}>
+				<Notice
+					tone="warning"
+					icon={timerIcon}
+					action={
+						snapshot.canAllowExactAlerts ? (
+							<Button size="sm" variant="secondary" onClick={props.onAllowExactAlerts}>
+								{text("client.notices.allow-alerts")}
+							</Button>
+						) : undefined
+					}
+				>
 					{text("client.notices.alerts-inexact")}
 				</Notice>
 			) : null}

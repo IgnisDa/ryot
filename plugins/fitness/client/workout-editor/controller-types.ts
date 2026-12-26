@@ -63,6 +63,7 @@ export type WorkoutEditorControllerSnapshot =
 			readonly uploadError?: unknown;
 			readonly draft: WorkoutEditorDraft;
 			readonly persistenceError: unknown;
+			readonly canAllowExactAlerts: boolean;
 			readonly alertStatus: Readonly<Partial<Record<TimerName, PluginDeviceResult["status"]>>>;
 	  });
 

@@ -560,6 +560,7 @@
 	"client.media.video-label": "Vídeo {index, number} de {label}",
 	"client.notices.alerts-inexact": "Las alertas del temporizador pueden llegar tarde en este dispositivo. El descanso seguirá terminando a su hora aquí.",
 	"client.notices.alerts-unavailable": "Puede que los avisos del temporizador no lleguen. Mantén esta pantalla abierta.",
+	"client.notices.allow-alerts": "Permitir",
 	"client.notices.cleanup-unfinished": "No se ha podido borrar el borrador de este dispositivo.",
 	"client.notices.conflict-body": "Tu borrador se conserva. Al guardar no se sobrescribirá la versión más reciente.",
 	"client.notices.conflict-title": "Este entrenamiento ha cambiado en otro lugar",

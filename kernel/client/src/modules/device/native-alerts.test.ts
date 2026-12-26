@@ -8,6 +8,7 @@ import { it } from "@voila.dev/effect-bun-test";
 import { DateTime, Effect } from "effect";
 
 import {
+	allowExactNativeAlerts,
 	cancelNativeAlert,
 	createNativeAlertChannels,
 	scheduleNativeAlert,
@@ -112,6 +113,7 @@ it.effect(
 			const h = harness();
 			expect(yield* scheduleNativeAlert(h.adapter, true, 7, request, () => true)).toEqual({
 				status: "inexact",
+				canAllowExact: true,
 			});
 			expect(h.calls).toEqual([
 				{
@@ -149,6 +151,24 @@ it.effect(
 			});
 			expect(h.calls[0]?.notifications[0]?.isExactNotification).toBe(false);
 			expect(h.updates[0]?.notifications[0]?.isExactNotification).toBe(true);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"reports what the person chose in the exact alarm settings",
+	() =>
+		Effect.gen(function* () {
+			for (const [exact_alarm, status] of [
+				["granted", "done"],
+				["denied", "denied"],
+			] as const) {
+				expect(
+					yield* allowExactNativeAlerts({
+						changeExactNotificationSetting: () => Promise.resolve({ exact_alarm }),
+					}),
+				).toEqual({ status });
+			}
 		}),
 	testTimeout,
 );
@@ -207,6 +227,7 @@ it.effect(
 			};
 			expect(yield* scheduleNativeAlert(h.adapter, true, 7, request, () => true)).toEqual({
 				status: "inexact",
+				canAllowExact: true,
 			});
 		}),
 	testTimeout,

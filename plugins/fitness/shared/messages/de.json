@@ -560,6 +560,7 @@
 	"client.media.video-label": "{label} Video {index, number}",
 	"client.notices.alerts-inexact": "Timer-Hinweise können auf diesem Gerät verspätet eintreffen. Die Pause endet hier trotzdem pünktlich.",
 	"client.notices.alerts-unavailable": "Timer-Hinweise kommen vielleicht nicht an. Lass diesen Bildschirm geöffnet.",
+	"client.notices.allow-alerts": "Erlauben",
 	"client.notices.cleanup-unfinished": "Der Entwurf auf diesem Gerät konnte nicht gelöscht werden.",
 	"client.notices.conflict-body": "Dein Entwurf bleibt erhalten. Beim Speichern wird die neuere Version nicht überschrieben.",
 	"client.notices.conflict-title": "Dieses Training wurde anderswo geändert",

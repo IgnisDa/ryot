@@ -64,6 +64,7 @@ const harness = (initial: DeviceState = emptyDeviceState) => {
 	let delivered: undefined | ((id: number) => void);
 	let listens = 0;
 	const platform = Layer.succeed(DevicePlatform, {
+		...noopDevicePlatform,
 		nameAlertChannels: () => Effect.void,
 		cancel: (id) =>
 			Effect.sync(() => {
@@ -453,6 +454,48 @@ describe("device authority", () => {
 					yield* Fiber.join(interrupted);
 					yield* Fiber.join(leaving);
 					expect(cancelledDuringScheduling).toEqual([1]);
+				}),
+			testTimeout,
+		);
+	});
+
+	const settingsClosed = Deferred.makeUnsafe<void>();
+	layer(
+		DeviceService.layer.pipe(
+			Layer.provide(
+				Layer.succeed(DevicePlatform, {
+					...noopDevicePlatform,
+					allowExactAlerts: Effect.as(Deferred.await(settingsClosed), { status: "done" } as const),
+				}),
+			),
+			Layer.provide(makeClientStorage()),
+		),
+	)((test) => {
+		test.effect(
+			"keeps serving requests while the person is in alarm settings",
+			() =>
+				Effect.gen(function* () {
+					const service = yield* DeviceService;
+					yield* service.setScope(scope);
+					const allowing = yield* Effect.forkChild(
+						service.outcome(
+							scope,
+							contributors,
+							"frame",
+							true,
+							{ pluginId, action: "allow-exact-alerts" },
+							() => true,
+						),
+						{ startImmediately: true },
+					);
+					expect(
+						yield* service.outcome(scope, contributors, "frame", true, schedule, () => true),
+					).toEqual({ outcome: "success", value: { status: "unsupported" } });
+					yield* Deferred.succeed(settingsClosed, undefined);
+					expect(yield* Fiber.join(allowing)).toEqual({
+						outcome: "success",
+						value: { status: "done" },
+					});
 				}),
 			testTimeout,
 		);

@@ -1031,6 +1031,7 @@
 	},
 	"client.notices.alerts-inexact": "Timer alerts may arrive late on this device. Rest still ends on time here.",
 	"client.notices.alerts-unavailable": "Timer alerts may not go off. Keep this screen open.",
+	"client.notices.allow-alerts": "Allow",
 	"client.notices.cleanup-unfinished": "Couldn't clear the draft on this device.",
 	"client.notices.conflict-body": "Your draft is kept. Saving won't overwrite the newer version.",
 	"client.notices.conflict-title": "This workout changed elsewhere",

@@ -609,6 +609,7 @@
 	"client.media.video-label": "Vídeo {index, number} de {label}",
 	"client.notices.alerts-inexact": "Os alertas do temporizador podem chegar atrasados neste dispositivo. O descanso ainda termina no horário certo aqui.",
 	"client.notices.alerts-unavailable": "Os alertas do temporizador podem não tocar. Mantenha este ecrã aberto.",
+	"client.notices.allow-alerts": "Permitir",
 	"client.notices.cleanup-unfinished": "Não foi possível limpar o rascunho neste dispositivo.",
 	"client.notices.conflict-body": "Seu rascunho foi mantido. Guardar não substituirá a versão mais recente.",
 	"client.notices.conflict-title": "Este treino mudou em outro lugar",

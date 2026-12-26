@@ -2,17 +2,19 @@ import { KeepAwake } from "@capacitor-community/keep-awake";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import type { PluginDeviceResult } from "@ryot-io/plugin-client-contract";
 import { Clock, Effect, Fiber, Layer } from "effect";
 
 import { impactHaptic, selectionHaptic } from "#/modules/device/haptics";
 import { listenDeviceEvents } from "#/modules/device/listeners";
 import {
+	allowExactNativeAlerts,
 	cancelNativeAlert,
 	createNativeAlertChannels,
 	removeDeliveredNativeAlerts,
 	scheduleNativeAlert,
 } from "#/modules/device/native-alerts";
-import { DevicePlatform, platformError } from "#/modules/device/service";
+import { DevicePlatform, type DevicePlatformError, platformError } from "#/modules/device/service";
 import {
 	alertWorker,
 	closeWebAlerts,
@@ -47,6 +49,11 @@ export const DevicePlatformLive = Layer.effect(
 				native ? cancelNativeAlert(LocalNotifications, id) : Effect.sync(() => cancelWeb(id)),
 			nameAlertChannels: (names) =>
 				android ? createNativeAlertChannels(LocalNotifications, names) : Effect.void,
+			allowExactAlerts: Effect.suspend<PluginDeviceResult, DevicePlatformError, never>(() =>
+				android
+					? allowExactNativeAlerts(LocalNotifications)
+					: Effect.succeed({ status: "unsupported" } as const),
+			),
 			listen: (tap, foreground, receivedAlert) =>
 				Effect.gen(function* () {
 					yield* Effect.acquireRelease(

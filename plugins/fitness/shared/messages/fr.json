@@ -560,6 +560,7 @@
 	"client.media.video-label": "Vidéo {index, number} de {label}",
 	"client.notices.alerts-inexact": "Les alertes du minuteur peuvent arriver en retard sur cet appareil. Le repos se termine toujours à l’heure ici.",
 	"client.notices.alerts-unavailable": "Les alertes du minuteur risquent de ne pas se déclencher. Gardez cet écran ouvert.",
+	"client.notices.allow-alerts": "Autoriser",
 	"client.notices.cleanup-unfinished": "Impossible d’effacer le brouillon sur cet appareil.",
 	"client.notices.conflict-body": "Votre brouillon est conservé. L’enregistrement n’écrasera pas la version plus récente.",
 	"client.notices.conflict-title": "Cet entraînement a changé ailleurs",
