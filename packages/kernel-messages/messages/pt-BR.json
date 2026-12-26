@@ -2947,7 +2947,7 @@
 	"upgrade.label.template": "Seu modelo {name}",
 	"upgrade.reason.partial": "Status salvo. Abra o item para adicionar os detalhes que faltam.",
 	"upgrade.reason.setup": "Peça ao administrador do servidor para verificar as configurações de importação e reiniciar o servidor.",
-	"upgrade.reason.missing": "Nenhuma correspondência salva. Verifique o histórico antes de importar novamente.",
+	"upgrade.reason.missing": "Nenhuma correspondência salva. Adicione você mesmo se ainda quiser.",
 	"upgrade.reason.stopped": "A importação parou antes de salvar. Verifique as outras entradas antes de tentar novamente.",
 	"upgrade.reason.waiting": "Aguardando correspondência na importação.",
 	"upgrade.reason.unsupported": "Este recurso foi removido. Guarde o backup original.",

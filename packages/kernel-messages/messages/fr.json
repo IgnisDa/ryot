@@ -2947,7 +2947,7 @@
 	"upgrade.label.template": "Votre modèle {name}",
 	"upgrade.reason.partial": "Le statut est enregistré. Ouvrez l’élément pour ajouter les détails manquants.",
 	"upgrade.reason.setup": "Demandez à l’administrateur du serveur de vérifier les paramètres d’importation et de redémarrer le serveur.",
-	"upgrade.reason.missing": "Aucune correspondance enregistrée. Vérifiez votre historique avant de relancer l’importation.",
+	"upgrade.reason.missing": "Aucune correspondance enregistrée. Ajoutez-la vous-même si vous la voulez toujours.",
 	"upgrade.reason.stopped": "L’importation a été interrompue. Vérifiez les autres entrées avant de réessayer.",
 	"upgrade.reason.waiting": "En attente de correspondance lors de l’importation.",
 	"upgrade.reason.unsupported": "Cette fonction a été supprimée. Conservez la sauvegarde d’origine.",

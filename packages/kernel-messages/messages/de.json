@@ -2947,7 +2947,7 @@
 	"upgrade.label.template": "Deine Vorlage {name}",
 	"upgrade.reason.partial": "Der Status wurde gespeichert. Öffne den Eintrag, um die fehlenden Details zu ergänzen.",
 	"upgrade.reason.setup": "Bitte deinen Serveradministrator, die Importeinstellungen zu prüfen und den Server neu zu starten.",
-	"upgrade.reason.missing": "Kein passender Eintrag gespeichert. Prüfe vor einem erneuten Import den Verlauf.",
+	"upgrade.reason.missing": "Kein passender Eintrag gespeichert. Füge ihn selbst hinzu, wenn du ihn noch möchtest.",
 	"upgrade.reason.stopped": "Der Import endete vor dem Speichern. Prüfe vor dem erneuten Versuch die anderen Einträge.",
 	"upgrade.reason.waiting": "Warten auf die Zuordnung beim Import.",
 	"upgrade.reason.unsupported": "Diese Funktion ist nicht mehr verfügbar. Bewahre die ursprüngliche Sicherung auf.",

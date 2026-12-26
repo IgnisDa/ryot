@@ -4858,7 +4858,7 @@
 	},
 	"upgrade.reason.partial": "Your status was saved. Open the item to add the missing details manually.",
 	"upgrade.reason.setup": "Ask your server administrator to check the import settings and restart the server.",
-	"upgrade.reason.missing": "No matching entry was saved. Check your history before importing again.",
+	"upgrade.reason.missing": "No matching entry was saved. Add it yourself if you still want it.",
 	"upgrade.reason.stopped": "The import stopped before this entry was saved. Check the other entries before retrying.",
 	"upgrade.reason.waiting": "Waiting for the import to match this entry.",
 	"upgrade.reason.unsupported": "This feature is no longer supported. Keep your original backup.",

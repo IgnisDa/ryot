@@ -174,6 +174,7 @@ layer(
 								operationId: String(index),
 								category: "activity" as const,
 								userId: index === 52 ? other : userId,
+								entityId: index === 0 || index === 51 ? "parent" : null,
 							})),
 						),
 				);
@@ -220,6 +221,20 @@ layer(
 				expect(last.rows).toMatchObject([
 					{ remedy: "imports", reason: { key: "upgrade.reason.stopped" } },
 				]);
+				yield* session.run((db) =>
+					db
+						.insert(tables.entity)
+						.values({ userId, id: "parent", name: "Parent", entitySchemaSlug: "target" }),
+				);
+				yield* session.run((db) =>
+					db
+						.update(tables.upgradeOutcome)
+						.set({ reason: "missing" })
+						.where(eq(tables.upgradeOutcome.sourceId, "51")),
+				);
+				expect(
+					(yield* report.list(userId, { offset: 50, status: "attention" })).rows,
+				).toMatchObject([{ remedy: null, entityId: "parent" }]);
 				expect((yield* report.list(other, {})).totals).toEqual({
 					pending: 1,
 					omitted: 0,

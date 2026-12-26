@@ -248,6 +248,20 @@ layer(legacyDatabaseLayer("legacy_history_staging"))((test) => {
 						},
 					]);
 
+					expect(
+						yield* connection.execute(
+							`SELECT source_id, status, entity_id FROM upgrade_outcome
+							WHERE source_id IN ('seen-complete', 'seen-custom', 'seen-present')
+							ORDER BY source_id`,
+							[],
+							undefined,
+						),
+					).toEqual([
+						{ status: "pending", entity_id: "show", source_id: "seen-complete" },
+						{ status: "omitted", source_id: "seen-custom", entity_id: "custom-show" },
+						{ status: "transferred", entity_id: "show-s1e1", source_id: "seen-present" },
+					]);
+
 					yield* connection.executeRaw(buildReviewMigrationSql(mediaPluginId), []);
 					yield* migrateLegacyHistory(connection);
 					expect(yield* reconcile()).toEqual(reconciled);

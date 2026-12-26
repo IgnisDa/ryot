@@ -2947,7 +2947,7 @@
 	"upgrade.label.template": "你的模板 {name}",
 	"upgrade.reason.partial": "已保存状态。请打开条目，手动补充缺失的详情。",
 	"upgrade.reason.setup": "请让服务器管理员检查导入设置并重启服务器。",
-	"upgrade.reason.missing": "未保存匹配的记录。请先检查历史再重新导入。",
+	"upgrade.reason.missing": "未保存匹配的记录。如果仍需要，请自行添加。",
 	"upgrade.reason.stopped": "导入在保存此条记录前停止。请检查其他记录再重试。",
 	"upgrade.reason.waiting": "正在等待导入匹配此记录。",
 	"upgrade.reason.unsupported": "此功能已不再受支持。请保留原始备份。",

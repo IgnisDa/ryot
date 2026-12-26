@@ -2947,7 +2947,7 @@
 	"upgrade.label.template": "O seu modelo {name}",
 	"upgrade.reason.partial": "Estado guardado. Abra o item para adicionar os detalhes em falta.",
 	"upgrade.reason.setup": "Peça ao administrador do servidor para verificar as definições de importação e reiniciar o servidor.",
-	"upgrade.reason.missing": "Nenhuma correspondência guardada. Verifique o histórico antes de importar novamente.",
+	"upgrade.reason.missing": "Nenhuma correspondência guardada. Adicione-a manualmente se ainda a quiser.",
 	"upgrade.reason.stopped": "A importação parou antes de guardar. Verifique as outras entradas antes de tentar novamente.",
 	"upgrade.reason.waiting": "A aguardar correspondência na importação.",
 	"upgrade.reason.unsupported": "Esta funcionalidade foi removida. Guarde a cópia original.",

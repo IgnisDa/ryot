@@ -2947,7 +2947,7 @@
 	"upgrade.label.template": "Tu plantilla {name}",
 	"upgrade.reason.partial": "Se guardó el estado. Abre el elemento para añadir los detalles que faltan.",
 	"upgrade.reason.setup": "Pide al administrador del servidor que revise los ajustes de importación y reinicie el servidor.",
-	"upgrade.reason.missing": "No se guardó ninguna coincidencia. Revisa el historial antes de volver a importar.",
+	"upgrade.reason.missing": "No se guardó ninguna coincidencia. Añádela tú mismo si todavía la quieres.",
 	"upgrade.reason.stopped": "La importación se detuvo antes de guardar. Revisa las demás entradas antes de reintentar.",
 	"upgrade.reason.waiting": "Esperando una coincidencia en la importación.",
 	"upgrade.reason.unsupported": "Esta función ya no está disponible. Conserva la copia original.",

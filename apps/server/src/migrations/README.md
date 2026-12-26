@@ -252,6 +252,7 @@ memberships, library links, workouts, templates, measurements, explicit interest
 and connections. Provider cache entries, individual derived values and administrative
 diagnostics are outside these totals. An entry marked transferred can include multiple
 writes. A lost episode position on a preserved status or a lost review link needs attention.
+A watch or review with no saved record links to its parent title.
 
 Before upload, the server binds the original item and event offsets to each staged record
 using the same operation ID as Media. Pinning the import plan records the run ID. The
