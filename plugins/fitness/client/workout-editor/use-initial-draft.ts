@@ -202,7 +202,14 @@ export function useInitialDraft(input: {
 		requestBlocked,
 		requestHandled,
 		starting: startingDraft,
+		requested: prepareDraft !== undefined,
 		markStarted: () => setUseExisting(true),
+		preparing:
+			input.snapshotStatus === "empty" &&
+			prepareDraft !== undefined &&
+			!requestHandled &&
+			message === undefined &&
+			!requestBlocked,
 		existingGuard:
 			draft !== undefined &&
 			!resumesEdit &&

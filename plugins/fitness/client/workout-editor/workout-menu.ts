@@ -1,88 +1,86 @@
-import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import { formatClock, type MenuItem } from "@ryot-io/plugin-ui-sdk";
 
+import type { WorkoutEditorDraft } from "../../shared/workout-editor-draft";
 import type { FitnessText } from "../messages";
-import type { EditorOverlay } from "./editor-overlays";
+import { stopwatchSeconds } from "./timers";
+import type { EditorModel } from "./use-editor-model";
 
-export const workoutMenuItems = (input: {
-	readonly live: boolean;
-	readonly locked: boolean;
-	readonly text: FitnessText;
-	readonly stopwatch: number;
-	readonly discardLabel: Text;
-	readonly attachments: number;
-	readonly discardBlocked: boolean;
-	readonly stopwatchRunning: boolean;
-	readonly onResetStopwatch: () => void;
-	readonly onLogMeasurement: () => void;
-	readonly onToggleStopwatch: () => void;
-	readonly onOpenWorkoutMedia: () => void;
-	readonly measurementUnavailable: boolean;
-	readonly onOverlay: (overlay: EditorOverlay) => void;
-}): MenuItem[] => [
-	...(input.live
-		? [
-				{
-					key: "measurement",
-					onSelect: input.onLogMeasurement,
-					label: input.text("client.measurements.log"),
-					disabled: input.locked || input.measurementUnavailable,
-				},
-			]
-		: []),
-	{
-		key: "attachments",
-		onSelect: input.onOpenWorkoutMedia,
-		label: input.text("client.editor.attachments-count", { count: input.attachments }),
-	},
-	{
-		key: "reorder",
-		label: input.text("client.reorder.title"),
-		onSelect: () => input.onOverlay("reorder"),
-	},
-	{
-		key: "supersets",
-		label: input.text("property.supersets"),
-		onSelect: () => input.onOverlay("supersets"),
-	},
-	{
-		key: "bulk-delete",
-		label: input.text("client.editor.delete-sets"),
-		onSelect: () => input.onOverlay("bulk-delete"),
-	},
-	...(input.live
-		? [
-				{
-					key: "stopwatch",
-					disabled: input.locked,
-					onSelect: input.onToggleStopwatch,
-					label: input.text("client.timers.stopwatch-menu", {
-						time: formatClock(input.stopwatch),
-						action: input.stopwatchRunning ? "pause" : "start",
-					}),
-				},
-				...(input.stopwatch > 0 && !input.stopwatchRunning
-					? [
-							{
-								disabled: input.locked,
-								key: "reset-stopwatch",
-								onSelect: input.onResetStopwatch,
-								label: input.text("client.timers.reset-stopwatch"),
-							},
-						]
-					: []),
-				{
-					key: "preferences",
-					label: input.text("client.editor.preferences"),
-					onSelect: () => input.onOverlay("preferences"),
-				},
-			]
-		: []),
-	{
-		key: "discard",
-		destructive: true,
-		label: input.discardLabel,
-		disabled: input.discardBlocked,
-		onSelect: () => input.onOverlay("discard"),
-	},
-];
+export const workoutMenuItems = (
+	text: FitnessText,
+	{ clock, status, overlays, measurement }: EditorModel,
+	draft: WorkoutEditorDraft,
+): MenuItem[] => {
+	const stopwatch = stopwatchSeconds(draft, clock.now);
+	const running = draft.stopwatchStartedAt !== undefined;
+	return [
+		...(status.live
+			? [
+					{
+						key: "measurement",
+						onSelect: measurement.log,
+						label: text("client.measurements.log"),
+						disabled: status.locked || measurement.unavailable,
+					},
+				]
+			: []),
+		{
+			key: "attachments",
+			onSelect: () => overlays.openMedia({ kind: "workout" }),
+			label: text("client.editor.attachments-count", {
+				count: draft.images.length + draft.videos.length,
+			}),
+		},
+		{
+			key: "reorder",
+			label: text("client.reorder.title"),
+			onSelect: () => overlays.open("reorder"),
+		},
+		{
+			key: "supersets",
+			label: text("property.supersets"),
+			onSelect: () => overlays.open("supersets"),
+		},
+		{
+			key: "bulk-delete",
+			label: text("client.editor.delete-sets"),
+			onSelect: () => overlays.open("bulk-delete"),
+		},
+		...(status.live
+			? [
+					{
+						key: "stopwatch",
+						disabled: status.locked,
+						onSelect: clock.toggleStopwatch,
+						label: text("client.timers.stopwatch-menu", {
+							time: formatClock(stopwatch),
+							action: running ? "pause" : "start",
+						}),
+					},
+					...(stopwatch > 0 && !running
+						? [
+								{
+									key: "reset-stopwatch",
+									disabled: status.locked,
+									onSelect: clock.resetStopwatch,
+									label: text("client.timers.reset-stopwatch"),
+								},
+							]
+						: []),
+					{
+						key: "preferences",
+						label: text("client.editor.preferences"),
+						onSelect: () => overlays.open("preferences"),
+					},
+				]
+			: []),
+		{
+			key: "discard",
+			destructive: true,
+			disabled: status.discardBlocked,
+			onSelect: () => overlays.open("discard"),
+			label: text(
+				status.live ? "client.overlays.discard-workout" : "client.overlays.discard-changes",
+			),
+		},
+	];
+};
