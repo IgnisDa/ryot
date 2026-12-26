@@ -13,6 +13,7 @@ import { useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { useRyotMutation, useRyotQuery } from "@ryot-io/plugin-client-sdk/react";
 import {
+	ActionForm,
 	Button,
 	Checkbox,
 	DestructiveConfirmation,
@@ -398,17 +399,18 @@ function CollectionEditorForm(props: {
 		});
 
 	const busy = saveMutation.isPending || deleteMutation.isPending;
+	const title = t(
+		header === null
+			? kernelMessage("client.collections.editor.title-new")
+			: kernelMessage("client.collections.editor.title-edit", { name: header.name }),
+	);
 	return (
 		<Dialog
 			size="lg"
+			title={title}
 			dismissible={!busy}
 			onClose={props.onClose}
 			closeLabel={t(kernelMessage("client.collections.editor.close"))}
-			title={t(
-				header === null
-					? kernelMessage("client.collections.editor.title-new")
-					: kernelMessage("client.collections.editor.title-edit", { name: header.name }),
-			)}
 			footer={
 				<>
 					{header === null ? null : (
@@ -438,71 +440,80 @@ function CollectionEditorForm(props: {
 				</>
 			}
 		>
-			<fieldset disabled={busy} className="grid min-w-0 gap-4 border-0 p-0">
-				<Field
-					label={t(kernelMessage("client.collections.editor.name"))}
-					error={errors.name === undefined ? undefined : t(errors.name)}
-				>
-					{(control) => (
-						<TextField
-							{...control}
-							autoFocus
-							value={name}
-							onChange={(event) => setName(event.currentTarget.value)}
-						/>
-					)}
-				</Field>
-				<Field optional label={t(kernelMessage("client.collections.editor.description"))}>
-					{(control) => (
-						<TextArea
-							{...control}
-							rows={2}
-							value={description}
-							onChange={(event) => setDescription(event.currentTarget.value)}
-						/>
-					)}
-				</Field>
-				<section
-					className="grid gap-3"
-					aria-label={t(kernelMessage("client.collections.editor.member-fields"))}
-				>
-					<div>
-						<h3 className="text-body font-semibold text-text">
-							{t(kernelMessage("client.collections.editor.member-fields"))}
-						</h3>
-						<p className="text-label text-text-muted">
-							{t(kernelMessage("client.collections.editor.member-fields-hint"))}
-						</p>
-					</div>
-					{header !== null && header.fields === null ? (
-						<Notice tone="warning">
-							{t(kernelMessage("client.collections.editor.unsupported-fields"))}
-						</Notice>
-					) : null}
-					{drafts.map((draft, index) => (
-						<FieldDraftEditor
-							index={index}
-							draft={draft}
-							key={draft.id}
-							disabled={busy}
-							errors={errors.fields[index] ?? []}
-							onRemove={() =>
-								setDrafts((current) => current.filter((item) => item.id !== draft.id))
-							}
-							onChange={(next) =>
-								setDrafts((current) => current.map((item) => (item.id === next.id ? next : item)))
-							}
-						/>
-					))}
-					<Button
-						variant="secondary"
-						onClick={() => setDrafts((current) => [...current, newFieldDraft()])}
+			<ActionForm
+				label={title}
+				onSubmit={() => {
+					if (!busy) {
+						save();
+					}
+				}}
+			>
+				<fieldset disabled={busy} className="grid min-w-0 gap-4 border-0 p-0">
+					<Field
+						label={t(kernelMessage("client.collections.editor.name"))}
+						error={errors.name === undefined ? undefined : t(errors.name)}
 					>
-						{t(kernelMessage("client.collections.editor.add-field"))}
-					</Button>
-				</section>
-				{errors.general === undefined ? null : <Notice tone="danger">{t(errors.general)}</Notice>}
-			</fieldset>
+						{(control) => (
+							<TextField
+								{...control}
+								autoFocus
+								value={name}
+								onChange={(event) => setName(event.currentTarget.value)}
+							/>
+						)}
+					</Field>
+					<Field optional label={t(kernelMessage("client.collections.editor.description"))}>
+						{(control) => (
+							<TextArea
+								{...control}
+								rows={2}
+								value={description}
+								onChange={(event) => setDescription(event.currentTarget.value)}
+							/>
+						)}
+					</Field>
+					<section
+						className="grid gap-3"
+						aria-label={t(kernelMessage("client.collections.editor.member-fields"))}
+					>
+						<div>
+							<h3 className="text-body font-semibold text-text">
+								{t(kernelMessage("client.collections.editor.member-fields"))}
+							</h3>
+							<p className="text-label text-text-muted">
+								{t(kernelMessage("client.collections.editor.member-fields-hint"))}
+							</p>
+						</div>
+						{header !== null && header.fields === null ? (
+							<Notice tone="warning">
+								{t(kernelMessage("client.collections.editor.unsupported-fields"))}
+							</Notice>
+						) : null}
+						{drafts.map((draft, index) => (
+							<FieldDraftEditor
+								index={index}
+								draft={draft}
+								key={draft.id}
+								disabled={busy}
+								errors={errors.fields[index] ?? []}
+								onRemove={() =>
+									setDrafts((current) => current.filter((item) => item.id !== draft.id))
+								}
+								onChange={(next) =>
+									setDrafts((current) => current.map((item) => (item.id === next.id ? next : item)))
+								}
+							/>
+						))}
+						<Button
+							variant="secondary"
+							onClick={() => setDrafts((current) => [...current, newFieldDraft()])}
+						>
+							{t(kernelMessage("client.collections.editor.add-field"))}
+						</Button>
+					</section>
+					{errors.general === undefined ? null : <Notice tone="danger">{t(errors.general)}</Notice>}
+				</fieldset>
+			</ActionForm>
 			{header !== null && confirmingDelete ? (
 				<DestructiveConfirmation
 					triggerRef={deleteTrigger}

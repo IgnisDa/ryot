@@ -220,6 +220,25 @@ for (const description of ["", " Updated description "]) {
 	);
 }
 
+it.live(
+	"creates the collection when Enter is pressed in the name",
+	() =>
+		Effect.gen(function* () {
+			const view = mountEditor();
+			try {
+				const name = yield* Effect.promise(() => screen.findByRole("textbox", { name: "Name" }));
+				fireEvent.keyDown(name, { key: "Enter" });
+				yield* Effect.promise(() =>
+					waitFor(() => expect(view.outcomes).toEqual([{ saved: collectionId }])),
+				);
+				expect(view.requests).toEqual([{ fields: [], name: "Draft" }]);
+			} finally {
+				yield* Effect.promise(view.dispose);
+			}
+		}),
+	testTimeout,
+);
+
 const errors = [
 	{
 		message: "This collection changed elsewhere. Close and reopen it.",
