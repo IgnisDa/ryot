@@ -2142,7 +2142,6 @@
 	"client.route.reset-password.consequences-title": "重置密码会带来以下变化",
 	"client.route.reset-password.done-detail": "使用新密码登录以继续。",
 	"client.route.reset-password.done-title": "密码已更新",
-	"client.route.reset-password.hint": "请至少使用 {minimum, number} 个字符。",
 	"client.route.reset-password.invalid-detail": "此密码重置链接不完整。请向服务器管理员索取新链接。",
 	"client.route.reset-password.invalid-title": "无效的重置链接",
 	"client.route.reset-password.new-password": "新密码",

@@ -2069,7 +2069,6 @@
 	"client.route.reset-password.consequences-title": "Ce que change la réinitialisation de votre mot de passe",
 	"client.route.reset-password.done-detail": "Connectez-vous avec votre nouveau mot de passe pour continuer.",
 	"client.route.reset-password.done-title": "Mot de passe mis à jour",
-	"client.route.reset-password.hint": "Utilisez au moins {minimum, number} caractères.",
 	"client.route.reset-password.invalid-detail": "Ce lien de réinitialisation du mot de passe est incomplet. Demandez un nouveau lien à l’administrateur de votre serveur.",
 	"client.route.reset-password.invalid-title": "Lien de réinitialisation invalide",
 	"client.route.reset-password.new-password": "Nouveau mot de passe",

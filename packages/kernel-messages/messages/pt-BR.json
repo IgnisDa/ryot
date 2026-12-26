@@ -2121,7 +2121,6 @@
 	"client.route.reset-password.consequences-title": "O que muda ao redefinir sua senha",
 	"client.route.reset-password.done-detail": "Entre com sua nova senha para continuar.",
 	"client.route.reset-password.done-title": "Senha atualizada",
-	"client.route.reset-password.hint": "Use pelo menos {minimum, number} caracteres.",
 	"client.route.reset-password.invalid-detail": "Este link de redefinição de senha está incompleto. Peça um novo link ao administrador do servidor.",
 	"client.route.reset-password.invalid-title": "Link de redefinição inválido",
 	"client.route.reset-password.new-password": "Nova senha",

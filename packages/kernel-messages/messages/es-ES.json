@@ -2069,7 +2069,6 @@
 	"client.route.reset-password.consequences-title": "Qué cambia al restablecer tu contraseña",
 	"client.route.reset-password.done-detail": "Inicia sesión con tu nueva contraseña para continuar.",
 	"client.route.reset-password.done-title": "Contraseña actualizada",
-	"client.route.reset-password.hint": "Usa al menos {minimum, number} caracteres.",
 	"client.route.reset-password.invalid-detail": "Este enlace de restablecimiento de contraseña está incompleto. Pide un nuevo enlace al administrador del servidor.",
 	"client.route.reset-password.invalid-title": "Enlace de restablecimiento no válido",
 	"client.route.reset-password.new-password": "Nueva contraseña",

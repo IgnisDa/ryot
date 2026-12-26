@@ -2069,7 +2069,6 @@
 	"client.route.reset-password.consequences-title": "Was das Zurücksetzen deines Passworts ändert",
 	"client.route.reset-password.done-detail": "Melde dich mit deinem neuen Passwort an, um fortzufahren.",
 	"client.route.reset-password.done-title": "Passwort aktualisiert",
-	"client.route.reset-password.hint": "Verwende mindestens {minimum, number} Zeichen.",
 	"client.route.reset-password.invalid-detail": "Dieser Link zum Zurücksetzen des Passworts ist unvollständig. Bitte deinen Serveradministrator um einen neuen Link.",
 	"client.route.reset-password.invalid-title": "Ungültiger Link zum Zurücksetzen",
 	"client.route.reset-password.new-password": "Neues Passwort",

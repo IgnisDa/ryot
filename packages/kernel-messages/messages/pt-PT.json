@@ -2121,7 +2121,6 @@
 	"client.route.reset-password.consequences-title": "O que muda ao repor a sua palavra-passe",
 	"client.route.reset-password.done-detail": "Entre com sua nova palavra-passe para continuar.",
 	"client.route.reset-password.done-title": "Palavra-passe atualizada",
-	"client.route.reset-password.hint": "Use pelo menos {minimum, number} caracteres.",
 	"client.route.reset-password.invalid-detail": "Este link de reposição de palavra-passe está incompleto. Peça um novo link ao administrador do servidor.",
 	"client.route.reset-password.invalid-title": "Link de reposição inválido",
 	"client.route.reset-password.new-password": "Nova palavra-passe",

@@ -3311,10 +3311,6 @@
 	"client.route.reset-password.consequences-title": "What resetting your password changes",
 	"client.route.reset-password.done-detail": "Sign in with your new password to continue.",
 	"client.route.reset-password.done-title": "Password updated",
-	"client.route.reset-password.hint": {
-		"message": "Use at least {minimum, number} characters.",
-		"description": "{minimum} is the minimum password length."
-	},
 	"client.route.reset-password.invalid-detail": "This password reset link is incomplete. Ask your server administrator for a new link.",
 	"client.route.reset-password.invalid-title": "Invalid reset link",
 	"client.route.reset-password.new-password": "New password",
