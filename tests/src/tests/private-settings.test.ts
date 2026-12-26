@@ -1,6 +1,8 @@
 import {
+	CreateAccessLinkDocument,
 	GenerateAuthTokenDocument,
 	ProcessAccessLinkDocument,
+	RevokeAccessLinkDocument,
 	UserAccessLinksDocument,
 	UserCollectionsListDocument,
 	UserIntegrationsDocument,
@@ -66,10 +68,21 @@ describe("Private account settings", () => {
 		await expect(
 			client.request(UserAccessLinksDocument, {}, auth),
 		).rejects.toThrow("Direct account sign-in required");
+		const mutationError = allowEdits
+			? "Direct account sign-in required"
+			: "NO_USER_ID";
+		await expect(
+			client.request(
+				CreateAccessLinkDocument,
+				{ input: { name: "Shared collection" } },
+				auth,
+			),
+		).rejects.toThrow(mutationError);
+		await expect(
+			client.request(RevokeAccessLinkDocument, { accessLinkId: id }, auth),
+		).rejects.toThrow(mutationError);
 		await expect(
 			client.request(GenerateAuthTokenDocument, {}, auth),
-		).rejects.toThrow(
-			allowEdits ? "Direct account sign-in required" : "NO_USER_ID",
-		);
+		).rejects.toThrow(mutationError);
 	});
 });
