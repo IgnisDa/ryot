@@ -1,6 +1,6 @@
 import { utf8ByteLength } from "@ryot-io/ts-utils/bytes";
 import { Schema } from "effect";
-import * as ts from "typescript/unstable/ast";
+import * as ts from "typescript/ast";
 
 import { TypeScriptCompilerDiagnostic } from "../typescript/session";
 import { SANDBOX_COMPILER_LIMITS } from "./limits";

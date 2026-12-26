@@ -45,7 +45,7 @@
 		"tailwindcss": "4.3.5",
 		"testcontainers": "12.2.3",
 		"ts-pattern": "5.9.2",
-		"typescript": "7.0.2",
+		"typescript": "7.1.2",
 		"vite": "8.4.6"
 	},
 	"scripts": {
@@ -64,7 +64,7 @@
 		"check:repo": "turbo run check:repo && bun tooling/repository/duplicate-functions.ts && bun tooling/repository/unused-code.ts && fallow --only-analyses dead-code,architecture"
 	},
 	"devDependencies": {
-		"@effect/tsgo": "0.76.2",
+		"@effect/tsgo": "0.80.0",
 		"@ryot-io/workspace": "workspace:*",
 		"bun-types": "catalog:",
 		"eslint-plugin-perfectionist": "5.14.0",

@@ -1,17 +1,13 @@
 import { sortBy } from "@ryot-io/ts-utils/lodash";
 import { Effect } from "effect";
+import { isExportDeclaration, isExportSpecifier, isImportDeclaration } from "typescript/ast";
 import {
-	isExportDeclaration,
-	isExportSpecifier,
-	isImportDeclaration,
-} from "typescript/unstable/ast";
-import {
-	NodeBuilderFlags,
 	SignatureKind,
 	type Symbol as TypeScriptSymbol,
 	SymbolFlags,
 	type Type,
-} from "typescript/unstable/async";
+	TypeFormatFlags,
+} from "typescript/async";
 
 import {
 	TypeScriptProjectError,
@@ -46,8 +42,9 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 			files: { [entry]: source },
 			hostRoots: dependencies.hostRoots,
 			projectKind: "client SDK reference",
-			virtualRoot: "/__ryot_sdk_reference__",
 			tsserverPath: dependencies.tsserverPath,
+			// Beside the compiler's dependencies, so printed import types name packages, not host paths.
+			virtualRoot: `${dependencies.compilerRoot}__ryot_sdk_reference__`,
 			configuration: {
 				compilerOptions: {
 					...clientTypeScriptProject.compilerOptions,
@@ -79,7 +76,7 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 						checker.typeToString(
 							type,
 							file,
-							NodeBuilderFlags.NoTruncation | (expand ? NodeBuilderFlags.InTypeAlias : 0),
+							TypeFormatFlags.NoTruncation | (expand ? TypeFormatFlags.InTypeAlias : 0),
 						),
 					).pipe(Effect.map((text) => text.replaceAll(/import\("[^"]+"\)\./g, "")));
 				const documentation = Effect.fnUntraced(function* (symbol: TypeScriptSymbol) {
@@ -106,11 +103,6 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 						(member) =>
 							Effect.gen(function* () {
 								const value = yield* typeScriptRequest(() => checker.getTypeOfSymbol(member));
-								if (!value) {
-									return yield* new TypeScriptProjectError({
-										message: `SDK member has no type: ${member.name}`,
-									});
-								}
 								return [
 									...(yield* documentation(member)),
 									`${member.name}${member.flags & SymbolFlags.Optional ? "?" : ""}: ${yield* format(value)};`,
@@ -157,11 +149,6 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 										const type = !isType
 											? yield* typeScriptRequest(() => checker.getTypeOfSymbol(symbol))
 											: yield* typeScriptRequest(() => checker.getDeclaredTypeOfSymbol(symbol));
-										if (!type) {
-											return yield* Effect.die(
-												new Error(`SDK export has no type: ${exported.name}`),
-											);
-										}
 										const lines = [
 											...(yield* documentation(symbol)),
 											`${exported.name}: ${yield* format(type, isType)}`,
@@ -177,9 +164,7 @@ export const generateClientSdkReference = Effect.fn("generateClientSdkReference"
 												const props = yield* typeScriptRequest(() =>
 													checker.getParameterType(signature, 0),
 												);
-												if (props) {
-													lines.push(...(yield* properties(props)));
-												}
+												lines.push(...(yield* properties(props)));
 											}
 										}
 										return lines.join("\n");

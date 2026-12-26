@@ -1,5 +1,5 @@
-import { Cause, Context, Effect, Exit, Layer, Option, Schema, Semaphore } from "effect";
-import type * as ts from "typescript/unstable/ast";
+import { Cause, Context, Effect, Equal, Exit, Layer, Option, Schema, Semaphore } from "effect";
+import type * as ts from "typescript/ast";
 import {
 	API,
 	type Checker,
@@ -7,8 +7,8 @@ import {
 	DiagnosticCategory,
 	type Program,
 	type Snapshot,
-} from "typescript/unstable/async";
-import { createVirtualFileSystem, type FileSystem } from "typescript/unstable/fs";
+} from "typescript/async";
+import { createFileSystemLayer, type FileSystemCallbacks, serverFS } from "typescript/fs";
 
 export const TypeScriptCompilerDiagnostic = Schema.Struct({
 	code: Schema.String,
@@ -117,14 +117,6 @@ export type TypeScriptProjectAccess = {
 	readonly entrySourceFiles: Readonly<Record<string, ts.SourceFile>>;
 };
 
-type SessionState = {
-	readonly api: API;
-	readonly snapshot: Snapshot;
-	readonly configFile: string;
-	readonly tsserverPath: string;
-	readonly files: ReadonlyMap<string, string>;
-};
-
 type TypeScriptSessionShape = {
 	readonly check: <A, E, R>(
 		options: TypeScriptProjectOptions,
@@ -132,22 +124,33 @@ type TypeScriptSessionShape = {
 	) => Effect.Effect<A, E | TypeScriptProjectError, R>;
 };
 
-const fileChanges = (previous: ReadonlyMap<string, string>, next: ReadonlyMap<string, string>) => {
-	const changed: string[] = [];
-	const created: string[] = [];
-	for (const [path, contents] of next) {
-		const previousContents = previous.get(path);
-		if (previousContents === undefined) {
-			created.push(path);
-		} else if (previousContents !== contents) {
-			changed.push(path);
-		}
-	}
-	const deleted = [...previous.keys()].filter((path) => !next.has(path));
-	return { changed, created, deleted };
+type SessionState = {
+	readonly api: API;
+	readonly snapshot: Snapshot;
+	readonly configFile: string;
+	readonly tsserverPath: string;
+	readonly files: ReadonlyMap<string, string>;
+	readonly hostRoots: undefined | ReadonlyArray<string>;
 };
 
+const virtualFileSystem = (
+	previous: ReadonlyMap<string, string>,
+	next: ReadonlyMap<string, string>,
+) =>
+	createFileSystemLayer(
+		[...next].filter(([path, contents]) => previous.get(path) !== contents),
+		{ removedPaths: [...previous.keys()].filter((path) => !next.has(path)) },
+	);
+
 const isUnderRoot = (root: string, path: string) => path === root || path.startsWith(`${root}/`);
+
+const resolveHostFile = (path: string) => {
+	try {
+		return Bun.resolveSync(path, "/");
+	} catch {
+		return undefined;
+	}
+};
 
 const projectFiles = (options: TypeScriptProjectOptions) => {
 	const virtualPath = (path: string) => `${options.virtualRoot}/${path}`;
@@ -244,7 +247,7 @@ const inspect = <A, E, R>(
 	use: (project: TypeScriptProjectAccess) => Effect.Effect<A, E, R>,
 ) =>
 	Effect.gen(function* () {
-		const project = snapshot.getProject(configFile);
+		const project = snapshot.getConfiguredProject(configFile);
 		if (!project) {
 			return yield* new TypeScriptProjectError({
 				message: `TypeScript did not create the ${options.projectKind} project`,
@@ -283,29 +286,36 @@ const makeTypeScriptSession = (checkDependencies: boolean) =>
 		let state: undefined | SessionState;
 		let virtualRoot: string | undefined;
 		let hostRoots: undefined | ReadonlyArray<string>;
-		let virtual = createVirtualFileSystem({});
-		const isVirtualPath = (path: string) =>
-			virtualRoot !== undefined && isUnderRoot(virtualRoot, path);
+		const isUnderHostRoot = (path: string) =>
+			hostRoots === undefined || hostRoots.some((root) => isUnderRoot(root, path));
+		// The snapshot's layer answers for virtual files, so a virtual path here is a missing one.
 		const isHostPath = (path: string) =>
-			hostRoots === undefined ||
-			(!path.split("/").includes("..") && hostRoots.some((root) => isUnderRoot(root, path)));
-		// `undefined` reads the real file system; a hidden path reads as missing.
-		const lookup = <A>(path: string, virtualValue: () => A, missing: A) => {
-			if (isVirtualPath(path)) {
-				return virtualValue();
+			(virtualRoot === undefined || !isUnderRoot(virtualRoot, path)) &&
+			!path.split("/").includes("..") &&
+			isUnderHostRoot(path);
+		// A link under an allowed root can lead to a file outside all of them.
+		const isHostFile = (path: string) => {
+			if (!isHostPath(path)) {
+				return false;
 			}
-			return isHostPath(path) ? undefined : missing;
+			if (hostRoots === undefined) {
+				return true;
+			}
+			const target = resolveHostFile(path);
+			return target !== undefined && isUnderHostRoot(target);
 		};
-		const noEntries = { files: [], directories: [] };
+		const noEntries = { files: [], directories: [], symlinks: undefined };
+		// `useOS` reads the real file system, so only an allowed path may return it.
 		const fs = {
-			realpath: (path) => lookup(path, () => path, path),
-			readFile: (path) => lookup(path, () => virtual.readFile?.(path) ?? null, null),
-			fileExists: (path) => lookup(path, () => virtual.fileExists?.(path) ?? false, false),
-			directoryExists: (path) =>
-				lookup(path, () => virtual.directoryExists?.(path) ?? false, false),
-			getAccessibleEntries: (path) =>
-				lookup(path, () => virtual.getAccessibleEntries?.(path) ?? noEntries, noEntries),
-		} satisfies FileSystem;
+			stat: serverFS.fakeStat,
+			writeFile: serverFS.noop,
+			removeFile: serverFS.noop,
+			fileExists: (path) => (isHostFile(path) ? serverFS.useOS : false),
+			readFile: (path) => (isHostFile(path) ? serverFS.useOS : undefined),
+			directoryExists: (path) => (isHostPath(path) ? serverFS.useOS : false),
+			realpath: (path) => (isHostPath(path) ? serverFS.useOS : serverFS.identity),
+			getAccessibleEntries: (path) => (isHostPath(path) ? serverFS.useOS : noEntries),
+		} satisfies FileSystemCallbacks;
 		const close = Effect.suspend(() => {
 			const current = state;
 			state = undefined;
@@ -320,7 +330,12 @@ const makeTypeScriptSession = (checkDependencies: boolean) =>
 			Effect.gen(function* () {
 				const configFile = `${options.virtualRoot}/tsconfig.json`;
 				const files = projectFiles(options);
-				if (state !== undefined && state.tsserverPath !== options.tsserverPath) {
+				// A server keeps the host files it has read, so it must not outlive its host roots.
+				if (
+					state !== undefined &&
+					(state.tsserverPath !== options.tsserverPath ||
+						!Equal.equals(state.hostRoots, options.hostRoots))
+				) {
 					yield* close;
 				}
 				const previous = state;
@@ -335,25 +350,31 @@ const makeTypeScriptSession = (checkDependencies: boolean) =>
 					}));
 				virtualRoot = options.virtualRoot;
 				hostRoots = options.hostRoots;
-				virtual = createVirtualFileSystem(Object.fromEntries(files));
 				const snapshot = yield* typeScriptRequest(() =>
-					api.updateSnapshot(
-						previous === undefined
-							? { openProjects: [configFile] }
-							: {
-									fileChanges: fileChanges(previous.files, files),
-									...(previous.configFile === configFile
-										? {}
-										: { openProjects: [configFile], closeProjects: [previous.configFile] }),
-								},
-					),
+					previous === undefined
+						? api.createSnapshot({
+								openProjects: [configFile],
+								fileSystem: virtualFileSystem(new Map(), files),
+							})
+						: previous.snapshot.update({
+								fileSystem: virtualFileSystem(previous.files, files),
+								...(previous.configFile === configFile
+									? { ensurePrograms: true }
+									: { openProjects: [configFile], closeProjects: [previous.configFile] }),
+							}),
 				);
-				// The server reports changed files only against a live previous snapshot; without
-				// them the client would keep serving the previous snapshot's cached syntax trees.
-				if (previous !== undefined) {
+				// An update without changes returns the snapshot it was derived from.
+				if (previous !== undefined && previous.snapshot !== snapshot) {
 					yield* Effect.promise(() => previous.snapshot.dispose());
 				}
-				state = { api, files, snapshot, configFile, tsserverPath: options.tsserverPath };
+				state = {
+					api,
+					files,
+					snapshot,
+					configFile,
+					hostRoots: options.hostRoots,
+					tsserverPath: options.tsserverPath,
+				};
 				return yield* inspect(options, checkDependencies, snapshot, configFile, use);
 			}).pipe(
 				// A failed or interrupted server request leaves the server's state unknown, so the next

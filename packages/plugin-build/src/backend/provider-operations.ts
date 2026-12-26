@@ -1,5 +1,5 @@
 import type { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
-import * as ts from "typescript/unstable/ast";
+import * as ts from "typescript/ast";
 
 import { sandboxPropertyName as propertyName } from "./diagnostics";
 

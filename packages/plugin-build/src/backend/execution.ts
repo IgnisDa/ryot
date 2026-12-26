@@ -7,8 +7,8 @@ import { sandboxHostContracts } from "@ryot-io/plugin-backend-sdk/core";
 import { SANDBOX_SDK_INTRINSICS } from "@ryot-io/plugin-backend-sdk/intrinsics";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Effect } from "effect";
-import * as ts from "typescript/unstable/ast";
-import { SymbolFlags, type Type, TypeFlags } from "typescript/unstable/async";
+import * as ts from "typescript/ast";
+import { SymbolFlags, type Type, TypeFlags } from "typescript/async";
 
 import {
 	type TypeScriptProjectAccess,
@@ -117,7 +117,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 				return yield* typeScriptRequest(call);
 			});
 		const checkSteps = () => (steps > maximumSteps ? Effect.fail(analysisLimit()) : Effect.void);
-		const files = new Set(project.sourceFiles.map((file) => file.fileName));
+		const files = new Set(project.sourceFiles.map((file) => file.path));
 		const visited = new Set<ts.Node>();
 		const visitedReceivers = new Map<ts.Node, Set<string | boolean>>();
 		const diagnostics = new Map<string, PluginBackendCompilerDiagnostic>();
@@ -552,7 +552,7 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 						declarations.some(
 							(declaration) =>
 								declaration &&
-								files.has(declaration.getSourceFile().fileName) &&
+								files.has(declaration.getSourceFile().path) &&
 								(ts.isFunctionDeclaration(declaration) ||
 									ts.isMethodDeclaration(declaration) ||
 									ts.isVariableDeclaration(declaration) ||
@@ -568,8 +568,8 @@ export const createSandboxExecutionAnalyzer = (project: TypeScriptProjectAccess)
 						continue;
 					}
 					const signature = yield* query(() => checker.getResolvedSignature(node));
-					const parameters = signature ? yield* query(() => signature.getParameters()) : [];
-					const restIndex = signature?.hasRestParameter ? parameters.length - 1 : undefined;
+					const parameters = yield* query(() => signature.getParameters());
+					const restIndex = signature.hasRestParameter ? parameters.length - 1 : undefined;
 					const parameter =
 						parameters[restIndex !== undefined && index >= restIndex ? restIndex : index];
 					let parameterType = parameter

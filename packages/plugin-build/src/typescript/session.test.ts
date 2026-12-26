@@ -55,6 +55,9 @@ const errors = (
 		Effect.map(({ diagnostics }) => typeScriptProjectErrors(diagnostics, environmentFailure)),
 	);
 
+const leak = (specifier: string) =>
+	`import { secret } from "${specifier}";\nexport const leak: "other" = secret;`;
+
 const codes = (diagnostics: readonly TypeScriptCompilerDiagnostic[]) =>
 	diagnostics.map(({ code, file }) => `${file}:${code}`);
 
@@ -130,6 +133,90 @@ layer(Layer.merge(BunServices.layer, TypeScriptSession.layer))((test) => {
 		() =>
 			Effect.gen(function* () {
 				expect((yield* dependencyProject).diagnostics).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"reads no host file outside the allowed roots",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const path = yield* Path.Path;
+				const directory = yield* fs.realPath(
+					yield* fs.makeTempDirectoryScoped({ prefix: "ryot-typescript-" }),
+				);
+				const allowed = path.join(directory, "allowed");
+				const hidden = path.join(directory, "hidden");
+				yield* fs.makeDirectory(allowed);
+				yield* fs.makeDirectory(path.join(hidden, "types/listed"), { recursive: true });
+				yield* fs.writeFileString(
+					path.join(allowed, "value.ts"),
+					'export const value = "allowed" as const;\n',
+				);
+				yield* fs.writeFileString(
+					path.join(hidden, "secret.ts"),
+					'export const secret = "host-secret" as const;\n',
+				);
+				yield* fs.writeFileString(
+					path.join(hidden, "global.d.ts"),
+					'declare const referenced: "host-secret";\n',
+				);
+				yield* fs.writeFileString(
+					path.join(hidden, "types/listed/index.d.ts"),
+					'declare const listed: "host-secret";\n',
+				);
+				yield* fs.symlink(path.join(hidden, "secret.ts"), path.join(allowed, "link.ts"));
+				yield* fs.symlink(hidden, path.join(allowed, "links"));
+
+				const files = {
+					"mapped.ts": leak("mapped"),
+					"link.ts": leak(`${allowed}/link`),
+					"absolute.ts": leak(`${hidden}/secret`),
+					"links.ts": leak(`${allowed}/links/secret`),
+					"virtual-parent.ts": leak(`..${hidden}/secret`),
+					"listed.ts": 'export const leak: "other" = listed;',
+					"host-parent.ts": leak(`${allowed}/../hidden/secret`),
+					"allowed.ts": `import { value } from "${allowed}/value";\nexport const copy: "allowed" = value;`,
+					"referenced.ts": `/// <reference path="${hidden}/global.d.ts" />\nexport const leak: "other" = referenced;`,
+					"import-type.ts": `export const leak: "other" = secret;\ndeclare const secret: typeof import("${hidden}/secret").secret;`,
+				};
+				const configuration = {
+					compilerOptions: {
+						...compilerOptions,
+						types: ["*"],
+						typeRoots: [`${hidden}/types`],
+						paths: { mapped: [`${hidden}/secret.ts`] },
+					},
+				};
+				const sources = Object.keys(files).filter((file) => file !== "allowed.ts");
+
+				const unrestricted = yield* errors(files, { configuration });
+				expect(new Set(codes(unrestricted))).toEqual(
+					new Set(sources.map((file) => `${file}:TS2322`)),
+				);
+				expect(unrestricted.every(({ message }) => message.includes("host-secret"))).toBe(true);
+
+				const restricted = yield* errors(files, {
+					configuration,
+					hostRoots: [allowed],
+					virtualRoot: "/__ryot_restricted__",
+				});
+				expect(new Set(codes(restricted))).toEqual(
+					new Set([
+						"link.ts:TS2307",
+						"links.ts:TS2307",
+						"listed.ts:TS2304",
+						"mapped.ts:TS2307",
+						"absolute.ts:TS2307",
+						"referenced.ts:TS2304",
+						"referenced.ts:TS6053",
+						"host-parent.ts:TS2307",
+						"import-type.ts:TS2307",
+						"virtual-parent.ts:TS2307",
+					]),
+				);
+				expect(restricted.some(({ message }) => message.includes("host-secret"))).toBe(false);
 			}),
 		testTimeout,
 	);

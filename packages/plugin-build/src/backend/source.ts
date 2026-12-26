@@ -12,7 +12,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/imports";
 import { posixPath } from "@ryot-io/ts-utils/posix-path";
 import { Schema } from "effect";
-import * as ts from "typescript/unstable/ast";
+import * as ts from "typescript/ast";
 
 import {
 	inspectTypeScriptReferences,
