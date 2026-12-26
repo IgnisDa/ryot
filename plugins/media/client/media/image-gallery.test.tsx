@@ -109,6 +109,7 @@ const mountOverview = (
 		<MediaOverview
 			compact
 			safeAreaTop={0}
+			aspect="portrait"
 			relations={relationsRender}
 			isEmpty={mediaRelationsAreEmpty}
 			refreshOverview={() => undefined}

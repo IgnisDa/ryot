@@ -160,6 +160,7 @@ export function MediaDetailBody<
 									compact={props.compact}
 									overview={props.overview}
 									empty={props.overviewEmpty}
+									aspect={props.artwork.aspect}
 									isEmpty={props.overviewIsEmpty}
 									safeAreaTop={props.safeAreaTop}
 									relations={props.overviewRelations}

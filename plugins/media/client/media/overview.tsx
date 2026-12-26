@@ -107,6 +107,7 @@ function MediaRegionWatchProvidersSection(props: {
 function MediaImageGallerySection(props: {
 	readonly compact: boolean;
 	readonly safeAreaTop: number;
+	readonly aspect: EntityArtworkShape;
 	readonly media: MediaOverviewSubject;
 }) {
 	const text = useMediaMessages();
@@ -144,7 +145,12 @@ function MediaImageGallerySection(props: {
 								key={assetKey(asset)}
 								asset={imageRendition(asset, "thumbnail")}
 								fit={asset.purpose === "logo" ? "logo" : "cover"}
-								className={clsx(galleryTileAspect(asset.purpose), compact ? "h-36" : "h-54")}
+								className={clsx(
+									props.aspect === "square" && asset.purpose === "cover"
+										? "aspect-square"
+										: galleryTileAspect(asset.purpose),
+									compact ? "h-36" : "h-54",
+								)}
 							/>
 						))}
 					</Shelf>
@@ -336,6 +342,7 @@ export function MediaOverview<Overview>(props: {
 	readonly safeAreaTop: number;
 	readonly noticeTitle: LocalMessage;
 	readonly refreshStatus?: ReactNode;
+	readonly aspect: EntityArtworkShape;
 	readonly refreshOverview: () => void;
 	readonly media: MediaOverviewSubject;
 	readonly empty?: undefined | MediaStatusCopy;
@@ -370,6 +377,7 @@ export function MediaOverview<Overview>(props: {
 			{props.leading?.({ compact: props.compact })}
 			<MediaImageGallerySection
 				media={props.media}
+				aspect={props.aspect}
 				compact={props.compact}
 				safeAreaTop={props.safeAreaTop}
 			/>

@@ -153,7 +153,7 @@ export function EntityArtWell(
 			<div
 				className={clsx(
 					props.className,
-					"grid place-items-center overflow-hidden *:col-start-1 *:row-start-1",
+					"grid grid-cols-[100%] grid-rows-[100%] place-items-center overflow-hidden *:col-start-1 *:row-start-1",
 					props.fit === "logo" ? "border border-border-card bg-logo-tile" : "bg-surface-2",
 					shapeClassName(props.shape),
 				)}
