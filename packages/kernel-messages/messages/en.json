@@ -1383,6 +1383,7 @@
 		"message": "…and {count, number} more not listed here.",
 		"description": "{count} is the number of detail records left out of the shared text."
 	},
+	"client.instance-admin.migration-report.count-summary": "Count: {count}",
 	"client.instance-admin.migration-report.column.count": "Count",
 	"client.instance-admin.migration-report.column.elapsed": "Elapsed",
 	"client.instance-admin.migration-report.column.message": "Message",

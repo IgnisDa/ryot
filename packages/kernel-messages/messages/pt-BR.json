@@ -1430,6 +1430,7 @@
 	"client.instance-admin.migration-report.clipboard.code": "Código: {code}",
 	"client.instance-admin.migration-report.clipboard.heading": "Relatório de migração do Ryot — {phase}",
 	"client.instance-admin.migration-report.clipboard.remaining": "…e mais {count, number} não listados aqui.",
+	"client.instance-admin.migration-report.count-summary": "Contagem: {count}",
 	"client.instance-admin.migration-report.column.count": "Contagem",
 	"client.instance-admin.migration-report.column.elapsed": "Tempo decorrido",
 	"client.instance-admin.migration-report.column.message": "Mensagem",

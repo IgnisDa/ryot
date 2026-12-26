@@ -867,6 +867,7 @@
 	"client.instance-admin.migration-report.clipboard.code": "Código: {code}",
 	"client.instance-admin.migration-report.clipboard.heading": "Informe de migración de Ryot — {phase}",
 	"client.instance-admin.migration-report.clipboard.remaining": "…y {count, number} más que no se muestran aquí.",
+	"client.instance-admin.migration-report.count-summary": "Cantidad: {count}",
 	"client.instance-admin.migration-report.column.count": "Cantidad",
 	"client.instance-admin.migration-report.column.elapsed": "Transcurrido",
 	"client.instance-admin.migration-report.column.message": "Mensaje",

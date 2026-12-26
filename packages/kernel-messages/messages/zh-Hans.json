@@ -1443,6 +1443,7 @@
 	"client.instance-admin.migration-report.clipboard.code": "代码：{code}",
 	"client.instance-admin.migration-report.clipboard.heading": "Ryot 迁移报告 — {phase}",
 	"client.instance-admin.migration-report.clipboard.remaining": "另有 {count, number} 项未在此列出。",
+	"client.instance-admin.migration-report.count-summary": "数量：{count}",
 	"client.instance-admin.migration-report.column.count": "数量",
 	"client.instance-admin.migration-report.column.elapsed": "用时",
 	"client.instance-admin.migration-report.column.message": "消息",

@@ -67,7 +67,6 @@ export function MigrationReportView(props: {
 			</h1>
 			{entries.length > 0 && (
 				<DataTable
-					minWidth="xl"
 					data={entries}
 					columns={migrationReportColumns(t)}
 					getRowId={(entry) => String(entry.seq)}
@@ -115,93 +114,37 @@ const migrationReportColumns = (
 ): ReadonlyArray<DataTableColumn<MigrationReportEntry>> => [
 	{
 		id: "time",
-		headerClassName: "w-44",
+		headerClassName: "hidden w-44 lg:table-cell",
 		header: t(kernelMessage("client.instance-admin.migration-report.column.time")),
 	},
 	{
 		id: "severity",
-		headerClassName: "w-28",
+		headerClassName: "hidden w-28 lg:table-cell",
 		header: t(kernelMessage("client.instance-admin.migration-report.column.severity")),
 	},
 	{
 		id: "phase",
-		headerClassName: "w-52",
+		headerClassName: "hidden w-52 lg:table-cell",
 		header: t(kernelMessage("client.instance-admin.migration-report.column.phase")),
 	},
 	{
 		id: "message",
-		headerClassName: "min-w-72",
+		headerClassName: "lg:min-w-72",
 		header: t(kernelMessage("client.instance-admin.migration-report.column.message")),
 	},
 	{
 		id: "count",
 		align: "end",
+		headerClassName: "hidden lg:table-cell",
 		header: t(kernelMessage("client.instance-admin.migration-report.column.count")),
 	},
 	{
 		align: "end",
 		id: "elapsed",
+		headerClassName: "hidden lg:table-cell",
 		header: t(kernelMessage("client.instance-admin.migration-report.column.elapsed")),
 	},
 ];
-
-function MigrationReportRow(props: { readonly entry: MigrationReportEntry }) {
-	const t = useT();
-	const formatters = useFormatters();
-	const { entry } = props;
-	const [isExpanded, setIsExpanded] = useState(false);
-	const level = migrationReportLevelPresentation(entry.level);
-	const detailsId = `migration-report-details-${entry.seq}`;
-	return (
-		<>
-			<tr className="border-t border-border">
-				<td className="px-3 py-2.5 whitespace-nowrap text-text-muted">
-					{formatMigrationReportTime(formatters, entry.createdAt)}
-				</td>
-				<td className="px-3 py-2.5">
-					<span className={clsx("flex items-center gap-1.5 font-semibold", level.tone)}>
-						<AppIcon size="xs" name={level.icon} />
-						{t(level.label)}
-					</span>
-				</td>
-				<td className="px-3 py-2.5 text-text">{entry.phase}</td>
-				<td className="px-3 py-2.5 text-text">
-					{entry.code === null ? (
-						entry.message
-					) : (
-						<button
-							type="button"
-							aria-controls={detailsId}
-							aria-expanded={isExpanded}
-							className="flex w-full items-start gap-2 text-left"
-							onClick={() => setIsExpanded((expanded) => !expanded)}
-						>
-							<span className="min-w-0 flex-1">{entry.message}</span>
-							<AppIcon
-								size="sm"
-								className="mt-0.5 shrink-0 text-text-muted"
-								name={isExpanded ? "chevron-up" : "chevron-down"}
-							/>
-						</button>
-					)}
-				</td>
-				<td className="px-3 py-2.5 text-right whitespace-nowrap text-text-muted">
-					{entry.count === null ? "-" : formatters.number().format(entry.count)}
-				</td>
-				<td className="px-3 py-2.5 text-right whitespace-nowrap text-text-muted">
-					{formatMigrationReportElapsed(formatters, entry.elapsedSeconds)}
-				</td>
-			</tr>
-			{isExpanded ? (
-				<tr id={detailsId}>
-					<td colSpan={6} className="bg-surface-2">
-						<DetailList entry={entry} />
-					</td>
-				</tr>
-			) : null}
-		</>
-	);
-}
 
 function DetailList(props: { readonly entry: MigrationReportEntry }) {
 	const t = useT();
@@ -270,5 +213,76 @@ function DetailList(props: { readonly entry: MigrationReportEntry }) {
 				</ul>
 			)}
 		</div>
+	);
+}
+
+function MigrationReportRow(props: { readonly entry: MigrationReportEntry }) {
+	const t = useT();
+	const formatters = useFormatters();
+	const { entry } = props;
+	const [isExpanded, setIsExpanded] = useState(false);
+	const level = migrationReportLevelPresentation(entry.level);
+	const detailsId = `migration-report-details-${entry.seq}`;
+	const severity = (
+		<span className={clsx("flex items-center gap-1.5 font-semibold", level.tone)}>
+			<AppIcon size="xs" name={level.icon} />
+			{t(level.label)}
+		</span>
+	);
+	const count = entry.count === null ? null : formatters.number().format(entry.count);
+	return (
+		<>
+			<tr className="border-t border-border">
+				<td className="hidden px-3 py-2.5 whitespace-nowrap text-text-muted lg:table-cell">
+					{formatMigrationReportTime(formatters, entry.createdAt)}
+				</td>
+				<td className="hidden px-3 py-2.5 lg:table-cell">{severity}</td>
+				<td className="hidden px-3 py-2.5 text-text lg:table-cell">{entry.phase}</td>
+				<td className="px-3 py-2.5 text-text">
+					{entry.code === null ? (
+						entry.message
+					) : (
+						<button
+							type="button"
+							aria-controls={detailsId}
+							aria-expanded={isExpanded}
+							className="flex w-full items-start gap-2 text-left"
+							onClick={() => setIsExpanded((expanded) => !expanded)}
+						>
+							<span className="min-w-0 flex-1">{entry.message}</span>
+							<AppIcon
+								size="sm"
+								className="mt-0.5 shrink-0 text-text-muted"
+								name={isExpanded ? "chevron-up" : "chevron-down"}
+							/>
+						</button>
+					)}
+					<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 wrap-anywhere text-text-muted lg:hidden">
+						{severity}
+						<span>{entry.phase}</span>
+						{count === null ? null : (
+							<span>
+								{t(
+									kernelMessage("client.instance-admin.migration-report.count-summary", { count }),
+								)}
+							</span>
+						)}
+					</div>
+				</td>
+				<td className="hidden px-3 py-2.5 text-right whitespace-nowrap text-text-muted lg:table-cell">
+					{count ?? "-"}
+				</td>
+				<td className="hidden px-3 py-2.5 text-right whitespace-nowrap text-text-muted lg:table-cell">
+					{formatMigrationReportElapsed(formatters, entry.elapsedSeconds)}
+				</td>
+			</tr>
+			{isExpanded ? (
+				<tr id={detailsId}>
+					<td colSpan={6} className="bg-surface-2">
+						<DetailList entry={entry} />
+					</td>
+				</tr>
+			) : null}
+		</>
 	);
 }
