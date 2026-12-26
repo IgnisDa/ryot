@@ -1,7 +1,17 @@
 import type { NotificationChannelSpecifics } from "@ryot-io/contract/modules/notifications/schemas";
 import type { TextDirection } from "@ryot-io/i18n/locale";
 import type { Text } from "@ryot-io/i18n/text";
-import { Context, Duration, Effect, Layer, Match, Option, Redacted, Schema } from "effect";
+import {
+	Context,
+	Duration,
+	Effect,
+	Layer,
+	Match,
+	Option,
+	Predicate,
+	Redacted,
+	Schema,
+} from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
 import { AppConfig } from "#platform/config/service";
@@ -94,11 +104,16 @@ export class NotificationMailer extends Context.Service<NotificationMailer>()(
 				});
 				const result = yield* Effect.tryPromise({
 					try: () => transport.sendMail(input.mail),
-					catch: () =>
-						new NotificationDeliveryError({
-							outcome: "unknown",
-							message: "SMTP request outcome is unknown",
-						}),
+					catch: (cause) =>
+						Predicate.hasProperty(cause, "code") && cause.code === "EENVELOPE"
+							? new NotificationDeliveryError({
+									outcome: "failed",
+									message: "SMTP sender or recipient was refused",
+								})
+							: new NotificationDeliveryError({
+									outcome: "unknown",
+									message: "SMTP request outcome is unknown",
+								}),
 				});
 				return { accepted: result.accepted };
 			}),
