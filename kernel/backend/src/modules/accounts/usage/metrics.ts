@@ -2,6 +2,7 @@ import type { ContractRequest } from "@ryot-io/contract/client";
 import type { ImportRunStatus } from "@ryot-io/contract/modules/imports/schemas";
 import type { ManifestText } from "@ryot-io/contract/modules/plugins/manifest-text";
 import type { PluginEventSchema } from "@ryot-io/contract/modules/plugins/manifest/entity-schemas";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 
 import type { UsageOrigin, UsageWrite } from "#platform/usage";
 import type { UsageCounts, usageDay } from "#schema/tables/auth";
@@ -11,21 +12,20 @@ type Signal = Extract<UsageCommand, { kind: "signal" }>;
 export const dayMs = 86_400_000;
 export const monthOf = (day: number) => new Date(day * dayMs).toISOString().slice(0, 7);
 
-/** Stands for the kernel, whose schemas no plugin declares. */
-export const KERNEL_PACKAGE = "kernel";
 const PRIVATE = "private";
 
 type CountedSchema = {
 	readonly slug: string;
+	readonly name: ManifestText;
 	readonly eventSchemas: ReadonlyArray<
 		Pick<PluginEventSchema, "slug"> & Partial<Pick<PluginEventSchema, "history" | "eventGroup">>
 	>;
 };
 type CountedPlugin = {
 	readonly packageId: string;
+	readonly entitySchemas: ReadonlyArray<CountedSchema>;
 	readonly importSources: ReadonlyArray<{ readonly slug: string }>;
 	readonly integrationProviders: ReadonlyArray<{ readonly slug: string }>;
-	readonly entitySchemas: ReadonlyArray<CountedSchema & { readonly name: ManifestText }>;
 };
 
 /** An item's events, and whether each is counted: those only making up a larger entry are not. */
@@ -45,29 +45,23 @@ export function usageCatalog(
 	kernel: ReadonlyArray<CountedSchema>,
 	shipped: ReadonlyArray<CountedPlugin>,
 ) {
-	const schemas = shipped.flatMap(({ packageId, entitySchemas }) =>
-		entitySchemas.map((schema) => ({
-			packageId,
-			name: schema.name,
-			events: countedEvents(schema),
-			key: `${packageId}:${schema.slug}`,
-		})),
+	const schemas = [{ entitySchemas: kernel, packageId: KERNEL_NAMESPACE }, ...shipped].flatMap(
+		({ packageId, entitySchemas }) =>
+			entitySchemas.map((schema) => ({
+				packageId,
+				name: schema.name,
+				events: countedEvents(schema),
+				key: `${packageId}:${schema.slug}`,
+			})),
 	);
 	return {
 		plugins: new Set(shipped.map(({ packageId }) => packageId)),
-		kinds: schemas.flatMap(({ name, events, packageId }) =>
-			[...events.values()].includes(true) ? [{ name, packageId }] : [],
-		),
+		items: new Map(schemas.map(({ key, events }) => [key, events])),
+		kinds: schemas.map(({ name, packageId }) => ({ name, packageId })),
 		services: {
 			source: new Set(shipped.flatMap(({ importSources }) => slugs(importSources))),
 			provider: new Set(shipped.flatMap(({ integrationProviders }) => slugs(integrationProviders))),
 		},
-		items: new Map([
-			...schemas.map(({ key, events }) => [key, events] as const),
-			...kernel.map(
-				(schema) => [`${KERNEL_PACKAGE}:${schema.slug}`, countedEvents(schema)] as const,
-			),
-		]),
 	};
 }
 

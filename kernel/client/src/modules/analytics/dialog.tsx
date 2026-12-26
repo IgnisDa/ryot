@@ -1,6 +1,6 @@
 import { usageCountries } from "@ryot-io/contract/modules/account/contract";
 import { formatDisplayText } from "@ryot-io/i18n/format";
-import { stampNamespace } from "@ryot-io/i18n/message";
+import { KERNEL_NAMESPACE, stampNamespace } from "@ryot-io/i18n/message";
 import { useFormatters, useT } from "@ryot-io/i18n/react";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { Button, Dialog, Field, FieldMessage, Select } from "@ryot-io/plugin-ui-sdk";
@@ -32,16 +32,17 @@ export const useUsageChoice = (usage: Usage, status: UsageStatus) => {
 	return { choose, failed: state === "failed", saving: state === "saving" };
 };
 
-/** What the open plugins let someone track, in their own words. */
+/** What Ryot and the open plugins let someone track, in their own words. */
 const useCountedKinds = (kinds: UsageStatus["kinds"]) => {
 	const t = useT();
 	const { list } = useFormatters();
 	const { catalog } = usePluginCatalog();
 	return list().format(
-		catalog.flatMap(({ pluginId, packageId }) =>
-			kinds.flatMap((kind) =>
-				kind.packageId === packageId ? [t(stampNamespace(pluginId, kind.name))] : [],
-			),
+		[{ pluginId: KERNEL_NAMESPACE, packageId: KERNEL_NAMESPACE }, ...catalog].flatMap(
+			({ pluginId, packageId }) =>
+				kinds.flatMap((kind) =>
+					kind.packageId === packageId ? [t(stampNamespace(pluginId, kind.name))] : [],
+				),
 		),
 	);
 };

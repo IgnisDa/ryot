@@ -1,4 +1,5 @@
 import { type AuthorizationContext, isFirstPartyCredential } from "@ryot-io/contract/oauth";
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
 import { sha256Hex } from "@ryot-io/ts-utils/crypto";
 import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
@@ -12,7 +13,6 @@ import type { usageDay } from "#schema/tables/auth";
 import {
 	dailyTotals,
 	dayMs,
-	KERNEL_PACKAGE,
 	monthOf,
 	recordRun,
 	recordSignal,
@@ -70,7 +70,7 @@ export class UsageService extends Context.Service<UsageService>()(
 			const packages = new Map<string, string>();
 			const packageOf = Effect.fnUntraced(function* (pluginId: null | string) {
 				if (pluginId === null) {
-					return KERNEL_PACKAGE;
+					return KERNEL_NAMESPACE;
 				}
 				const known = packages.get(pluginId) ?? (yield* repository.shippedPackage(pluginId));
 				if (known === undefined) {

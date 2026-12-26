@@ -1,16 +1,10 @@
 import { expect, test } from "bun:test";
 
+import { KERNEL_NAMESPACE } from "@ryot-io/i18n/message";
+
 import type { UsageCounts } from "#schema/tables/auth";
 
-import {
-	dailyTotals,
-	dayMs,
-	KERNEL_PACKAGE,
-	recordRun,
-	recordSignal,
-	recordWrites,
-	usageCatalog,
-} from "./metrics";
+import { dailyTotals, dayMs, recordRun, recordSignal, recordWrites, usageCatalog } from "./metrics";
 
 const day = Date.UTC(2026, 1, 1) / dayMs;
 const row = (userId: string, offset: number, counts: UsageCounts = {}) => ({
@@ -70,7 +64,7 @@ test("sums up the first days of new accounts from the days they opened the app",
 });
 
 const catalog = usageCatalog(
-	[{ slug: "folder", eventSchemas: [{ slug: "add" }] }],
+	[{ slug: "folder", name: { key: "folder" }, eventSchemas: [{ slug: "add" }] }],
 	[
 		{
 			packageId: "acme/garden",
@@ -97,7 +91,7 @@ test("counts a kind of write once for each commit, by place and by what came nex
 		tally,
 		{
 			origin: "assistant",
-			writes: [{ event: "add", change: "added", entity: "folder", packageId: KERNEL_PACKAGE }],
+			writes: [{ event: "add", change: "added", entity: "folder", packageId: KERNEL_NAMESPACE }],
 		},
 		catalog,
 	);

@@ -22,7 +22,7 @@ import { usageCatalog } from "./metrics";
 import { UsageCatalog, UsageService } from "./service";
 
 const catalog = usageCatalog(
-	[{ slug: "folder", eventSchemas: [{ slug: "add" }] }],
+	[{ slug: "folder", name: { key: "folder" }, eventSchemas: [{ slug: "add" }] }],
 	[
 		{
 			entitySchemas: [],
