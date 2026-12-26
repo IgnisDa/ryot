@@ -114,9 +114,6 @@ it.live(
 			yield* replace.getByRole("radio", { exact: true, name: replacementName }).click();
 			yield* replace.getByRole("button", { exact: true, name: "Replace exercise" }).click();
 			const replaced = frame.getByRole("region", { exact: true, name: replacementName });
-			yield* replaced
-				.getByRole("button", { exact: true, name: `Expand ${replacementName}` })
-				.click();
 			expect(
 				yield* replaced
 					.getByRole("textbox", { exact: true, name: "Set 1 weight (kg)" })
