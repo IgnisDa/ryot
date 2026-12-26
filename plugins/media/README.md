@@ -459,7 +459,7 @@ provider says nothing, and a provider refresh fills them:
   dates, counts and lengths, without its name, artwork, description, genres or links. Its detail
   page drops the Overview tab and editing but keeps activity, progress, rating, collections and
   removal. The restriction also hides review text and spoiler flags in event properties. Editing
-  a rating leaves the hidden fields unchanged. Hidden titles and administrator reports use generic
+  a rating leaves the hidden fields unchanged. Hidden items and administrator reports use generic
   labels and omit submitted details for restricted titles.
   Related-title rails, credits, group members and suggestions exclude restricted titles,
   and discovery excludes sexual titles for every client. A title with no classification shows.

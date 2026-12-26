@@ -22,7 +22,7 @@ const toneClasses = {
 } as const;
 
 type CheckButtonProps = Omit<ComponentProps<"button">, "children" | "aria-label"> & {
-	/** What a press does, such as "Mark episode 2 watched". */
+	/** What a press does, such as "Mark step 2 done". */
 	readonly label: Text;
 	readonly done: boolean;
 	/** How far along the subject is, from 0 to 1, drawn as a ring around the check. */

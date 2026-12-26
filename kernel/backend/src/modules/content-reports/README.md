@@ -1,6 +1,6 @@
 # Content reports
 
-People can hide shared titles and report shared content to the instance administrator. On Ryot
+People can hide shared items and report shared content to the instance administrator. On Ryot
 Cloud the administrator is the Ryot team.
 
 ## Shared surfaces
@@ -26,12 +26,12 @@ follow the website's Ryo report flow instead.
   account exists. On Cloud the Ryot team handles reports. Self-hosted operators handle their own.
   Both retain open reports. The frequent job deletes reports 90 days after resolution or dismissal
   and increments totals by subject kind, reason and outcome in the same statement. This leaves
-  hiding decisions intact. Restricted clients receive placeholders for restricted titles in
-  reports and hidden lists. Reports about removed titles also omit the name and submitted details
+  hiding decisions intact. Restricted clients receive placeholders for restricted items in
+  reports and hidden lists. Reports about removed items also omit the name and submitted details
   on these clients.
-- Resolving a title report hides the title for everyone and resolves every open report about it.
+- Resolving an item report hides the item for everyone and resolves every open report about it.
   Resolving a plugin report records that the administrator acted in plugin management.
-- Assess a plugin's age suitability separately from the content classification of individual titles.
+- Assess a plugin's age suitability separately from the content classification of individual items.
 
 ## Store policies
 

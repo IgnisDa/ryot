@@ -51,7 +51,7 @@ import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_auth
 import { Route as AuthenticatedSettingsAdministrationRouteImport } from './routes/_authenticated/settings/administration'
 import { Route as AuthenticatedSettingsAssistantRouteImport } from './routes/_authenticated/settings/assistant'
 import { Route as AuthenticatedSettingsBackupsRouteImport } from './routes/_authenticated/settings/backups'
-import { Route as AuthenticatedSettingsHiddenTitlesRouteImport } from './routes/_authenticated/settings/hidden-titles'
+import { Route as AuthenticatedSettingsHiddenItemsRouteImport } from './routes/_authenticated/settings/hidden-items'
 import { Route as AuthenticatedSettingsNotificationChannelsRouteImport } from './routes/_authenticated/settings/notification-channels'
 import { Route as AuthenticatedSettingsOauthReturnRouteImport } from './routes/_authenticated/settings/oauth-return'
 import { Route as AuthenticatedSettingsPluginsRouteImport } from './routes/_authenticated/settings/plugins'
@@ -302,10 +302,10 @@ const AuthenticatedSettingsBackupsRoute =
     path: '/backups',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
-const AuthenticatedSettingsHiddenTitlesRoute =
-  AuthenticatedSettingsHiddenTitlesRouteImport.update({
-    id: '/hidden-titles',
-    path: '/hidden-titles',
+const AuthenticatedSettingsHiddenItemsRoute =
+  AuthenticatedSettingsHiddenItemsRouteImport.update({
+    id: '/hidden-items',
+    path: '/hidden-items',
     getParentRoute: () => AuthenticatedSettingsRouteRoute,
   } as any)
 const AuthenticatedSettingsNotificationChannelsRoute =
@@ -491,7 +491,7 @@ export interface FileRoutesByFullPath {
   '/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/settings/backups': typeof AuthenticatedSettingsBackupsRoute
-  '/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
+  '/settings/hidden-items': typeof AuthenticatedSettingsHiddenItemsRoute
   '/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -556,7 +556,7 @@ export interface FileRoutesByTo {
   '/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/settings/backups': typeof AuthenticatedSettingsBackupsRoute
-  '/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
+  '/settings/hidden-items': typeof AuthenticatedSettingsHiddenItemsRoute
   '/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -625,7 +625,7 @@ export interface FileRoutesById {
   '/_authenticated/settings/administration': typeof AuthenticatedSettingsAdministrationRoute
   '/_authenticated/settings/assistant': typeof AuthenticatedSettingsAssistantRoute
   '/_authenticated/settings/backups': typeof AuthenticatedSettingsBackupsRoute
-  '/_authenticated/settings/hidden-titles': typeof AuthenticatedSettingsHiddenTitlesRoute
+  '/_authenticated/settings/hidden-items': typeof AuthenticatedSettingsHiddenItemsRoute
   '/_authenticated/settings/notification-channels': typeof AuthenticatedSettingsNotificationChannelsRoute
   '/_authenticated/settings/oauth-return': typeof AuthenticatedSettingsOauthReturnRoute
   '/_authenticated/settings/plugins': typeof AuthenticatedSettingsPluginsRoute
@@ -695,7 +695,7 @@ export interface FileRouteTypes {
     | '/settings/administration'
     | '/settings/assistant'
     | '/settings/backups'
-    | '/settings/hidden-titles'
+    | '/settings/hidden-items'
     | '/settings/notification-channels'
     | '/settings/oauth-return'
     | '/settings/plugins'
@@ -760,7 +760,7 @@ export interface FileRouteTypes {
     | '/settings/administration'
     | '/settings/assistant'
     | '/settings/backups'
-    | '/settings/hidden-titles'
+    | '/settings/hidden-items'
     | '/settings/notification-channels'
     | '/settings/oauth-return'
     | '/settings/plugins'
@@ -828,7 +828,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/administration'
     | '/_authenticated/settings/assistant'
     | '/_authenticated/settings/backups'
-    | '/_authenticated/settings/hidden-titles'
+    | '/_authenticated/settings/hidden-items'
     | '/_authenticated/settings/notification-channels'
     | '/_authenticated/settings/oauth-return'
     | '/_authenticated/settings/plugins'
@@ -1176,11 +1176,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsBackupsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
-    '/_authenticated/settings/hidden-titles': {
-      id: '/_authenticated/settings/hidden-titles'
-      path: '/hidden-titles'
-      fullPath: '/settings/hidden-titles'
-      preLoaderRoute: typeof AuthenticatedSettingsHiddenTitlesRouteImport
+    '/_authenticated/settings/hidden-items': {
+      id: '/_authenticated/settings/hidden-items'
+      path: '/hidden-items'
+      fullPath: '/settings/hidden-items'
+      preLoaderRoute: typeof AuthenticatedSettingsHiddenItemsRouteImport
       parentRoute: typeof AuthenticatedSettingsRouteRoute
     }
     '/_authenticated/settings/notification-channels': {
@@ -1380,7 +1380,7 @@ interface AuthenticatedSettingsRouteRouteChildren {
   AuthenticatedSettingsAdministrationRoute: typeof AuthenticatedSettingsAdministrationRoute
   AuthenticatedSettingsAssistantRoute: typeof AuthenticatedSettingsAssistantRoute
   AuthenticatedSettingsBackupsRoute: typeof AuthenticatedSettingsBackupsRoute
-  AuthenticatedSettingsHiddenTitlesRoute: typeof AuthenticatedSettingsHiddenTitlesRoute
+  AuthenticatedSettingsHiddenItemsRoute: typeof AuthenticatedSettingsHiddenItemsRoute
   AuthenticatedSettingsNotificationChannelsRoute: typeof AuthenticatedSettingsNotificationChannelsRoute
   AuthenticatedSettingsOauthReturnRoute: typeof AuthenticatedSettingsOauthReturnRoute
   AuthenticatedSettingsPluginsRoute: typeof AuthenticatedSettingsPluginsRoute
@@ -1405,8 +1405,8 @@ const AuthenticatedSettingsRouteRouteChildren: AuthenticatedSettingsRouteRouteCh
       AuthenticatedSettingsAdministrationRoute,
     AuthenticatedSettingsAssistantRoute: AuthenticatedSettingsAssistantRoute,
     AuthenticatedSettingsBackupsRoute: AuthenticatedSettingsBackupsRoute,
-    AuthenticatedSettingsHiddenTitlesRoute:
-      AuthenticatedSettingsHiddenTitlesRoute,
+    AuthenticatedSettingsHiddenItemsRoute:
+      AuthenticatedSettingsHiddenItemsRoute,
     AuthenticatedSettingsNotificationChannelsRoute:
       AuthenticatedSettingsNotificationChannelsRoute,
     AuthenticatedSettingsOauthReturnRoute:

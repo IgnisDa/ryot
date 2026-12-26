@@ -136,7 +136,7 @@ const processingOf = (waiting: (status: "failed" | "pending") => Predicate) =>
 /**
  * The processing of the events a row reads. It checks the backlog once per event, so the events'
  * own correlated queries nest one level shallower than under the backlog, as RyotQL's depth limit
- * requires for scopes such as a show's episodes.
+ * requires for scopes such as the parts of an item.
  */
 export const projectionProcessing = (input: {
 	readonly alias: string;

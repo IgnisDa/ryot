@@ -547,7 +547,7 @@ const HistoryParam = Schema.Union([
 ]);
 export type HistoryParam = typeof HistoryParam.Type;
 
-/** What a record says happened, such as "Read to page 120". */
+/** What a record says happened, such as "Moved to shelf 4". */
 const HistorySentence = strictStruct({
 	text: ManifestText,
 	params: Schema.Record(Schema.String, HistoryParam),
@@ -612,7 +612,7 @@ export type PluginEntityUserStatePolicy = Schema.Schema.Type<typeof PluginEntity
 
 const entityEditor = <Text extends Schema.Top>(text: Text) =>
 	strictStruct({
-		/** Title of the form for a new entity, such as "New book". */
+		/** Title of the form for a new entity, such as "New plant". */
 		createTitle: Schema.optionalKey(text),
 		deletable: Schema.optional(Schema.Boolean),
 		/** Fields the form shows first, in this order. */
@@ -1453,7 +1453,7 @@ const PublishedNumbers = {
 	),
 };
 export const PluginQueryPublishing = Schema.Union([
-	/** Related items in order, such as the exercises of a routine, offered with the item they belong to. */
+	/** Related items in order, such as the steps of a recipe, offered with the item they belong to. */
 	strictStruct({
 		label: ManifestText,
 		kind: Schema.Literal("part"),

@@ -44,9 +44,9 @@ export const settingsGroups = [
 			},
 			{
 				icon: "eye-off",
-				slug: "hidden-titles",
-				path: "/settings/hidden-titles",
-				label: kernelMessage("client.settings.section.hidden-titles"),
+				slug: "hidden-items",
+				path: "/settings/hidden-items",
+				label: kernelMessage("client.settings.section.hidden-items"),
 			},
 		],
 	},

@@ -208,7 +208,7 @@
 	"client.apps.theme.system": "System",
 	"client.apps.title": {
 		"message": "Your Ryot apps",
-		"description": "Settings page where someone makes separate apps of their own out of Ryot's pages, such as one that opens straight to workouts. Not other apps connected to Ryot."
+		"description": "Settings page where someone makes separate apps of their own out of Ryot's pages, such as one that opens straight to a tracker. Not other apps connected to Ryot."
 	},
 	"client.apps.use-latest": "Use latest",
 	"client.assistant.activity.needs-answer": "Needs your answer",
@@ -842,10 +842,10 @@
 	"client.collections.field-type.text": "Text",
 	"client.collections.field-type.text-list": "List of text",
 	"client.collections.fill.submit": {
-		"message": "{count, plural, =0 {Add titles} one {Add # title} other {Add # titles}}",
-		"description": "Button that adds the chosen titles to a collection. {count} is how many are chosen."
+		"message": "{count, plural, =0 {Add items} one {Add # item} other {Add # items}}",
+		"description": "Button that adds the chosen items to a collection. {count} is how many are chosen."
 	},
-	"client.collections.fill.title": "Add titles from your library",
+	"client.collections.fill.title": "Add items from your library",
 	"client.collections.load.loading": "Loading collection…",
 	"client.collections.load.missing": "This collection no longer exists.",
 	"client.collections.load.title": "Collection",
@@ -951,19 +951,19 @@
 	"client.command-center.trackers-source": "your trackers",
 	"client.content-reports.details": "Details",
 	"client.content-reports.failed": "Couldn't send that. Try again.",
-	"client.content-reports.hidden.empty-detail": "Titles you hide from their menu appear here.",
-	"client.content-reports.hidden.empty-title": "No hidden titles",
-	"client.content-reports.hidden.load-failed": "Couldn't load hidden titles",
-	"client.content-reports.restricted": "Restricted title",
+	"client.content-reports.hidden.empty-detail": "Items you hide from their menu appear here.",
+	"client.content-reports.hidden.empty-title": "No hidden items",
+	"client.content-reports.hidden.load-failed": "Couldn't load hidden items",
+	"client.content-reports.restricted": "Restricted item",
 	"client.content-reports.hidden.show": "Show again",
-	"client.content-reports.hidden.show-failed": "Couldn't show that title again. Try again.",
+	"client.content-reports.hidden.show-failed": "Couldn't show that item again. Try again.",
 	"client.content-reports.hidden.show-name": {
 		"message": "Show {name} again",
 		"description": "Accessible label for the button that unhides a title. {name} is the title."
 	},
 	"client.content-reports.hide": "Hide from me",
 	"client.content-reports.hide-hint": "It won't appear in your library, search results, or recommendations. You can show it again from Settings.",
-	"client.content-reports.load-failed": "Couldn't load this title",
+	"client.content-reports.load-failed": "Couldn't load this item",
 	"client.content-reports.reason": "What's wrong with it?",
 	"client.content-reports.reason-required": "Choose a reason",
 	"client.content-reports.reason.hateful": "Hate or harassment",
@@ -973,8 +973,8 @@
 	"client.content-reports.reason.sexual": "Sexual content",
 	"client.content-reports.reason.violent": "Violence or gore",
 	"client.content-reports.recipient": {
-		"message": "{subject, select, plugin {Your server administrator receives this plugin's name, your reason and details, and your name and email.} title {Your server administrator receives this title, your reason and details, and your name and email.} other {Your server administrator receives this title, your reason and details, and your name and email.}}",
-		"description": "Explains who receives a content report and what it contains. {subject} is plugin or title."
+		"message": "{subject, select, plugin {Your server administrator receives this plugin's name, your reason and details, and your name and email.} item {Your server administrator receives this item, your reason and details, and your name and email.} other {Your server administrator receives this item, your reason and details, and your name and email.}}",
+		"description": "Explains who receives a content report and what it contains. {subject} is plugin or item."
 	},
 	"client.content-reports.report": "Report to your server administrator",
 	"client.content-reports.sent.description": "Your server administrator will review it.",
@@ -982,9 +982,9 @@
 	"client.content-reports.submit.both": "Hide and report",
 	"client.content-reports.submit.hide": "Hide",
 	"client.content-reports.submit.report": "Send report",
-	"client.content-reports.title.entity": "Report or hide title",
+	"client.content-reports.title.entity": "Report or hide item",
 	"client.content-reports.title.plugin": "Report plugin",
-	"client.content-reports.unavailable": "Only titles shared on this server can be reported or hidden.",
+	"client.content-reports.unavailable": "Only items shared on this server can be reported or hidden.",
 	"client.demo-protection.unavailable": "This action isn't available in the demo.",
 	"client.device.alert-channel.audible": {
 		"message": "Timer alerts",
@@ -1183,16 +1183,16 @@
 	"client.home.welcome.other": "Something else",
 	"client.imports.activity.count": {
 		"message": "{unit}: {count, number}",
-		"description": "{unit} is a label for what is counted, such as Items or Workouts, and {count} is how many are finished."
+		"description": "{unit} is a label for what is counted, such as Items or Entries, and {count} is how many are finished."
 	},
 	"client.imports.activity.of-total": {
 		"message": "{unit}: {completed, number} of {total, number}",
-		"description": "{unit} is a label for what is counted, such as Items or Workouts, {completed} is how many are finished and {total} is the expected total."
+		"description": "{unit} is a label for what is counted, such as Items or Entries, {completed} is how many are finished and {total} is the expected total."
 	},
 	"client.imports.block.account-required": "Connect your account to continue.",
 	"client.imports.block.connection-required": {
 		"message": "Connect your {label} to continue.",
-		"description": "{label} is the name of the settings field that holds the connection, such as \"AniList account\"."
+		"description": "{label} is the name of the settings field that holds the connection, such as \"Server account\"."
 	},
 	"client.imports.block.reasons": {
 		"message": "{first}{remaining, plural, =0 {} one { One more setup step is also required.} other { # more setup steps are also required.}}",
@@ -1404,7 +1404,7 @@
 	},
 	"client.instance-admin.migration-report.no-detail": "Per-record detail isn't recorded for this check.",
 	"client.instance-admin.migration-report.title": "Migration report",
-	"client.instance-admin.reports.description": "Hiding a reported title removes it for everyone on this server. Act on a reported plugin from plugin management, then mark the report resolved.",
+	"client.instance-admin.reports.description": "Hiding a reported item removes it for everyone on this server. Act on a reported plugin from plugin management, then mark the report resolved.",
 	"client.instance-admin.reports.dismiss": "Dismiss",
 	"client.instance-admin.reports.empty-title": "No reports",
 	"client.instance-admin.reports.hide": "Hide for everyone",
@@ -1425,8 +1425,8 @@
 	"client.instance-admin.reports.status.dismissed": "Dismissed",
 	"client.instance-admin.reports.status.resolved": "Resolved",
 	"client.instance-admin.reports.subject": {
-		"message": "{kind, select, plugin {Plugin · version {detail}} entity {Title · {detail}} other {Title · {detail}}}",
-		"description": "What a report is about. {kind} is plugin or entity; {detail} is the plugin version or the title's schema identifier."
+		"message": "{kind, select, plugin {Plugin · version {detail}} entity {Item · {detail}} other {Item · {detail}}}",
+		"description": "What a report is about. {kind} is plugin or entity; {detail} is the plugin version or the item's schema identifier."
 	},
 	"client.instance-admin.reports.title": "Reports",
 	"client.instance-admin.shell.back": "Back to settings",
@@ -2833,7 +2833,7 @@
 	"plugin-review.site": "Can send your data to this site",
 	"plugin-review.site-any": {
 		"message": "Any website",
-		"description": "Title of a review row for a plugin that can contact every HTTPS website, such as the hosts of podcast feeds."
+		"description": "Title of a review row for a plugin that can contact every HTTPS website, such as the hosts of news feeds."
 	},
 	"plugin-review.site-subdomains": {
 		"message": "Subdomains of {site}",
@@ -2928,7 +2928,7 @@
 	},
 	"client.permissions.consent.title": {
 		"message": "Turn on {names}?",
-		"description": "Asked before plugins may use the account. {names} is a formatted list of plugin names, such as Media and Fitness."
+		"description": "Asked before plugins may use the account. {names} is a formatted list of plugin names, such as Weather and Notes."
 	},
 	"client.provider-add.type-title": "What are you adding?",
 	"client.provider-add.filter-types": "Filter item types",
@@ -3495,7 +3495,7 @@
 		"description": "{name} is the assistant's name."
 	},
 	"client.settings.section.backups": "Backups",
-	"client.settings.section.hidden-titles": "Hidden titles",
+	"client.settings.section.hidden-items": "Hidden items",
 	"client.settings.section.import-data": "Import data",
 	"client.settings.section.integrations": "Integrations",
 	"client.settings.section.notification-channels": "Notification channels",
@@ -3697,7 +3697,7 @@
 	"common.action.try-again": "Try again",
 	"common.format.metadata": {
 		"message": "{first} · {rest}",
-		"description": "Separates short metadata parts, such as a year and a runtime. {first} is one part and {rest} the parts after it, already separated."
+		"description": "Separates short metadata parts, such as a date and a place. {first} is one part and {rest} the parts after it, already separated."
 	},
 	"common.status.deleting": "Deleting…",
 	"common.status.loading": "Loading…",
@@ -4081,7 +4081,7 @@
 	"renderer.calendar.today": "Today",
 	"renderer.calendar.toggle-failed": "Couldn't update {source}. Try again.",
 	"renderer.calendar.truncated": "Showing the first {count, number} items from {source}.",
-	"renderer.collection-detail.add-titles": "Add titles",
+	"renderer.collection-detail.add-items": "Add items",
 	"renderer.collection-detail.also-in-collection": "Also in collection",
 	"renderer.collection-detail.edit": "Edit collection",
 	"renderer.collection-detail.empty": "This collection is empty.",
@@ -4188,7 +4188,7 @@
 	"sdk.entity-editor.add-failed": "Couldn't add. Try again.",
 	"sdk.entity-editor.add-related": {
 		"message": "Add {relationship}",
-		"description": "{relationship} is the name of a kind of link, such as Authors."
+		"description": "{relationship} is the name of a kind of link, such as Tags."
 	},
 	"sdk.entity-editor.create": "Create",
 	"sdk.entity-editor.delete-detail": "Items with history or linked items can't be deleted.",
@@ -4829,15 +4829,15 @@
 	"recipe.parameter.file": "File",
 	"upgrade.label.activity": {
 		"message": "Your history of {name}",
-		"description": "A record moved in an upgrade. {name} is the item it is about, with its position, such as Dark · S1 · E2."
+		"description": "A record moved in an upgrade. {name} is the item it is about, with its position, such as Field notes · Part 2."
 	},
 	"upgrade.label.review": {
 		"message": "Your review of {name}",
-		"description": "A record moved in an upgrade. {name} is the item it is about, with its position, such as Dark · S1 · E2."
+		"description": "A record moved in an upgrade. {name} is the item it is about, with its position, such as Field notes · Part 2."
 	},
 	"upgrade.label.preferences": "Your preferences",
-	"upgrade.label.measurement": {
-		"message": "Your measurement from {date, date, medium}",
+	"upgrade.label.entry": {
+		"message": "Your entry from {date, date, medium}",
 		"description": "A record moved in an upgrade. {date} is when it was taken."
 	},
 	"upgrade.label.session": {
