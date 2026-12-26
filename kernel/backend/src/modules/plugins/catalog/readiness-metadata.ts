@@ -2,6 +2,7 @@ import type { IngestionReadinessMetadata } from "@ryot-io/contract/modules/plugi
 import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
 import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
 import { parsePropertyValuesSafe } from "@ryot-io/contract/schema/property-values";
+import { stampNamespace } from "@ryot-io/i18n/message";
 
 export const availablePluginConfigKeys = (
 	configSchema: PropertySchema<unknown>,
@@ -36,6 +37,7 @@ export const availablePluginConfigKeys = (
 };
 
 export const ingestionReadinessMetadata = (
+	pluginId: string,
 	manifest: Pick<PluginManifest, "scripts" | "workflows" | "configSchema"> & {
 		readonly oauthProviders?: null | PluginManifest["oauthProviders"];
 	},
@@ -49,6 +51,12 @@ export const ingestionReadinessMetadata = (
 			clientIdConfigKey,
 			clientSecretConfigKey,
 		}),
+	),
+	configLabels: Object.fromEntries(
+		Object.entries(manifest.configSchema.fields).map(([key, { label }]) => [
+			key,
+			"namespace" in label ? label : stampNamespace(pluginId, label),
+		]),
 	),
 	availableConfigKeys: [
 		...new Set([

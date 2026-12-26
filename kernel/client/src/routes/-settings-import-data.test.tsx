@@ -264,6 +264,7 @@ describe("import data list", () => {
 						},
 					},
 					readinessMetadata: {
+						configLabels: {},
 						oauthProviders: [],
 						availableConfigKeys: [],
 						workflows: [{ slug: "import", scriptSlug: "root" }],
@@ -360,6 +361,7 @@ describe("import data list", () => {
 								...conditional,
 								readinessMetadata: {
 									...conditional.readinessMetadata,
+									configLabels: {},
 									availableConfigKeys: ["TOKEN"],
 								},
 							}

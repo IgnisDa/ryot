@@ -126,13 +126,13 @@ const setupStepMessage = (
 	}
 	return paired === undefined
 		? kernelMessage("client.imports.block.setting-required", {
-				key: reason.key,
 				scope: scope ?? "none",
+				key: reason.label ?? reason.key,
 			})
 		: kernelMessage("client.imports.block.settings-required", {
-				first: reason.key,
-				second: paired.key,
 				scope: scope ?? "none",
+				first: reason.label ?? reason.key,
+				second: paired.label ?? paired.key,
 			});
 };
 

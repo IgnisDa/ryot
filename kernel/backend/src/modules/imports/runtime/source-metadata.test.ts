@@ -70,6 +70,7 @@ const registeredSource = (overrides: Partial<UploadSource> = {}): UploadSource =
 		},
 	},
 	readinessMetadata: {
+		configLabels: {},
 		oauthProviders: [],
 		workflows: [{ slug: "nu-import", scriptSlug: "nu-script" }],
 		availableConfigKeys: overrides.configuredPluginConfigKeys ?? [],

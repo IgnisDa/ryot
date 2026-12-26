@@ -98,6 +98,9 @@ const configReadinessPackage = (slug: string) => {
 	};
 };
 
+const tokenLabel = (namespace: string) => ({ namespace, key: "test.token" });
+const clientLabel = (namespace: string, key: string) => ({ namespace, key: `test.${key}` });
+
 layer(services)((test) => {
 	for (const scope of ["system", "user"] as const) {
 		test.effect(
@@ -116,10 +119,10 @@ layer(services)((test) => {
 						installationId: installed.installation.id,
 					};
 					expect((yield* service.evaluateImport(input)).readiness.blockReasons).toEqual([
-						{ key: "token", code: "configuration-required" },
+						{ key: "token", code: "configuration-required", label: tokenLabel(installed.pluginId) },
 					]);
 					expect((yield* service.evaluateIntegration(input)).readiness.blockReasons).toEqual([
-						{ key: "token", code: "configuration-required" },
+						{ key: "token", code: "configuration-required", label: tokenLabel(installed.pluginId) },
 					]);
 					const configs = yield* PluginConfigRevisions;
 					const configId = yield* configs.create({
@@ -234,7 +237,7 @@ layer(services)((test) => {
 				const imported = yield* service.evaluateImport(input);
 				const integrated = yield* service.evaluateIntegration(input);
 				expect(imported.readiness.blockReasons).toEqual([
-					{ key: "token", code: "configuration-required" },
+					{ key: "token", code: "configuration-required", label: tokenLabel(installed.pluginId) },
 				]);
 				expect(integrated.readiness.blockReasons).toEqual(imported.readiness.blockReasons);
 				expect(imported.source.readinessMetadata.availableConfigKeys).toEqual([
@@ -453,7 +456,9 @@ layer(services)((test) => {
 				expect(
 					(yield* service.evaluateIntegration({ ...input, settings: { mode: "api" } })).readiness
 						.blockReasons,
-				).toEqual([{ key: "token", code: "configuration-required" }]);
+				).toEqual([
+					{ key: "token", code: "configuration-required", label: tokenLabel(installed.pluginId) },
+				]);
 				assert(selected.readiness.plan);
 				expect(
 					(yield* Effect.flip(
@@ -555,7 +560,9 @@ layer(services)((test) => {
 				expect(
 					(yield* service.evaluateImport({ ...input, settings: { mode: "user" } })).readiness
 						.blockReasons,
-				).toEqual([{ key: "token", code: "configuration-required" }]);
+				).toEqual([
+					{ key: "token", code: "configuration-required", label: tokenLabel(installed.pluginId) },
+				]);
 				expect(
 					(yield* Effect.flip(
 						service.evaluateImport({
@@ -660,8 +667,16 @@ layer(services)((test) => {
 					);
 				expect(blocked.readiness.blockReasons).toEqual([
 					{ key: "account", code: "connection-required" },
-					{ key: "clientId", code: "oauth-client-required" },
-					{ key: "clientSecret", code: "oauth-client-required" },
+					{
+						key: "clientId",
+						code: "oauth-client-required",
+						label: clientLabel(installed.pluginId, "client-id"),
+					},
+					{
+						key: "clientSecret",
+						code: "oauth-client-required",
+						label: clientLabel(installed.pluginId, "client-secret"),
+					},
 				]);
 				const configured = yield* (yield* PluginInstallationRepository).updateState({
 					sortOrder: 0,
@@ -728,7 +743,11 @@ layer(services)((test) => {
 				});
 				const emptyClient = yield* service.evaluateIntegration(inputWithConnection);
 				expect(emptyClient.readiness.blockReasons).toEqual([
-					{ key: "clientId", code: "oauth-client-required" },
+					{
+						key: "clientId",
+						code: "oauth-client-required",
+						label: clientLabel(installed.pluginId, "client-id"),
+					},
 				]);
 				expect(emptyClient.source.readinessMetadata.availableConfigKeys).toEqual([
 					"clientSecret",

@@ -22,8 +22,10 @@ it("does not replace an empty configured OAuth client value with a schema defaul
 		clientSecret: "secret",
 	});
 	expect(keys).toEqual(["clientSecret"]);
-	expect(ingestionReadinessMetadata(manifest, keys, true).availableConfigKeys).toEqual([
+	expect(ingestionReadinessMetadata("plugin", manifest, keys, true).availableConfigKeys).toEqual([
 		"clientSecret",
 	]);
-	expect(ingestionReadinessMetadata(manifest, [], false).availableConfigKeys).toEqual(["clientId"]);
+	expect(ingestionReadinessMetadata("plugin", manifest, [], false).availableConfigKeys).toEqual([
+		"clientId",
+	]);
 });

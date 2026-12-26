@@ -140,6 +140,7 @@ const blockedProvider: IntegrationProviderItem = {
 	pluginScope: "user",
 	readinessMetadata: {
 		workflows: [],
+		configLabels: {},
 		oauthProviders: [],
 		availableConfigKeys: [],
 		scripts: [
@@ -426,6 +427,7 @@ describe("integrations list", () => {
 					},
 					readinessMetadata: {
 						workflows: [],
+						configLabels: {},
 						availableConfigKeys: ["CLIENT_ID", "CLIENT_SECRET"],
 						oauthProviders: [
 							{

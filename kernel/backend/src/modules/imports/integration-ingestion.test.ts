@@ -250,6 +250,7 @@ const runCase = (
 								readinessMetadata: {
 									scripts: [],
 									workflows: [],
+									configLabels: {},
 									oauthProviders: [],
 									availableConfigKeys: [],
 								},

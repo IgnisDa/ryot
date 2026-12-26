@@ -174,6 +174,7 @@ export class SourceCatalog extends Context.Service<SourceCatalog>()(
 							...(plan ? { plan } : {}),
 							reference: { slug: row.slug, owner: definitionOwner(pluginId) },
 							readinessMetadata: ingestionReadinessMetadata(
+								pluginId,
 								sections,
 								row.configuredKeys,
 								configRevisionId !== null,

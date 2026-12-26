@@ -1,3 +1,4 @@
+import { Message } from "@ryot-io/i18n/message";
 import { compareCodeUnits } from "@ryot-io/ts-utils/order";
 import { Schema } from "effect";
 
@@ -11,6 +12,7 @@ import { PluginOAuthProvider } from "./manifest";
 
 export const IngestionReadinessMetadata = Schema.Struct({
 	availableConfigKeys: Schema.Array(Schema.String),
+	configLabels: Schema.Record(Schema.String, Message),
 	workflows: Schema.Array(Schema.Struct({ slug: Schema.String, scriptSlug: Schema.String })),
 	scripts: Schema.Array(
 		Schema.Struct({ slug: Schema.String, ...SandboxSourceExecutionMetadata.fields }),
@@ -73,9 +75,13 @@ export const evaluateIngestionReadiness = (input: {
 	const reasons = new Map<string, IngestionBlockReason>();
 	const add = (reason: IngestionBlockReason) => reasons.set(`${reason.code}:${reason.key}`, reason);
 	const available = new Set(input.metadata.availableConfigKeys);
+	const addMissing = (key: string, code: "oauth-client-required" | "configuration-required") => {
+		const label = input.metadata.configLabels[key];
+		add({ key, code, ...(label === undefined ? {} : { label }) });
+	};
 	for (const key of configKeys) {
 		if (!available.has(key)) {
-			add({ key, code: "configuration-required" });
+			addMissing(key, "configuration-required");
 		}
 	}
 	for (const field of connectionFields) {
@@ -98,7 +104,7 @@ export const evaluateIngestionReadiness = (input: {
 		}
 		for (const key of [provider.clientIdConfigKey, provider.clientSecretConfigKey]) {
 			if (!available.has(key)) {
-				add({ key, code: "oauth-client-required" });
+				addMissing(key, "oauth-client-required");
 			}
 		}
 		if (settings !== undefined && !input.connectedFields?.includes(field)) {
