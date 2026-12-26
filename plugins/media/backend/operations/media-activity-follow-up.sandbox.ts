@@ -143,13 +143,22 @@ const laterActivity = (
 		if (first === undefined) {
 			return [];
 		}
-		const progress = yield* Effect.forEach(finished, ({ id, entityId, occurredAt: until }) =>
-			loadLaterProgress(host, { until, entityId, finishId: id, finishedOn: occurredAt }),
+		const finishIds = finished.map(({ id }) => id);
+		const ends = [...new Set(finished.map((finish) => finish.occurredAt))].sort();
+		const progress = yield* Effect.forEach(ends, (until) =>
+			loadLaterProgress(host, {
+				until,
+				finishIds,
+				finishedOn: occurredAt,
+				entityIds: finished
+					.filter((finish) => finish.occurredAt === until)
+					.map(({ entityId }) => entityId),
+			}),
 		);
 		const backlog = yield* loadLaterBacklog(host, {
-			eventId: first.id,
+			eventIds: finishIds,
 			loggedAt: occurredAt,
-			until: first.occurredAt,
+			until: ends.at(-1) ?? first.occurredAt,
 			titleId: first.sessionEntityId ?? first.entityId,
 			entityIds: finished.map(({ entityId }) => entityId),
 		});

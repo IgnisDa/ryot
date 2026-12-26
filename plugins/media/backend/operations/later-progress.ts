@@ -9,9 +9,9 @@ import {
 	exists,
 	gt,
 	gte,
+	inArray,
 	literal,
 	lte,
-	neq,
 	not,
 	parameters,
 	propertyText,
@@ -44,17 +44,27 @@ const laterProgressRecipe = (() => {
 				description: "Where the run ended before",
 				label: catalogMessage("query-parameter.until"),
 			},
-			entityId: {
-				type: "string",
+			entityIds: {
+				type: "array",
 				validation: { required: true },
-				label: catalogMessage("query-parameter.entity"),
-				description: "Title or episode that was finished",
+				label: catalogMessage("query-parameter.ids"),
+				description: "Titles or episodes that were finished",
+				items: {
+					type: "string",
+					description: "Selected ID",
+					label: catalogMessage("query-parameter.id"),
+				},
 			},
-			finishId: {
-				type: "string",
+			finishIds: {
+				type: "array",
 				validation: { required: true },
-				label: catalogMessage("query-parameter.id"),
-				description: "Completion being moved, or empty for a new one",
+				label: catalogMessage("query-parameter.ids"),
+				description: "Completions being moved, none for new ones",
+				items: {
+					type: "string",
+					description: "Selected ID",
+					label: catalogMessage("query-parameter.id"),
+				},
 			},
 		},
 	});
@@ -76,7 +86,7 @@ const laterProgressRecipe = (() => {
 					),
 				},
 				where: and(
-					eq(column(event, "entityId"), args.value("entityId")),
+					inArray(column(event, "entityId"), args.list("entityIds")),
 					schemaOwnerPredicate(event, "eventSchemaPluginId", { kind: "self" }),
 					eq(column(event, "eventSchemaSlug"), literal("progress")),
 					gt(column(event, "occurredAt"), args.value("finishedOn")),
@@ -87,7 +97,7 @@ const laterProgressRecipe = (() => {
 								eq(column(boundary, "entityId"), column(event, "entityId")),
 								eq(column(boundary, "eventSchemaPluginId"), column(event, "eventSchemaPluginId")),
 								eventSlugIsOneOf(boundary, ["complete", "list-state"]),
-								neq(column(boundary, "id"), args.value("finishId")),
+								not(inArray(column(boundary, "id"), args.list("finishIds"))),
 								gte(column(boundary, "occurredAt"), column(event, "occurredAt")),
 								lte(column(boundary, "occurredAt"), args.value("until")),
 							),
@@ -99,21 +109,21 @@ const laterProgressRecipe = (() => {
 	});
 })();
 
-/** A finish keeps its run closed: progress of that run dated after it moves to when it ended. */
+/** A finish keeps its run closed: progress of the runs that ended at `until` moves with their end. */
 export const loadLaterProgress = (
 	host: Pick<ScriptHost, "executeRyotql">,
 	input: {
 		readonly until: string;
-		readonly entityId: string;
-		readonly finishId?: string;
 		readonly finishedOn: string;
+		readonly entityIds: readonly string[];
+		readonly finishIds?: readonly string[];
 	},
 ): Effect.Effect<readonly MovedActivity[], unknown> =>
 	readAllPages((after) =>
 		executeRyotqlRecipe(
 			host.executeRyotql,
 			laterProgressRecipe,
-			{ ...input, finishId: input.finishId ?? "" },
+			{ ...input, finishIds: input.finishIds ?? [] },
 			{ pages: { progress: { after } } },
 		),
 	).pipe(Effect.map(({ items }) => items.map((item) => ({ ...item, kind: "progress" as const }))));

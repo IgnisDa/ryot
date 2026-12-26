@@ -1,9 +1,11 @@
+import { localDateOf } from "@ryot-io/contract/modules/analytics/calendar";
 import type { RatingScale } from "@ryot-io/contract/modules/events/rating-scale";
+import { deviceTimeZone } from "@ryot-io/contract/schema/time-zone";
 import type { Message } from "@ryot-io/i18n/message";
 import { useT } from "@ryot-io/i18n/react";
 import type { Text } from "@ryot-io/i18n/text";
 import { kernelMessage } from "@ryot-io/kernel-messages/message";
-import { localDay, useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
+import { useRyotQuery, useRyotSchedule } from "@ryot-io/plugin-client-sdk/react";
 import {
 	ActivityTray,
 	type ActivityTrayEntry,
@@ -171,6 +173,7 @@ function TrayEntries(props: {
 	const t = useT();
 	const schedule = useRyotSchedule();
 	const preferences = useRyotQuery(preferencesQuery);
+	const timeZone = preferences.data?.reportingTimeZone ?? deviceTimeZone();
 	const snapshot = useSyncExternalStore(tray.subscribe, tray.getSnapshot, tray.getSnapshot);
 	return (
 		<ActivityTray
@@ -187,7 +190,7 @@ function TrayEntries(props: {
 						entry,
 						catalog: props.catalog,
 						onReload: props.onReload,
-						today: localDay(schedule.now()),
+						today: localDateOf(schedule.now(), timeZone),
 						ratingScale: preferences.data?.ratingScale ?? "hundred",
 					}),
 				),

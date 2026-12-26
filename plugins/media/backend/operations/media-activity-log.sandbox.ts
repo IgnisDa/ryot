@@ -309,7 +309,7 @@ const buildEvents = (
 				entry.endsRun === true && isDated(entry)
 					? yield* loadLaterProgress(host, {
 							until: submittedAt,
-							entityId: entry.entityId,
+							entityIds: [entry.entityId],
 							finishedOn: date.occurredAt,
 						})
 					: [];
@@ -447,6 +447,23 @@ const finishedByEpisodes = (
 		return wholeSeason || entry.episodeEntityIds.length > 1 ? last.seasonId : null;
 	});
 
+/** Whether dating this activity again, with all the progress that could move with it, is one save. */
+const canDateAgain = (host: ActivityHost, entry: LoggedEntry, submittedAt: string) =>
+	Effect.gen(function* () {
+		if (!("when" in entry) || entry.when?.kind !== "now" || entry.kind === "progress") {
+			return false;
+		}
+		if (entry.kind === "complete" || entry.episodeEntityIds.length === 1) {
+			return true;
+		}
+		const progress = yield* loadLaterProgress(host, {
+			until: submittedAt,
+			entityIds: entry.episodeEntityIds,
+			finishedOn: "1970-01-01T00:00:00.000Z",
+		});
+		return entry.episodeEntityIds.length + progress.length <= MAX_ACTIVITY_EPISODES;
+	});
+
 /** What the client offers beside the saved message; nothing for one part of a larger choice. */
 const followUps = (
 	host: ActivityHost,
@@ -454,6 +471,7 @@ const followUps = (
 	schemaSlug: string,
 	wholeSeason: boolean,
 	moved: readonly MovedActivity[],
+	submittedAt: string,
 ) =>
 	Effect.gen(function* () {
 		if (entry.kind === "episodes" && entry.partial === true) {
@@ -466,9 +484,7 @@ const followUps = (
 			context,
 			undo: true as const,
 			operationSlug: MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
-			...("when" in entry && entry.when?.kind === "now" && entry.kind !== "progress"
-				? { date: true as const }
-				: {}),
+			...((yield* canDateAgain(host, entry, submittedAt)) ? { date: true as const } : {}),
 		};
 		if (entry.kind === "complete") {
 			return {
@@ -554,6 +570,7 @@ export default defineOperation({
 				schemaSlug,
 				input.entry.kind === "season",
 				moved,
+				input.submittedAt,
 			);
 			const { occurredAt } = date;
 			const { calendarDate } = date.properties;

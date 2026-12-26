@@ -271,8 +271,8 @@ export default defineOperation({
 			const later =
 				target.eventSchemaSlug === "complete" && occurredAt !== undefined
 					? yield* loadLaterProgress(host, {
-							entityId,
-							finishId: target.id,
+							entityIds: [entityId],
+							finishIds: [target.id],
 							finishedOn: occurredAt,
 							until: target.occurredAt,
 						})
@@ -281,8 +281,8 @@ export default defineOperation({
 				(target.eventSchemaSlug === "complete" || target.eventSchemaSlug === "progress") &&
 				occurredAt !== undefined
 					? yield* loadLaterBacklog(host, {
-							eventId: target.id,
 							loggedAt: occurredAt,
+							eventIds: [target.id],
 							entityIds: [entityId],
 							until: target.occurredAt,
 							titleId: target.sessionEntityId ?? target.entityId,

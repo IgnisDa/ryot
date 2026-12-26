@@ -34,6 +34,7 @@ const mediaTables = (
 	schemaSlug: string | undefined,
 	foreignEpisodeIds: readonly string[],
 	completedEpisodeIds: readonly string[],
+	startedEpisodeIds: readonly string[],
 	parentEvents: readonly { readonly slug: string; readonly occurredAt: string }[],
 ) => {
 	const owned = { entitySchemaPluginId: mediaOwner };
@@ -92,6 +93,11 @@ const mediaTables = (
 				slug: "complete",
 				occurredAt: "2026-01-01T00:00:00.000Z",
 			})),
+			...startedEpisodeIds.map((entityId) => ({
+				entityId,
+				slug: "progress",
+				occurredAt: "2026-01-01T00:00:00.000Z",
+			})),
 			...parentEvents.map((event) => ({ ...event, entityId: parentId })),
 		].map(({ slug, entityId, occurredAt }) => ({
 			entityId,
@@ -110,8 +116,9 @@ const recordingHost = (input: {
 	readonly failSettings?: true;
 	readonly schemaSlug?: string | undefined;
 	readonly settings?: undefined | Record<string, JsonValue>;
-	readonly parentEvents?: Parameters<typeof mediaTables>[3];
+	readonly parentEvents?: Parameters<typeof mediaTables>[4];
 	readonly foreignEpisodeIds?: undefined | readonly string[];
+	readonly startedEpisodeIds?: undefined | readonly string[];
 	readonly completedEpisodeIds?: undefined | readonly string[];
 }) => {
 	const logs: unknown[] = [];
@@ -122,6 +129,7 @@ const recordingHost = (input: {
 			input.schemaSlug,
 			input.foreignEpisodeIds ?? [],
 			input.completedEpisodeIds ?? [],
+			input.startedEpisodeIds ?? [],
 			input.parentEvents ?? [],
 		),
 	});
@@ -192,6 +200,20 @@ const rejects = (
 		const result = yield* Effect.result(run({ entry }, host));
 		expect(result).toMatchObject({ _tag: "Failure", failure: { _tag: expectedTag } });
 	});
+
+const logStartedSeason = (started: number) =>
+	run(
+		{
+			entry: {
+				kind: "season",
+				when: { kind: "now" },
+				parentEntityId: "show-1",
+				seasonEntityId: "season-1",
+			},
+		},
+		recordingHost({ schemaSlug: "show", startedEpisodeIds: episodeIds(500).slice(0, started) })
+			.host,
+	).pipe(Effect.map((result) => result.output.followUps));
 
 describe("media activity log", () => {
 	it.live(
@@ -864,6 +886,16 @@ describe("media activity log", () => {
 					rate: true,
 					context: { rateEntityId: "show-1" },
 				});
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"offers another date for a season only while its progress fits in the same save",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* logStartedSeason(100)).toMatchObject({ date: true });
+				expect(yield* logStartedSeason(200)).not.toHaveProperty("date");
 			}),
 		testTimeout,
 	);

@@ -74,6 +74,9 @@ export type ActivityTrayProps = {
 	readonly edge: { readonly inset: number; readonly side: "top" | "bottom" };
 };
 
+/** What keeps an entry waiting: it goes on until none of these is left. */
+type Hold = "focus" | "picking" | "pointer";
+
 export function ActivityTray(props: ActivityTrayProps) {
 	return (
 		<BaseToast.Provider timeout={0} limit={Number.POSITIVE_INFINITY}>
@@ -82,28 +85,34 @@ export function ActivityTray(props: ActivityTrayProps) {
 	);
 }
 
-function FollowUps({ entry }: { readonly entry: ActivityTrayEntry }) {
+function FollowUps(props: {
+	readonly entry: ActivityTrayEntry;
+	readonly onPicking: (picking: boolean) => void;
+}) {
+	const { entry, onPicking } = props;
 	const t = useT();
 	const { date, rating, actions = [] } = entry;
-	const [picking, setPicking] = useState(false);
-	const [day, setDay] = useState(date?.latest ?? "");
+	/** The day being picked, or `undefined` while none is. */
+	const [day, setDay] = useState<string>();
 	if (date === undefined && rating === undefined && actions.length === 0) {
 		return null;
 	}
 	return (
 		<div className="flex flex-col gap-1.5">
 			{rating === undefined ? null : <QuickRating {...rating} />}
-			{picking && date !== undefined ? (
+			{day !== undefined && date !== undefined ? (
 				<form
 					className="flex items-center gap-2"
 					onSubmit={(event) => {
 						event.preventDefault();
-						setPicking(false);
+						setDay(undefined);
+						onPicking(false);
 						date.onSave(day);
 					}}
 				>
 					<TextField
 						required
+						autoFocus
 						type="date"
 						value={day}
 						max={date.latest}
@@ -117,7 +126,14 @@ function FollowUps({ entry }: { readonly entry: ActivityTrayEntry }) {
 			) : (
 				<div className="flex flex-wrap gap-x-4 gap-y-1">
 					{date === undefined ? null : (
-						<Button variant="link" disabled={date.disabled} onClick={() => setPicking(true)}>
+						<Button
+							variant="link"
+							disabled={date.disabled}
+							onClick={() => {
+								setDay(date.latest);
+								onPicking(true);
+							}}
+						>
 							{date.label}
 						</Button>
 					)}
@@ -209,18 +225,26 @@ function Toast(props: {
 }) {
 	const t = useT();
 	const { entry } = props;
+	const holds = useRef<ReadonlySet<Hold>>(new Set());
+	const hold = (next: ReadonlySet<Hold>) => {
+		holds.current = next;
+		entry.onHold?.(next.size > 0);
+	};
+	const start = (reason: Hold) => hold(new Set([...holds.current, reason]));
+	const stop = (...reasons: readonly Hold[]) =>
+		hold(new Set([...holds.current].filter((held) => !reasons.includes(held))));
 	return (
 		<BaseToast.Root
 			role="article"
 			toast={props.toast}
 			aria-modal={undefined}
-			onFocus={() => entry.onHold?.(true)}
-			onPointerEnter={() => entry.onHold?.(true)}
-			onPointerLeave={() => entry.onHold?.(false)}
+			onFocus={() => start("focus")}
+			onPointerLeave={() => stop("pointer")}
+			onPointerEnter={() => start("pointer")}
 			swipeDirection={entry.onDismiss === undefined ? [] : [props.away, "right"]}
 			onBlur={(event) => {
 				if (!event.currentTarget.contains(event.relatedTarget)) {
-					entry.onHold?.(false);
+					stop("focus");
 				}
 			}}
 			render={
@@ -256,7 +280,11 @@ function Toast(props: {
 						</Button>
 					</div>
 				)}
-				<FollowUps entry={entry} />
+				<FollowUps
+					entry={entry}
+					// The focused field goes away with the form, without telling anyone it lost focus.
+					onPicking={(picking) => (picking ? start("picking") : stop("picking", "focus"))}
+				/>
 			</div>
 			{entry.onDismiss === undefined ? null : (
 				<IconButton
