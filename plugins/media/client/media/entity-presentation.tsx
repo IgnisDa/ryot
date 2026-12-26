@@ -31,6 +31,7 @@ import {
 	type MediaPresentationData,
 } from "../../shared/entity-presentations";
 import type { MediaImageAsset } from "../../shared/media-image";
+import { mediaAspectOf } from "../../shared/schema-aspects";
 import { type MediaCopy, mediaMetadata, useMediaCopy, useMediaMessages } from "../messages";
 import type { MediaActivityLogger } from "./activity-log/state";
 import type { MarkableTitle } from "./activity-log/title-mark";
@@ -48,6 +49,7 @@ export type MediaSavedViewPresentationSubject = EntitySyncState & {
 	readonly name: string;
 	readonly restriction?: null | Message;
 	readonly image: null | MediaImageAsset;
+	readonly schemaSlug?: string | undefined;
 };
 
 type MediaArtworkLayout = "grid" | "list" | "rail";
@@ -190,9 +192,11 @@ function MediaEntityArtwork(props: {
 		<AssetArtWell
 			asset={poster}
 			monogram={props.data.name}
-			fit={artworkFit(props.aspect)}
 			state={fieldSyncState(poster, props.data)}
 			icon={props.data.restriction ? "lock" : undefined}
+			fit={artworkFit(
+				props.data.schemaSlug === undefined ? props.aspect : mediaAspectOf(props.data.schemaSlug),
+			)}
 			className={clsx(
 				"shrink-0",
 				mediaArtworkClass({ aspect: props.aspect, layout: props.layout, compact: props.compact }),
