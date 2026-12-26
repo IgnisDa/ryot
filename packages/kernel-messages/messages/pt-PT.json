@@ -2180,7 +2180,6 @@
 	"recipe.parameter.entity": "Item",
 	"recipe.parameter.plugin": "Plugin",
 	"sdk.browser.load-more-results": "Carregar mais resultados",
-	"sdk.browser.updating": "A atualizar…",
 	"client.route.settings.integration.demo-unavailable": "Configuração da integração indisponível",
 	"client.route.settings.integration.load-failed-detail": "Tente novamente.",
 	"client.route.settings.integration.load-failed-title": "Não foi possível carregar esta integração",

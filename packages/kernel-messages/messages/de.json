@@ -2658,7 +2658,6 @@
 	"sdk.browser.sort-default-direction": "Standard",
 	"sdk.browser.sort-direction": "Sortierrichtung: {direction}",
 	"sdk.browser.sorted-by": "Sortiert nach: {sort}",
-	"sdk.browser.updating": "Wird aktualisiert…",
 	"sdk.browser.view-as": "Ansicht als",
 	"sdk.browser.view-options": "Ansichtsoptionen",
 	"sdk.entity-editor.add-failed": "Hinzufügen fehlgeschlagen. Versuche es erneut.",

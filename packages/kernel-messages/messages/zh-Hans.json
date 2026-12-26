@@ -1953,7 +1953,6 @@
 	"definition.property.integration-excluded-sites-hint": "你的浏览器不会记录这些网站（例如 example.com）及其子域名上的任何内容。",
 	"recipe.parameter.disabled": "已暂停",
 	"sdk.browser.load-more-results": "加载更多结果",
-	"sdk.browser.updating": "正在更新…",
 	"ui.oauth-field.connect": "连接",
 	"ui.oauth-field.connected": "已连接",
 	"client.release-notes.title": "新功能",

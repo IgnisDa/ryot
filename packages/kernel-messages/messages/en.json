@@ -4182,7 +4182,6 @@
 		"message": "Sorted by {sort}",
 		"description": "Beside the result count. {sort} is the sort's label, such as Your rating."
 	},
-	"sdk.browser.updating": "Updating…",
 	"sdk.browser.view-as": "View as",
 	"sdk.browser.view-options": "View options",
 	"sdk.entity-editor.add-failed": "Couldn't add. Try again.",
