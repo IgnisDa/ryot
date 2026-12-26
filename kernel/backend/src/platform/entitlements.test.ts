@@ -122,13 +122,32 @@ layer(fakeVerifierLayer(() => verificationResponse({ valid: true, expiry: "whene
 	},
 );
 
-layer(fakeVerifierLayer(() => Promise.reject(new Error("connection refused"))))((test) => {
+const recoveringVerifierLayer = Layer.unwrap(
+	Effect.sync(() => {
+		let attempts = 0;
+		return fakeVerifierLayer(() => {
+			attempts += 1;
+			return attempts === 1
+				? Promise.reject(new Error("connection refused"))
+				: verificationResponse({ valid: true });
+		});
+	}),
+);
+
+layer(recoveringVerifierLayer)((test) => {
 	test.effect(
-		"returns false when the transport rejects",
+		"withholds Pro when the verifier is unreachable and asks again a minute later",
 		() =>
 			Effect.gen(function* () {
 				const entitlements = yield* EntitlementService;
+				const { requests } = yield* FakeVerifier;
 				expect(yield* entitlements.has("pro")).toBe(false);
+				yield* TestClock.adjust(Duration.seconds(59));
+				expect(yield* entitlements.has("pro")).toBe(false);
+				expect(yield* requests).toHaveLength(1);
+				yield* TestClock.adjust(Duration.seconds(1));
+				expect(yield* entitlements.has("pro")).toBe(true);
+				expect(yield* requests).toHaveLength(2);
 			}),
 		testTimeout,
 	);
