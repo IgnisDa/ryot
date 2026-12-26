@@ -2628,6 +2628,9 @@ const manifestTextUses = (manifest: ManifestTextSource): ReadonlyArray<AuthoredT
 			const path = `entitySchemas.${entitySchema.slug}.eventSchemas.${eventSchema.slug}`;
 			return [
 				{ path: `${path}.name`, text: eventSchema.name },
+				...(eventSchema.history?.totalName === undefined
+					? []
+					: [{ path: `${path}.history.totalName`, text: eventSchema.history.totalName }]),
 				...(eventSchema.history?.together === undefined
 					? []
 					: [

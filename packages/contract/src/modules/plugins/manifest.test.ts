@@ -1879,6 +1879,36 @@ describe("manifest texts", () => {
 			],
 		);
 	});
+
+	it("lists every text of an event history", () => {
+		const [entitySchema] = authoredManifest.entitySchemas;
+		const uses = manifestTexts({
+			...manifest,
+			entitySchemas: [
+				{
+					...entitySchema,
+					eventSchemas: [
+						{
+							slug: "seen",
+							name: label("seen"),
+							propertiesSchema: { fields: {} },
+							history: {
+								totalName: label("total"),
+								together: { text: label("together"), params: { count: "count" } },
+								sentences: [{ text: label("sentence"), params: { kind: { text: "one" } } }],
+							},
+						},
+					],
+				},
+			],
+		});
+		const path = "entitySchemas.entity.test.eventSchemas.seen.history";
+		expect(uses.filter((use) => use.path.startsWith(path))).toEqual([
+			{ text: label("total"), path: `${path}.totalName` },
+			{ arguments: ["count"], text: label("together"), path: `${path}.together.text` },
+			{ arguments: ["kind"], text: label("sentence"), path: `${path}.sentences.0.text` },
+		]);
+	});
 });
 
 describe("calendar sources", () => {
