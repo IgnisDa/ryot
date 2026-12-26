@@ -3,6 +3,7 @@ import {
 	useEntitledRange,
 	useEntitlementRecheck,
 	usePageContext,
+	usePluginLocation,
 	useRyotViewport,
 } from "@ryot-io/plugin-client-sdk/plugin";
 import {
@@ -53,9 +54,13 @@ import { ReadingLog } from "../../measurements/reading-log";
 import { useFitnessMessageBuilder, useFitnessMessages } from "../../messages";
 
 export default function MeasurementsPage() {
+	const location = usePluginLocation();
+	const metricId = location.kind === "entity" ? location.entityId : null;
 	return (
 		<PreferencesGate>
-			{({ timeZone }) => <MeasurementsPageBody timeZone={timeZone} />}
+			{({ timeZone }) => (
+				<MeasurementsPageBody timeZone={timeZone} metricId={metricId} key={metricId ?? ""} />
+			)}
 		</PreferencesGate>
 	);
 }
@@ -65,6 +70,7 @@ function MeasurementsBody(props: {
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
+	readonly metricId: null | string;
 	readonly result: RyotQueryResult<readonly MeasurementSummary[]>;
 }) {
 	const text = useFitnessMessages();
@@ -130,10 +136,11 @@ function MeasurementsContent(props: {
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
+	readonly metricId: null | string;
 	readonly summaries: readonly MeasurementSummary[];
 }) {
 	const text = useFitnessMessages();
-	const { now, range, compact, timeZone, summaries } = props;
+	const { now, range, compact, timeZone, metricId, summaries } = props;
 	const metricIds = useMemo(() => summaries.map(({ id }) => id), [summaries]);
 	const result = useRyotQuery(seriesQuery, {
 		range,
@@ -152,6 +159,7 @@ function MeasurementsContent(props: {
 				range={range}
 				compact={compact}
 				timeZone={timeZone}
+				metricId={metricId}
 				summaries={summaries}
 				series={result.data.series}
 				window={result.data.window}
@@ -180,7 +188,12 @@ function MeasurementsContent(props: {
 	);
 }
 
-function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
+function MeasurementsPageBody(props: {
+	readonly timeZone: TimeZone;
+	/** The metric this page was opened for. */
+	readonly metricId: null | string;
+}) {
+	const { metricId, timeZone } = props;
 	const text = useFitnessMessages();
 	const message = useFitnessMessageBuilder();
 	const { view } = usePageContext();
@@ -247,6 +260,7 @@ function MeasurementsPageBody({ timeZone }: { readonly timeZone: TimeZone }) {
 				result={result}
 				compact={compact}
 				timeZone={timeZone}
+				metricId={metricId}
 			/>
 			<MeasurementDialogs
 				dialog={dialog}
@@ -262,6 +276,7 @@ function MeasurementsView(props: {
 	readonly range: RangeKey;
 	readonly compact: boolean;
 	readonly timeZone: TimeZone;
+	readonly metricId: null | string;
 	readonly series: readonly MeasurementSeries[];
 	readonly window: ReturnType<typeof seriesWindow>;
 	readonly summaries: readonly MeasurementSummary[];
@@ -270,7 +285,7 @@ function MeasurementsView(props: {
 	const formatters = useFormatters();
 	const { now, range, series, window, compact, timeZone, summaries } = props;
 	const [sort, setSort] = useState<MetricSort>("recent");
-	const [selectedChoice, setSelectedChoice] = useState<null | string>(null);
+	const [selectedChoice, setSelectedChoice] = useState(props.metricId);
 	const [compareChoice, setCompareChoice] = useState("");
 	const pin = useRyotMutation(pinMetricMutation);
 	const rows = useMemo(() => buildMetricRows(summaries, series), [summaries, series]);

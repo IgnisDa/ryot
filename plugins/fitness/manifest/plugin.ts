@@ -131,6 +131,7 @@ export const fitnessPlugin = definePlugin({
 		},
 		entities: {
 			"measurement-metric": {
+				detailPage: "measurements",
 				listPresentation: "entity-row",
 				gridPresentation: "entity-card",
 				presentation: {

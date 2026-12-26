@@ -6,6 +6,8 @@ import { testFormatters } from "@ryot-io/kernel-messages/testing";
 import {
 	createTestRyotClock,
 	disposePluginBridges,
+	entityLocation,
+	entityPageContext,
 	mountPluginPage,
 	pluginContributor,
 	routeLocation,
@@ -174,6 +176,7 @@ function MeasurementLoggerPage() {
 const openPage = (
 	metricRows = metrics,
 	options: {
+		readonly metricId?: string;
 		readonly loggerOnly?: boolean;
 		readonly readingsOnly?: boolean;
 		readonly entitlements?: Entitlements;
@@ -195,14 +198,24 @@ const openPage = (
 	const page = mountPluginPage(pageComponent, {
 		catalogs: fitnessCatalogs,
 		bootstrap: options.bootstrap,
-		location: routeLocation("/v/all-measurements"),
+		location:
+			options.metricId === undefined
+				? routeLocation("/v/all-measurements")
+				: entityLocation(options.metricId, "measurement-metric"),
 		page: {
-			...savedViewPageContext({
-				settings: {},
-				rendererName: "measurements",
-				savedViewId: "all-measurements",
-				view: { icon: "ruler", name: "Measurements" },
-			}),
+			...(options.metricId === undefined
+				? savedViewPageContext({
+						settings: {},
+						rendererName: "measurements",
+						savedViewId: "all-measurements",
+						view: { icon: "ruler", name: "Measurements" },
+					})
+				: entityPageContext({
+						pluginId: "fitness-owner",
+						exportName: "measurements",
+						entityId: options.metricId,
+						entitySchemaSlug: "measurement-metric",
+					})),
 			contributors: [
 				pluginContributor({
 					name: "fitness",
@@ -512,6 +525,22 @@ describe("measurements page", () => {
 						rangeControl.getByRole("radio", { checked: true }).getAttribute("aria-label"),
 					).toBe("1M");
 				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"opens on the metric whose own page it is",
+		() =>
+			Effect.gen(function* () {
+				const { answerPending } = openPage(metrics, { metricId: "waist" });
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						answerPending();
+						const chart = within(document.body).getByRole("region", { name: "Metric chart" });
+						expect(within(chart).getByRole("heading").textContent).toBe("Waist (cm)");
+					}),
+				);
 			}),
 		testTimeout,
 	);
