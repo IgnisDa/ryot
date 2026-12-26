@@ -21,7 +21,7 @@ import {
 	UserId,
 } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
-import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { TimeZone, UTC } from "@ryot-io/contract/schema/time-zone";
 import { fixtureManifest } from "@ryot-io/contract/testing";
 import { kernelDefinitionSource } from "@ryot-io/definitions/kernel-definitions";
 import { buildDefinitionSnapshot, type DefinitionSource } from "@ryot-io/definitions/snapshot";
@@ -472,8 +472,13 @@ describe("getUserPreferences", () => {
 					const auth = yield* AuthRepository;
 					const functions = yield* makeAdditionalScriptHostFunctions;
 					const userId = UserId.make("user-1");
-					yield* auth.patchUserPreferences(userId, { disableIntegrations: true });
+					const timeZone = TimeZone.make("Asia/Tokyo");
+					yield* auth.patchUserPreferences(userId, {
+						disableIntegrations: true,
+						reportingTimeZone: timeZone,
+					});
 					expect(yield* functions.getUserPreferences(runInput({ userId, type: "user" }))).toEqual({
+						timeZone,
 						disableIntegrations: true,
 					});
 					expect(

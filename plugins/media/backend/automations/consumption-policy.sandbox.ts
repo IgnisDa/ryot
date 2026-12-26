@@ -6,7 +6,7 @@ import {
 } from "@ryot-io/plugin-backend-sdk/automation";
 import type { ScriptHost } from "@ryot-io/plugin-backend-sdk/core";
 import { executeRyotqlRecipe } from "@ryot-io/plugin-backend-sdk/core";
-import { DateTime, Effect, Result, Schema } from "@ryot-io/plugin-kit/effect";
+import { DateTime, Effect, Option, Result, Schema } from "@ryot-io/plugin-kit/effect";
 import type { LocalMessage } from "@ryot-io/plugin-kit/messages";
 import {
 	and,
@@ -20,14 +20,16 @@ import {
 	selectedOptionalRow,
 	table,
 } from "@ryot-io/plugin-kit/ryotql";
-import { calendarDaysBetween, jsonValueEquals } from "@ryot-io/plugin-kit/schema";
+import { calendarDaysBetween, jsonValueEquals, type TimeZone } from "@ryot-io/plugin-kit/schema";
 
+import { dayInstant, finishInstant } from "../../shared/activity-day";
 import {
 	CALENDAR_DATE_TOLERANCE_DAYS,
 	ConsumptionBasis,
 	consumptionBasisFor,
 	hasStrayVolume,
 	MediaPosition,
+	progressReachesTotal,
 	SourceProgress,
 } from "../../shared/consumption";
 import { canonicalGamePlatform } from "../../shared/game-platforms";
@@ -76,6 +78,11 @@ const targetRecipe = (() => {
 		},
 	});
 })();
+type EventDraft = Extract<
+	AutomationPolicyInput["automation"]["payload"],
+	{ readonly resource: "event"; readonly operation: "create" }
+>["draft"];
+
 const reject = (reason: LocalMessage) => ({ reason, action: "reject" }) as const;
 
 const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
@@ -189,10 +196,34 @@ const decideBasis = Effect.fn("retainConsumptionFacts")(function* (
 	});
 });
 
-/** Writes a platform in its catalog spelling, alongside the basis decision. */
+/**
+ * The end of its day for a finish known only by its day, which is written at that day's UTC midnight.
+ * Any other instant was chosen by whoever wrote it and stays.
+ */
+const finishOfDay = Effect.fn("finishOfDay")(function* (
+	draft: EventDraft,
+	properties: EventDraft["properties"],
+	latest: string,
+	timeZone: Effect.Effect<TimeZone, unknown>,
+) {
+	const day = properties["calendarDate"];
+	if (typeof day !== "string" || Date.parse(draft.occurredAt) !== Date.parse(dayInstant(day))) {
+		return undefined;
+	}
+	const basis = Schema.decodeUnknownOption(ConsumptionBasis)(properties["consumptionBasis"]);
+	const finishes =
+		draft.eventSchemaSlug === "complete" ||
+		draft.eventSchemaSlug === "item-complete" ||
+		(draft.eventSchemaSlug === "progress" &&
+			progressReachesTotal(properties, Option.getOrUndefined(basis)));
+	return finishes ? finishInstant(day, yield* timeZone, latest) : undefined;
+});
+
+/** Adds the catalog spelling of a platform and the time of a day-only finish to the basis decision. */
 const decide = Effect.fn("canonicalConsumptionFacts")(function* (
-	payload: AutomationPolicyInput["automation"]["payload"],
+	{ payload, occurredAt: latest }: AutomationPolicyInput["automation"],
 	host: Pick<ScriptHost, "executeRyotql">,
+	timeZone: Effect.Effect<TimeZone, unknown>,
 ) {
 	const decision = yield* decideBasis(payload, host);
 	if (
@@ -202,20 +233,42 @@ const decide = Effect.fn("canonicalConsumptionFacts")(function* (
 	) {
 		return decision;
 	}
-	const platform = payload.draft.properties["platform"];
+	const { draft } = payload;
+	const { platform } = draft.properties;
 	const canonical = typeof platform === "string" ? canonicalGamePlatform(platform) : null;
-	if (canonical === null || canonical === platform) {
-		return decision;
+	const set = {
+		...(decision.action === "transform" ? decision.patch.draft.properties.set : {}),
+		...(canonical === null || canonical === platform ? {} : { platform: canonical }),
+	};
+	const occurredAt = yield* finishOfDay(draft, { ...draft.properties, ...set }, latest, timeZone);
+	const changesProperties = Object.keys(set).length > 0;
+	if (!changesProperties && occurredAt === undefined) {
+		return { action: "allow" } as const;
 	}
-	const set = decision.action === "transform" ? decision.patch.draft.properties.set : {};
-	return setDraftProperties("event", { ...set, platform: canonical });
+	return {
+		action: "transform",
+		patch: {
+			resource: "event",
+			draft: {
+				...(occurredAt === undefined ? {} : { occurredAt }),
+				...(changesProperties ? { properties: { set, remove: [] } } : {}),
+			},
+		},
+	} as const;
 });
 
 export default defineAutomationPolicy({
 	slug: "media.consumption",
 	name: "Retain consumption basis",
 	run: (input, host) =>
-		decideEachPolicyItem(input, ({ automation }) => decide(automation.payload, host)),
+		Effect.gen(function* () {
+			const timeZone = yield* Effect.cached(
+				host.getUserPreferences().pipe(Effect.map((preferences) => preferences.timeZone)),
+			);
+			return yield* decideEachPolicyItem(input, ({ automation }) =>
+				decide(automation, host, timeZone),
+			);
+		}),
 	trigger: {
 		position: 200,
 		inputProjection: {

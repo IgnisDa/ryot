@@ -34,7 +34,7 @@ export const seedBenchmarkLibrary = Effect.gen(function* () {
 				kind: "episodes",
 				parentEntityId: show.show.id,
 				episodeEntityIds: show.episodes.map((episode) => episode.id),
-				when: { kind: "date", finishedOn: "2026-01-01T12:00:00.000Z" },
+				when: { kind: "time", finishedOn: "2026-01-01T12:00:00.000Z" },
 			},
 		});
 		const movie = yield* createBuiltinMediaLifecycleFixture(client, { entitySchemaSlug: "movie" });

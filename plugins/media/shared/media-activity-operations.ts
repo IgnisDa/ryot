@@ -1,5 +1,6 @@
 import { Schema } from "@ryot-io/plugin-kit/effect";
 import {
+	addCalendarDays,
 	CalendarDate,
 	EntityId,
 	EventId,
@@ -12,7 +13,7 @@ import {
 } from "@ryot-io/plugin-kit/schema";
 
 import { MediaActivityDetails, MediaActivityDetailsPatch } from "./activity-details";
-import { MediaPosition } from "./consumption";
+import { CALENDAR_DATE_TOLERANCE_DAYS, MediaPosition } from "./consumption";
 
 export const mediaActivityStatuses = ["backlog", "on_hold", "dropped"] as const;
 
@@ -28,15 +29,27 @@ const ProgressPercent = Schema.Finite.pipe(
 	Schema.check(Schema.isLessThanOrEqualTo(100)),
 );
 
+/** An exact time. */
+const TimedWhen = Schema.Struct({
+	finishedOn: IsoTimestamp,
+	kind: Schema.Literal("time"),
+	startedOn: Schema.optionalKey(IsoTimestamp),
+});
+
+/** Days in the person's time zone, with no time known. */
+const DayWhen = Schema.Struct({
+	finishedOn: CalendarDate,
+	kind: Schema.Literal("day"),
+	startedOn: Schema.optionalKey(CalendarDate),
+});
+
+const UnknownWhen = Schema.Struct({ kind: Schema.Literal("unknown") });
+
 export const MediaActivityWhen = Schema.Union([
 	Schema.Struct({ kind: Schema.Literal("now") }),
-	Schema.Struct({ kind: Schema.Literal("unknown") }),
-	Schema.Struct({
-		finishedOn: IsoTimestamp,
-		kind: Schema.Literal("date"),
-		startedOn: Schema.optionalKey(IsoTimestamp),
-		calendarDate: Schema.optionalKey(CalendarDate),
-	}),
+	UnknownWhen,
+	TimedWhen,
+	DayWhen,
 ]);
 
 export type MediaActivityWhen = typeof MediaActivityWhen.Type;
@@ -101,25 +114,15 @@ export const MediaActivityEntry = Schema.Union([
 
 export type MediaActivityEntry = typeof MediaActivityEntry.Type;
 
-/** When a completion happened, as the instant and properties its event stores. */
-export const completionProperties = (
-	when: MediaActivityWhen,
-	submittedAt: string,
-	details: MediaActivityDetails,
-) => ({
-	occurredAt: when.kind === "date" ? when.finishedOn : submittedAt,
-	properties: {
-		...details,
-		...(when.kind === "date" && when.startedOn !== undefined ? { startedOn: when.startedOn } : {}),
-		...(when.kind === "unknown" ? { dateUnknown: true } : {}),
-		...(when.kind === "date" && when.calendarDate !== undefined
-			? { calendarDate: when.calendarDate }
-			: {}),
-	},
-});
-
-const whenIsOrdered = (when: MediaActivityWhen | MediaActivityEditWhen, submittedAt: number) => {
-	if (when.kind !== "date") {
+const whenIsOrdered = (when: MediaActivityWhen, submittedAt: number) => {
+	if (when.kind === "day") {
+		const today = new Date(submittedAt).toISOString().slice(0, 10);
+		return (
+			when.finishedOn <= addCalendarDays(today, CALENDAR_DATE_TOLERANCE_DAYS) &&
+			(when.startedOn === undefined || when.startedOn <= when.finishedOn)
+		);
+	}
+	if (when.kind !== "time") {
 		return true;
 	}
 	const finishedOn = Date.parse(when.finishedOn);
@@ -154,17 +157,7 @@ export type MediaActivityLogOutput = typeof MediaActivityLogOutput.Type;
 
 export const MediaActivityEditOutput = MediaActivityLogOutput;
 
-const MediaActivityEditWhen = Schema.Union([
-	Schema.Struct({ kind: Schema.Literal("unknown") }),
-	Schema.Struct({
-		finishedOn: IsoTimestamp,
-		kind: Schema.Literal("date"),
-		startedOn: Schema.optional(IsoTimestamp),
-		calendarDate: Schema.optional(CalendarDate),
-	}),
-]);
-
-type MediaActivityEditWhen = typeof MediaActivityEditWhen.Type;
+const MediaActivityEditWhen = Schema.Union([UnknownWhen, TimedWhen, DayWhen]);
 
 export const MediaEventSnapshot = Schema.Struct({
 	entityId: EntityId,

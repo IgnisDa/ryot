@@ -346,12 +346,7 @@ it.live(
 					operation({
 						kind: "complete",
 						entityId: "entity-1",
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-20",
-							startedOn: "2026-10-20T00:00:00.000Z",
-							finishedOn: "2026-10-20T00:00:00.000Z",
-						},
+						when: { kind: "day", startedOn: "2026-10-20", finishedOn: "2026-10-20" },
 					}),
 				]);
 			} finally {
@@ -382,7 +377,7 @@ it.live(
 						kind: "progress",
 						entityId: "entity-1",
 						when: {
-							kind: "date",
+							kind: "time",
 							startedOn: "2026-10-17T08:05:00.000Z",
 							finishedOn: "2026-10-19T21:30:00.000Z",
 						},
@@ -567,11 +562,7 @@ it.live(
 							eventId: "event-1",
 							patch: objectContaining({
 								details: { consumedOn: ["Kindle", "Libby"] },
-								when: objectContaining({
-									kind: "date",
-									calendarDate: "2026-10-11",
-									finishedOn: "2026-10-11T00:00:00.000Z",
-								}),
+								when: objectContaining({ kind: "day", finishedOn: "2026-10-11" }),
 							}),
 							expected: objectContaining({
 								entityId: "entity-1",
@@ -585,11 +576,7 @@ it.live(
 				);
 				expect(request?.input).toHaveProperty("patch", {
 					details: { consumedOn: ["Kindle", "Libby"] },
-					when: {
-						kind: "date",
-						calendarDate: "2026-10-11",
-						finishedOn: "2026-10-11T00:00:00.000Z",
-					},
+					when: { kind: "day", finishedOn: "2026-10-11" },
 				});
 			} finally {
 				mounted.view.unmount();
@@ -775,11 +762,7 @@ it.live(
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s2e5", "s2e6"],
 						details: { consumedOn: ["Living room"] },
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-18",
-							finishedOn: "2026-10-18T00:00:00.000Z",
-						},
+						when: { kind: "day", finishedOn: "2026-10-18" },
 					}),
 				]);
 			} finally {
@@ -904,11 +887,7 @@ it.live(
 						parentEntityId: "entity-1",
 						episodeEntityIds: ["s2e5"],
 						details: { consumedOn: ["Living room"] },
-						when: {
-							kind: "date",
-							calendarDate: "2026-10-18",
-							finishedOn: "2026-10-18T00:00:00.000Z",
-						},
+						when: { kind: "day", finishedOn: "2026-10-18" },
 					}),
 				]);
 			} finally {

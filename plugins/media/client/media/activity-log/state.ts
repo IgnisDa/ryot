@@ -1,7 +1,13 @@
-import { type Formatters, localDay } from "@ryot-io/plugin-client-sdk/react";
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
 import { Option, Schema } from "@ryot-io/plugin-kit/effect";
 import type { DisplayText, LocalMessage } from "@ryot-io/plugin-kit/messages";
-import { roundHalfUp } from "@ryot-io/plugin-kit/schema";
+import {
+	addCalendarDays,
+	CalendarDate,
+	localDateOf,
+	roundHalfUp,
+	type TimeZone,
+} from "@ryot-io/plugin-kit/schema";
 import {
 	type DurationDraft,
 	durationDraft,
@@ -46,15 +52,13 @@ import { catalogMessage } from "../../../shared/messages.generated";
 import type { MediaText, MediaTitleKind } from "../../messages";
 import type { MediaActivityEventRef } from "../activity-timeline";
 
-export type ActivityEntryDraft = EntryDraftShape<MediaActivityEntry>;
-
 export type ActivityWhenKind = "now" | "date" | "unknown" | "yesterday";
 
 export type MediaActivityLogger = MediaActivityProfile & { readonly copy: MediaActivityLogCopy };
 
 /** A local date and time in the user's time zone, written as an exact instant. */
 export type ActivityTimeDraft = {
-	readonly timeZone: string;
+	readonly timeZone: TimeZone;
 	readonly started: ActivityDateTimeDraft;
 	readonly finished: ActivityDateTimeDraft;
 };
@@ -114,21 +118,8 @@ type ActivityDateTimeDraft = {
 	readonly occurrence?: string;
 };
 
-type EntryDraftShape<Entry> = Entry extends { readonly when: MediaActivityWhen }
-	? Omit<Entry, "when"> & { readonly when: ActivityWhenDraft }
-	: "when" extends keyof Entry
-		? Omit<Entry, "when"> & { readonly when?: ActivityWhenDraft }
-		: Entry;
-
-type ActivityWhenDraft =
-	| { readonly kind: "now" }
-	| { readonly kind: "unknown" }
-	| { readonly kind: "date"; readonly finishedDay: string; readonly startedDay?: string }
-	| { readonly kind: "instant"; readonly finishedOn: string; readonly startedOn?: string };
-
 export const EARLIER_PAGE_LIMIT = 100;
 
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const WHOLE_NUMBER = /^\d+$/;
 const DECIMAL_NUMBER = /^\d+(?:\.\d+)?$/;
 
@@ -145,30 +136,13 @@ export const activityIntents = (text: MediaText, logger: MediaActivityLogger) =>
 		return { value, label, content: label };
 	});
 
-const dayParts = (day: string) => {
-	const match = DAY.exec(day);
-	if (match === null) {
-		return undefined;
-	}
-	const [year, month, date] = match.slice(1).map(Number);
-	if (year === undefined || month === undefined || date === undefined) {
-		return undefined;
-	}
-	const noon = new Date(year, month - 1, date, 12);
-	return localDay(noon.getTime()) === day ? noon : undefined;
-};
-
-const isActivityDay = (day: string) => dayParts(day) !== undefined;
+const isActivityDay = Schema.is(CalendarDate);
 
 /** What choosing `when` changes; Yesterday is a finish on the day before `today`. */
-export const chosenWhen = (when: ActivityWhenKind, today: string): Partial<ActivityDraft> => {
-	const day = when === "yesterday" ? dayParts(today) : undefined;
-	if (day === undefined) {
-		return { when };
-	}
-	day.setDate(day.getDate() - 1);
-	return { when, time: null, startedDay: "", finishedDay: localDay(day.getTime()) };
-};
+export const chosenWhen = (when: ActivityWhenKind, today: string): Partial<ActivityDraft> =>
+	when === "yesterday"
+		? { when, time: null, startedDay: "", finishedDay: addCalendarDays(today, -1) }
+		: { when };
 
 const isDated = ({ when }: Pick<ActivityDraft, "when">) => when === "date" || when === "yesterday";
 
@@ -347,7 +321,7 @@ const activityStatuses = [
 export const addActivityTime = (
 	draft: ActivityDraft,
 	now: number,
-	timeZone: string,
+	timeZone: TimeZone,
 ): Pick<ActivityDraft, "time"> => {
 	const clock = toDateTimeInput(new Date(now).toISOString(), timeZone).slice(10);
 	return {
@@ -420,7 +394,11 @@ const whenError = (text: MediaText, draft: ActivityDraft, today: string) => {
 };
 
 /** Whether the finish is dated before activity that already reopened or advanced the run. */
-export const asksWhetherRunEnds = (draft: ActivityDraft, context: MediaActivityLogContext) => {
+export const asksWhetherRunEnds = (
+	draft: ActivityDraft,
+	context: MediaActivityLogContext,
+	timeZone: TimeZone,
+) => {
 	const latest = context.latestActivityAt;
 	if (
 		latest === null ||
@@ -432,19 +410,21 @@ export const asksWhetherRunEnds = (draft: ActivityDraft, context: MediaActivityL
 		return false;
 	}
 	if (draft.time === null) {
-		return draft.finishedDay < localDay(Date.parse(latest));
+		return draft.finishedDay < localDateOf(latest, timeZone);
 	}
 	const { iso } = resolveActivityDateTime(draft.time.finished, draft.time.timeZone);
 	return iso !== null && Date.parse(iso) < Date.parse(latest);
 };
 
-export const activityDraftErrors = (input: {
+type DraftCheck = {
 	readonly today: string;
 	readonly text: MediaText;
 	readonly draft: ActivityDraft;
 	readonly logger: MediaActivityLogger;
 	readonly context: MediaActivityLogContext;
-}): ActivityDraftErrors => {
+};
+
+export const activityDraftErrors = (input: DraftCheck): ActivityDraftErrors => {
 	const { text, draft, today, logger, context } = input;
 	const errors: { -readonly [Key in keyof ActivityDraftErrors]: ActivityDraftErrors[Key] } = {};
 	if (draft.intent === "status") {
@@ -461,9 +441,6 @@ export const activityDraftErrors = (input: {
 	}
 	if (activityDetailKeys(draft, context).includes("timeSpent") && parseDuration(draft) === null) {
 		errors.time = text("log.error.duration");
-	}
-	if (draft.endsRun === undefined && asksWhetherRunEnds(draft, context)) {
-		errors.incomplete = true;
 	}
 	if (draft.intent === "progress" && logger.family !== "positional") {
 		const amount = draftAmount(logger, draft);
@@ -504,6 +481,17 @@ export const activityDraftErrors = (input: {
 	}
 	return errors;
 };
+
+/** The draft's errors, with the question only new activity has to answer. */
+export const activityLogErrors = (
+	input: DraftCheck & { readonly timeZone: TimeZone },
+): ActivityDraftErrors => ({
+	...activityDraftErrors(input),
+	...(input.draft.endsRun === undefined &&
+	asksWhetherRunEnds(input.draft, input.context, input.timeZone)
+		? { incomplete: true }
+		: {}),
+});
 
 export const hasActivityErrors = (errors: ActivityDraftErrors) => Object.keys(errors).length > 0;
 
@@ -552,7 +540,7 @@ const draftDetails = (
 	};
 };
 
-const whenDraft = (draft: ActivityDraft): ActivityWhenDraft => {
+const draftWhen = (draft: ActivityDraft): MediaActivityWhen => {
 	if (draft.when === "now" || draft.when === "unknown") {
 		return { kind: draft.when };
 	}
@@ -563,16 +551,16 @@ const whenDraft = (draft: ActivityDraft): ActivityWhenDraft => {
 				? null
 				: resolveActivityDateTime(time.started, time.timeZone).iso;
 		return {
-			kind: "instant",
+			kind: "time",
 			finishedOn: resolveActivityDateTime(time.finished, time.timeZone).iso ?? "",
 			...(started === null ? {} : { startedOn: started }),
 		};
 	}
 	return {
-		kind: "date",
-		finishedDay: draft.finishedDay,
+		kind: "day",
+		finishedOn: draft.finishedDay,
 		...(draft.intent !== "episode" && draft.startedDay !== ""
-			? { startedDay: draft.startedDay }
+			? { startedOn: draft.startedDay }
 			: {}),
 	};
 };
@@ -581,13 +569,14 @@ export const activityEntryDraft = (input: {
 	readonly entityId: string;
 	/** Whether `episodeEntityIds` is one of several submissions for the same choice. */
 	readonly partial?: boolean;
+	readonly timeZone: TimeZone;
 	readonly draft: ActivityDraft;
 	readonly logger: MediaActivityLogger;
 	/** The episode a position belongs to on a title followed by episode. */
 	readonly episodeId?: string | undefined;
 	readonly context: MediaActivityLogContext;
 	readonly episodeEntityIds: readonly string[];
-}): ActivityEntryDraft => {
+}): MediaActivityEntry => {
 	const { draft, entityId } = input;
 	const recorded = draftDetails(draft, activityDetailKeys(draft, input.context));
 	const details = Object.keys(recorded).length === 0 ? {} : { details: recorded };
@@ -600,7 +589,7 @@ export const activityEntryDraft = (input: {
 			...(recorded.consumedOn === undefined
 				? {}
 				: { details: { consumedOn: recorded.consumedOn } }),
-			when: whenDraft(draft),
+			when: draftWhen(draft),
 			parentEntityId: entityId,
 			episodeEntityIds: input.episodeEntityIds,
 			...(input.partial === true ? { partial: true } : {}),
@@ -610,7 +599,7 @@ export const activityEntryDraft = (input: {
 		return {
 			...details,
 			kind: "progress",
-			when: whenDraft(draft),
+			when: draftWhen(draft),
 			...(input.episodeId === undefined
 				? { entityId }
 				: { parentEntityId: entityId, entityId: input.episodeId }),
@@ -629,58 +618,38 @@ export const activityEntryDraft = (input: {
 		...details,
 		entityId,
 		kind: "complete",
-		when: whenDraft(draft),
-		...(draft.endsRun === true && asksWhetherRunEnds(draft, input.context)
+		when: draftWhen(draft),
+		...(draft.endsRun === true && asksWhetherRunEnds(draft, input.context, input.timeZone)
 			? { endsRun: true }
 			: {}),
 	};
 };
 
-const resolveActivityWhen = (when: ActivityWhenDraft, submittedAt: string): MediaActivityWhen => {
-	if (when.kind === "instant") {
-		const finishedOn = Math.min(Date.parse(when.finishedOn), Date.parse(submittedAt));
-		const startedOn =
-			when.startedOn === undefined ? undefined : Math.min(Date.parse(when.startedOn), finishedOn);
-		return {
-			kind: "date",
-			finishedOn: new Date(finishedOn).toISOString(),
-			...(startedOn === undefined ? {} : { startedOn: new Date(startedOn).toISOString() }),
-		};
+/** A time picked for later today counts as the moment it is saved. */
+const untilSubmitted = <When extends MediaActivityWhen>(when: When, submittedAt: string) => {
+	if (when.kind !== "time") {
+		return when;
 	}
-	if (when.kind !== "date") {
-		return { kind: when.kind };
-	}
-	const finished = Math.min(
-		Date.parse(`${when.finishedDay}T00:00:00.000Z`),
-		Date.parse(submittedAt),
-	);
-	const started =
-		when.startedDay === undefined
-			? undefined
-			: Math.min(Date.parse(`${when.startedDay}T00:00:00.000Z`), finished);
+	const finishedOn = Math.min(Date.parse(when.finishedOn), Date.parse(submittedAt));
 	return {
-		kind: "date",
-		calendarDate: when.finishedDay,
-		finishedOn: new Date(finished).toISOString(),
-		...(started === undefined ? {} : { startedOn: new Date(started).toISOString() }),
+		...when,
+		finishedOn: new Date(finishedOn).toISOString(),
+		...(when.startedOn === undefined
+			? {}
+			: { startedOn: new Date(Math.min(Date.parse(when.startedOn), finishedOn)).toISOString() }),
 	};
 };
 
 export const activityLogInput = (
-	entry: ActivityEntryDraft,
+	entry: MediaActivityEntry,
 	submission: { readonly submittedAt: string; readonly submissionId: string },
-): MediaActivityLogInput => {
-	if (entry.kind === "status") {
-		return { ...submission, entry };
-	}
-	return {
-		...submission,
-		entry: {
-			...entry,
-			when: resolveActivityWhen(entry.when ?? { kind: "now" }, submission.submittedAt),
-		},
-	};
-};
+): MediaActivityLogInput => ({
+	...submission,
+	entry:
+		"when" in entry && entry.when !== undefined
+			? { ...entry, when: untilSubmitted(entry.when, submission.submittedAt) }
+			: entry,
+});
 
 export const episodeCode = (
 	text: MediaText,
@@ -944,12 +913,10 @@ const textProperty = (ref: MediaActivityEventRef, key: string) => {
 	return typeof value === "string" ? value : undefined;
 };
 
-const dayOf = (instant: string) => localDay(Date.parse(instant));
-
 /** The Log activity draft that shows a stored completion or progress update as it is now. */
 export const activityEditDraft = (input: {
 	readonly today: string;
-	readonly timeZone: string;
+	readonly timeZone: TimeZone;
 	readonly ref: MediaActivityEventRef;
 	readonly intent: ActivityEditIntent;
 	readonly logger: MediaActivityLogger;
@@ -984,9 +951,9 @@ export const activityEditDraft = (input: {
 		amountOptional: true,
 		platform: textListProperty(ref, "platform"),
 		consumedOn: textListProperty(ref, "consumedOn"),
-		finishedDay: calendarDate ?? dayOf(ref.occurredAt),
-		startedDay: startedOn === undefined ? "" : dayOf(startedOn),
 		when: ref.properties["dateUnknown"] === true ? "unknown" : "date",
+		finishedDay: calendarDate ?? localDateOf(ref.occurredAt, input.timeZone),
+		startedDay: startedOn === undefined ? "" : localDateOf(startedOn, input.timeZone),
 		completionExtent: Option.getOrUndefined(
 			Schema.decodeUnknownOption(MediaActivityDetails.fields.completionExtent)(
 				ref.properties["completionExtent"],
@@ -1015,7 +982,6 @@ const sameTime = (left: null | ActivityTimeDraft, right: null | ActivityTimeDraf
 const editWhen = (
 	draft: ActivityDraft,
 	initial: ActivityDraft,
-	ref: MediaActivityEventRef,
 	submittedAt: string,
 ): MediaActivityPatch["when"] => {
 	const startedDay = draft.intent === "episode" ? "" : draft.startedDay;
@@ -1028,35 +994,8 @@ const editWhen = (
 	if (unchanged) {
 		return undefined;
 	}
-	if (draft.when === "unknown") {
-		return { kind: "unknown" };
-	}
-	if (draft.time !== null) {
-		const resolved = resolveActivityWhen(whenDraft(draft), submittedAt);
-		return resolved.kind === "date" ? resolved : undefined;
-	}
-	const resolved = resolveActivityWhen(
-		{ kind: "date", finishedDay: draft.finishedDay, ...(startedDay === "" ? {} : { startedDay }) },
-		submittedAt,
-	);
-	if (resolved.kind !== "date") {
-		return undefined;
-	}
-	const keepFinished =
-		initial.when === "date" && initial.time === null && draft.finishedDay === initial.finishedDay;
-	const finishedOn = keepFinished ? ref.occurredAt : resolved.finishedOn;
-	const startedOn =
-		startedDay !== "" && startedDay === initial.startedDay && initial.time === null
-			? textProperty(ref, "startedOn")
-			: resolved.startedOn;
-	return {
-		finishedOn,
-		kind: "date",
-		calendarDate: draft.finishedDay,
-		...(startedOn === undefined
-			? {}
-			: { startedOn: Date.parse(startedOn) > Date.parse(finishedOn) ? finishedOn : startedOn }),
-	};
+	const when = draftWhen(draft);
+	return when.kind === "now" ? undefined : untilSubmitted(when, submittedAt);
 };
 
 const activityDetailsPatch = (
@@ -1121,7 +1060,7 @@ export const activityEditPatch = (input: {
 		}
 	}
 	{
-		const when = editWhen(draft, initial, ref, input.submittedAt);
+		const when = editWhen(draft, initial, input.submittedAt);
 		if (when !== undefined) {
 			patch.when = when;
 		}

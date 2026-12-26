@@ -3,7 +3,6 @@ import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId } from "@ryot-io/plugin-kit/schema";
 
-import { completionProperties } from "../../shared/media-activity-operations";
 import { isEpisodicParent } from "../../shared/media-activity-profiles";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaTitlesBulkContract } from "../../shared/operation-contracts";
@@ -34,18 +33,15 @@ export default defineOperation({
 			if (action === "complete" && isEpisodicParent(entitySchemaSlug)) {
 				return yield* reject(catalogMessage("rejection.activity.cannot-complete-directly"));
 			}
-			const now = DateTime.formatIso(yield* DateTime.now);
-			const event =
-				action === "complete"
-					? completionProperties({ kind: "now" }, now, {})
-					: { properties: {}, occurredAt: now };
+			const occurredAt = DateTime.formatIso(yield* DateTime.now);
 			return {
 				output,
 				changes: {
 					events: {
 						changes: entityIds.map((id) =>
 							createEventChange(`${action}:${id}`, {
-								...event,
+								occurredAt,
+								properties: {},
 								eventSchemaSlug: action,
 								entity: existingEntity(EntityId.make(id)),
 							}),

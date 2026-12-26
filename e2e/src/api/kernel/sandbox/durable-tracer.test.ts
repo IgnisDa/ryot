@@ -161,7 +161,7 @@ describe("universal durable sandbox tracer", () => {
 			expect(value.claim).toEqual({ claimed: true });
 			expect(value.child).toBe(`child:${fixture.entityId}`);
 			expect(value.parallel).toEqual([null, null]);
-			expect(value.preferences).toEqual({ disableIntegrations: false });
+			expect(value.preferences).toEqual({ timeZone: "UTC", disableIntegrations: false });
 			expect(value.http).toMatchObject({ status: 200 });
 			expect(value.failure).toMatchObject({
 				message: "HTTP 500",

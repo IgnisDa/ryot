@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect } from "bun:test";
 
 import { Result, Schema } from "@ryot-io/plugin-kit/effect";
-import { EntityId, EventId } from "@ryot-io/plugin-kit/schema";
+import { EntityId, EventId, TimeZone, UTC } from "@ryot-io/plugin-kit/schema";
 import { toDateTimeInput } from "@ryot-io/plugin-ui-sdk/datetime";
 import { bindRecipe } from "@ryot-io/ryotql-recipes/test-utils";
 import { it } from "@voila.dev/effect-bun-test";
@@ -13,10 +13,10 @@ import { rowsResult } from "../../../tests/client/query-result-fixture";
 import { testMediaText } from "../../../tests/client/test-text";
 import {
 	type ActivityDraft,
-	activityDraftErrors,
 	activityEditDraft,
 	activityEditPatch,
 	activityEntryDraft,
+	activityLogErrors,
 	activityLogInput,
 	addActivityTime,
 	chosenWhen,
@@ -71,7 +71,7 @@ const loaded = (overrides: Record<string, unknown> = {}) => {
 };
 
 const TODAY = "2026-10-20";
-const ZONE = "UTC";
+const ZONE = UTC;
 const episodeAt = (position: number) => ({ position, unit: "episodes" });
 const submittedAt = (hour: number) => new Date(2026, 9, 20, hour, 15).toISOString();
 const noon = (day: number) => new Date(2026, 9, day, 12).toISOString();
@@ -129,11 +129,12 @@ describe("intents", () => {
 			activityEntryDraft({
 				logger: flat,
 				draft: chosen,
+				timeZone: ZONE,
 				entityId: "movie",
 				context: loaded(),
 				episodeEntityIds: [],
 			}),
-		).toMatchObject({ kind: "complete", when: { kind: "date", finishedDay: "2026-10-31" } });
+		).toMatchObject({ kind: "complete", when: { kind: "day", finishedOn: "2026-10-31" } });
 		expect(chosen.startedDay).toBe("");
 	});
 
@@ -174,9 +175,9 @@ describe("picked dates", () => {
 						kind: "complete",
 						entityId: "entity-1",
 						when: {
-							finishedDay,
-							kind: "date",
-							...(startedDay === undefined ? {} : { startedDay }),
+							kind: "day",
+							finishedOn: finishedDay,
+							...(startedDay === undefined ? {} : { startedOn: startedDay }),
 						},
 					},
 					{ submissionId: "submission-1", submittedAt: submittedAt(hour) },
@@ -193,7 +194,7 @@ describe("picked dates", () => {
 				entry: {
 					kind: "complete",
 					entityId: "entity-1",
-					when: { kind: "date", finishedOn: noon(20) },
+					when: { kind: "time", finishedOn: noon(20) },
 				},
 			})._tag,
 		).toBe("Failure");
@@ -201,10 +202,11 @@ describe("picked dates", () => {
 });
 
 const errors = (value: ActivityDraft, logger: MediaActivityLogger = flat, extra = {}) =>
-	activityDraftErrors({
+	activityLogErrors({
 		logger,
 		draft: value,
 		today: TODAY,
+		timeZone: ZONE,
 		text: testMediaText,
 		context: loaded(extra),
 	});
@@ -301,6 +303,7 @@ const entry = (
 ) =>
 	activityEntryDraft({
 		logger,
+		timeZone: ZONE,
 		episodeEntityIds,
 		draft: draft(value),
 		entityId: "entity-1",
@@ -308,11 +311,8 @@ const entry = (
 	});
 
 describe("entries", () => {
-	test.each([
-		["2026-10-20T00:15:00+14:00", "2026-10-19T10:15:00.000Z"],
-		["2026-10-20T23:15:00-12:00", "2026-10-20T00:00:00.000Z"],
-	])("keeps a picked progress day across the UTC boundary at %s", (at, finishedOn) => {
-		const input = activityLogInput(
+	it("sends a picked day as the day itself", () => {
+		expect(
 			entry({
 				when: "date",
 				amount: "42.5",
@@ -321,22 +321,11 @@ describe("entries", () => {
 				amountUnit: "percent",
 				startedDay: "2026-10-01",
 			}),
-			{ submittedAt: at, submissionId: "submission-1" },
-		);
-		expect(input).toEqual({
-			submittedAt: at,
-			submissionId: "submission-1",
-			entry: {
-				kind: "progress",
-				entityId: "entity-1",
-				progressPercent: 42.5,
-				when: {
-					finishedOn,
-					kind: "date",
-					calendarDate: TODAY,
-					startedOn: "2026-10-01T00:00:00.000Z",
-				},
-			},
+		).toEqual({
+			kind: "progress",
+			entityId: "entity-1",
+			progressPercent: 42.5,
+			when: { kind: "day", finishedOn: TODAY, startedOn: "2026-10-01" },
 		});
 	});
 
@@ -347,14 +336,15 @@ describe("entries", () => {
 		const input = activityLogInput(
 			activityEntryDraft({
 				logger: flat,
+				timeZone: ZONE,
 				context: loaded(),
 				entityId: "entity-1",
 				episodeEntityIds: [],
 				draft: {
 					...timed,
 					time: {
-						timeZone: "Asia/Kolkata",
 						started: { value: "2026-10-18T22:00" },
+						timeZone: TimeZone.make("Asia/Kolkata"),
 						finished: { value: "2026-10-19T21:30" },
 					},
 				},
@@ -365,7 +355,7 @@ describe("entries", () => {
 			kind: "progress",
 			entityId: "entity-1",
 			when: {
-				kind: "date",
+				kind: "time",
 				startedOn: "2026-10-18T16:30:00.000Z",
 				finishedOn: "2026-10-19T16:00:00.000Z",
 			},
@@ -422,7 +412,7 @@ describe("entries", () => {
 			kind: "episodes",
 			parentEntityId: "entity-1",
 			episodeEntityIds: ["e3", "e4"],
-			when: { kind: "date", finishedDay: "2026-10-19" },
+			when: { kind: "day", finishedOn: "2026-10-19" },
 		});
 	});
 });
@@ -587,7 +577,7 @@ describe("activity edits", () => {
 		).toBeUndefined();
 	});
 
-	it("marks the date unknown and keeps the stored day when only the start day moves", () => {
+	it("marks the date unknown and sends the stored day when only the start day moves", () => {
 		expect(edit({ intent: "finished", record: stored({}), change: { when: "unknown" } })).toEqual({
 			when: { kind: "unknown" },
 		});
@@ -597,14 +587,7 @@ describe("activity edits", () => {
 				change: { startedDay: "2026-10-08" },
 				record: stored({ calendarDate: "2026-10-10" }),
 			}),
-		).toEqual({
-			when: {
-				kind: "date",
-				finishedOn: noon(10),
-				calendarDate: "2026-10-10",
-				startedOn: "2026-10-08T00:00:00.000Z",
-			},
-		});
+		).toEqual({ when: { kind: "day", startedOn: "2026-10-08", finishedOn: "2026-10-10" } });
 	});
 
 	it("opens an exact instant with its time and keeps the start on progress edits", () => {
@@ -634,7 +617,7 @@ describe("activity edits", () => {
 			}),
 		).toEqual({
 			when: {
-				kind: "date",
+				kind: "time",
 				startedOn: "2026-10-08T06:00:00.000Z",
 				finishedOn: "2026-10-10T18:30:00.000Z",
 			},
@@ -642,9 +625,9 @@ describe("activity edits", () => {
 		expect(edit({ record, intent: "progress", change: removeActivityTime(initial) })).toMatchObject(
 			{
 				when: {
-					kind: "date",
-					startedOn: "2026-10-08T00:00:00.000Z",
-					calendarDate: toDateTimeInput(noon(10), ZONE).slice(0, 10),
+					kind: "day",
+					startedOn: "2026-10-08",
+					finishedOn: toDateTimeInput(noon(10), ZONE).slice(0, 10),
 				},
 			},
 		);

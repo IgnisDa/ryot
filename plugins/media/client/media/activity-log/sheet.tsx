@@ -1,15 +1,13 @@
 import type { Text } from "@ryot-io/plugin-client-sdk/react";
 import {
-	localDay,
 	useDisplayText,
 	useFormatters,
 	useRyotInfiniteQuery,
-	useRyotQuery,
 	useRyotSchedule,
-	useUserPreferences,
 } from "@ryot-io/plugin-client-sdk/react";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import type { DisplayText } from "@ryot-io/plugin-kit/messages";
+import { localDateOf, type TimeZone } from "@ryot-io/plugin-kit/schema";
 import {
 	Button,
 	ChipRadioGroup,
@@ -40,20 +38,17 @@ import {
 	PodcastEpisodes,
 	ShowEpisodes,
 } from "../episode-picker";
+import { ActivityContextDialog } from "./context-dialog";
 import { ActivityDetailFields } from "./details";
-import {
-	activityLogContextQuery,
-	type ActivityLogSubmission,
-	earlierEpisodesQuery,
-} from "./queries";
+import { type ActivityLogSubmission, earlierEpisodesQuery } from "./queries";
 import {
 	activityCopyLabels,
 	type ActivityDraft,
 	type ActivityDraftErrors,
-	activityDraftErrors,
 	activityEntryDraft,
 	type ActivityEpisode,
 	activityIntents,
+	activityLogErrors,
 	activityPositionTotal,
 	activityProgressUnit,
 	activityStatusNote,
@@ -104,8 +99,8 @@ const whenOptions = (text: MediaText, episode: boolean) => {
 type ActivityLogValues = { readonly backfill: boolean; readonly edits: Partial<ActivityDraft> };
 
 type ActivityLogDialogProps = {
-	readonly name: string;
 	readonly entityId: string;
+	readonly timeZone: TimeZone;
 	readonly onClose: () => void;
 	readonly onReview?: () => void;
 	readonly log: ActivityLogSubmission;
@@ -120,6 +115,7 @@ type Body = {
 	readonly locked: boolean;
 	readonly earlier: Earlier;
 	readonly backfill: boolean;
+	readonly timeZone: TimeZone;
 	readonly draft: ActivityDraft;
 	readonly errors: ActivityDraftErrors;
 	readonly logger: MediaActivityLogger;
@@ -143,35 +139,18 @@ export function MediaActivityLogSheet(props: {
 	readonly triggerRef: RefObject<null | HTMLButtonElement>;
 }) {
 	const text = useMediaMessages();
-	const result = useRyotQuery(activityLogContextQuery, { entityId: props.entityId });
-	if (result.data === undefined || result.data === null) {
-		let message = text("common.status.loading");
-		if (result.data === null) {
-			message = text("log.load.not-loggable");
-		} else if (result.isError) {
-			message = text("log.load.failed");
-		}
-		return (
-			<Dialog
-				onClose={props.onClose}
-				title={text("log.title")}
-				triggerRef={props.triggerRef}
-				closeLabel={text("log.close")}
-			>
-				<StatusMessage
-					tone={result.isError ? "error" : "pending"}
-					action={
-						result.isError
-							? { onClick: result.refetch, label: text("common.action.try-again") }
-							: undefined
-					}
-				>
-					{message}
-				</StatusMessage>
-			</Dialog>
-		);
-	}
-	return <ActivityLogDialog {...props} context={result.data} name={result.data.name} />;
+	return (
+		<ActivityContextDialog
+			onClose={props.onClose}
+			title={text("log.title")}
+			entityId={props.entityId}
+			triggerRef={props.triggerRef}
+			closeLabel={text("log.close")}
+			unavailable={text("log.load.not-loggable")}
+		>
+			{(loaded) => <ActivityLogDialog {...props} {...loaded} />}
+		</ActivityContextDialog>
+	);
 }
 
 export function PositionProgress(props: {
@@ -330,6 +309,7 @@ export function FlatProgress(props: {
 
 export function WhenField(props: {
 	readonly today: string;
+	readonly timeZone: TimeZone;
 	readonly draft: ActivityDraft;
 	readonly logger: MediaActivityLogger;
 	readonly error: undefined | DisplayText;
@@ -340,7 +320,6 @@ export function WhenField(props: {
 	const displayText = useDisplayText();
 	const text = useMediaMessages();
 	const schedule = useRyotSchedule();
-	const timeZone = useUserPreferences().data?.timeZone;
 	const episode = draft.intent === "episode";
 	const { time } = draft;
 	let whenLabel = text("log.when.finish");
@@ -421,15 +400,15 @@ export function WhenField(props: {
 					</Field>
 				</div>
 			) : null}
-			{draft.when === "date" && (time !== null || timeZone !== undefined) ? (
+			{draft.when === "date" ? (
 				<Button
 					variant="link"
 					className="self-start"
 					onClick={() =>
 						props.onChange(
-							time !== null || timeZone === undefined
-								? removeActivityTime(draft)
-								: addActivityTime(draft, schedule.now(), timeZone),
+							time === null
+								? addActivityTime(draft, schedule.now(), props.timeZone)
+								: removeActivityTime(draft),
 						)
 					}
 				>
@@ -510,6 +489,7 @@ function ActivityLogDialog(props: ActivityLogDialogProps) {
 }
 
 function RunEndField(props: {
+	readonly timeZone: TimeZone;
 	readonly draft: ActivityDraft;
 	readonly context: MediaActivityLogContext;
 	readonly onChange: (patch: Partial<ActivityDraft>) => void;
@@ -517,7 +497,7 @@ function RunEndField(props: {
 	const { draft } = props;
 	const text = useMediaMessages();
 	const formatters = useFormatters();
-	if (!asksWhetherRunEnds(draft, props.context)) {
+	if (!asksWhetherRunEnds(draft, props.context, props.timeZone)) {
 		return null;
 	}
 	let answer: undefined | "earlier" | "finishes";
@@ -620,10 +600,16 @@ function ActivityLogFields(props: Body) {
 					draft={draft}
 					logger={logger}
 					error={errors.when}
+					timeZone={props.timeZone}
 					onChange={props.onChange}
 				/>
 			)}
-			<RunEndField draft={draft} context={context} onChange={props.onChange} />
+			<RunEndField
+				draft={draft}
+				context={context}
+				timeZone={props.timeZone}
+				onChange={props.onChange}
+			/>
 			<ActivityDetailFields
 				draft={draft}
 				logger={logger}
@@ -706,12 +692,12 @@ function ActivityLogForm(
 		readonly onSeason: (seasonNumber: number) => void;
 	},
 ) {
-	const { logger, entityId, initialEpisode } = props;
+	const { logger, entityId, timeZone, initialEpisode } = props;
 	const { pager, episodeId, seasonNumber } = props;
 	const schedule = useRyotSchedule();
 	const { log } = props;
 	const text = useMediaMessages();
-	const [openedOn] = useState(() => localDay(schedule.now()));
+	const [openedOn] = useState(() => localDateOf(schedule.now(), timeZone));
 	const [defaultValues] = useState<ActivityLogValues>({ edits: {}, backfill: false });
 	const locked = log.isSending;
 
@@ -742,14 +728,14 @@ function ActivityLogForm(
 	const plan = (values: ActivityLogValues) => {
 		const context = contextOf(values);
 		const draft = draftOf(values);
-		const today = localDay(schedule.now());
+		const today = localDateOf(schedule.now(), timeZone);
 		const episodic = draft.intent === "episode";
 		const earlierIds =
 			episodic && values.backfill && earlier.status === "ready"
 				? earlier.episodes.map((episode) => episode.id)
 				: [];
 		const episodeEntityIds = selected === undefined ? [] : [...earlierIds, selected.id];
-		const errors = activityDraftErrors({ text, draft, today, logger, context });
+		const errors = activityLogErrors({ text, draft, today, logger, context, timeZone });
 		const waiting =
 			(episodic || (isEpisodic(logger) && draft.intent === "progress")) &&
 			(selected === undefined ||
@@ -761,7 +747,7 @@ function ActivityLogForm(
 			draft,
 			logger,
 			context,
-			name: props.name,
+			name: props.context.name,
 			episodeCount: episodeEntityIds.length,
 			episodeCode:
 				selected === undefined
@@ -805,6 +791,7 @@ function ActivityLogForm(
 								logger,
 								context,
 								entityId,
+								timeZone,
 								partial: chunks.length > 1,
 								episodeEntityIds: chunks[index] ?? [],
 								episodeId:
@@ -876,6 +863,7 @@ function ActivityLogForm(
 										locked={locked}
 										logger={logger}
 										onChange={patch}
+										timeZone={timeZone}
 										selected={selected}
 										onSelect={selectEpisode}
 										onSeason={props.onSeason}

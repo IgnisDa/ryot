@@ -3,9 +3,9 @@ import { roundHalfUp } from "@ryot-io/plugin-kit/schema";
 
 import type { MediaItemUnit, MediaPosition } from "../../../shared/consumption";
 import type { EpisodicLifecycleState } from "../../../shared/lifecycle-expressions";
+import type { MediaActivityEntry } from "../../../shared/media-activity-operations";
 import { catalogMessage } from "../../../shared/messages.generated";
 import {
-	type ActivityEntryDraft,
 	activityProgressUnit,
 	episodeCodeMessage,
 	type MediaActivityLogger,
@@ -17,7 +17,7 @@ import {
 export type TitleMark = {
 	readonly saved: LocalMessage;
 	readonly action: LocalMessage;
-	readonly entry: ActivityEntryDraft;
+	readonly entry: MediaActivityEntry;
 };
 
 /**

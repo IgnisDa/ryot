@@ -72,8 +72,9 @@ the kernel renders under **Settings → Plugins**.
 - Retained execution reads use the pinned manifest schema; durable activity replay retains the
   recorded read.
 - System execution without a user can't read user settings.
-- `getUserPreferences` exposes the kernel-owned `disableIntegrations`. Interface locale, entity
-  content language and week start remain kernel preferences.
+- `getUserPreferences` returns the kernel-owned `timeZone`, the IANA zone the person's days are
+  counted in, and `disableIntegrations`. Interface locale, entity content language and week start
+  remain kernel preferences.
 - Client code reads the same resolved settings with the client SDK's
   `usePluginUserSettings(pluginId)`.
 

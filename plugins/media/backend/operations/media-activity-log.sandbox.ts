@@ -44,12 +44,10 @@ import {
 } from "../../shared/lifecycle-expressions";
 import { mediaProgressRuleError } from "../../shared/media-activity-fields";
 import {
-	completionProperties,
 	MAX_ACTIVITY_EPISODES,
 	MEDIA_ACTIVITY_FOLLOW_UP_SLUG,
 	type MediaActivityFollowUpContext,
 	type MediaActivityLogInput,
-	type MediaActivityWhen,
 	type MovedActivity,
 } from "../../shared/media-activity-operations";
 import { mediaProgressUnits } from "../../shared/media-activity-profiles";
@@ -57,6 +55,7 @@ import { builtinMediaEntitySchemaSlugs } from "../../shared/media-schema-slugs";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityLogContract } from "../../shared/operation-contracts";
 import { rememberedDetails, rememberedListSettingKey } from "../../shared/remembered-lists";
+import { type ActivityDate, resolveWhen } from "./activity-when";
 import { loadLaterBacklog } from "./later-backlog";
 import { loadLaterProgress } from "./later-progress";
 import { placeActivity } from "./moved-activity";
@@ -160,18 +159,18 @@ const activityEvent = (
 
 const completeEvent = (
 	id: string,
-	when: MediaActivityWhen,
-	submittedAt: string,
+	{ occurredAt, properties }: ActivityDate,
 	details: MediaActivityDetails,
 ): ActivityEvent =>
 	activityEvent(id, {
+		occurredAt,
 		eventSchemaSlug: "complete",
-		...completionProperties(when, submittedAt, details),
+		properties: { ...details, ...properties },
 	});
 
-type ActivityHost = Pick<ScriptHost, "executeRyotql">;
-
 type SettingsHost = Pick<ScriptHost, "log" | "getUserSettings">;
+
+type ActivityHost = Pick<ScriptHost, "executeRyotql" | "getUserPreferences">;
 
 type BuiltEvents = {
 	readonly schemaSlug: string;
@@ -208,6 +207,9 @@ const findTarget = (host: ActivityHost, id: string) =>
 	});
 
 type LoggedEntry = Exclude<MediaActivityLogInput["entry"], { readonly kind: "season" }>;
+
+const isDated = (entry: LoggedEntry) =>
+	entry.kind !== "status" && (entry.when?.kind === "time" || entry.when?.kind === "day");
 
 /** The entry to log, with a season spelled out as its episodes that are still unwatched. */
 const resolveEntry = (entry: MediaActivityLogInput["entry"], host: ActivityHost) =>
@@ -261,11 +263,15 @@ const requireEpisodes = (
 	});
 
 /** The backlog entries this activity takes its title out of, when it is dated before them. */
-const backlogBefore = (host: ActivityHost, entry: LoggedEntry, submittedAt: string) => {
-	if (entry.kind === "status" || entry.when?.kind !== "date") {
+const backlogBefore = (
+	host: ActivityHost,
+	entry: LoggedEntry,
+	loggedAt: string,
+	submittedAt: string,
+) => {
+	if (entry.kind === "status" || !isDated(entry)) {
 		return Effect.succeed([]);
 	}
-	const { finishedOn: loggedAt } = entry.when;
 	const later = (titleId: string, entityIds: readonly string[]) =>
 		loadLaterBacklog(host, { titleId, loggedAt, entityIds, until: submittedAt });
 	if (entry.kind === "episodes") {
@@ -277,6 +283,7 @@ const backlogBefore = (host: ActivityHost, entry: LoggedEntry, submittedAt: stri
 
 const buildEvents = (
 	entry: LoggedEntry,
+	date: ActivityDate,
 	submittedAt: string,
 	host: ActivityHost,
 ): Effect.Effect<BuiltEvents, unknown> =>
@@ -299,18 +306,18 @@ const buildEvents = (
 			}
 			const details = yield* declaredDetails(entry.details ?? {}, schemaSlug, "complete");
 			const progress =
-				entry.endsRun === true && entry.when.kind === "date"
+				entry.endsRun === true && isDated(entry)
 					? yield* loadLaterProgress(host, {
 							until: submittedAt,
 							entityId: entry.entityId,
-							finishedOn: entry.when.finishedOn,
+							finishedOn: date.occurredAt,
 						})
 					: [];
 			return {
 				details,
 				progress,
 				schemaSlug,
-				events: [completeEvent(entry.entityId, entry.when, submittedAt, details)],
+				events: [completeEvent(entry.entityId, date, details)],
 			};
 		}
 		if (entry.kind === "progress") {
@@ -346,15 +353,9 @@ const buildEvents = (
 				events: [
 					activityEvent(entry.entityId, {
 						eventSchemaSlug: "progress",
-						occurredAt: entry.when?.kind === "date" ? entry.when.finishedOn : submittedAt,
+						occurredAt: date.occurredAt,
 						properties: {
-							...(entry.when?.kind === "unknown" ? { dateUnknown: true } : {}),
-							...(entry.when?.kind === "date" && entry.when.calendarDate !== undefined
-								? { calendarDate: entry.when.calendarDate }
-								: {}),
-							...(entry.when?.kind === "date" && entry.when.startedOn !== undefined
-								? { startedOn: entry.when.startedOn }
-								: {}),
+							...date.properties,
 							...details,
 							...(entry.progressPercent === undefined
 								? {}
@@ -374,9 +375,7 @@ const buildEvents = (
 		return {
 			schemaSlug,
 			details: entry.details ?? {},
-			events: entry.episodeEntityIds.map((id) =>
-				completeEvent(id, entry.when, submittedAt, entry.details ?? {}),
-			),
+			events: entry.episodeEntityIds.map((id) => completeEvent(id, date, entry.details ?? {})),
 		};
 	});
 
@@ -534,13 +533,20 @@ export default defineOperation({
 	run: (input, host) =>
 		Effect.gen(function* () {
 			const entry = yield* resolveEntry(input.entry, host);
+			const date = yield* resolveWhen(
+				host,
+				(entry.kind === "status" ? undefined : entry.when) ?? { kind: "now" },
+				entry.kind === "progress" ? "progress" : "complete",
+				input.submittedAt,
+			);
 			const {
 				events,
 				details,
 				schemaSlug,
 				progress = [],
-			} = yield* buildEvents(entry, input.submittedAt, host);
-			const moved = [...progress, ...(yield* backlogBefore(host, entry, input.submittedAt))];
+			} = yield* buildEvents(entry, date, input.submittedAt, host);
+			const backlog = yield* backlogBefore(host, entry, date.occurredAt, input.submittedAt);
+			const moved = [...progress, ...backlog];
 			const settings = yield* rememberedLists(host, schemaSlug, details);
 			const offered = yield* followUps(
 				host,
@@ -549,17 +555,9 @@ export default defineOperation({
 				input.entry.kind === "season",
 				moved,
 			);
-			const finish =
-				entry.kind !== "status" && entry.when?.kind === "date" ? entry.when : undefined;
-			const placed =
-				finish === undefined
-					? []
-					: moved.map((activity) =>
-							placeActivity(activity, {
-								occurredAt: finish.finishedOn,
-								calendarDate: finish.calendarDate,
-							}),
-						);
+			const { occurredAt } = date;
+			const { calendarDate } = date.properties;
+			const placed = moved.map((activity) => placeActivity(activity, { occurredAt, calendarDate }));
 			return {
 				output: { count: events.length, ...(offered === undefined ? {} : { followUps: offered }) },
 				changes: {

@@ -24,6 +24,7 @@ import {
 	showEpisodicKindConfig,
 } from "../../../shared/lifecycle-expressions";
 import type {
+	MediaActivityEntry,
 	MediaActivityPatch,
 	MediaEventSnapshot,
 } from "../../../shared/media-activity-operations";
@@ -33,7 +34,7 @@ import {
 	mediaActivityUpdateContract,
 } from "../../../shared/operation-contracts";
 import { PLUGIN_PACKAGE_ID } from "../../../shared/plugin-identity";
-import { type ActivityEntryDraft, activityLogInput, EARLIER_PAGE_LIMIT } from "./state";
+import { activityLogInput, EARLIER_PAGE_LIMIT } from "./state";
 
 const SEASON_CHOICES_LIMIT = 100;
 
@@ -108,7 +109,7 @@ export const earlierEpisodesQuery = createRyotQuery<
 
 export const logActivitySubmission = createRyotBackgroundSubmission({
 	contract: mediaActivityLogContract,
-	label: (input: { readonly label: LocalMessage; readonly entry: ActivityEntryDraft }) =>
+	label: (input: { readonly label: LocalMessage; readonly entry: MediaActivityEntry }) =>
 		input.label,
 	input: ({ input, submittedAt, submissionId }) =>
 		activityLogInput(input.entry, { submittedAt, submissionId }),

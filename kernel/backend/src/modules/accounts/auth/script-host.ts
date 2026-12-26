@@ -26,7 +26,10 @@ export const makeAuthScriptHost = Effect.gen(function* () {
 			if (!preferences) {
 				return yield* Effect.fail("User not found");
 			}
-			return { disableIntegrations: preferences.disableIntegrations };
+			return {
+				timeZone: preferences.reportingTimeZone,
+				disableIntegrations: preferences.disableIntegrations,
+			};
 		});
 
 	return {

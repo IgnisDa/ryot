@@ -208,7 +208,7 @@ it.live("keeps an episodic mapping conflict visible without changing either show
 				kind: "episodes",
 				parentEntityId: source.show.id,
 				episodeEntityIds: [source.episodeId(1, 2)],
-				when: { kind: "date", finishedOn: "2026-04-03T10:00:00.000Z" },
+				when: { kind: "time", finishedOn: "2026-04-03T10:00:00.000Z" },
 			},
 		});
 		yield* waitForEventProjections(client);

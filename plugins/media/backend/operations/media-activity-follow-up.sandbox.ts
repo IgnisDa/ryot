@@ -10,20 +10,21 @@ import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
 import { Effect } from "@ryot-io/plugin-kit/effect";
 import { EntityId, EventId, reviewProperties } from "@ryot-io/plugin-kit/schema";
 
+import { finishInstant } from "../../shared/activity-day";
 import { episodicEarlierUnwatchedRecipe } from "../../shared/activity-log-recipes";
 import {
 	podcastEpisodicKindConfig,
 	showEpisodicKindConfig,
 } from "../../shared/lifecycle-expressions";
 import { mediaActivityPatchableProperties } from "../../shared/media-activity-fields";
-import {
-	completionProperties,
-	type MediaActivityFollowUpContext,
-	type MediaActivityFollowUpInput,
-	type MovedActivity,
+import type {
+	MediaActivityFollowUpContext,
+	MediaActivityFollowUpInput,
+	MovedActivity,
 } from "../../shared/media-activity-operations";
 import { catalogMessage } from "../../shared/messages.generated";
 import { mediaActivityFollowUpContract } from "../../shared/operation-contracts";
+import { resolveWhen } from "./activity-when";
 import { loadLaterBacklog } from "./later-backlog";
 import { loadLaterProgress } from "./later-progress";
 import {
@@ -35,14 +36,9 @@ import {
 } from "./media-activity-edits";
 import { placeActivity, restoreActivity } from "./moved-activity";
 
-type FollowUpHost = Pick<ScriptHost, "executeRyotql">;
+type FollowUpHost = Pick<ScriptHost, "executeRyotql" | "getUserPreferences">;
 
 type Logged = Extract<MediaActivityFollowUpContext, { readonly kind: "logged" }>;
-
-const datedAt = (calendarDate: string, submittedAt: string) =>
-	new Date(
-		Math.min(Date.parse(`${calendarDate}T00:00:00.000Z`), Date.parse(submittedAt)),
-	).toISOString();
 
 const dateChange = (target: EditTarget, calendarDate: string, occurredAt: string): EventChange => {
 	const patchable = mediaActivityPatchableProperties(
@@ -99,11 +95,18 @@ const earlierChanges = (host: FollowUpHost, context: Logged, submittedAt: string
 			parentEntityId: earlier.parentEntityId,
 			episodeEntityId: earlier.episodeEntityId,
 		});
+		const { occurredAt, properties } = yield* resolveWhen(
+			host,
+			earlier.when,
+			"complete",
+			submittedAt,
+		);
 		return items.map(({ id }) =>
 			createEventChange(`complete:${id}`, {
+				occurredAt,
 				entity: existingEntity(id),
 				eventSchemaSlug: "complete",
-				...completionProperties(earlier.when, submittedAt, earlier.details ?? {}),
+				properties: { ...earlier.details, ...properties },
 			}),
 		);
 	});
@@ -167,7 +170,8 @@ const dateChanges = (
 	Effect.gen(function* () {
 		const targets = yield* loadTargets(host, eventIds);
 		const dated = targets.filter(({ eventSchemaSlug }) => eventSchemaSlug !== "review");
-		const occurredAt = datedAt(calendarDate, submittedAt);
+		const { timeZone } = yield* host.getUserPreferences();
+		const occurredAt = finishInstant(calendarDate, timeZone, submittedAt);
 		const before = yield* loadMoved(host, context.moved ?? []);
 		const known = new Set(before.map(({ id }) => id));
 		const later = yield* laterActivity(host, dated, occurredAt);
@@ -179,12 +183,7 @@ const dateChanges = (
 				moved,
 				...(earlier === undefined
 					? {}
-					: {
-							earlier: {
-								...earlier,
-								when: { calendarDate, kind: "date" as const, finishedOn: occurredAt },
-							},
-						}),
+					: { earlier: { ...earlier, when: { kind: "day" as const, finishedOn: calendarDate } } }),
 			},
 			changes: [
 				...dated.map((target) => dateChange(target, calendarDate, occurredAt)),

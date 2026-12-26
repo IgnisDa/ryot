@@ -3,6 +3,7 @@ import { describe, expect } from "bun:test";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
 import { defineSandboxTestHost, runSandboxTestScript } from "@ryot-io/plugin-backend-sdk/testing";
 import { Effect } from "@ryot-io/plugin-kit/effect";
+import { TimeZone } from "@ryot-io/plugin-kit/schema";
 import { inMemoryRyotql } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -60,6 +61,8 @@ const savedEvents: readonly EventRow[] = [
 
 const hostOf = (events: readonly EventRow[]) =>
 	defineSandboxTestHost(definition.manifest, {
+		getUserPreferences: () =>
+			Effect.succeed({ disableIntegrations: false, timeZone: TimeZone.make("Asia/Tokyo") }),
 		executeRyotql: inMemoryRyotql({
 			pluginId: mediaOwner,
 			tables: {
@@ -278,7 +281,7 @@ describe("media activity follow up", () => {
 						item: {
 							eventId: "movie-complete",
 							patch: {
-								occurredAt: "2026-03-01T00:00:00.000Z",
+								occurredAt: "2026-03-01T14:59:59.999Z",
 								properties: { remove: ["dateUnknown"], set: { calendarDate: "2026-03-01" } },
 							},
 						},
