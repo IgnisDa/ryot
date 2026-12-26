@@ -195,7 +195,9 @@ export function MediaOverviewSection(props: {
 	const header =
 		props.titleHidden !== true || props.sync !== undefined || props.action !== undefined;
 	return (
-		<section className={clsx("grid grid-cols-[minmax(0,1fr)] gap-3", props.className)}>
+		<section
+			className={clsx("grid grid-cols-[minmax(0,1fr)] content-start gap-3", props.className)}
+		>
 			{header ? (
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="flex min-w-0 items-baseline gap-3">
