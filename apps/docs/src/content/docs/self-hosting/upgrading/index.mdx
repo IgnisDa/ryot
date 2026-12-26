@@ -10,116 +10,70 @@ import { Aside, Steps } from "@astrojs/starlight/components";
 Most updates only need a new image and a restart. Moving to a new major version, such as from
 `v10` to `v11`, needs the extra steps below.
 
-If you restore a database during the upgrade, [check access to shared pages](/self-hosting/backups#shared-pages)
-before letting visitors back in.
-
 ## Upgrade within a major version
 
 Images are published to [Docker Hub](https://hub.docker.com/r/ignisda/ryot) and the
-[GitHub Container Registry](https://ghcr.io/ignisda/ryot). A release such as `v11.2.3` is tagged
-`v11.2.3`, `v11.2`, `v11`, `latest` and `sha-<commit>`.
-
-- `v11` follows every `v11` release and never jumps to a new major version by surprise. This is the
-  best choice for most people.
-- A full version such as `v11.2.3` never changes. Use it if you want to upgrade only by hand.
-- A pre-release such as `v11.0.0-beta.1` gets only its full version tag. The `v11` and `latest`
-  tags move only for stable releases.
-- A fix for an older version, such as `v11.0.5` after `v11.1.0`, moves only its own tags, such as
-  `v11.0`. The `v11` and `latest` tags stay on the newest release.
+[GitHub Container Registry](https://ghcr.io/ignisda/ryot). Use `ignisda/ryot:v11` to follow `v11`
+releases without jumping to a new major version by surprise, or pin a full version such as
+`v11.2.3`. Avoid `develop` (unreleased code that can lose data) and `latest` (jumps to new major
+versions automatically).
 
 <Steps>
 
-1. Read the [changelog](/changelog) for every release since yours, and follow any steps under
+1. Read the [changelog](/changelog) for every release since yours and follow any steps under
    "Before you upgrade".
 
 2. [Back up your server](/self-hosting/backups#whole-server-backups).
 
-3. Pull the new image and restart Ryot. With Docker Compose:
+3. Pull the new image and restart Ryot:
 
    ```bash
    docker compose pull ryot
    docker compose up -d ryot
    ```
 
-   On Kubernetes, run `helm upgrade` with the same values you installed with. See the chart's
-   [upgrade notes](https://github.com/ignisda/ryot/tree/main/infrastructure/helm/ryot/README.md#upgrades).
+   On Kubernetes, run `helm upgrade` with your existing values (see the chart's
+   [upgrade notes](https://github.com/ignisda/ryot/tree/main/infrastructure/helm/ryot/README.md#upgrades)).
 
-4. Wait for `<FRONTEND_URL>/api/system/health` to respond. Ryot applies any database changes
-   before it starts answering requests, then follow any steps under "After upgrading".
+4. Wait for `<FRONTEND_URL>/api/system/health` to respond, then follow any steps under "After
+   upgrading" (also shown in **Settings → What's new**).
 
 </Steps>
 
-After the upgrade, anyone on the server can open **Settings**, then **What's new**, to read the release
-notes for the version it runs, including what to do **After upgrading**.
-
-Run only one Ryot server against your database at a time. Stop the old one before you start the
-new one; a second server refuses to start while the first is running. Docker Compose and the Helm
-chart already do this.
-
-<Aside type="danger" title="Avoid the develop and latest tags">
-  The `develop` tag follows unreleased code. It can contain serious bugs and lose data, so never use
-  it for data you care about. The `latest` tag moves to each new major version as soon as it is
-  released, so it can start a major upgrade before you have prepared for it.
-</Aside>
-
-You can't skip major versions. To upgrade from a version older than `v10`, follow each major
-version's steps in order, starting in [Older migrations](/self-hosting/upgrading/older).
+Run only one Ryot server against your database at a time. You can't skip major versions — to upgrade
+from before `v10`, start in [Older migrations](/self-hosting/upgrading/older).
 
 ## Upgrade from v10 to v11
 
-Ryot `v11` is a rewrite. Your data is converted automatically the first time `v11` starts, but the
-upgrade needs a few extra steps. Read this whole section before you start.
-
-### At a glance
-
-1. Update to the latest `v10` release and make a full backup.
-2. Change the image to `v11`, add a storage volume (or keep your S3 settings), and check
-   `FRONTEND_URL` and `SERVER_ADMIN_ACCESS_TOKEN`.
-3. Rename the environment variables that changed and delete the ones that were removed.
-4. Turn off automatic restarts, start `v11`, and let the conversion finish.
-5. Check the **Migration report** in Server administration, and send everyone a password
-   reset link.
-6. Update your OIDC redirect URL, if you use OIDC.
-7. Make a new Pro key, if you use Ryot Pro.
+Ryot `v11` is a rewrite. Your data converts automatically on first start, after the preparation
+steps below. Read this whole section before you start.
 
 <Aside type="note" title="License change">
   Ryot `v10` was released under GPLv3. Ryot `v11` is source-available under the [Elastic License
   2.0](https://www.elastic.co/licensing/elastic-license). You can self-host the Community edition
-  for free. If you offer Ryot to other people as a hosted or managed service, review the license
-  restrictions before upgrading.
+  for free; if you offer Ryot as a hosted or managed service, review the license before upgrading.
 </Aside>
 
 ### 1. Prepare
 
 <Steps>
 
-1. Update to the latest `v10` release so that Ryot applies all `v10` database changes.
-   In your Docker Compose file, use the `v10` tag to stay on this major version while you prepare:
+1. Update to the latest `v10` release (`image: ignisda/ryot:v10`), pull and restart, and wait for
+   Ryot to start so all `v10` database changes are applied.
 
-   ```yaml title="docker-compose.yml"
-   image: ignisda/ryot:v10
-   ```
+2. Wait for any running imports to finish. `v11` doesn't resume imports that were in progress.
 
-   Run `docker compose pull ryot` and `docker compose up -d ryot`, then wait for Ryot to start.
-
-2. Wait for running imports to finish. `v11` does not continue an import that was still running
-   when you stopped `v10`, so you would have to start it again after the upgrade.
-
-3. Back up your database. Follow the
-   [whole-server backup guide](/self-hosting/backups#whole-server-backups). If you use S3 for file
-   storage, back up your bucket too.
-
-4. Have your metadata provider credentials ready, such as your TMDB access token. You will add
-   them under their new names in step 3 below.
+3. Make a [whole-server backup](/self-hosting/backups#whole-server-backups) of your database, plus
+   your S3 bucket if you use S3.
 
 </Steps>
 
-### 2. Update your Docker Compose file
+### 2. Update your configuration
 
-`v11` needs a volume for the files you upload, unless you use S3. Change the image and add the
-volume:
+Change the image to `v11`, add a `/home/ryot/storage` volume unless you use S3, and temporarily set
+`restart: "no"` so a conversion error stays stopped for you to inspect:
 
-```yaml title="docker-compose.yml" del={7} ins={8,19-20,23}
+```yaml title="docker-compose.yml" del={7,11} ins={8,12,20-21,24}
 services:
   ryot-db:
     image: postgres:18-alpine
@@ -131,6 +85,7 @@ services:
     pull_policy: always
     container_name: ryot
     restart: unless-stopped
+    restart: "no"
     ports:
       - "8000:8000"
     environment:
@@ -146,22 +101,17 @@ volumes:
   postgres_storage:
 ```
 
-Check two settings:
+Check these settings:
 
-- **`FRONTEND_URL` is required.** Set it to the exact address you open Ryot at, such as
-  `https://ryot.your-domain.com`, with nothing after the domain or port.
-- **`SERVER_ADMIN_ACCESS_TOKEN` should be a long random string.** If yours is short, replace it
-  now with the output of `openssl rand -hex 32`.
+- **`FRONTEND_URL`** is required: the exact address you open Ryot at (nothing after the domain or
+  port).
+- **`SERVER_ADMIN_ACCESS_TOKEN`** should be a long random secret (generate one with
+  `openssl rand -hex 32` if yours is short).
+- **Using S3?** Keep your existing `FILE_STORAGE_S3_*` settings unchanged so Ryot can move your
+  images, and omit `ryot_storage`. See [File storage](/self-hosting/file-storage).
 
-<Aside type="tip" title="Using S3?">
-  Keep your `FILE_STORAGE_S3_*` settings exactly as they were. Ryot moves your existing images
-  during the upgrade and needs access to the same bucket to do so. With S3 configured, you do not
-  need the `ryot_storage` volume. See [File storage](/self-hosting/file-storage).
-</Aside>
-
-### 3. Update your environment variables
-
-Many settings have new names. Rename any of these that you use:
+Rename any Media settings you use (configuring them before first start also lets Ryot look up
+unmatched episodes automatically):
 
 | Old name                             | New name                                                    |
 | ------------------------------------ | ----------------------------------------------------------- |
@@ -181,204 +131,104 @@ Many settings have new names. Rename any of these that you use:
 | `SERVER_IMPORTER_TRAKT_CLIENT_ID`    | `RYOT_PLUGIN__RYOT__MEDIA__TRAKT_CLIENT_ID`                 |
 | `SERVER_PROGRESS_UPDATE_THRESHOLD`   | `RYOT_PLUGIN__RYOT__MEDIA__PROGRESS_UPDATE_THRESHOLD_HOURS` |
 
-`SCHEDULER_INFREQUENT_CRON_JOBS_SCHEDULE` now takes a cron expression. If you set it, change a
-value such as `every midnight` to `0 0 * * *`.
+Also check if you use any of these:
 
-If you set `SERVER_SMTP_MAILBOX`, use a plain email address or a name followed by the address
-in angle brackets, such as `Ryot <no-reply@example.com>`. Ryot rejects invalid sender and
-recipient addresses.
+- `SCHEDULER_INFREQUENT_CRON_JOBS_SCHEDULE` now takes a cron expression (such as `0 0 * * *`).
+- `SERVER_SMTP_MAILBOX` must be a valid sender, such as `no-reply@example.com` or
+  `Ryot <no-reply@example.com>`.
+- `SERVER_EGRESS_ALLOWED_NETWORKS` is required for any service on your own network (replaces
+  `NOTIFICATIONS_ALLOW_PRIVATE_NETWORKS`). See
+  [Private network access](/self-hosting/configuration#private-network-access).
 
-If you sent telemetry to your own Umami instance, replace `FRONTEND_UMAMI_SCRIPT_URL` and
-`FRONTEND_UMAMI_WEBSITE_ID` with `UMAMI_HOST_URL` (the Umami address without `/api/send`) and
-`UMAMI_WEBSITE_ID`. See [Telemetry](/self-hosting/telemetry).
+Removed `v10` settings are ignored; see the
+[configuration reference](/self-hosting/configuration#all-parameters) for everything `v11` accepts.
 
-If you set `NOTIFICATIONS_ALLOW_PRIVATE_NETWORKS`, remove it and allow those addresses in
-`SERVER_EGRESS_ALLOWED_NETWORKS` instead. See
-[Private network access](/self-hosting/configuration#private-network-access).
+### 3. Start v11
 
-These settings no longer exist and can be deleted:
-
-- `SERVER_BACKEND_HOST`
-- `SERVER_BACKEND_PORT`
-- `SERVER_CORS_ORIGINS`
-- `SERVER_DISABLE_BACKGROUND_JOBS`
-- `SERVER_GRAPHQL_PLAYGROUND_ENABLED`
-- `SERVER_IS_DEMO_INSTANCE`
-- `SERVER_MAX_FILE_SIZE_MB`
-- `SERVER_SLEEP_BEFORE_STARTUP_SECONDS`
-- `USERS_TOKEN_VALID_FOR_DAYS`
-- `FRONTEND_DASHBOARD_MESSAGE`
-- `BOOKS_OPENLIBRARY_COVER_IMAGE_SIZE`
-- `VIDEO_GAMES_IGDB_IMAGE_SIZE`
-
-The [configuration reference](/self-hosting/configuration#all-parameters) lists every setting `v11`
-understands.
-
-### 4. Start v11
-
-The first start converts all your data, which can take a while on a large library. Until it
-finishes, Ryot does not answer any requests, including `/api/system/health`. A failing health check
-during this time does **not** mean the upgrade has failed. Do not let anything restart Ryot while it
-works.
+The first start converts your data and doesn't answer `/api/system/health` until it finishes. Do not
+let anything restart Ryot while it works.
 
 <Steps>
 
-1. Stop the `v10` server. Only one Ryot server may run against the database.
+1. Stop `v10`, and make sure health-check failures won't restart `v11`:
 
-2. Turn off anything that restarts Ryot when its health check fails:
+   - **Docker Compose:** `restart: "no"` (set in step 2).
+   - **Kubernetes:** raise `startupProbe.failureThreshold` (the Helm chart defaults to 30 minutes)
+     and `helm upgrade --timeout` for large libraries, or temporarily remove liveness and short
+     startup probes.
+   - **Other platforms:** disable auto-restart on failed health checks or raise the startup timeout.
 
-   - **Docker Compose:** a failing health check alone does not restart the container. Set the
-     `ryot` service's restart policy to `"no"`, so a real error leaves it stopped for you to inspect
-     instead of retrying again and again.
-
-     ```yaml title="docker-compose.yml" del={3} ins={4}
-     services:
-       ryot:
-         restart: unless-stopped
-         restart: "no"
-     ```
-
-   - **Kubernetes:** remove the Ryot container's liveness probe and any startup probe whose time
-     limit is too short, or raise the startup probe's allowance to cover the whole conversion.
-     Readiness probes can stay; they keep traffic away without restarting the container. The
-     official Helm chart's startup probe allows 30 minutes. For a large library, raise
-     `startupProbe.failureThreshold` and give `helm upgrade` an equally long `--timeout`.
-
-   - **Hosting platforms and auto-healing tools:** turn off rules that restart or replace Ryot
-     after a failed health check, or raise their startup allowance and deployment timeout.
-
-3. Start Ryot with the new image and watch the logs to follow progress:
+2. Start `v11` and follow the logs:
 
    ```bash
    docker compose up -d ryot
    docker compose logs -f ryot
    ```
 
-4. When `/api/system/health` responds, put your normal health checks, timeouts and restart policy
-   back, including `restart: unless-stopped` for Docker Compose.
+3. Once `<FRONTEND_URL>/api/system/health` responds, restore `restart: unless-stopped` and your
+   normal health checks and timeouts.
 
-5. Open `<FRONTEND_URL>/instance-admin`, enter your `SERVER_ADMIN_ACCESS_TOKEN`, and check
-   the **Migration report**. It lists anything that was skipped during the upgrade, such as an
-   episode that couldn't be matched or an image that couldn't be moved.
+4. Open `<FRONTEND_URL>/instance-admin` with your `SERVER_ADMIN_ACCESS_TOKEN` and review the
+   **Migration report** for anything skipped.
 
 </Steps>
 
 <Aside type="caution" title="If the upgrade stops with an error">
-  If some of your data can't be converted, Ryot stops and its logs explain what it found and how to
-  fix it. Restore your backup, fix the problem in `v10`, and then start `v11` again.
+  Ryot's logs explain what couldn't be converted. Restore your backup, fix the problem in `v10`, and
+  start `v11` again.
 </Aside>
 
-#### Episodes Ryot needs to look up again
+### 4. Finish setup
 
-Some watches and reviews name an episode or season that `v10` never stored for a show or podcast.
-Instead of skipping them, Ryot adds a **Media history (JSON)** import for each affected person when
-it first starts. The import fetches those titles again from their provider and adds the history it
-can place. Each person can follow it in **Settings**, under **Import data**, where its report lists
-anything the provider does not know either.
+#### Sign in again
 
-Configure your Media providers, such as `RYOT_PLUGIN__RYOT__MEDIA__TMDB_ACCESS_TOKEN`, before the
-first start. Otherwise Ryot waits, and adds these imports on a later start once the providers are
-configured.
+Everyone is signed out after the upgrade and old passwords no longer work.
 
-### 5. Help everyone sign in again
+- **Email and password:** Usernames that weren't emails become `<username>@ryot.local`. Open
+  **Server administration → Users**, choose **Generate reset link** for each person, and send them
+  their link (the page also shows their login email).
+- **OpenID Connect:** Update the redirect URL at your provider to
+  `<FRONTEND_URL>/api/auth/callback/oidc` and allow the `openid email profile` scopes. See
+  [Authentication](/self-hosting/authentication).
+- Administrator accounts no longer exist; use `SERVER_ADMIN_ACCESS_TOKEN` for Server
+  administration.
 
-Everyone is signed out after the upgrade.
+#### Check integrations
 
-**If people signed in with a username and password:**
+Existing integrations, credentials, webhook URLs (Plex, Jellyfin, Emby and Kodi) and per-channel
+notification settings carry over.
 
-- They now sign in with an email address instead of a username. If a username was already an
-  email address, that is the new login. Otherwise, the login becomes the username followed by
-  `@ryot.local`, such as `jane@ryot.local`.
-- Old passwords no longer work. Open **Server administration**, then **Users**, choose
-  **Generate reset link** for each person, and send them the link so they can choose a new password.
-  The same page shows each person's new login email.
+- **Local services:** Add your network addresses to `SERVER_EGRESS_ALLOWED_NETWORKS` so local
+  integrations and notification servers keep working.
+- **Browser extension:** Not carried over. Install the new extension and set up
+  [Streaming websites](/integrations/streaming-websites).
+- **Generic JSON:** Not carried over. Recreate each integration as a
+  [Data webhook](/importing/data-json) using the `v11` JSON format.
+- Some integrations now require [Ryot Pro](/self-hosting/pro-key#what-pro-adds).
 
-**If people signed in with OpenID Connect:** update the redirect URL at your provider to
-`<FRONTEND_URL>/api/auth/callback/oidc` and allow the `openid email profile` scopes. See
-[Authentication](/self-hosting/authentication).
+#### Make a new Pro key
 
-Administrator accounts no longer exist. Anyone with the `SERVER_ADMIN_ACCESS_TOKEN` can open
-Server administration instead.
-
-### 6. Check your integrations
-
-Your integrations and notification settings are carried over, including their passwords and API
-keys and which notifications each channel sends. Webhook URLs for integrations that send data to Ryot (Plex, Jellyfin, Emby and Kodi) keep
-working, so you do not need to change anything in those apps.
-
-`v11` doesn't connect to addresses on your own network until you allow them. If Ryot syncs from Plex,
-Jellyfin, Emby, Komga, Audiobookshelf, Radarr or Sonarr on your network, or sends notifications to a
-server there, set `SERVER_EGRESS_ALLOWED_NETWORKS`. See
-[Private network access](/self-hosting/configuration#private-network-access).
-
-Browser extension integrations are not carried over. Install the new extension and set up
-[Streaming websites](/integrations/streaming-websites) instead.
-
-Legacy Generic JSON integrations are not carried over. Recreate them as **Data webhook**
-integrations. Manual data imports and Data webhooks use the `v11`
-[Data import (JSON)](/importing/data-json) format; `v10` Generic JSON payloads are not compatible.
-
-Some integrations now require Ryot Pro; [Ryot Pro](/self-hosting/pro-key#what-pro-adds) lists
-them.
-
-### 7. Make a new Pro key
-
-If you use [Ryot Pro](/self-hosting/pro-key), make a new key once `v11` is running. Keys bought
-before `v11` stop working three months after its release, and your server then falls back to the
-Community edition.
-
-<Steps>
-
-1. Sign in to your account on the [Ryot website](https://ryot.io/me) and choose **Regenerate key**.
-   The new key is emailed to you, and the old one stops working straight away.
-
-2. Set the new key as `SERVER_PRO_KEY` and restart Ryot.
-
-</Steps>
+If you use [Ryot Pro](/self-hosting/pro-key), keys bought before `v11` stop working three months
+after release. Sign in on the [Ryot website](https://ryot.io/me), choose **Regenerate key** (the
+old key stops working immediately), set the new key as `SERVER_PRO_KEY`, and restart Ryot.
 
 ### What to expect after the upgrade
 
-**Posters and details.** Media that `v10` had already fetched keeps its posters and details. Items
-in your Monitoring collection, podcasts, shows not from TMDB, and cast and crew pages are downloaded
-again as you browse, so right after the upgrade some may briefly show only their title.
-Recommendations are not carried over and come back when an item is refreshed.
-
-**Your upgrade report.** Each person can open **Settings**, then **Upgrade report**, to see where each
-record from before the upgrade ended up: **Transferred**, **Pending**, **Needs attention** or
-**Omitted**. Each record that needs attention says what to do, and Home shows a notice until
-they're reviewed.
-
-**Ratings.** Your review scale carries over as the **Rating scale** in **Settings**, under
-**Preferences**: out of 100, out of 10, 5 stars, or a 3-point smiley. Changing it only changes how
-ratings are shown and entered; your saved ratings stay the same.
-
-**Reminders.** Your reminders keep their message and date, but `v11` does not send them until each
-person picks a time. Open **Settings**, then **Reminders**, and choose **Schedule reminder** for each
-one under **Needs scheduling**.
-
-**Charts and filters.** Measurement charts and list filters work differently from `v10`. See
-[Analytics](/concepts/analytics) for the periods a chart can cover, and [Views](/concepts/views) for
-filtering a list by one or more rules.
-
-**Background processing.** After the upgrade, Ryot works through your media history and workouts
-in the background to calculate analytics, progress and personal bests. This takes a while: a
-library with about 65,000 media history entries and 40,000 workout sets finishes in about 30
-minutes. Until then, Analytics shows the values calculated so far with a note that processing is
-still running. Expect higher CPU and memory use during this time. You can keep using Ryot while it
-runs.
-
-**Not carried over:**
-
-- Share links.
-- Saved filters.
-- Past import reports.
-- Notification history.
-- Visibility settings and comments on reviews.
-- Access to collections that other people on your server shared with you. To show someone a
-  collection, [share a page](/concepts/sharing) instead.
-
-**Removed:**
-
-- The list of what you watched or listened to during a workout.
-- The old JSON export. Use [account backups](/self-hosting/backups#account-backups) instead.
-  Exports made with `v10` can't be imported into `v11`.
+- **Upgrade report:** Each person can open **Settings → Upgrade report** to see what transferred or
+  needs attention; Home shows a notice until reviewed.
+- **Reminders:** Reminders keep their message and date, but won't send until scheduled under
+  **Settings → Reminders → Needs scheduling**.
+- **Unmatched episodes:** If `v10` watches or reviews named episodes `v10` hadn't stored, Ryot
+  queues a **Media history (JSON)** import once Media providers are configured (follow it in
+  **Settings → Import data**).
+- **Background processing:** Analytics, progress and personal bests calculate in the background
+  (~30 minutes for ~65,000 media entries and 40,000 workout sets); expect higher CPU and memory use
+  while you continue using Ryot.
+- **Posters and details:** Previously fetched media keeps its artwork and details; monitored items,
+  podcasts, non-TMDB shows, cast/crew pages and recommendations refresh as you browse.
+- **Not carried over:** Share links, saved filters, past import reports, notification history,
+  review visibility and comments, and access to collections shared by other users on your server
+  (use [shared pages](/concepts/sharing) instead).
+- **Removed:** Tracking what you watched or listened to during a workout, and the old JSON export
+  (use [account backups](/self-hosting/backups#account-backups); `v10` exports can't be imported
+  into `v11`).
