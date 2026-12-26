@@ -1,0 +1,36 @@
+{
+	"name": "@ryot-io/languages",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/languages"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src"
+	],
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		}
+	},
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix",
+		"test": "ryot-test"
+	},
+	"dependencies": {
+		"iso-639-3": "3.0.1"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"bun-types": "catalog:"
+	}
+}

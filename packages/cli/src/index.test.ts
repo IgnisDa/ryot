@@ -1,0 +1,1001 @@
+import { expect } from "bun:test";
+
+import { BunServices } from "@effect/platform-bun";
+import { WORKSPACE_VERSION } from "@ryot-io/contract/modules/system/version";
+import { PLUGIN_ARCHIVE_LIMITS, readPluginArchive } from "@ryot-io/plugin-archive";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { it, layer } from "@voila.dev/effect-bun-test";
+import { Effect, FileSystem, Path, Schema, Stream } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
+
+const decoder = new TextDecoder();
+
+const readPackage = (bytes: Uint8Array) =>
+	readPluginArchive(bytes, WORKSPACE_VERSION).pipe(
+		Effect.flatMap(({ cache }) =>
+			cache === undefined
+				? Effect.die(new Error("The archive has no cache"))
+				: Effect.succeed(cache),
+		),
+	);
+const packageId = "test/cli";
+const archiveName = `${packageId}.zip`;
+
+const createPlugin = Effect.fn("createPlugin")(function* () {
+	const path = yield* Path.Path;
+	const fs = yield* FileSystem.FileSystem;
+	const root = yield* fs.makeTempDirectoryScoped({ prefix: "ryot-cli-" });
+	const plugin = path.join(root, "plugin");
+	const fixture = yield* path.fromFileUrl(
+		new URL("../tests/fixtures/build-plugin/", import.meta.url),
+	);
+	yield* fs.copy(fixture, plugin);
+	yield* fs.makeDirectory(path.join(plugin, "node_modules"));
+	yield* fs.symlink(
+		yield* path.fromFileUrl(new URL("../node_modules/@ryot-io", import.meta.url)),
+		path.join(plugin, "node_modules", "@ryot-io"),
+	);
+	return plugin;
+});
+
+const dependencyName = "@test/dependency-plugin";
+
+const dependencyManifest = (
+	entitySchemas: string,
+) => `import { catalogMessage } from "../shared/messages.generated";
+import { dependencyPackageId } from "../shared/identity";
+
+export default {
+	crons: [],
+	savedViews: [],
+	entitySchemas: ${entitySchemas},
+	signalSchemas: [],
+	userBootstrap: [],
+	httpRateLimits: [],
+	relationshipSchemas: [],
+	configSchema: { fields: {}, unknownKeys: "strict" },
+	metadata: {
+		icon: "test",
+		version: "1.0.0",
+		name: catalogMessage("plugin.name"),
+		description: catalogMessage("plugin.description"),
+		packageId: dependencyPackageId,
+	},
+	client: {
+		homeView: null,
+		exports: {
+			"item-card": {
+				kind: "component",
+				entry: "client/entries/card.tsx",
+				automaticEntityPresentations: false,
+			},
+		},
+	},
+};
+`;
+
+const declareDependency = Effect.fn("declareDependency")(function* (
+	plugin: string,
+	dependencyPackageId: string,
+	options: { readonly installed: boolean; readonly entitySchemas?: string },
+) {
+	const path = yield* Path.Path;
+	const fs = yield* FileSystem.FileSystem;
+	yield* fs.writeFileString(
+		path.join(plugin, "package.json"),
+		`{ "name": "@ryot-io/cli-test-plugin", "type": "module", "dependencies": { "${dependencyName}": "*" } }`,
+	);
+	const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+	yield* fs.writeFileString(
+		manifestPath,
+		(yield* fs.readFileString(manifestPath)).replace(
+			"export default {",
+			`export default {\n\tdependencies: { sample: { packageId: "${dependencyPackageId}", scope: "system" } },`,
+		),
+	);
+	if (!options.installed) {
+		return;
+	}
+	const directory = path.join(plugin, "node_modules", dependencyName);
+	yield* fs.makeDirectory(path.join(directory, "manifest"), { recursive: true });
+	yield* fs.writeFileString(
+		path.join(directory, "package.json"),
+		`{ "name": "${dependencyName}", "type": "module" }`,
+	);
+	yield* fs.writeFileString(
+		path.join(directory, "manifest", "plugin.ts"),
+		dependencyManifest(options.entitySchemas ?? "[]"),
+	);
+	yield* fs.makeDirectory(path.join(directory, "client", "entries"), { recursive: true });
+	yield* fs.writeFileString(
+		path.join(directory, "client", "entries", "card.tsx"),
+		"export default function Card(props: { readonly count: number }) { return <p>{props.count}</p>; }\n",
+	);
+	yield* fs.makeDirectory(path.join(directory, "shared", "messages"), { recursive: true });
+	yield* fs.writeFileString(
+		path.join(directory, "shared", "identity.ts"),
+		`export const dependencyPackageId = "${dependencyPackageId}";\n`,
+	);
+	yield* fs.writeFileString(
+		path.join(directory, "shared", "messages", "en.json"),
+		'{ "plugin.name": "Other", "plugin.description": "Another plugin." }',
+	);
+});
+
+const writeMessages = Effect.fn("writeMessages")(function* (
+	plugin: string,
+	messages: Readonly<Record<string, string>>,
+) {
+	const path = yield* Path.Path;
+	const fs = yield* FileSystem.FileSystem;
+	const catalogPath = path.join(plugin, "shared", "messages", "en.json");
+	const catalog = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
+	const current = yield* Schema.decodeEffect(catalog)(yield* fs.readFileString(catalogPath));
+	yield* fs.writeFileString(
+		catalogPath,
+		yield* Schema.encodeEffect(catalog)({ ...current, ...messages }),
+	);
+});
+
+const declaredQuery = (table: string) =>
+	`queries: { items: { kind: "document", title: "Items", description: "Items", document: { queries: { items: { from: { table: "${table}", alias: "item" }, output: { type: "rows", fields: [{ key: "id", expr: { type: "column", tableAlias: "item", field: "id" } }], orderBy: [], pagination: { limit: 20 } } } } } } },`;
+
+const browseQuery = (slug: string) =>
+	`queries: { records: { kind: "document", title: "Records", description: "Records", document: { controls: { filter: { kind: "browse", alias: "record", schemas: [{ slug: "${slug}", owner: { kind: "package", packageId: "test/other", scope: "system" } }] } }, queries: { records: { from: { table: "entity", alias: "record" }, output: { type: "rows", fields: [{ key: "id", expr: { type: "column", tableAlias: "record", field: "id" } }], orderBy: [], pagination: { limit: 20 } } } } } } },`;
+
+const recordSchema =
+	'entitySchemas: [{ slug: "record", name: { key: "entity-schema.record.name" }, icon: "box", eventSchemas: [], propertiesSchema: { fields: {} } }]';
+
+const writeProvider = Effect.fn("writeProvider")(function* (plugin: string, fields: string) {
+	const path = yield* Path.Path;
+	const fs = yield* FileSystem.FileSystem;
+	const providerRoot = path.join(plugin, "backend/providers/catalog/remote");
+	yield* fs.makeDirectory(providerRoot, { recursive: true });
+	yield* fs.writeFileString(
+		path.join(providerRoot, "provider.sandbox.ts"),
+		`
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { defineProvider } from "@ryot-io/plugin-backend-sdk/provider";
+export default defineProvider({
+  slug: "catalog.remote", entitySchema: "record", name: { key: "provider.remote.name" }, information: { source: "remote" },${fields}
+  operations: { details: () => Effect.succeed({ name: "Record", properties: {} }), search: () => Effect.succeed({ items: [] }) },
+});
+`,
+	);
+});
+
+const collect = <E>(stream: Stream.Stream<Uint8Array, E>) =>
+	stream.pipe(
+		Stream.decodeText({ encoding: "utf-8" }),
+		Stream.runFold(
+			() => "",
+			(output, chunk) => output + chunk,
+		),
+	);
+
+const run = Effect.fn("runCli")(function* (cwd: string, args: ReadonlyArray<string>) {
+	const path = yield* Path.Path;
+	const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+	const entry = yield* path.fromFileUrl(new URL("./index.ts", import.meta.url));
+	const child = yield* spawner.spawn(
+		ChildProcess.make(process.execPath, [entry, ...args], { cwd, stderr: "pipe", stdout: "pipe" }),
+	);
+	const [exitCode, stderr, stdout] = yield* Effect.all(
+		[child.exitCode, collect(child.stderr), collect(child.stdout)],
+		{ concurrency: "unbounded" },
+	);
+	return { stdout, stderr, exitCode };
+});
+
+class CliOutputTimeout extends Schema.TaggedError<
+	CliOutputTimeout,
+	{ readonly brand: unique symbol }
+>()("CliOutputTimeout", { message: Schema.String }) {}
+
+const waitFor = Effect.fn("waitFor")(function* <E>(check: Effect.Effect<boolean, E>) {
+	for (let attempt = 0; attempt < 150; attempt++) {
+		if (yield* check) {
+			return yield* Effect.void;
+		}
+		if (attempt < 149) {
+			yield* Effect.sleep("100 millis");
+		}
+	}
+	return yield* new CliOutputTimeout({ message: "Timed out waiting for CLI output" });
+});
+
+it.layer(BunServices.layer)("ryot plugin build", (test) => {
+	test.effect(
+		"rejects a script whose slug a provider operation's script uses",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const path = yield* Path.Path;
+				const plugin = yield* createPlugin();
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				yield* fs.writeFileString(
+					manifestPath,
+					(yield* fs.readFileString(manifestPath)).replace("entitySchemas: []", recordSchema),
+				);
+				yield* writeMessages(plugin, {
+					"provider.remote.name": "Remote",
+					"entity-schema.record.name": "Record",
+				});
+				yield* writeProvider(plugin, "");
+				const mainPath = path.join(plugin, "backend", "main.sandbox.ts");
+				yield* fs.writeFileString(
+					mainPath,
+					(yield* fs.readFileString(mainPath)).replace(
+						'slug: "main"',
+						'slug: "catalog.remote.search"',
+					),
+				);
+				const result = yield* run(plugin, ["plugin", "build"]);
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain(
+					"Duplicate script slug: catalog.remote.search",
+				);
+			}),
+		testTimeout,
+	);
+	test.effect(
+		"keeps package outputs independent",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const path = yield* Path.Path;
+				const plugin = yield* createPlugin();
+				const first = yield* run(plugin, ["plugin", "build", "--cache"]);
+				expect(first.exitCode, first.stdout + first.stderr).toBe<unknown>(0);
+				const firstBytes = yield* fs.readFile(path.join(plugin, "dist", archiveName));
+				const nextPackageId = "test/other";
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				const manifest = yield* fs.readFileString(manifestPath);
+				yield* fs.writeFileString(manifestPath, manifest.replace(packageId, nextPackageId));
+				const second = yield* run(plugin, ["plugin", "build", "--cache"]);
+				expect(second.exitCode, second.stdout + second.stderr).toBe<unknown>(0);
+				expect(yield* fs.readFile(path.join(plugin, "dist", archiveName))).toEqual(firstBytes);
+				const firstArchive = yield* readPackage(firstBytes);
+				const secondArchive = yield* readPackage(
+					yield* fs.readFile(path.join(plugin, "dist", `${nextPackageId}.zip`)),
+				);
+				expect(firstArchive.compiledClient?.packageId).toBe<unknown>(packageId);
+				expect(secondArchive.compiledClient?.packageId).toBe<unknown>(nextPackageId);
+				expect(firstArchive.compiledClient?.hash).not.toBe(secondArchive.compiledClient?.hash);
+			}),
+		testTimeout,
+	);
+	test.effect(
+		"preserves generated configuration, OAuth, and executable facts in the archive",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				const manifest = yield* fs.readFileString(manifestPath);
+				yield* fs.writeFileString(
+					manifestPath,
+					manifest.replace(
+						'configSchema: { fields: {}, unknownKeys: "strict" }',
+						'configSchema: { fields: { token: { type: "string", label: { key: "config.token" }, description: "API token" }, threshold: { type: "number", label: { key: "config.threshold" }, description: "Optional threshold" } }, unknownKeys: "strict" }',
+					),
+				);
+				yield* writeMessages(plugin, { "config.token": "Token", "config.threshold": "Threshold" });
+				yield* fs.writeFileString(
+					path.join(plugin, "backend/main.sandbox.ts"),
+					`
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+export default defineOperation({ slug: "main", name: "Main", input: Schema.Unknown, output: Schema.String, run: (_input, host) => Effect.gen(function* () {
+  yield* host.getPluginConfig({ required: ["token"], optional: ["threshold"] });
+  yield* host.getOAuthAccessToken({ field: "connection" });
+  return { output: "ready" };
+}) });
+`,
+				);
+				yield* fs.writeFileString(
+					path.join(plugin, "backend/root.sandbox.ts"),
+					`
+import { defineWorkflow, defineWorkflowReference, Effect } from "@ryot-io/plugin-backend-sdk/workflow";
+import { Schema } from "@ryot-io/plugin-kit/effect";
+const target = defineWorkflowReference({ workflowSlug: "kernel:process-import-chunks", input: Schema.Unknown, output: Schema.String });
+export default defineWorkflow({ slug: "root", name: "Root", input: Schema.Unknown, output: Schema.String, run: (input, replay) => Effect.gen(function* () { return { output: yield* replay.child("write", target, input) }; }) });
+`,
+				);
+				const result = yield* run(plugin, ["plugin", "build", "--cache"]);
+				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
+				const archive = yield* readPackage(
+					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+				);
+				expect(archive.manifest.scripts.find(({ slug }) => slug === "main")).toMatchObject({
+					executableDependencies: [],
+					requiredPluginConfigKeys: ["token"],
+					oauthConnectionFields: ["connection"],
+					optionalPluginConfigKeys: ["threshold"],
+					capabilities: ["getOAuthAccessToken", "getPluginConfig"],
+				});
+				expect(archive.manifest.scripts.find(({ slug }) => slug === "root")).toMatchObject({
+					capabilities: [],
+					oauthConnectionFields: [],
+					requiredPluginConfigKeys: [],
+					optionalPluginConfigKeys: [],
+					executableDependencies: [{ kind: "workflow", slug: "kernel:process-import-chunks" }],
+				});
+			}),
+		testTimeout,
+	);
+	test.effect(
+		"preserves policy and after automation script metadata in the archive",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				yield* fs.writeFileString(
+					manifestPath,
+					(yield* fs.readFileString(manifestPath)).replace("entitySchemas: []", recordSchema),
+				);
+				yield* writeMessages(plugin, { "entity-schema.record.name": "Record" });
+				for (const automationType of ["policy", "automation"] as const) {
+					const helper =
+						automationType === "policy" ? "defineAutomationPolicy" : "defineAutomation";
+					const projection =
+						automationType === "policy"
+							? "{ entity: { properties: [] } }"
+							: "{ entity: { properties: [], compareProperties: [], parentEntityProperties: [] } }";
+					yield* fs.writeFileString(
+						path.join(plugin, "backend", `${automationType}.sandbox.ts`),
+						`
+import { ${helper} } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+export default ${helper}({
+  slug: "${automationType}", name: "${automationType} hook",
+  trigger: { targets: [{ owner: { kind: "self" }, resource: "entity", operation: "create", entitySchemaSlug: "record" }], inputProjection: ${projection} },
+  run: (_input) => Effect.succeed(${automationType === "policy" ? '{ items: _input.items.map(({ itemIdentity }) => ({ itemIdentity, decision: { action: "allow" as const } })) }' : "{}"}) });
+`,
+					);
+				}
+				const result = yield* run(plugin, ["plugin", "build", "--cache"]);
+				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
+				const archive = yield* readPackage(
+					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+				);
+				expect(archive.manifest.scripts.filter(({ kind }) => kind === "automation")).toMatchObject([
+					{
+						capabilities: [],
+						slug: "automation",
+						automationType: "automation",
+						entry: "backend/automation.sandbox.ts",
+						inputProjection: {
+							entity: { properties: [], compareProperties: [], parentEntityProperties: [] },
+						},
+					},
+					{
+						slug: "policy",
+						capabilities: [],
+						automationType: "policy",
+						entry: "backend/policy.sandbox.ts",
+						inputProjection: { entity: { properties: [] } },
+					},
+				]);
+				expect(
+					archive.compiledScripts
+						.filter(({ entry }) => entry !== "backend/main.sandbox.ts")
+						.map(({ entry, javascript }) => ({ entry, javascript: javascript.length > 0 })),
+				).toEqual([
+					{ javascript: true, entry: "backend/automation.sandbox.ts" },
+					{ javascript: true, entry: "backend/policy.sandbox.ts" },
+				]);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"builds a deterministic archive with compiled assets and canonical manifest data",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const assetBytes = new Uint8Array([0xff, 0x00, 0x7f]);
+				const extensions = ["png", "jpg", "jpeg", "gif", "webp", "ico", "woff2", "wasm"];
+				for (const extension of extensions) {
+					yield* fs.writeFile(
+						path.join(plugin, "client", `asset.${extension}`),
+						new Uint8Array([...assetBytes, extensions.indexOf(extension)]),
+					);
+				}
+				yield* fs.writeFileString(
+					path.join(plugin, "client", "styles.css"),
+					extensions
+						.map(
+							(extension) =>
+								`.asset-${extension} { background-image: url("./asset.${extension}"); }`,
+						)
+						.join("\n"),
+				);
+				const homePath = path.join(plugin, "client", "entries", "home.tsx");
+				yield* fs.writeFileString(
+					homePath,
+					`import "../styles.css";\n${yield* fs.readFileString(homePath)}`,
+				);
+				const result = yield* run(plugin, ["plugin", "build", "--cache"]);
+				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
+				const output = path.join(plugin, "dist", archiveName);
+				const first = yield* fs.readFile(output);
+				const pluginPackage = yield* readPackage(first);
+				const secondResult = yield* run(plugin, ["plugin", "build", "--cache"]);
+				const compiledClient = pluginPackage.compiledClient;
+				expect(secondResult.exitCode, secondResult.stderr).toBe<unknown>(0);
+				expect(compiledClient).toBeDefined();
+				expect(compiledClient?.files.map(({ name }) => name)).toContain("module.js");
+				expect(compiledClient?.files.map(({ name }) => name)).toContain("module.css");
+				expect(yield* fs.readFile(output)).toEqual(first);
+				expect(pluginPackage.compiledScripts).toHaveLength(1);
+				const cli = yield* Schema.decodeEffect(
+					Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
+				)(
+					yield* fs.readFileString(
+						yield* path.fromFileUrl(new URL("../package.json", import.meta.url)),
+					),
+				);
+				expect(pluginPackage.manifest.ryotRelease).toBe(cli.version);
+				expect(pluginPackage.compiledScripts[0]?.javascript).toContain("initial");
+				for (const extension of extensions) {
+					const asset = compiledClient?.files.find(({ name }) => name.endsWith(`.${extension}`));
+					const expected = new Uint8Array([...assetBytes, extensions.indexOf(extension)]);
+					expect(asset?.contents, extension).toEqual(expected);
+				}
+				for (const file of compiledClient?.files ?? []) {
+					expect(file.name).not.toMatch(/\.(?:map|tsx?|css\.map)$/);
+					if (file.contentType.startsWith("text/")) {
+						expect(decoder.decode(file.contents)).not.toContain("sourceMappingURL");
+					}
+				}
+				const inlineMap = pluginPackage.compiledScripts[0]?.javascript.match(
+					/sourceMappingURL=data:application\/json;base64,([^\s]+)/,
+				)?.[1];
+				expect(inlineMap).toBeDefined();
+				const map = yield* Schema.decodeEffect(
+					Schema.fromJsonString(
+						Schema.Struct({
+							mappings: Schema.String,
+							sources: Schema.Array(Schema.String),
+							sourcesContent: Schema.optional(Schema.Array(Schema.NullOr(Schema.String))),
+						}),
+					),
+				)(Buffer.from(inlineMap ?? "", "base64").toString("utf-8"));
+				expect(map.sources).toContain("backend/main.sandbox.ts");
+				expect(map.mappings.length).toBeGreaterThan(0);
+				expect(map.sourcesContent).toBeUndefined();
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"does not include a compiled client artifact for a backend-only plugin",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				const manifest = yield* fs.readFileString(manifestPath);
+				yield* fs.writeFileString(
+					manifestPath,
+					manifest.replace(/\n\tclient: \{[\s\S]*?\n\t\},/, ""),
+				);
+
+				const result = yield* run(plugin, ["plugin", "build", "--cache"]);
+				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
+				const pluginPackage = yield* readPackage(
+					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+				);
+
+				expect(pluginPackage.compiledClient).toBeUndefined();
+				expect(pluginPackage.compiledScripts).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"writes the source tree without a cache unless asked for one",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				yield* fs.writeFileString(path.join(plugin, "backend", "main.test.ts"), "export {};\n");
+				const result = yield* run(plugin, ["plugin", "build"]);
+				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
+				const archive = yield* readPluginArchive(
+					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+					WORKSPACE_VERSION,
+				);
+
+				expect(archive.cache).toBeUndefined();
+				expect(Object.keys(archive.source)).toContain("manifest/plugin.ts");
+				expect(Object.keys(archive.source)).toContain("backend/main.sandbox.ts");
+				expect(Object.keys(archive.source)).toContain("shared/messages/en.json");
+				expect(Object.keys(archive.source)).not.toContain("backend/main.test.ts");
+				expect(Object.keys(archive.source)).not.toContain("shared/messages.generated.ts");
+				expect(archive.source["backend/main.sandbox.ts"]).toEqual(
+					yield* fs.readFile(path.join(plugin, "backend", "main.sandbox.ts")),
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"builds an explicit output file",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const result = yield* run(plugin, [
+					"plugin",
+					"build",
+					"--cache",
+					"--output",
+					"artifacts/plugin.zip",
+				]);
+
+				expect(result.exitCode, result.stderr).toBe<unknown>(0);
+				expect(
+					(yield* readPackage(yield* fs.readFile(path.join(plugin, "artifacts", "plugin.zip"))))
+						.manifest.metadata.packageId,
+				).toBe<unknown>(packageId);
+				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(false);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"does not mutate an existing output when the declarations exceed their limit",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const output = path.join(plugin, "dist", archiveName);
+				yield* fs.makeDirectory(path.dirname(output), { recursive: true });
+				yield* fs.writeFileString(output, "keep");
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				const manifest = yield* fs.readFileString(manifestPath);
+				yield* fs.writeFileString(
+					manifestPath,
+					manifest.replace(
+						'icon: "test"',
+						`icon: "a".repeat(${PLUGIN_ARCHIVE_LIMITS.maxManifestBytes})`,
+					),
+				);
+
+				const result = yield* run(plugin, ["plugin", "build", "--cache"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain("declarations-bytes-exceeded");
+				expect(yield* fs.readFileString(output)).toBe("keep");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"does not mutate an existing output when a script does not compile",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const output = path.join(plugin, "dist", archiveName);
+				yield* fs.makeDirectory(path.dirname(output), { recursive: true });
+				yield* fs.writeFileString(output, "keep");
+				const entryPath = path.join(plugin, "backend", "main.sandbox.ts");
+				const entry = yield* fs.readFileString(entryPath);
+				yield* fs.writeFileString(entryPath, entry.replace("Effect.succeed", "Effect.missing"));
+
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(yield* fs.readFileString(output)).toBe("keep");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"validates every advertised export without an authored bootstrap",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const output = path.join(plugin, "dist", archiveName);
+				yield* fs.makeDirectory(path.dirname(output), { recursive: true });
+				yield* fs.writeFileString(output, "keep");
+				yield* fs.writeFileString(
+					path.join(plugin, "client", "entries", "home.tsx"),
+					"export const Home = () => 'home';\n",
+				);
+
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout).toContain("error TS1192:");
+				expect(yield* fs.readFileString(output)).toBe("keep");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"types an advertised export's dependency imports against the installed dependency",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				yield* declareDependency(plugin, "test/other", { installed: true });
+				const writeHome = (specifier: string, count: string) =>
+					fs.writeFileString(
+						path.join(plugin, "client", "entries", "home.tsx"),
+						`import Card from "@ryot-io/plugins/sample/${specifier}";\nexport default function Home() { return <Card count={${count}} />; }\n`,
+					);
+
+				yield* writeHome("item-crad", "1");
+				const misspelled = yield* run(plugin, ["plugin", "build"]);
+				expect(misspelled.exitCode).not.toBe(0);
+				expect(misspelled.stdout + misspelled.stderr).toContain(
+					'client/entries/home.tsx:1:1 error RYOT_CLIENT_PLUGIN_EXPORT: Dependency "sample" (system test/other) has no client export "item-crad"; it exports: item-card',
+				);
+
+				yield* writeHome("item-card", '"1"');
+				const mistyped = yield* run(plugin, ["plugin", "build"]);
+				expect(mistyped.exitCode).not.toBe(0);
+				expect(mistyped.stdout + mistyped.stderr).toMatch(
+					/client\/entries\/home\.tsx:2:\d+ error TS2322:/,
+				);
+
+				yield* writeHome("item-card", "1");
+				const result = yield* run(plugin, ["plugin", "build", "--cache"]);
+
+				expect(result.exitCode, result.stdout + result.stderr).toBe<unknown>(0);
+				const archive = yield* readPackage(
+					yield* fs.readFile(path.join(plugin, "dist", archiveName)),
+				);
+				expect(archive.compiledClient?.imports).toEqual<unknown>([
+					{ exportName: "item-card", reference: { scope: "system", packageId: "test/other" } },
+				]);
+				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(true);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects a declared dependency that is not an installed plugin package",
+		() =>
+			Effect.gen(function* () {
+				const plugin = yield* createPlugin();
+				yield* declareDependency(plugin, "test/other", { installed: false });
+
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain(
+					"Dependency system package 'test/other' is not an installed plugin package",
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"reports the manifest error of an installed dependency that declares the package",
+		() =>
+			Effect.gen(function* () {
+				const plugin = yield* createPlugin();
+				yield* declareDependency(plugin, "test/other", {
+					installed: true,
+					entitySchemas: '"invalid"',
+				});
+
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain(`Unable to declare ${dependencyName}`);
+				expect(result.stdout + result.stderr).toContain("Invalid plugin manifest");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects duplicate installed packages only when selected by the manifest",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				yield* declareDependency(plugin, "test/other", { installed: true });
+				yield* fs.writeFileString(
+					path.join(plugin, "package.json"),
+					`{ "type": "module", "dependencies": { "${dependencyName}": "*", "first": "*", "second": "*" } }`,
+				);
+				const modules = path.join(plugin, "node_modules");
+				for (const name of ["first", "second"]) {
+					const dir = path.join(modules, name);
+					yield* fs.copy(path.join(modules, dependencyName), dir);
+					yield* fs.writeFileString(
+						path.join(dir, "shared", "identity.ts"),
+						'export const dependencyPackageId = "test/duplicate";',
+					);
+				}
+				expect((yield* run(plugin, ["plugin", "build"])).exitCode).toBe<unknown>(0);
+				const manifest = path.join(plugin, "manifest", "plugin.ts");
+				yield* fs.writeFileString(
+					manifest,
+					(yield* fs.readFileString(manifest)).replace("test/other", "test/duplicate"),
+				);
+				const result = yield* run(plugin, ["plugin", "build"]);
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain("both declare 'test/duplicate'");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"validates declared queries against dependency definitions",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				yield* declareDependency(plugin, "test/other", {
+					installed: true,
+					entitySchemas:
+						'[{ slug: "record", name: { key: "entity-schema.record.name" }, icon: "box", eventSchemas: [], propertiesSchema: { fields: {} } }]',
+				});
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				const declared = yield* fs.readFileString(manifestPath);
+				yield* fs.writeFileString(
+					manifestPath,
+					declared.replace("export default {", `export default {\n\t${browseQuery("record")}`),
+				);
+				expect((yield* run(plugin, ["plugin", "build"])).exitCode).toBe<unknown>(0);
+				yield* fs.remove(path.join(plugin, "dist"), { recursive: true });
+
+				yield* fs.writeFileString(
+					manifestPath,
+					declared.replace("export default {", `export default {\n\t${browseQuery("missing")}`),
+				);
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain(
+					"Browse schema 'missing' is unavailable or duplicated",
+				);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects declared queries that ingestion would reject before writing the archive",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				const original = yield* fs.readFileString(manifestPath);
+				yield* fs.writeFileString(
+					manifestPath,
+					original.replace("export default {", `export default {\n\t${declaredQuery("entity")}`),
+				);
+				expect((yield* run(plugin, ["plugin", "build"])).exitCode).toBe<unknown>(0);
+				yield* fs.remove(path.join(plugin, "dist"), { recursive: true });
+
+				yield* fs.writeFileString(
+					manifestPath,
+					original.replace("export default {", `export default {\n\t${declaredQuery("user")}`),
+				);
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain("Invalid plugin definitions");
+				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(false);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"fails the build when a definition slug is not a literal",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				const mainPath = path.join(plugin, "backend", "main.sandbox.ts");
+				yield* fs.writeFileString(
+					path.join(plugin, "backend", "shared.ts"),
+					'export const SCRIPT_SLUG = "main" as const;\n',
+				);
+				const main = yield* fs.readFileString(mainPath);
+				yield* fs.writeFileString(
+					mainPath,
+					`import { SCRIPT_SLUG } from "./shared";\n${main.replace(
+						'slug: "main"',
+						"slug: SCRIPT_SLUG",
+					)}`,
+				);
+
+				const result = yield* run(plugin, ["plugin", "build"]);
+
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout).toMatch(
+					/backend\/main\.sandbox\.ts:\d+:\d+ error RYOT_MANIFEST: The definition's slug must be a literal or a module-level constant/,
+				);
+				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(false);
+			}),
+		testTimeout,
+	);
+});
+
+const greetingSource = (name: string) =>
+	`import { catalogMessage } from "../shared/messages.generated";\n\nexport const greeting = catalogMessage("home.greeting", { name: ${name} });\n`;
+
+it.layer(BunServices.layer)("ryot plugin messages", (test) => {
+	test.effect(
+		"writes a typed builder module and leaves an unchanged module untouched",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				yield* writeMessages(plugin, {
+					"home.count": "{count, plural, one {# item} other {# items}}",
+				});
+				yield* fs.writeFileString(
+					path.join(plugin, "shared", "count.ts"),
+					'import { catalogMessage } from "./messages.generated";\n\nexport const count = catalogMessage("home.count", { count: 2 });\n',
+				);
+				const modulePath = path.join(plugin, "shared", "messages.generated.ts");
+
+				const first = yield* run(plugin, ["plugin", "messages"]);
+				expect(first.exitCode, first.stdout + first.stderr).toBe<unknown>(0);
+				const module = yield* fs.readFileString(modulePath);
+				expect(module).toContain('\treadonly "home.count": { readonly count: NumberArgument; };');
+				expect(module).toContain("export const catalogMessage = localMessageBuilder<Catalog>();");
+				const written = (yield* fs.stat(modulePath)).mtime;
+
+				const second = yield* run(plugin, ["plugin", "messages"]);
+				expect(second.exitCode, second.stdout + second.stderr).toBe<unknown>(0);
+				expect((yield* fs.stat(modulePath)).mtime).toEqual(written);
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"builds backend and client builder calls against the catalog, not the module on disk",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const plugin = yield* createPlugin();
+				yield* writeMessages(plugin, { "home.greeting": "Hello {name}" });
+				yield* fs.writeFileString(
+					path.join(plugin, "backend", "greeting.ts"),
+					greetingSource('"Ada"'),
+				);
+				const mainPath = path.join(plugin, "backend", "main.sandbox.ts");
+				yield* fs.writeFileString(
+					mainPath,
+					`import { greeting } from "./greeting";\n${(yield* fs.readFileString(mainPath)).replace('output: "initial"', "output: greeting.key")}`,
+				);
+				yield* fs.writeFileString(
+					path.join(plugin, "client", "greeting.ts"),
+					greetingSource('"Ada"'),
+				);
+				yield* fs.writeFileString(
+					path.join(plugin, "shared", "messages.generated.ts"),
+					"export const catalogMessage = (..._: ReadonlyArray<unknown>) => null;\n",
+				);
+
+				const built = yield* run(plugin, ["plugin", "build"]);
+				expect(built.exitCode, built.stdout + built.stderr).toBe<unknown>(0);
+
+				for (const area of ["backend", "client"]) {
+					yield* fs.writeFileString(path.join(plugin, area, "greeting.ts"), greetingSource("1"));
+					const mistyped = yield* run(plugin, ["plugin", "build"]);
+					expect(mistyped.exitCode).not.toBe(0);
+					expect(mistyped.stdout + mistyped.stderr).toContain(`${area}/greeting.ts`);
+					yield* fs.writeFileString(
+						path.join(plugin, area, "greeting.ts"),
+						greetingSource('"Ada"'),
+					);
+				}
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"rejects provider search option labels that name a missing key",
+		() =>
+			Effect.gen(function* () {
+				const fs = yield* FileSystem.FileSystem;
+				const path = yield* Path.Path;
+				const plugin = yield* createPlugin();
+				const manifestPath = path.join(plugin, "manifest", "plugin.ts");
+				yield* fs.writeFileString(
+					manifestPath,
+					(yield* fs.readFileString(manifestPath)).replace("entitySchemas: []", recordSchema),
+				);
+				yield* writeMessages(plugin, {
+					"provider.remote.name": "Remote",
+					"entity-schema.record.name": "Record",
+				});
+				yield* writeProvider(
+					plugin,
+					' searchOptionsSchema: { unknownKeys: "strict", fields: { category: { type: "string", label: { key: "search-option.category" }, description: "Category" } } },',
+				);
+				const result = yield* run(plugin, ["plugin", "build"]);
+				expect(result.exitCode).not.toBe(0);
+				expect(result.stdout + result.stderr).toContain(
+					"scripts.catalog.remote.searchOptionsSchema.fields.category.label names a key that has no source-locale message",
+				);
+				expect(yield* fs.exists(path.join(plugin, "dist", archiveName))).toBe(false);
+			}),
+		testTimeout,
+	);
+});
+
+layer(BunServices.layer, { excludeTestServices: true })("ryot plugin build --watch", (test) => {
+	test.effect(
+		"rebuilds after watched catalog and backend changes",
+		() =>
+			Effect.gen(function* () {
+				const path = yield* Path.Path;
+				const fs = yield* FileSystem.FileSystem;
+				const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+				const plugin = yield* createPlugin();
+				const output = path.join(plugin, "watch-output.zip");
+				const entry = yield* path.fromFileUrl(new URL("./index.ts", import.meta.url));
+				const child = yield* spawner.spawn(
+					ChildProcess.make(
+						process.execPath,
+						[entry, "plugin", "build", "--cache", "--output", output, "--watch"],
+						{ cwd: plugin, stderr: "ignore", stdout: "ignore" },
+					),
+				);
+				yield* Effect.addFinalizer(() => child.kill().pipe(Effect.ignore));
+
+				yield* waitFor(fs.exists(output));
+				yield* writeMessages(plugin, { "plugin.name": "Renamed plugin" });
+				yield* waitFor(
+					Effect.gen(function* () {
+						const pluginPackage = yield* readPackage(yield* fs.readFile(output)).pipe(
+							Effect.option,
+						);
+						return (
+							pluginPackage._tag === "Some" &&
+							(pluginPackage.value.catalogs["en"]?.["plugin.name"] ?? []).some(
+								(element) => element.type === 0 && element.value === "Renamed plugin",
+							)
+						);
+					}),
+				);
+				const mainPath = path.join(plugin, "backend", "main.sandbox.ts");
+				const main = yield* fs.readFileString(mainPath);
+				yield* fs.writeFileString(mainPath, main.replace('"initial"', '"updated"'));
+				yield* waitFor(
+					Effect.gen(function* () {
+						if (!(yield* fs.exists(output))) {
+							return false;
+						}
+						const pluginPackage = yield* readPackage(yield* fs.readFile(output));
+						return pluginPackage.compiledScripts.some(({ javascript }) =>
+							javascript.includes('"updated"'),
+						);
+					}),
+				);
+			}),
+		testTimeout,
+	);
+});

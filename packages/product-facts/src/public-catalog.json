@@ -1,0 +1,288 @@
+{
+	"importSources": [
+		{
+			"section": "Fitness",
+			"name": "Hevy",
+			"description": "Completed workouts and their sets.",
+			"website": true,
+			"docsPath": "/importing/hevy"
+		},
+		{
+			"section": "Movies and shows",
+			"name": "IMDb",
+			"description": "Your watchlist or ratings list.",
+			"website": true,
+			"docsPath": "/importing/imdb"
+		},
+		{
+			"section": "Fitness",
+			"name": "OpenScale",
+			"description": "Body measurements such as weight.",
+			"website": true,
+			"docsPath": "/importing/open-scale"
+		},
+		{
+			"section": "Fitness",
+			"name": "Strong",
+			"description": "Completed workouts and their sets.",
+			"website": true,
+			"docsPath": "/importing/strong-app"
+		},
+		{
+			"section": "Video games",
+			"name": "IGDB",
+			"description": "One IGDB list at a time, into a collection.",
+			"website": true,
+			"docsPath": "/importing/igdb"
+		},
+		{
+			"section": "Movies and shows",
+			"name": "Movary",
+			"description": "Movie history, ratings and watchlist.",
+			"website": true,
+			"docsPath": "/importing/movary"
+		},
+		{
+			"section": "Movies and shows",
+			"name": "Netflix",
+			"description": "Viewing activity, ratings and My List.",
+			"website": true,
+			"docsPath": "/importing/netflix"
+		},
+		{
+			"section": "Music",
+			"name": "Spotify",
+			"description": "Every song you listened to the end, from your history.",
+			"website": true,
+			"docsPath": "/importing/spotify"
+		},
+		{
+			"section": "Video games",
+			"name": "Grouvee",
+			"description": "Games, play dates, reviews, ratings and shelves.",
+			"website": true,
+			"docsPath": "/importing/grouvee"
+		},
+		{
+			"section": "Movies and shows",
+			"name": "Jellyfin",
+			"description": "Watched movies and episodes, and favorites.",
+			"website": true,
+			"docsPath": "/importing/jellyfin"
+		},
+		{
+			"section": "Movies and shows",
+			"name": "Watcharr",
+			"description": "Movies, shows, episode history and reviews.",
+			"website": true,
+			"docsPath": "/importing/watcharr"
+		},
+		{
+			"section": "Anime and manga",
+			"name": "MyAnimeList",
+			"description": "Anime and manga progress, scores and status.",
+			"website": true,
+			"docsPath": "/importing/myanimelist"
+		},
+		{
+			"section": "Videos",
+			"name": "YouTube",
+			"description": "Videos you watched, songs, playlists and subscribed channels.",
+			"website": true,
+			"docsPath": "/importing/youtube"
+		},
+		{
+			"section": "Books and audiobooks",
+			"name": "StoryGraph",
+			"description": "Books, read dates, ratings, reviews and tags.",
+			"website": true,
+			"docsPath": "/importing/storygraph"
+		},
+		{
+			"section": "Movies and shows",
+			"name": "Plex",
+			"description": "Movies and episodes you've watched on your Plex server.",
+			"website": true,
+			"docsPath": "/importing/plex"
+		},
+		{
+			"section": "Books and audiobooks",
+			"name": "Goodreads",
+			"description": "Books, read dates, ratings, reviews and shelves.",
+			"website": true,
+			"docsPath": "/importing/goodreads"
+		},
+		{
+			"section": "Movies and shows",
+			"name": "Trakt",
+			"description": "History, ratings, watchlist, lists and your Trakt collection.",
+			"website": true,
+			"docsPath": "/importing/trakt"
+		},
+		{
+			"section": "Books and audiobooks",
+			"name": "Hardcover",
+			"description": "Books, reading dates, reviews, lists and owned books.",
+			"website": true,
+			"docsPath": "/importing/hardcover"
+		},
+		{
+			"section": "Books and audiobooks",
+			"name": "Audiobookshelf",
+			"description": "Finished audiobooks, ebooks and podcast episodes.",
+			"website": true,
+			"docsPath": "/importing/audiobookshelf"
+		},
+		{
+			"section": "Anime and manga",
+			"name": "AniList",
+			"description": "Anime and manga progress, scores, reviews, favorites and custom lists.",
+			"website": true,
+			"docsPath": "/importing/anilist"
+		},
+		{
+			"section": "Movies and shows",
+			"name": "MediaTracker",
+			"description": "Movies, shows, books, audiobooks and games, with history and lists.",
+			"website": true,
+			"docsPath": "/importing/mediatracker"
+		},
+		{
+			"section": "Ryot's own formats",
+			"name": "Media history (JSON)",
+			"description": "A simple file of watch history and reviews you write yourself.",
+			"website": false,
+			"docsPath": "/importing/media-history"
+		}
+	],
+	"integrations": [
+		{
+			"docsPath": "/integrations/spotify",
+			"description": "Records songs you finish on Spotify.",
+			"name": "Spotify",
+			"lot": "yank",
+			"service": "Spotify",
+			"pro": true
+		},
+		{
+			"docsPath": "/integrations/kodi",
+			"description": "Records movies and episodes you play in Kodi.",
+			"name": "Kodi",
+			"lot": "sink",
+			"service": "Kodi",
+			"pro": false
+		},
+		{
+			"docsPath": "/integrations/anilist",
+			"description": "Follows your AniList anime and manga list.",
+			"name": "AniList",
+			"lot": "yank",
+			"service": "AniList",
+			"pro": true
+		},
+		{
+			"docsPath": "/integrations/komga",
+			"description": "Keeps comics, manga and books you're reading in step.",
+			"name": "Komga",
+			"lot": "yank",
+			"service": "Komga",
+			"pro": false
+		},
+		{
+			"docsPath": "/integrations/sonarr",
+			"description": "Sends shows you add to chosen collections to Sonarr.",
+			"name": "Sonarr",
+			"lot": "push",
+			"service": "Sonarr",
+			"pro": false
+		},
+		{
+			"docsPath": "/integrations/radarr",
+			"description": "Sends movies you add to chosen collections to Radarr.",
+			"name": "Radarr",
+			"lot": "push",
+			"service": "Radarr",
+			"pro": false
+		},
+		{
+			"docsPath": "/integrations/youtube",
+			"description": "Records the videos you watch and the songs you play.",
+			"name": "YouTube",
+			"lot": "yank",
+			"service": "YouTube",
+			"pro": true
+		},
+		{
+			"docsPath": "/integrations/streaming-websites",
+			"description": "Records what you watch on streaming sites.",
+			"name": "Streaming websites",
+			"lot": "browser",
+			"service": "Streaming websites",
+			"pro": true
+		},
+		{
+			"service": "Emby",
+			"docsPath": "/integrations/emby-playback",
+			"description": "Records what you play in Emby as you watch it.",
+			"name": "Emby playback",
+			"lot": "sink",
+			"pro": false
+		},
+		{
+			"service": "Plex",
+			"docsPath": "/integrations/plex-playback",
+			"description": "Records what you play in Plex as you watch it.",
+			"name": "Plex playback",
+			"lot": "sink",
+			"pro": false
+		},
+		{
+			"docsPath": "/integrations/audiobookshelf",
+			"description": "Keeps audiobooks, ebooks and podcasts you're listening to in step.",
+			"name": "Audiobookshelf",
+			"lot": "yank",
+			"service": "Audiobookshelf",
+			"pro": false
+		},
+		{
+			"service": "Emby",
+			"docsPath": "/integrations/emby-library",
+			"description": "Brings in the movies and episodes you own on Emby.",
+			"name": "Emby library",
+			"lot": "yank",
+			"pro": false
+		},
+		{
+			"service": "Plex",
+			"docsPath": "/integrations/plex-library",
+			"description": "Brings in watched titles and the copies you own from Plex.",
+			"name": "Plex library",
+			"lot": "yank",
+			"pro": false
+		},
+		{
+			"service": "Jellyfin",
+			"docsPath": "/integrations/jellyfin-playback",
+			"description": "Records what you play in Jellyfin as you watch it.",
+			"name": "Jellyfin playback",
+			"lot": "sink",
+			"pro": false
+		},
+		{
+			"service": "Jellyfin",
+			"docsPath": "/integrations/jellyfin-library",
+			"description": "Brings in the movies and episodes you own on Jellyfin.",
+			"name": "Jellyfin library",
+			"lot": "yank",
+			"pro": false
+		},
+		{
+			"service": "Jellyfin",
+			"docsPath": "/integrations/jellyfin-watched-status",
+			"description": "Marks titles watched in Jellyfin when you finish them in Ryot.",
+			"name": "Jellyfin watched status",
+			"lot": "push",
+			"pro": true
+		}
+	]
+}

@@ -1,0 +1,376 @@
+import { describe, expect } from "bun:test";
+
+import { BackupConflict } from "@ryot-io/contract/modules/backups/schemas";
+import { BackupRunId } from "@ryot-io/contract/schema/brands";
+import type { BackupRunItem } from "@ryot-io/ryotql-recipes/backups";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { it } from "@voila.dev/effect-bun-test";
+import { Effect, Layer } from "effect";
+
+import { AuthenticatedApiError } from "#/api/authenticated";
+import { type AuthenticatedApiOverrides, uploadsTestLayer } from "#/api/ports.test-layer";
+import type { Uploads } from "#/modules/assets/uploads";
+import {
+	authenticated,
+	makeAuthStub,
+	makeRouteApiStubs,
+	mountRoute,
+} from "#/routes/-route-fixtures";
+
+const HOUR_MS = 3_600_000;
+
+const nowMs = Date.now();
+
+const at = (offsetMs: number) => new Date(nowMs + offsetMs).toISOString();
+
+const makeRun = (overrides: Partial<BackupRunItem> = {}): BackupRunItem => ({
+	failure: null,
+	progress: 100,
+	kind: "export",
+	status: "completed",
+	createdAt: at(-HOUR_MS),
+	artifactProvider: "local",
+	expiresAt: at(23 * HOUR_MS),
+	startedAt: at(-HOUR_MS + 2_000),
+	id: BackupRunId.make("backup_1"),
+	finishedAt: at(-HOUR_MS + 100_000),
+	...overrides,
+});
+
+const conflict = (reason: BackupConflict["reason"]) =>
+	new AuthenticatedApiError({ cause: new BackupConflict({ reason }) });
+
+const zipArchive = () =>
+	new File(["PK\u0003\u0004", new Uint8Array(26), "manifest.json"], "ryot-backup.zip", {
+		type: "application/zip",
+	});
+
+const fileListOf = (file: File) => ({
+	0: file,
+	length: 1,
+	item: (index: number) => (index === 0 ? file : null),
+});
+
+const uploadStub = () =>
+	uploadsTestLayer({
+		putBytes: () => Effect.succeed({ token: "upload_1", expiresAt: at(HOUR_MS) }),
+		createIntent: () =>
+			Effect.succeed({
+				headers: {},
+				intentId: "intent_1",
+				method: "PUT" as const,
+				expiresAt: at(HOUR_MS),
+				uploadUrl: "uploads/intents/intent_1?ticket=signed",
+			}),
+	});
+
+type RunsLoad = (after?: string) => Effect.Effect<RunsResponse, AuthenticatedApiError>;
+type RunsResponse = {
+	readonly hasMore?: boolean;
+	readonly nextCursor?: null | string;
+	readonly items: readonly BackupRunItem[];
+};
+
+const makeBackupQueries = (load: RunsLoad): AuthenticatedApiOverrides["ryotql"] =>
+	({
+		execute: (_scope, request) => {
+			const runs = bindTestRequest(request.payload).queries.runs;
+			if (runs.output.type !== "rows") {
+				return Effect.die("Expected backup runs rows query");
+			}
+			const { limit, after } = runs.output.pagination;
+			return Effect.map(load(after), (page) => ({
+				data: {
+					runs: {
+						items: page.items,
+						type: "rows" as const,
+						pageInfo: {
+							limit,
+							hasMore: page.hasMore ?? false,
+							nextCursor: page.nextCursor ?? null,
+						},
+					},
+				},
+			}));
+		},
+	}) satisfies AuthenticatedApiOverrides["ryotql"];
+
+const emptyRuns: RunsLoad = () => Effect.succeed({ items: [] });
+
+const mountView = (
+	initialEntry: string,
+	backupsApi: AuthenticatedApiOverrides["backups"] = {},
+	uploadsApi: Layer.Layer<Uploads> = uploadsTestLayer(),
+	auth = makeAuthStub(),
+	load: RunsLoad = emptyRuns,
+) => {
+	return mountRoute(initialEntry, {
+		overrides: Layer.mergeAll(
+			auth,
+			makeRouteApiStubs({ backups: backupsApi, ryotql: makeBackupQueries(load) }),
+			uploadsApi,
+		),
+	});
+};
+
+const attachArchive = () => {
+	fireEvent.click(screen.getByRole("button", { name: "Choose a file for Backup archive" }));
+	return Effect.runPromise(
+		Effect.gen(function* () {
+			const input = yield* Effect.promise(() =>
+				waitFor(() => {
+					const found = document.querySelector('input[type="file"]');
+					if (!(found instanceof HTMLInputElement)) {
+						throw new Error("the file chooser was never mounted");
+					}
+					return found;
+				}),
+			);
+			fireEvent.change(input, { target: { files: fileListOf(zipArchive()) } });
+			yield* Effect.promise(() => screen.findByText("43B"));
+		}),
+	);
+};
+
+it.live(
+	"loads older backups by cursor without discarding recent runs",
+	() =>
+		Effect.gen(function* () {
+			const cursors: Array<string | undefined> = [];
+			mountView("/settings/backups", {}, uploadsTestLayer(), makeAuthStub(), (after) => {
+				cursors.push(after);
+				return Effect.succeed(
+					after === undefined
+						? { hasMore: true, items: [makeRun()], nextCursor: "older-cursor" }
+						: { items: [makeRun({ kind: "restore", id: BackupRunId.make("backup_2") })] },
+				);
+			});
+
+			yield* Effect.promise(() => screen.findByText("Ready to download"));
+			fireEvent.click(screen.getByRole("button", { name: "Load more backups" }));
+			yield* Effect.promise(() => screen.findByText("Restored"));
+			expect(screen.getByText("Ready to download")).toBeTruthy();
+			expect(screen.queryByRole("button", { name: "Load more backups" })).toBeNull();
+			expect(cursors).toEqual([undefined, "older-cursor"]);
+		}),
+	testTimeout,
+);
+
+it.live(
+	"retries a failed cursor page while retaining earlier backups",
+	() =>
+		Effect.gen(function* () {
+			let olderAttempts = 0;
+			mountView("/settings/backups", {}, uploadsTestLayer(), makeAuthStub(), (after) => {
+				if (after === undefined) {
+					return Effect.succeed({ hasMore: true, items: [makeRun()], nextCursor: "older" });
+				}
+				olderAttempts += 1;
+				return olderAttempts === 1
+					? Effect.fail(new AuthenticatedApiError({ cause: 500 }))
+					: Effect.succeed({
+							items: [makeRun({ kind: "restore", id: BackupRunId.make("backup_2") })],
+						});
+			});
+
+			fireEvent.click(
+				yield* Effect.promise(() => screen.findByRole("button", { name: "Load more backups" })),
+			);
+			yield* Effect.promise(() => screen.findByText("Couldn't load more backups. Try again."));
+			expect(screen.getByText("Ready to download")).toBeTruthy();
+			fireEvent.click(screen.getByRole("button", { name: "Load more backups" }));
+			yield* Effect.promise(() => screen.findByText("Restored"));
+			expect(olderAttempts).toBe(2);
+		}),
+	testTimeout,
+);
+
+describe("backups list", () => {
+	it.live(
+		"renders the protected demo state without starting the backup query",
+		() =>
+			Effect.gen(function* () {
+				let loads = 0;
+				mountView(
+					"/settings/backups",
+					{},
+					uploadsTestLayer(),
+					makeAuthStub({}, { ...authenticated, accessClass: "demo" }),
+					() => {
+						loads += 1;
+						return Effect.succeed({ items: [] });
+					},
+				);
+
+				yield* Effect.promise(() => screen.findByText("Backups are unavailable"));
+				expect(screen.getByText("This action isn't available in the demo.")).toBeTruthy();
+				expect(screen.queryByRole("button", { name: "Create a backup" })).toBeNull();
+				expect(screen.queryByRole("button", { name: "Restore from a backup" })).toBeNull();
+				expect(loads).toBe(0);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"shows the progress of a run that is still going and blocks another",
+		() =>
+			Effect.gen(function* () {
+				mountView("/settings/backups", {}, uploadsTestLayer(), makeAuthStub(), () =>
+					Effect.succeed({
+						items: [makeRun({ progress: 25, finishedAt: null, status: "running" })],
+					}),
+				);
+
+				yield* Effect.promise(() => screen.findByText("Running"));
+				const bar = screen.getByRole("progressbar");
+				expect(bar.getAttribute("aria-valuetext")).toBe("25% done");
+				expect(screen.getByText("25%")).toBeTruthy();
+				expect(
+					screen.getByRole("button", { name: /Create a backup/ }).hasAttribute("disabled"),
+				).toBe(true);
+				expect(
+					screen.getByRole("button", { name: "Restore from a backup" }).hasAttribute("disabled"),
+				).toBe(true);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"keeps previous data visible when a mutation refresh fails",
+		() =>
+			Effect.gen(function* () {
+				let loads = 0;
+				mountView(
+					"/settings/backups",
+					{ createExport: () => Effect.succeed({ id: BackupRunId.make("backup_2") }) },
+					uploadsTestLayer(),
+					makeAuthStub(),
+					() => {
+						loads += 1;
+						return loads === 1
+							? Effect.succeed({ items: [makeRun()] })
+							: Effect.fail(new AuthenticatedApiError({ cause: 500 }));
+					},
+				);
+
+				fireEvent.click(
+					yield* Effect.promise(() => screen.findByRole("button", { name: /Create a backup/ })),
+				);
+
+				yield* Effect.promise(() => waitFor(() => expect(loads).toBe(2)));
+				expect(screen.getByText("Ready to download")).toBeTruthy();
+				expect(screen.queryByText("Couldn't load backups")).toBeNull();
+			}),
+		testTimeout,
+	);
+});
+
+describe("backup records", () => {
+	it.live(
+		"keeps the confirmation open when the delete fails",
+		() =>
+			Effect.gen(function* () {
+				mountView(
+					"/settings/backups",
+					{ deleteRun: () => Effect.fail(conflict({ code: "run-still-active" })) },
+					uploadsTestLayer(),
+					makeAuthStub(),
+					() => Effect.succeed({ items: [makeRun()] }),
+				);
+
+				fireEvent.click(
+					yield* Effect.promise(() =>
+						screen.findByRole("button", { name: "Delete the backup record from 1 hour ago" }),
+					),
+				);
+				const dialog = yield* Effect.promise(() => screen.findByRole("alertdialog"));
+				fireEvent.click(within(dialog).getByRole("button", { name: "Delete record" }));
+
+				yield* Effect.promise(() =>
+					screen.findByText("This record couldn't be deleted. Try again."),
+				);
+				expect(screen.getByRole("alertdialog")).toBeTruthy();
+			}),
+		testTimeout,
+	);
+});
+
+describe("backup restore", () => {
+	it.live(
+		"starts a restore from the uploaded archive",
+		() =>
+			Effect.gen(function* () {
+				const tokens: string[] = [];
+				let loads = 0;
+				mountView(
+					"/settings/backups?restore=true",
+					{
+						createRestore: (_scope, request) => {
+							tokens.push(request.payload.uploadToken);
+							return Effect.succeed({ id: BackupRunId.make("backup_2") });
+						},
+					},
+					uploadStub(),
+					makeAuthStub(),
+					() => {
+						loads += 1;
+						return Effect.succeed({
+							items:
+								loads === 1
+									? [makeRun()]
+									: [makeRun({ progress: 10, kind: "restore", status: "running" })],
+						});
+					},
+				);
+
+				yield* Effect.promise(() => screen.findByRole("dialog"));
+				yield* Effect.promise(() => attachArchive());
+				fireEvent.click(screen.getByRole("button", { name: "Continue to confirm the restore" }));
+				fireEvent.click(
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Restore this backup" })),
+				);
+
+				yield* Effect.promise(() => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull()));
+				expect(tokens).toEqual(["upload_1"]);
+				yield* Effect.promise(() => screen.findByText("Running"));
+				expect(loads).toBe(2);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"explains an account that is not empty on the confirm step",
+		() =>
+			Effect.gen(function* () {
+				mountView(
+					"/settings/backups?restore=true",
+					{
+						createRestore: () =>
+							Effect.fail(conflict({ category: "entities", code: "account-not-clean" })),
+					},
+					uploadStub(),
+					makeAuthStub(),
+					() => Effect.succeed({ items: [makeRun()] }),
+				);
+
+				yield* Effect.promise(() => screen.findByRole("dialog"));
+				yield* Effect.promise(() => attachArchive());
+				fireEvent.click(screen.getByRole("button", { name: "Continue to confirm the restore" }));
+				fireEvent.click(
+					yield* Effect.promise(() => screen.findByRole("button", { name: "Restore this backup" })),
+				);
+
+				yield* Effect.promise(() =>
+					screen.findByText(
+						"This account already has data in it. A backup can only be restored into a new, empty account.",
+					),
+				);
+				expect(screen.getByRole("dialog").textContent).toContain(
+					"Step 2 of 2: Confirm the restore",
+				);
+			}),
+		testTimeout,
+	);
+});

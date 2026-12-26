@@ -1,0 +1,21 @@
+{
+	"name": "@ryot-io/repository",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"check": "ryot-check",
+		"check:repo": "bun workspace-coverage.ts && bun tool-versions.ts && bun release/check.ts && bun publishing/check.ts",
+		"fix": "ryot-fix",
+		"test": "ryot-test"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "catalog:",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"bun-types": "catalog:",
+		"effect": "catalog:",
+		"oxc-parser": "0.164.0"
+	}
+}

@@ -1,0 +1,47 @@
+{
+	"name": "@ryot-io/plugin-archive",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/plugin-archive"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src"
+	],
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./source": {
+			"types": "./src/source.ts",
+			"default": "./src/source.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test --timeout=20000",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"effect": "catalog:",
+		"fflate": "catalog:"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
+	}
+}

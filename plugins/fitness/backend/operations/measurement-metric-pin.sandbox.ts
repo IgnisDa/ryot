@@ -1,0 +1,43 @@
+import { existingEntity } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation, reject } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
+
+import { MEASUREMENT_PIN_LIMIT } from "../../shared/measurement-metric-operations";
+import { catalogMessage } from "../../shared/messages.generated";
+import { measurementMetricPinContract } from "../../shared/operation-contracts";
+import { measurementMetricPinChanges, pinnedMeasurementMetricIds } from "./measurement-pins";
+import { requireMeasurementMetrics } from "./measurement-readings";
+
+export default defineOperation({
+	name: "Pin measurement metric",
+	contract: measurementMetricPinContract,
+	public: {
+		demoAccess: "protected",
+		title: "Pin measurement metric",
+		hints: { idempotent: true, destructive: false },
+		description:
+			"Set whether a measurement metric is pinned. Enforces the pin limit without changing recorded readings.",
+	},
+	run: (input, host) =>
+		Effect.gen(function* () {
+			yield* requireMeasurementMetrics([input.metricId], host.executeRyotql);
+			const pinnedIds = yield* pinnedMeasurementMetricIds(host.executeRyotql);
+			const output = { pinned: input.pinned };
+			if (pinnedIds.includes(input.metricId) === input.pinned) {
+				return { output };
+			}
+			if (input.pinned && pinnedIds.length >= MEASUREMENT_PIN_LIMIT) {
+				return yield* reject(
+					catalogMessage("rejection.measurement-metric.pin-limit", {
+						limit: MEASUREMENT_PIN_LIMIT,
+					}),
+				);
+			}
+			const changes = yield* measurementMetricPinChanges(
+				{ pinned: input.pinned, metrics: [existingEntity(EntityId.make(input.metricId))] },
+				host.executeRyotql,
+			);
+			return { output, changes };
+		}),
+});

@@ -1,0 +1,42 @@
+---
+title: Hevy
+description: Import your completed workouts from Hevy into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Bring over every workout you logged in [Hevy](https://www.hevy.com): its title, description, start
+and end time, and each exercise with its sets, including weight, reps, distance, time, set type and
+notes. Hevy doesn't export how long you actually exercised, so Ryot keeps the start and end times
+but leaves the active time empty.
+
+## Before you start
+
+Find out which time zone you were in when you logged your workouts, so the times come across
+correctly. Nothing needs setting up on your server.
+
+## Import your workouts
+
+<Steps>
+
+1. In Hevy, open **Profile**, then **Settings**, then **Export & Import Data**.
+2. Select **Export**, then **Export Workouts**, and save the file.
+3. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose **Hevy**.
+4. Upload the file under **Hevy export** and pick your **Time zone**.
+5. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## How exercises are matched
+
+Ryot matches exercises by name, the same way as for
+[Strong](/importing/strong-app#how-exercises-are-matched). If nothing fits, it creates a new
+exercise for you.
+
+## If something goes wrong
+
+**Workout times are a few hours off.**
+You picked a different time zone from the one you trained in. Delete those workouts and import
+again with the right **Time zone**.

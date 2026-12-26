@@ -1,0 +1,19 @@
+{
+	"name": "@ryot-io/compiler",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./client": "./src/plugin-client-compiler-worker.ts",
+		"./backend": "./src/plugin-backend-compiler-worker.ts"
+	},
+	"scripts": {
+		"fix": "ryot-fix",
+		"check": "ryot-check"
+	},
+	"dependencies": {
+		"@ryot-io/plugin-build": "workspace:*"
+	},
+	"devDependencies": {
+		"bun-types": "catalog:"
+	}
+}

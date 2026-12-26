@@ -1,0 +1,34 @@
+{
+	"name": "@ryot-io/instance-contract",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/instance-contract"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src"
+	],
+	"exports": {
+		"./account-admin": "./src/account-admin.ts",
+		"./admin-auth": "./src/admin-auth.ts",
+		"./client": "./src/client.ts",
+		"./pro-key": "./src/pro-key.ts",
+		"./user": "./src/user.ts"
+	},
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"bun-types": "catalog:"
+	}
+}

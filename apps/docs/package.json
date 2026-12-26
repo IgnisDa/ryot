@@ -1,14 +1,45 @@
 {
-	"name": "@ryot/docs",
+	"name": "@ryot-io/docs",
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"typecheck": "tsc",
-		"lint": "biome check .",
-		"build": "vitepress build",
-		"dev": "vitepress dev --port 3002"
+		"test": "ryot-test",
+		"dev": "bun --bun astro dev",
+		"build": "bun --bun astro build",
+		"fix": "ryot-fix",
+		"generate": "bun run tooling/generate-configuration.ts && bun run tooling/generate-changelog.ts && bun --bun astro sync",
+		"check": "ryot-check && bun run tooling/check-phrases.ts"
 	},
 	"devDependencies": {
-		"vitepress": "2.0.0-alpha.15"
+		"@astrojs/markdown-remark": "7.4.0",
+		"@astrojs/mdx": "8.2.1",
+		"@astrojs/starlight": "0.43.4",
+		"@ryot-io/brand": "workspace:*",
+		"@ryot-io/config": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/fitness-plugin": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-backend": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/media-plugin": "workspace:*",
+		"@ryot-io/plugin-archive": "workspace:*",
+		"@ryot-io/product-facts": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
+		"@ryot-io/server": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"astro": "7.5.3",
+		"bun-types": "catalog:",
+		"effect": "catalog:",
+		"hast-util-select": "7.0.0",
+		"rehype-parse": "9.0.1",
+		"rehype-remark": "10.0.1",
+		"remark-gfm": "catalog:",
+		"remark-stringify": "11.0.0",
+		"satteri": "0.10.5",
+		"sharp": "catalog:",
+		"starlight-links-validator": "0.27.2",
+		"starlight-llm-actions": "0.13.0",
+		"unified": "11.0.5",
+		"unist-util-remove": "4.0.0"
 	}
 }

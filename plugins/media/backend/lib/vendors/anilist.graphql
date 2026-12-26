@@ -1,0 +1,237 @@
+type AiringSchedule {
+	airingAt: Int!
+	episode: Int!
+}
+
+type AiringScheduleConnection {
+	nodes: [AiringSchedule]
+	pageInfo: PageInfo
+}
+
+type Character {
+	name: CharacterName
+}
+
+type CharacterName {
+	full: String
+}
+
+type FuzzyDate {
+	day: Int
+	month: Int
+	year: Int
+}
+
+scalar FuzzyDateInt
+
+type Media {
+	airingSchedule(page: Int, perPage: Int): AiringScheduleConnection
+	averageScore: Int
+	bannerImage: String
+	chapters: Int
+	coverImage: MediaCoverImage
+	description(asHtml: Boolean): String
+	episodes: Int
+	genres: [String]
+	id: Int!
+	isAdult: Boolean
+	nextAiringEpisode: AiringSchedule
+	recommendations(page: Int, perPage: Int, sort: [RecommendationSort]): RecommendationConnection
+	startDate: FuzzyDate
+	status: MediaStatus
+	studios: StudioConnection
+	title: MediaTitle
+	trailer: MediaTrailer
+	type: MediaType
+	volumes: Int
+}
+
+type MediaTrailer {
+	id: String
+	site: String
+}
+
+type MediaConnection {
+	edges: [MediaEdge]
+	pageInfo: PageInfo
+}
+
+type MediaCoverImage {
+	extraLarge: String
+}
+
+type MediaEdge {
+	characters: [Character]
+	node: Media
+	staffRole: String
+}
+
+type MediaList {
+	completedAt: FuzzyDate
+	id: Int!
+	media: Media
+	mediaId: Int!
+	progress: Int
+	progressVolumes: Int
+	repeat: Int
+	startedAt: FuzzyDate
+	status: MediaListStatus
+	updatedAt: Int
+}
+
+type MediaListCollection {
+	hasNextChunk: Boolean
+	lists: [MediaListGroup]
+}
+
+type MediaListGroup {
+	entries: [MediaList]
+}
+
+enum MediaListSort {
+	ADDED_TIME
+	ADDED_TIME_DESC
+	FINISHED_ON
+	FINISHED_ON_DESC
+	MEDIA_ID
+	MEDIA_ID_DESC
+	MEDIA_POPULARITY
+	MEDIA_POPULARITY_DESC
+	MEDIA_TITLE_ENGLISH
+	MEDIA_TITLE_ENGLISH_DESC
+	MEDIA_TITLE_NATIVE
+	MEDIA_TITLE_NATIVE_DESC
+	MEDIA_TITLE_ROMAJI
+	MEDIA_TITLE_ROMAJI_DESC
+	PRIORITY
+	PRIORITY_DESC
+	PROGRESS
+	PROGRESS_DESC
+	PROGRESS_VOLUMES
+	PROGRESS_VOLUMES_DESC
+	REPEAT
+	REPEAT_DESC
+	SCORE
+	SCORE_DESC
+	STARTED_ON
+	STARTED_ON_DESC
+	STATUS
+	STATUS_DESC
+	UPDATED_TIME
+	UPDATED_TIME_DESC
+}
+
+enum MediaListStatus {
+	COMPLETED
+	CURRENT
+	DROPPED
+	PAUSED
+	PLANNING
+	REPEATING
+}
+
+enum MediaStatus {
+	CANCELLED
+	FINISHED
+	HIATUS
+	NOT_YET_RELEASED
+	RELEASING
+}
+
+type MediaTitle {
+	english: String
+	native: String
+	romaji: String
+	userPreferred: String
+}
+
+enum MediaType {
+	ANIME
+	MANGA
+}
+
+type Page {
+	media(
+		isAdult: Boolean
+		search: String
+		startDate_greater: FuzzyDateInt
+		startDate_lesser: FuzzyDateInt
+		type: MediaType
+	): [Media]
+	pageInfo: PageInfo
+	staff(search: String): [Staff]
+	studios(search: String): [Studio]
+}
+
+type PageInfo {
+	hasNextPage: Boolean
+	total: Int
+}
+
+type Query {
+	Media(id: Int): Media
+	MediaListCollection(
+		chunk: Int
+		forceSingleCompletedList: Boolean
+		perChunk: Int
+		sort: [MediaListSort]
+		type: MediaType
+		userId: Int
+	): MediaListCollection
+	Page(page: Int, perPage: Int): Page
+	Staff(id: Int): Staff
+	Studio(id: Int): Studio
+	Viewer: User
+}
+
+type Recommendation {
+	mediaRecommendation: Media
+}
+
+type RecommendationConnection {
+	nodes: [Recommendation]
+}
+
+enum RecommendationSort {
+	ID
+	ID_DESC
+	RATING
+	RATING_DESC
+}
+
+type Staff {
+	characterMedia(page: Int, perPage: Int): MediaConnection
+	dateOfBirth: FuzzyDate
+	dateOfDeath: FuzzyDate
+	description(asHtml: Boolean): String
+	gender: String
+	homeTown: String
+	id: Int!
+	image: StaffImage
+	name: StaffName
+	staffMedia(page: Int, perPage: Int): MediaConnection
+}
+
+type StaffImage {
+	large: String
+	medium: String
+}
+
+type StaffName {
+	full: String
+}
+
+type Studio {
+	id: Int!
+	media(page: Int, perPage: Int): MediaConnection
+	name: String!
+	siteUrl: String
+}
+
+type StudioConnection {
+	nodes: [Studio]
+}
+
+type User {
+	id: Int!
+}

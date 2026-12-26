@@ -1,0 +1,635 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "c29c018b-2c0d-429a-a247-832611af3589",
+	"prevIds": ["f0d8375d-319d-4597-81f6-92316bcd55ed"],
+	"footprints": [
+		{
+			"statementType": "create_enum",
+			"statementTarget": ["enum", "public", "ticket_product"],
+			"writes": [
+				"s|enum|public.ticket_product",
+				"n|enum|public.ticket_product",
+				"e|enum|public.ticket_product",
+				"n|type|public.ticket_product"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "deletion_notice"],
+			"writes": [
+				"s|tbl|public.deletion_notice",
+				"n|tbl|public.deletion_notice",
+				"e|tbl|public.deletion_notice",
+				"n|rel|public.deletion_notice",
+				"n|type|public.deletion_notice",
+				"n|rel|public.deletion_notice_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "response_report"],
+			"writes": [
+				"s|tbl|public.response_report",
+				"n|tbl|public.response_report",
+				"e|tbl|public.response_report",
+				"n|rel|public.response_report",
+				"n|type|public.response_report",
+				"n|rel|public.response_report_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "create_table",
+			"statementTarget": ["table", "public", "response_report_total"],
+			"writes": [
+				"s|tbl|public.response_report_total",
+				"n|tbl|public.response_report_total",
+				"e|tbl|public.response_report_total",
+				"n|rel|public.response_report_total",
+				"n|type|public.response_report_total",
+				"n|rel|public.response_report_total_pkey"
+			],
+			"reads": ["n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "billing_event", "provisioning_request_id"],
+			"writes": [
+				"s|col|public.billing_event.provisioning_request_id",
+				"n|col|public.billing_event.provisioning_request_id",
+				"e|col|public.billing_event.provisioning_request_id"
+			],
+			"reads": ["n|tbl|public.billing_event", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "deleting_user_id"],
+			"writes": [
+				"s|col|public.customer.deleting_user_id",
+				"n|col|public.customer.deleting_user_id",
+				"e|col|public.customer.deleting_user_id"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "deletion_operation"],
+			"writes": [
+				"s|col|public.customer.deletion_operation",
+				"n|col|public.customer.deletion_operation",
+				"e|col|public.customer.deletion_operation"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "deletion_cancelled"],
+			"writes": [
+				"s|col|public.customer.deletion_cancelled",
+				"n|col|public.customer.deletion_cancelled",
+				"e|col|public.customer.deletion_cancelled"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer_purchase", "retired"],
+			"writes": [
+				"s|col|public.customer_purchase.retired",
+				"n|col|public.customer_purchase.retired",
+				"e|col|public.customer_purchase.retired"
+			],
+			"reads": ["n|tbl|public.customer_purchase", "n|sch|public"]
+		},
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "ticket", "product_type"],
+			"writes": [
+				"s|col|public.ticket.product_type",
+				"n|col|public.ticket.product_type",
+				"e|col|public.ticket.product_type"
+			],
+			"reads": ["n|tbl|public.ticket", "n|sch|public", "n|enum|public.ticket_product"]
+		},
+		{
+			"statementType": "recreate_index",
+			"statementTarget": ["index", "public", "billing_event", "billing_event_pending_customer_idx"],
+			"writes": [
+				"s|idx|public.billing_event_pending_customer_idx",
+				"n|idx|public.billing_event_pending_customer_idx",
+				"e|idx|public.billing_event_pending_customer_idx",
+				"n|rel|public.billing_event_pending_customer_idx"
+			],
+			"reads": [
+				"n|tbl|public.billing_event",
+				"n|sch|public",
+				"n|col|public.billing_event.customer_id",
+				"n|col|public.billing_event.product_type"
+			],
+			"sharedWrites": [],
+			"sqlHash": "d001645f37e0e6bf"
+		},
+		{
+			"statementType": "recreate_index",
+			"statementTarget": [
+				"index",
+				"public",
+				"customer_purchase",
+				"customer_purchase_active_product"
+			],
+			"writes": [
+				"s|idx|public.customer_purchase_active_product",
+				"n|idx|public.customer_purchase_active_product",
+				"e|idx|public.customer_purchase_active_product",
+				"n|rel|public.customer_purchase_active_product"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.customer_id",
+				"n|col|public.customer_purchase.product_type"
+			],
+			"sharedWrites": [],
+			"sqlHash": "6ea1c40bd1d2c518"
+		},
+		{
+			"statementType": "add_unique",
+			"statementTarget": ["table", "public", "customer"],
+			"writes": [
+				"s|uq|public.customer.customer_ryot_user_id_key",
+				"n|uq|public.customer.customer_ryot_user_id_key",
+				"e|uq|public.customer.customer_ryot_user_id_key",
+				"n|con|public.customer.customer_ryot_user_id_key",
+				"n|rel|public.customer_ryot_user_id_key"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public", "n|col|public.customer.ryot_user_id"]
+		},
+		{
+			"statementType": "add_check",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": [
+				"s|ck|public.customer_purchase.customer_purchase_open_reference",
+				"n|ck|public.customer_purchase.customer_purchase_open_reference",
+				"e|ck|public.customer_purchase.customer_purchase_open_reference",
+				"n|con|public.customer_purchase.customer_purchase_open_reference"
+			],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.cancelled_on",
+				"n|col|public.customer_purchase.is_grant",
+				"n|col|public.customer_purchase.provider_subscription_id",
+				"n|col|public.customer_purchase.provider_order_id"
+			]
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": ["s|ck|public.customer_purchase.customer_purchase_reference"],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.provider_subscription_id",
+				"n|col|public.customer_purchase.payment_provider",
+				"n|col|public.customer_purchase.plan_type",
+				"n|col|public.customer_purchase.provider_order_id",
+				"e|col|public.customer_purchase.provider_subscription_id",
+				"e|col|public.customer_purchase.payment_provider",
+				"e|col|public.customer_purchase.plan_type",
+				"e|col|public.customer_purchase.provider_order_id"
+			],
+			"sqlHash": "c821d0b13a44591e"
+		},
+		{
+			"statementType": "alter_check",
+			"statementTarget": ["table", "public", "customer_purchase"],
+			"writes": ["s|ck|public.customer_purchase.customer_purchase_lifetime_grant"],
+			"reads": [
+				"n|tbl|public.customer_purchase",
+				"n|sch|public",
+				"n|col|public.customer_purchase.is_grant",
+				"n|col|public.customer_purchase.plan_type",
+				"n|col|public.customer_purchase.renew_on",
+				"n|col|public.customer_purchase.payment_provider",
+				"n|col|public.customer_purchase.provider_price_id",
+				"n|col|public.customer_purchase.provider_product_id",
+				"e|col|public.customer_purchase.is_grant",
+				"e|col|public.customer_purchase.plan_type",
+				"e|col|public.customer_purchase.renew_on",
+				"e|col|public.customer_purchase.payment_provider",
+				"e|col|public.customer_purchase.provider_price_id",
+				"e|col|public.customer_purchase.provider_product_id"
+			],
+			"sqlHash": "bb73f408369a8974"
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "deletion_notice",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "response_report",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "response_report_total",
+				"isRlsEnabled": false,
+				"entityType": "tables"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"name": "ticket_product",
+				"values": ["cloud", "self_hosted", "general"],
+				"entityType": "enums"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "billing_event",
+				"name": "provisioning_request_id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "deleting_user_id",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "deletion_operation",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "deletion_cancelled",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "false",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "retired",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "false",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deletion_notice",
+				"name": "recipient",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deletion_notice",
+				"name": "id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "gen_random_uuid()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deletion_notice",
+				"name": "created_on",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report",
+				"name": "excerpt",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report",
+				"name": "outcome",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report",
+				"name": "explanation",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report",
+				"name": "reason",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report",
+				"name": "id",
+				"type": "uuid",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "gen_random_uuid()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report",
+				"name": "created",
+				"type": "timestamp with time zone",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": "now()",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report_total",
+				"name": "reason",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report_total",
+				"name": "outcome",
+				"type": "text",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report_total",
+				"name": "total",
+				"type": "bigint",
+				"typeSchema": null,
+				"notNull": true,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "ticket",
+				"name": "product_type",
+				"type": "ticket_product",
+				"typeSchema": "public",
+				"notNull": true,
+				"dimensions": 0,
+				"default": "'general'",
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report_total",
+				"name": "response_report_total_pkey",
+				"columns": ["reason", "outcome"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "deletion_notice",
+				"name": "deletion_notice_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "response_report",
+				"name": "response_report_pkey",
+				"columns": ["id"],
+				"nameExplicit": false,
+				"entityType": "pks"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "customer_ryot_user_id_key",
+				"nameExplicit": false,
+				"columns": ["ryot_user_id"],
+				"nullsNotDistinct": false,
+				"entityType": "uniques"
+			}
+		},
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer_purchase",
+				"name": "customer_purchase_open_reference",
+				"value": "\"cancelled_on\" is not null or \"is_grant\"\n\t\t\t\tor \"provider_subscription_id\" is not null or \"provider_order_id\" is not null",
+				"entityType": "checks"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "indexes\u0000[\"public\",\"billing_event_pending_customer_idx\"]",
+			"set": { "where": "(\"completed_on\" is null)" }
+		},
+		{
+			"op": "alter",
+			"key": "indexes\u0000[\"public\",\"customer_purchase_active_product\"]",
+			"set": { "where": "(\"cancelled_on\" is null)" }
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"customer_purchase\",\"customer_purchase_reference\"]",
+			"set": {
+				"value": "(\n            \"provider_subscription_id\" is null or (\n                \"payment_provider\" is not null and \"plan_type\" in ('monthly','yearly')\n                and length(\"provider_subscription_id\") > 0\n            )) and (\n            \"provider_order_id\" is null or (\n                \"payment_provider\" is not null and \"plan_type\" = 'lifetime'\n                and length(\"provider_order_id\") > 0\n            ))"
+			}
+		},
+		{
+			"op": "alter",
+			"key": "checks\u0000[\"public\",\"customer_purchase\",\"customer_purchase_lifetime_grant\"]",
+			"set": {
+				"value": "not \"is_grant\" or (\n\t\t\t\t\"plan_type\" = 'lifetime'\n\t\t\t\tand \"renew_on\" is null and \"payment_provider\" is null\n\t\t\t\tand \"provider_price_id\" is null and \"provider_product_id\" is null\n\t\t\t)"
+			}
+		}
+	]
+}

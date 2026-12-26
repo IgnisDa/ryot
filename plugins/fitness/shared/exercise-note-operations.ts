@@ -1,0 +1,28 @@
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { ReviewRating } from "@ryot-io/plugin-kit/schema";
+
+const ExerciseNoteId = Schema.String.pipe(Schema.check(Schema.isMinLength(1)));
+
+const ExerciseNoteText = Schema.Trim.pipe(Schema.check(Schema.isMinLength(1)));
+
+export const ExerciseNoteCreateInput = Schema.Struct({
+	text: ExerciseNoteText,
+	exerciseId: ExerciseNoteId,
+	rating: Schema.optional(ReviewRating),
+});
+
+export type ExerciseNoteCreateInput = Schema.Schema.Type<typeof ExerciseNoteCreateInput>;
+
+export const ExerciseNoteUpdateInput = Schema.Struct({
+	noteId: ExerciseNoteId,
+	text: ExerciseNoteText,
+	rating: Schema.NullOr(ReviewRating),
+});
+
+export type ExerciseNoteUpdateInput = Schema.Schema.Type<typeof ExerciseNoteUpdateInput>;
+
+export const ExerciseNoteDeleteInput = Schema.Struct({ noteId: ExerciseNoteId });
+
+export type ExerciseNoteDeleteInput = Schema.Schema.Type<typeof ExerciseNoteDeleteInput>;
+
+export const ExerciseNoteOutput = Schema.Struct({ count: Schema.Int });

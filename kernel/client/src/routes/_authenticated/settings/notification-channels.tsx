@@ -1,0 +1,224 @@
+import type { Message } from "@ryot-io/i18n/message";
+import { useT } from "@ryot-io/i18n/react";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import {
+	paginationItems,
+	useNow,
+	useRyotInfiniteQuery,
+	useRyotMutation,
+	useRyotQuery,
+} from "@ryot-io/plugin-client-sdk/react";
+import { StatusMessage } from "@ryot-io/plugin-ui-sdk";
+import type { NotificationChannelsResult } from "@ryot-io/ryotql-recipes/notification-channels";
+import { nextPageCursor } from "@ryot-io/ryotql/paging";
+import { createFileRoute } from "@tanstack/react-router";
+import { Effect } from "effect";
+import { type ReactNode, useState } from "react";
+
+import { AuthService } from "#/modules/auth/service";
+import { useIsDemoSession } from "#/modules/demo-protection";
+import {
+	NOTIFICATION_CHANNELS_LOAD_ERROR,
+	type NotificationChannelListState,
+	NotificationChannelsView,
+} from "#/modules/notifications/channels-view";
+import { NotificationChannelCreateWizard } from "#/modules/notifications/create-wizard";
+import { enabledNotificationChannelCount } from "#/modules/notifications/presentation";
+import {
+	deleteNotificationChannelMutation,
+	notificationChannelsQuery,
+	notificationSmtpEnabledQuery,
+	testNotificationChannelsMutation,
+	updateNotificationChannelMutation,
+} from "#/modules/notifications/service";
+import { DeliveryOffNotice } from "#/modules/reminders/readiness";
+import { SettingsFrame } from "#/modules/settings/settings-frame";
+import { RELATIVE_TIME_REFRESH_MS } from "#/modules/ui/date-time";
+import { LoadErrorState } from "#/modules/ui/load-error-state";
+import { useSearchParamModal } from "#/modules/ui/search-param-modal";
+
+const queryListState = (result: {
+	readonly isPending: boolean;
+	readonly hasNextPage: boolean;
+	readonly pages: readonly NotificationChannelsResult[];
+}): undefined | NotificationChannelListState => {
+	if (result.pages.length === 0) {
+		return result.isPending ? undefined : { status: "failed" };
+	}
+	const channels = paginationItems(
+		result.pages,
+		(page) => page.items,
+		(channel) => channel.id,
+	);
+	return channels.length === 0
+		? { status: "empty" }
+		: { channels, status: "ready", hasMore: result.hasNextPage };
+};
+
+export const Route = createFileRoute("/_authenticated/settings/notification-channels")({
+	component: NotificationChannelsRoute,
+	validateSearch: (search) => ({
+		create: search.create === true || search.create === "true" ? true : undefined,
+	}),
+});
+
+function NotificationChannelsFrame(props: { readonly children: ReactNode }) {
+	const t = useT();
+	return (
+		<SettingsFrame
+			backFallbackHref="/settings"
+			title={t(kernelMessage("client.settings.section.notification-channels"))}
+		>
+			{props.children}
+		</SettingsFrame>
+	);
+}
+
+function NotificationChannelsPending() {
+	const t = useT();
+	return (
+		<NotificationChannelsFrame>
+			<StatusMessage tone="pending" className="py-16 text-center text-body">
+				{t(kernelMessage("client.route.settings.notification-channels.loading"))}
+			</StatusMessage>
+		</NotificationChannelsFrame>
+	);
+}
+
+function NotificationChannelsLoadError(props: { readonly onRetry: () => void }) {
+	const t = useT();
+	return (
+		<NotificationChannelsFrame>
+			<LoadErrorState
+				onRetry={props.onRetry}
+				title={t(NOTIFICATION_CHANNELS_LOAD_ERROR.title)}
+				detail={t(NOTIFICATION_CHANNELS_LOAD_ERROR.detail)}
+			/>
+		</NotificationChannelsFrame>
+	);
+}
+
+function NotificationChannelsRoute() {
+	const t = useT();
+	const { server, runtime } = Route.useRouteContext();
+	const isDemoProtected = useIsDemoSession(runtime.runSync(AuthService).session(server));
+	const navigate = Route.useNavigate();
+	const { create } = Route.useSearch();
+	const [testDetail, setTestDetail] = useState<Message | undefined>();
+	const [testNotificationId, setTestNotificationId] = useState<string>();
+	const [deleteFailedId, setDeleteFailedId] = useState<string | undefined>();
+	const [pendingChannelId, setPendingChannelId] = useState<string | undefined>();
+	const listed = useRyotInfiniteQuery(notificationChannelsQuery, undefined, {
+		initialPageParam: undefined,
+		getNextPageParam: nextPageCursor,
+		getPageInput: (_input, after: string | undefined) => after,
+	});
+	const smtpEnabled = useRyotQuery(notificationSmtpEnabledQuery);
+	const state = queryListState(listed);
+	const nowMs = useNow(RELATIVE_TIME_REFRESH_MS);
+	const sendTestMutation = useRyotMutation(testNotificationChannelsMutation);
+	const updateMutation = useRyotMutation(updateNotificationChannelMutation);
+	const deleteMutation = useRyotMutation(deleteNotificationChannelMutation);
+
+	const enabledCount =
+		state?.status === "ready" ? enabledNotificationChannelCount(state.channels) : 0;
+
+	const sendTest = () => {
+		setTestDetail(undefined);
+		setTestNotificationId(undefined);
+		return Effect.runPromise(
+			Effect.gen(function* () {
+				const queued = yield* sendTestMutation.mutateEffect().pipe(
+					Effect.tap((result) => Effect.sync(() => setTestNotificationId(result.id))),
+					Effect.as(true),
+					Effect.catchCause(() => Effect.succeed(false)),
+				);
+				setTestDetail(
+					queued
+						? undefined
+						: kernelMessage("client.route.settings.notification-channels.test-failed"),
+				);
+			}),
+		);
+	};
+
+	const toggleChannel = (id: string, isDisabled: boolean) => {
+		setPendingChannelId(id);
+		setTestDetail(undefined);
+		setDeleteFailedId(undefined);
+		return Effect.runPromise(
+			updateMutation
+				.mutateEffect({ id, isDisabled })
+				.pipe(
+					Effect.ignoreCause,
+					Effect.ensuring(Effect.sync(() => setPendingChannelId(undefined))),
+				),
+		);
+	};
+
+	const deleteChannel = (id: string) => {
+		setPendingChannelId(id);
+		setDeleteFailedId(undefined);
+		return Effect.runPromise(
+			Effect.gen(function* () {
+				const removed = yield* deleteMutation.mutateEffect(id).pipe(
+					Effect.as(true),
+					Effect.catchCause(() => Effect.succeed(false)),
+				);
+				setPendingChannelId(undefined);
+				if (!removed) {
+					setDeleteFailedId(id);
+					return;
+				}
+				setTestDetail(undefined);
+			}),
+		);
+	};
+
+	const wizard = useSearchParamModal({
+		isOpen: create === true,
+		onCompleted: () => undefined,
+		open: () => void navigate({ search: { create: true } }),
+		close: () => void navigate({ replace: true, search: { create: undefined } }),
+	});
+
+	if (state === undefined || smtpEnabled.data === undefined) {
+		return listed.isError ? (
+			<NotificationChannelsLoadError onRetry={listed.refetch} />
+		) : (
+			<NotificationChannelsPending />
+		);
+	}
+
+	return (
+		<NotificationChannelsFrame>
+			<DeliveryOffNotice />
+			<NotificationChannelsView
+				state={state}
+				nowMs={nowMs}
+				onAdd={wizard.open}
+				onRetry={listed.refetch}
+				enabledCount={enabledCount}
+				onShowMore={listed.loadMore}
+				isFetching={listed.isFetching}
+				deleteFailedId={deleteFailedId}
+				isDemoProtected={isDemoProtected}
+				onSendTest={() => void sendTest()}
+				pendingChannelId={pendingChannelId}
+				isTesting={sendTestMutation.isPending}
+				testNotificationId={testNotificationId}
+				onDelete={(id) => void deleteChannel(id)}
+				isFetchingNextPage={listed.isFetchingNextPage}
+				testDetail={testDetail === undefined ? undefined : t(testDetail)}
+				onToggle={(id, isDisabled) => void toggleChannel(id, isDisabled)}
+			/>
+			{create === true && !isDemoProtected && (
+				<NotificationChannelCreateWizard
+					onClose={wizard.close}
+					smtpEnabled={smtpEnabled.data}
+					onCreated={wizard.markCompleted}
+				/>
+			)}
+		</NotificationChannelsFrame>
+	);
+}

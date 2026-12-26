@@ -1,0 +1,49 @@
+{
+	"name": "@ryot-io/brand",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/brand"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"dist",
+		"src"
+	],
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/palette.ts",
+			"default": "./src/palette.ts"
+		},
+		"./app-fonts.css": "./src/app-fonts.css",
+		"./fonts.css": "./src/fonts.css",
+		"./palette.css": "./dist/palette.css",
+		"./ryo": {
+			"types": "./src/ryo.ts",
+			"default": "./src/ryo.ts"
+		}
+	},
+	"scripts": {
+		"build": "bun run tooling/build-palette.ts",
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@fontsource-variable/geist": "5.3.1",
+		"@fontsource-variable/sofia-sans": "6.0.0",
+		"@fontsource-variable/sofia-sans-condensed": "6.0.0"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "catalog:",
+		"@ryot-io/testing": "workspace:*",
+		"bun-types": "catalog:",
+		"effect": "catalog:"
+	}
+}

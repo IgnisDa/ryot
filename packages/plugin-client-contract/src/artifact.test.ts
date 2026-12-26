@@ -1,0 +1,88 @@
+import { expect, it } from "bun:test";
+
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { anyOf } from "@ryot-io/testing/matchers";
+
+import {
+	clientArtifactFile,
+	clientArtifactMetadata,
+	clientDeclarationHash,
+	clientRuntimeArtifactMetadata,
+	pluginExportSpecifier,
+} from "./artifact";
+
+const encoder = new TextEncoder();
+const packageId = PluginPackageId.make("test/primary");
+const identity = { imports: [], clientDeclarationHash: clientDeclarationHash({ homeView: null }) };
+
+it("builds stable metadata from the plugin name, sorted byte hashes, and metadata identity", () => {
+	const first = clientArtifactFile({
+		path: "plugin.js",
+		bytes: encoder.encode("first"),
+		contentType: "text/javascript; charset=utf-8",
+	});
+	const second = clientArtifactFile({
+		path: "plugin.css",
+		bytes: encoder.encode("second"),
+		contentType: "text/css; charset=utf-8",
+	});
+
+	expect(clientArtifactMetadata(packageId, [first, second], identity)).toEqual<unknown>({
+		packageId,
+		hash: anyOf(String),
+		imports: identity.imports,
+		clientDeclarationHash: identity.clientDeclarationHash,
+	});
+	expect(clientArtifactMetadata(packageId, [first, second], identity)).toEqual(
+		clientArtifactMetadata(packageId, [second, first], identity),
+	);
+	expect(clientArtifactMetadata(packageId, [first, second], identity).hash).not.toBe(
+		clientArtifactMetadata(
+			packageId,
+			[{ ...first, contents: encoder.encode("changed") }, second],
+			identity,
+		).hash,
+	);
+	expect(clientArtifactMetadata(packageId, [first, second], identity).hash).not.toBe(
+		clientArtifactMetadata(packageId, [{ ...first, contentType: "text/plain" }, second], identity)
+			.hash,
+	);
+	expect(clientArtifactMetadata(packageId, [first, second], identity).hash).not.toBe(
+		clientArtifactMetadata(PluginPackageId.make("test/dependency"), [first, second], identity).hash,
+	);
+	expect(clientRuntimeArtifactMetadata("Fixture plugin", [first, second]).hash).not.toBe(
+		clientArtifactMetadata(packageId, [first, second], identity).hash,
+	);
+});
+
+it("hashes canonical imported targets and the full client declaration", () => {
+	const imports = [
+		{ exportName: "card", reference: { packageId, scope: "user" as const } },
+		{ exportName: "card", reference: { packageId, scope: "system" as const } },
+	];
+	const first = clientArtifactMetadata(packageId, [], { ...identity, imports });
+	const second = clientArtifactMetadata(packageId, [], {
+		...identity,
+		imports: imports.toReversed(),
+	});
+	expect(first).toEqual(second);
+	expect(
+		first.imports.map(({ reference, exportName }) => pluginExportSpecifier(reference, exportName)),
+	).toEqual([
+		`@ryot-io/plugins/system/${packageId}/card`,
+		`@ryot-io/plugins/user/${packageId}/card`,
+	]);
+	expect(first.hash).not.toBe(clientArtifactMetadata(packageId, [], identity).hash);
+	expect(first.hash).not.toBe(
+		clientArtifactMetadata(packageId, [], {
+			imports,
+			clientDeclarationHash: clientDeclarationHash({ homeView: "all-items" }),
+		}).hash,
+	);
+	expect(clientRuntimeArtifactMetadata("Fixture", [], imports)).toEqual(
+		clientRuntimeArtifactMetadata("Fixture", [], imports.toReversed()),
+	);
+	expect(clientRuntimeArtifactMetadata("Fixture", [], imports).hash).not.toBe(
+		clientRuntimeArtifactMetadata("Fixture", []).hash,
+	);
+});

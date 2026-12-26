@@ -1,0 +1,41 @@
+{
+	"name": "@ryot-io/config",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/config"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src"
+	],
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./reference": {
+			"types": "./src/reference.ts",
+			"default": "./src/reference.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
+	}
+}

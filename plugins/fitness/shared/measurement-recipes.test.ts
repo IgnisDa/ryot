@@ -1,0 +1,74 @@
+import { describe, expect, it } from "bun:test";
+
+import { Result } from "@ryot-io/plugin-kit/effect";
+import { bindRecipe, rowsResult } from "@ryot-io/ryotql-recipes/test-utils";
+
+import { measurementSeriesRecipe } from "./measurement-recipes";
+
+describe("measurementSeriesRecipe", () => {
+	it("preserves recorded zero and missing days and counts every reading in the range", () => {
+		const recipe = bindRecipe(measurementSeriesRecipe({ reference: { kind: "self" } }), {
+			metricIds: ["weight", "waist"],
+		});
+		const decoded = Result.getOrThrow(
+			recipe.decode({
+				data: {
+					metrics: rowsResult([{ id: "weight" }, { id: "waist" }], {
+						limit: 2,
+						hasMore: false,
+						nextCursor: null,
+					}),
+					averages: {
+						type: "aggregate",
+						pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
+						items: [
+							{ count: 2, value: 73.5, metricId: "weight", at: "2026-01-02T00:00:00.000Z" },
+							{ count: 1, value: 74, metricId: "weight", at: "2026-01-03T00:00:00.000Z" },
+							{ count: 1, value: 0, metricId: "waist", at: "2026-01-01T00:00:00.000Z" },
+						],
+					},
+				},
+			}),
+		);
+		expect(decoded).toEqual([
+			{
+				readingCount: 3,
+				metricId: "weight",
+				points: [
+					{ value: 73.5, at: "2026-01-02T00:00:00.000Z" },
+					{ value: 74, at: "2026-01-03T00:00:00.000Z" },
+				],
+			},
+			{
+				readingCount: 1,
+				metricId: "waist",
+				points: [{ value: 0, at: "2026-01-01T00:00:00.000Z" }],
+			},
+		]);
+	});
+
+	it("rejects a paged metric response instead of silently dropping a selected metric", () => {
+		const recipe = measurementSeriesRecipe({ reference: { kind: "self" } });
+		expect(
+			Result.isFailure(
+				recipe.decode({
+					data: {
+						metrics: rowsResult([{ id: "weight" }], {
+							limit: 1,
+							hasMore: true,
+							nextCursor: "remaining-metric",
+						}),
+						averages: {
+							type: "aggregate",
+							pageInfo: { limit: 1000, hasMore: false, nextCursor: null },
+							items: [
+								{ count: 1, value: 0, at: "2026-01-01", metricId: "weight" },
+								{ count: 1, value: 1, at: "2026-01-01", metricId: "waist" },
+							],
+						},
+					},
+				}),
+			),
+		).toBe(true);
+	});
+});

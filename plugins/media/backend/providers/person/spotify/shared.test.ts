@@ -1,0 +1,413 @@
+import { describe, expect, it } from "bun:test";
+
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { assert } from "@ryot-io/testing/assert";
+
+import { httpSuccess, runProviderTest } from "../../../../tests/backend/provider-test-host";
+import { mediaFailureMessage } from "../../../lib/error-message";
+import type { SpotifyHost } from "../../../lib/vendors/spotify";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
+
+const forbidden = () =>
+	Effect.fail({ message: "HTTP 403", data: { status: 403, headers: {}, body: "Forbidden" } });
+const makeHost = (route: (request: URL) => unknown, overrides: Partial<SpotifyHost> = {}) =>
+	defineSandboxTestHost(provider.manifest, {
+		getPluginConfig: () => Effect.succeed({}),
+		setCachedValue: () => Effect.succeed(null),
+		getCachedValue: () => Effect.succeed("cached-token"),
+		httpCall: (_method, url) => {
+			const body = route(new URL(url));
+			return body === null ? Effect.fail({ message: "catalog unavailable" }) : httpSuccess(body);
+		},
+		...overrides,
+	});
+const artist = { id: "a1", name: "The Artist" };
+const relatedInput = {
+	properties: {},
+	externalId: "a1",
+	entitySchemaSlug: "person",
+	direction: "outgoing" as const,
+};
+
+describe("person.spotify sandbox script", () => {
+	it("uses a fixed page size of 10 for artist search", () => {
+		const host = makeHost((request) => {
+			expect(request.href).toBe(
+				"https://api.spotify.com/v1/search?type=artist&q=artist&offset=10&limit=10",
+			);
+			return {
+				artists: {
+					total: 1,
+					items: [{ id: "a1", name: "The Artist", images: [{ url: "https://img/a.jpg" }] }],
+				},
+			};
+		});
+		return Effect.runPromise(
+			runProviderTest(
+				"search",
+				provider.operations.search,
+				{ page: 2, pageSize: 5, query: "artist" },
+				host,
+			).pipe(
+				Effect.map((result) => {
+					expect(result.items).toEqual([
+						{ externalId: "a1", title: "The Artist", imageUrl: "https://img/a.jpg" },
+					]);
+					expect(result.details).toEqual({ totalItems: 1, nextPage: null });
+				}),
+			),
+		);
+	});
+
+	it("enumerates all catalog groups and artist-matching tracks over three pages without recursive population or top tracks", () => {
+		const host = makeHost((request) => {
+			if (request.pathname === "/v1/artists/a1") {
+				return artist;
+			}
+			const offset = Number(request.searchParams.get("offset"));
+			if (request.pathname === "/v1/artists/a1/albums") {
+				expect(request.searchParams.get("include_groups")).toBe(
+					"album,single,appears_on,compilation",
+				);
+				return {
+					offset,
+					total: 3,
+					items: [
+						{
+							id: `al${offset}`,
+							name: `Album ${offset}`,
+							...(offset === 0 ? { album_type: "appears_on" } : {}),
+						},
+					],
+				};
+			}
+			expect(request.pathname).toMatch(/^\/v1\/albums\/al[012]\/tracks$/);
+			const id = request.pathname.split("/")[3];
+			if (id === "al0") {
+				return {
+					offset,
+					total: 3,
+					items: [
+						{
+							name: `Track ${offset}`,
+							artists: [{ id: "a1" }],
+							id: offset === 1 ? "t0" : `t${offset}`,
+						},
+					],
+				};
+			}
+			return {
+				offset,
+				total: 2,
+				items: [
+					{ id: "other", name: "Other artist", artists: [{ id: "a2" }] },
+					{ id: "appearance", name: "Guest track", artists: [{ id: "a2" }, { id: "a1" }] },
+				],
+			};
+		});
+		return Effect.runPromise(
+			Effect.gen(function* () {
+				const root = yield* runProviderTest("details", details, { externalId: "a1" }, host);
+				const tracks = root.relatedEntityGroups?.[0];
+				const albums = root.relatedEntityGroups?.[1];
+				assert(tracks?.coverage.status === "more" && albums?.coverage.status === "more");
+				expect(tracks.entities).toEqual([]);
+				expect(tracks.synchronization).toBe("additive");
+				expect(albums.synchronization).toBe("authoritative");
+				const songs = yield* runProviderTest(
+					"related",
+					provider.operations.related,
+					{
+						...relatedInput,
+						relationshipSchemaSlug: "person-to-music",
+						continuation: tracks.coverage.continuation,
+					},
+					host,
+				);
+				expect(songs.coverage).toEqual({ status: "complete" });
+				expect(songs.entities.map(({ externalId }) => externalId)).toEqual([
+					"t0",
+					"t2",
+					"appearance",
+				]);
+				const catalog = yield* runProviderTest(
+					"related",
+					provider.operations.related,
+					{
+						...relatedInput,
+						continuation: albums.coverage.continuation,
+						relationshipSchemaSlug: "person-to-music-group",
+					},
+					host,
+				);
+				expect(catalog.coverage).toEqual({ status: "complete" });
+				expect(
+					[...albums.entities, ...catalog.entities].map((entity) => entity.externalId),
+				).toEqual(["al0", "al1", "al2"]);
+			}),
+		);
+	});
+
+	it("keeps album and track paging durable beyond one execution", () => {
+		const offsets: number[] = [];
+		const host = makeHost((request) => {
+			if (request.pathname === "/v1/artists/a1") {
+				return artist;
+			}
+			if (request.pathname === "/v1/artists/a1/albums") {
+				return { total: 1, offset: 0, items: [{ id: "huge", name: "Huge" }] };
+			}
+			expect(request.pathname).toBe("/v1/albums/huge/tracks");
+			const offset = Number(request.searchParams.get("offset"));
+			offsets.push(offset);
+			return { offset, total: 43, items: [{ id: `t${offset}`, artists: [{ id: "a1" }] }] };
+		});
+		return Effect.runPromise(
+			Effect.gen(function* () {
+				const root = yield* runProviderTest("details", details, { externalId: "a1" }, host);
+				const group = root.relatedEntityGroups?.[0];
+				assert(group?.coverage.status === "more");
+				const first = yield* runProviderTest(
+					"related",
+					provider.operations.related,
+					{
+						...relatedInput,
+						relationshipSchemaSlug: "person-to-music",
+						continuation: group.coverage.continuation,
+					},
+					host,
+				);
+				assert(first.coverage.status === "more");
+				expect(offsets).toHaveLength(40);
+				expect(first.entities).toHaveLength(40);
+				expect(
+					new TextEncoder().encode(
+						yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(
+							first.coverage.continuation,
+						),
+					).byteLength,
+				).toBeLessThan(4096);
+				const last = yield* runProviderTest(
+					"related",
+					provider.operations.related,
+					{
+						...relatedInput,
+						relationshipSchemaSlug: "person-to-music",
+						continuation: first.coverage.continuation,
+					},
+					host,
+				);
+				expect(last.coverage).toEqual({ status: "complete" });
+				expect(last.entities.map((entity) => entity.externalId)).toEqual(["t40", "t41", "t42"]);
+			}),
+		);
+	});
+
+	it("resumes album discovery independently after forty pages and deduplicates repeats", () => {
+		const offsets: number[] = [];
+		const host = makeHost((request) => {
+			expect(request.pathname).toBe("/v1/artists/a1/albums");
+			const offset = Number(request.searchParams.get("offset"));
+			offsets.push(offset);
+			return { offset, total: 43, items: [{ id: offset < 2 ? "duplicate" : `al${offset}` }] };
+		});
+		return Effect.runPromise(
+			Effect.gen(function* () {
+				const first = yield* runProviderTest(
+					"related",
+					provider.operations.related,
+					{
+						...relatedInput,
+						continuation: { offset: 0, total: 43 },
+						relationshipSchemaSlug: "person-to-music-group",
+					},
+					host,
+				);
+				assert(first.coverage.status === "more");
+				expect(first.entities).toHaveLength(39);
+				expect(offsets).toHaveLength(40);
+				const last = yield* runProviderTest(
+					"related",
+					provider.operations.related,
+					{
+						...relatedInput,
+						continuation: first.coverage.continuation,
+						relationshipSchemaSlug: "person-to-music-group",
+					},
+					host,
+				);
+				expect(last.coverage).toEqual({ status: "complete" });
+				expect(last.entities.map((entity) => entity.externalId)).toEqual(["al40", "al41", "al42"]);
+			}),
+		);
+	});
+
+	it("resumes catalog traversal with pending albums across executions", () => {
+		const albumOffsets: number[] = [];
+		const fetchedAlbums: string[] = [];
+		const host = makeHost((request) => {
+			if (request.pathname === "/v1/artists/a1") {
+				return artist;
+			}
+			if (request.pathname === "/v1/artists/a1/albums") {
+				const offset = Number(request.searchParams.get("offset"));
+				albumOffsets.push(offset);
+				return {
+					offset,
+					total: 45,
+					items: Array.from({ length: Math.min(10, 45 - offset) }, (_, index) => ({
+						id: `al${offset + index}`,
+					})),
+				};
+			}
+			const albumId = request.pathname.split("/")[3] ?? "";
+			fetchedAlbums.push(albumId);
+			expect(request.pathname).toBe(`/v1/albums/${albumId}/tracks`);
+			return { total: 1, offset: 0, items: [{ id: `t${albumId}`, artists: [{ id: "a1" }] }] };
+		});
+		return Effect.runPromise(
+			Effect.gen(function* () {
+				const root = yield* runProviderTest("details", details, { externalId: "a1" }, host);
+				const group = root.relatedEntityGroups?.[0];
+				assert(group?.coverage.status === "more");
+				const first = yield* runProviderTest(
+					"related",
+					provider.operations.related,
+					{
+						...relatedInput,
+						relationshipSchemaSlug: "person-to-music",
+						continuation: group.coverage.continuation,
+					},
+					host,
+				);
+				assert(first.coverage.status === "more");
+				expect(first.entities).toHaveLength(37);
+				expect(first.coverage.continuation).toEqual({
+					trackOffset: 0,
+					albumsTotal: 45,
+					albumsOffset: 40,
+					trackTotal: null,
+					pending: ["al37", "al38", "al39"],
+				});
+				const last = yield* runProviderTest(
+					"related",
+					provider.operations.related,
+					{
+						...relatedInput,
+						relationshipSchemaSlug: "person-to-music",
+						continuation: first.coverage.continuation,
+					},
+					host,
+				);
+				expect(last.coverage).toEqual({ status: "complete" });
+				expect([...first.entities, ...last.entities].map((entity) => entity.externalId)).toEqual(
+					Array.from({ length: 45 }, (_, index) => `tal${index}`),
+				);
+				expect(albumOffsets).toEqual([0, 10, 20, 30, 40]);
+				expect(fetchedAlbums).toEqual(Array.from({ length: 45 }, (_, index) => `al${index}`));
+			}),
+		);
+	});
+
+	it("reports source-limited coverage instead of authoritative empty songs when the catalog returns 403", () => {
+		const requested: string[] = [];
+		const host = makeHost(() => null, {
+			httpCall: (_method, url) => {
+				requested.push(new URL(url).pathname);
+				return url.includes("/albums") ? forbidden() : httpSuccess(artist);
+			},
+		});
+		return Effect.runPromise(
+			runProviderTest("details", details, { externalId: "a1" }, host).pipe(
+				Effect.map((result) => {
+					expect(result.name).toBe("The Artist");
+					expect(
+						result.relatedEntityGroups?.map((group) => [group.synchronization, group.coverage]),
+					).toEqual([
+						[
+							"additive",
+							{
+								status: "source-limited",
+								reason: "Spotify denied access to the artist's album or track catalog (HTTP 403)",
+							},
+						],
+						[
+							"authoritative",
+							{
+								status: "source-limited",
+								reason: "Spotify denied access to the artist's album or track catalog (HTTP 403)",
+							},
+						],
+					]);
+					expect(requested).toEqual(["/v1/artists/a1", "/v1/artists/a1/albums"]);
+				}),
+			),
+		);
+	});
+
+	it("reports a source limit when a catalog album's tracks are forbidden", () => {
+		const host = makeHost(() => null, { httpCall: () => forbidden() });
+		return Effect.runPromise(
+			runProviderTest(
+				"related",
+				provider.operations.related,
+				{
+					...relatedInput,
+					relationshipSchemaSlug: "person-to-music",
+					continuation: {
+						albumsTotal: 1,
+						trackOffset: 0,
+						albumsOffset: 1,
+						pending: ["al1"],
+						trackTotal: null,
+					},
+				},
+				host,
+			).pipe(
+				Effect.map((result) => {
+					expect(result.coverage).toEqual({
+						status: "source-limited",
+						reason: "Spotify denied access to the artist's album or track catalog (HTTP 403)",
+					});
+				}),
+			),
+		);
+	});
+
+	it("fails a whole track batch on a middle-page failure", () => {
+		const seen: number[] = [];
+		const host = makeHost((request) => {
+			const offset = Number(request.searchParams.get("offset"));
+			seen.push(offset);
+			return offset === 2
+				? null
+				: { offset, total: 4, items: [{ id: `t${offset}`, artists: [{ id: "a1" }] }] };
+		});
+		return Effect.runPromise(
+			runProviderTest(
+				"related",
+				provider.operations.related,
+				{
+					...relatedInput,
+					relationshipSchemaSlug: "person-to-music",
+					continuation: {
+						albumsTotal: 1,
+						trackOffset: 0,
+						albumsOffset: 1,
+						pending: ["al1"],
+						trackTotal: null,
+					},
+				},
+				host,
+			).pipe(
+				Effect.flip,
+				Effect.map((error) => {
+					expect(mediaFailureMessage(error)).toContain("catalog unavailable");
+					expect(seen).toEqual([0, 1, 2]);
+				}),
+			),
+		);
+	});
+});

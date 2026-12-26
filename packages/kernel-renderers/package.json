@@ -1,0 +1,39 @@
+{
+	"name": "@ryot-io/kernel-renderers",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"generate": "bun run tooling/generate-sources.ts",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@ryot-io/ts-utils": "workspace:*"
+	},
+	"devDependencies": {
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@testing-library/dom": "catalog:",
+		"@types/react": "catalog:",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:",
+		"clsx": "catalog:",
+		"effect": "catalog:",
+		"jsdom": "catalog:",
+		"react": "catalog:",
+		"@ryot-io/plugin-kit": "workspace:*"
+	}
+}

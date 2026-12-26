@@ -1,0 +1,65 @@
+{
+	"name": "@ryot-io/plugin-build",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/plugin-build"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src",
+		"plugin-lint.toml"
+	],
+	"type": "module",
+	"exports": {
+		"./*": {
+			"types": "./src/*.ts",
+			"default": "./src/*.ts"
+		},
+		"./plugin-lint.toml": "./plugin-lint.toml"
+	},
+	"scripts": {
+		"test": "ryot-test --timeout=60000",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "catalog:",
+		"@oxc-project/types": "0.164.0",
+		"@ryot-io/brand": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/plugin-archive": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/plugin-client-sdk": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@tailwindcss/vite": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"clsx": "catalog:",
+		"effect": "catalog:",
+		"postcss": "8.5.35",
+		"postcss-value-parser": "4.2.0",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"rolldown": "1.6.0",
+		"tailwindcss": "catalog:",
+		"typescript": "catalog:",
+		"vite": "catalog:"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
+	}
+}

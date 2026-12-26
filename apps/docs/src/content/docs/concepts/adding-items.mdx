@@ -1,0 +1,64 @@
+---
+title: Add items
+description: Add movies, books, exercises and more to your library from online databases or by hand.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Most things you track are already listed in an online database, which Ryot calls a
+**search source**. When you add something from a search source, Ryot fills in the details and artwork
+for you. If no search source has it, you can create it yourself.
+
+## Add an item
+
+You can start from any of these places. They all open the **Add to library** window.
+
+- Home: select **Log** and choose a type, such as **Books**.
+- A page such as **Books**: select **Add** at the top (the round **+** button on phones).
+- The Media home page: select **Add a title** and choose a type, such as **Movie** or **Podcast**.
+- [Search](/concepts/search): type a name and choose **Find "…" to add**.
+
+Then:
+
+<Steps>
+
+1. Choose an item type if prompted. Use **Search source** to switch between available sources. Ryot remembers your choice for each type on this device.
+2. Type what you're looking for. Titles you already have appear first, under **In your library**.
+   Select one to open it. Everything else is under **Add something new**. Some search sources offer **Advanced options** to narrow the search. Select **Apply** to use them.
+3. Select a result to read more about it, such as its author, length and description. Then select
+   **Add** next to the right one. Some plugins offer a second button, such as Media's
+   **Add to backlog**, which adds the item and puts it on your backlog in one step.
+4. Wait until the row says **Added**. Select **Open** to go to the new item.
+
+</Steps>
+
+You can add several results without closing the window. If one fails, select the retry button on
+that row.
+
+## Create an item yourself
+
+If no search source has what you want, select **Create manually** at the bottom
+of the window. Fill in the details and save. Your item works like any other, but Ryot can't update
+its details for you.
+
+Not every kind of item supports this. For media, see [Custom media](/media/custom-media).
+
+## If something goes wrong
+
+**"No search sources are set up for this item type."**
+Your server has no search source for this kind of item. If you run the server, see
+[Metadata providers](/self-hosting/providers). Otherwise, ask your server administrator.
+
+**"TMDB isn't configured on this server"** (or another search source's name)
+That search source needs a setting your server administrator hasn't added yet. The message names it.
+Try another search source in the meantime.
+
+**"The search source returned an error. Try again later."**
+The search source's website had a problem. Try again later, or pick another search source.
+
+**"The import is taking longer than expected."**
+The item is still being added. Check your library again in a few minutes.
+
+**"You have too many imports waiting."**
+You started a lot of additions or [imports](/importing/overview) at once. Wait for some to finish,
+then try again.

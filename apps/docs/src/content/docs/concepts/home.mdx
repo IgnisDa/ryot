@@ -1,0 +1,89 @@
+---
+title: Home
+description: Write today's note, record from shortcuts and pick up what you're in the middle of.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+**Home** is the first page you see after you sign in. The main column shows what you're in the
+middle of, such as the next episode of a show. Beside it are today's note, the trackers and
+shortcuts you use most, and a look back at the last week.
+
+## Your first visit
+
+A new account starts with **Get started**, a short list of things to try, such as adding something
+you watched or starting a workout. The sections from your plugins appear once you've done the first one.
+Each one is ticked off when you've done it, and the list goes away when everything is done. To hide it sooner, choose **Dismiss**.
+
+The last item, **Import**, brings your history from another app. To bring back an
+[account backup](/self-hosting/backups) instead, open **Settings**, then **Backups**.
+
+Without a plugin that offers first steps, Home asks **What would you like to track?** instead. Choose
+a tracker to record your first entry, or **Something else** to tell [Ryo](/concepts/ryo) what you want
+to track.
+
+If you upgraded from version 10, Home may also ask which time zone to use, because Ryot took your
+server's. It decides which day something happened on, and you can change it in
+[Preferences](/concepts/preferences).
+
+## Write today's note
+
+Type in **Today's note** and choose **Save note**. Ryot keeps your notes in a tracker called
+**Journal**, one for each day, so you can find them again later.
+
+## Record an entry
+
+- **Log** at the top of Home lists every tracker in your sidebar. Choose one to record an entry.
+- Trackers you [pin](/concepts/trackers#find-your-trackers) appear under **Pinned**.
+- [Shortcuts](#add-a-shortcut) record one specific thing, such as your weight.
+
+## Add a shortcut
+
+A shortcut records one thing in as few steps as possible. A shortcut for your weight, for example,
+asks only for the number.
+
+<Steps>
+
+1. Choose **Log**, then choose **Add shortcut**.
+2. Choose an **Action**, then choose **What to record**, such as your weight.
+3. Choose **Add to Home**.
+
+</Steps>
+
+Your shortcuts appear under **Shortcuts**, where you can add more.
+
+To remove a shortcut or a pinned tracker, open its menu and choose **Remove from Home**. Everything
+you recorded with it stays.
+
+When Home shows **Home is full**, remove a shortcut before you add another. A shortcut marked
+**Needs attention** records something that's no longer there. Remove it, or set it up again.
+
+## Look back
+
+- **Last 7 days** shows how many days you recorded something, and what you recorded most. It counts
+  everything you log, whether or not it is in your sidebar.
+- **Recently** lists your latest entries by day, with the songs of a day in one row. Choose one to
+  open it.
+
+## Sections from plugins
+
+Plugins add these sections to Home:
+
+| Section                     | Plugin  | Shows                                                                                                                                                |
+| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Continue**                | Media   | Titles you touched in the last 90 days, ready to mark with one press. Songs are left out. While you have none, titles you added and have not started |
+| **Upcoming**                | Media   | New episodes and releases for titles in your library                                                                                                 |
+| **Because you finished**    | Media   | Titles like the last one you finished. Needs [Pro](/self-hosting/pro-key)                                                                            |
+| **Trending movies & shows** | Media   | Movies and shows that are popular right now                                                                                                          |
+| **Start workout**           | Fitness | Your latest templates and workouts to start again, or a blank workout                                                                                |
+
+If one section can't load, the others still work. To hide a plugin's sections, pause the plugin:
+open **Settings**, then **Plugins**. See [Manage a plugin](/plugins/installing#manage-a-plugin).
+
+## Undo a change
+
+When you change your sidebar, Home, a tracker or a tracker's form, or import a tracker, Ryot shows
+what changed with **Undo**. Choose it to put things back. You can't undo a change once something
+else has changed after it.
+
+Undoing a change to a tracker keeps the entries you recorded.

@@ -1,0 +1,15 @@
+import { Layer } from "effect";
+
+import { AuthServiceLive } from "#modules/accounts/auth/layer";
+import { UserLifecycleServiceLive } from "#modules/accounts/lifecycle/layer";
+import { FoldMarks } from "#modules/derived-values/marks";
+
+import { ServerLogs } from "./logs";
+import { InstanceAdminService } from "./service";
+
+export const InstanceAdminServiceLive = Layer.mergeAll(
+	ServerLogs.layer,
+	InstanceAdminService.layer.pipe(
+		Layer.provide(Layer.mergeAll(AuthServiceLive, FoldMarks.layer, UserLifecycleServiceLive)),
+	),
+);

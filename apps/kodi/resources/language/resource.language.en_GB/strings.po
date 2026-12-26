@@ -17,5 +17,9 @@ msgid "General"
 msgstr "General"
 
 msgctxt "#32011"
-msgid "Ryot webhook url"
-msgstr "Ryot webhook url"
+msgid "Webhook URL"
+msgstr "Webhook URL"
+
+msgctxt "#32012"
+msgid "Find it on the Kodi integration, under Integrations in your Ryot settings."
+msgstr "Find it on the Kodi integration, under Integrations in your Ryot settings."

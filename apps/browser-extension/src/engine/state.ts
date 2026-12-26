@@ -1,0 +1,104 @@
+import {
+	BrowserConfiguration,
+	RecognizedPage,
+} from "@ryot-io/contract/modules/browser-sources/connection";
+import {
+	BrowserAccess,
+	BrowserObservation,
+	BrowserPage,
+} from "@ryot-io/contract/modules/browser-sources/schemas";
+import { ClientCompatibility } from "@ryot-io/contract/modules/system/client-compatibility";
+import { IntegrationId } from "@ryot-io/contract/schema/brands";
+import { NamespaceCatalog } from "@ryot-io/i18n/catalog";
+import { Schema } from "effect";
+
+const Tokens = Schema.Struct({
+	expiresAt: Schema.Finite,
+	accessToken: Schema.String,
+	refreshToken: Schema.String,
+});
+export type Tokens = typeof Tokens.Type;
+
+/** The connected server. `tokens` is null once the server ended this browser's access. */
+export const Connection = Schema.Struct({ origin: Schema.String, tokens: Schema.NullOr(Tokens) });
+export type Connection = typeof Connection.Type;
+
+/** The texts of the plugins whose integrations this browser reports to. */
+export const LocaleCatalogs = Schema.Array(
+	Schema.Struct({ ...NamespaceCatalog.fields, locale: Schema.String }),
+);
+export type LocaleCatalogs = typeof LocaleCatalogs.Type;
+
+export const Problem = Schema.Literals(["signed-out", "unreachable"]);
+export type Problem = typeof Problem.Type;
+
+const QueuedObservation = Schema.Struct({
+	sendAt: Schema.Finite,
+	queuedAt: Schema.Finite,
+	integrationId: IntegrationId,
+	observation: BrowserObservation,
+});
+export type QueuedObservation = typeof QueuedObservation.Type;
+
+/** A delivery that may already have reached the server, so it is only ever repeated unchanged. */
+const Batch = Schema.Struct({
+	key: Schema.String,
+	createdAt: Schema.Finite,
+	integrationId: IntegrationId,
+	observations: Schema.Array(BrowserObservation),
+});
+export type Batch = typeof Batch.Type;
+
+/** A video some integration observes. `page` stays the page it started on. */
+const Playback = Schema.Struct({
+	id: Schema.String,
+	page: BrowserPage,
+	key: Schema.String,
+	tabId: Schema.Finite,
+	startedAt: Schema.Finite,
+	observedAt: Schema.Finite,
+});
+export type Playback = typeof Playback.Type;
+
+/** The page that has the person's attention. */
+const Visit = Schema.Struct({
+	id: Schema.String,
+	page: BrowserPage,
+	tabId: Schema.Finite,
+	seenAt: Schema.Finite,
+	startedAt: Schema.Finite,
+});
+export type Visit = typeof Visit.Type;
+
+const Recognition = Schema.Struct({ key: Schema.String, result: RecognizedPage });
+
+export type StoredItem<A> = {
+	readonly initial: A;
+	readonly key: string;
+	/** `session` items stay in memory and end with the browser session. */
+	readonly area: "local" | "session";
+	readonly schema: Schema.Codec<A, unknown>;
+};
+
+const item = <A>(
+	area: StoredItem<A>["area"],
+	key: string,
+	schema: Schema.Codec<A, unknown>,
+	initial: A,
+): StoredItem<A> => ({ key, area, schema, initial });
+
+export const items = {
+	batches: item("local", "batches", Schema.Array(Batch), []),
+	visit: item("session", "visit", Schema.NullOr(Visit), null),
+	refreshedAt: item("local", "refreshed-at", Schema.Finite, 0),
+	paused: item<boolean>("local", "paused", Schema.Boolean, false),
+	problem: item("session", "problem", Schema.NullOr(Problem), null),
+	queue: item("local", "queue", Schema.Array(QueuedObservation), []),
+	playbacks: item("session", "playbacks", Schema.Array(Playback), []),
+	catalogs: item<LocaleCatalogs>("local", "catalogs", LocaleCatalogs, []),
+	connection: item("local", "connection", Schema.NullOr(Connection), null),
+	recognitions: item("session", "recognitions", Schema.Array(Recognition), []),
+	grants: item("local", "grants", Schema.Record(Schema.String, BrowserAccess), {}),
+	configuration: item("local", "configuration", Schema.NullOr(BrowserConfiguration), null),
+	compatibility: item("local", "compatibility", ClientCompatibility, { code: "compatible" }),
+} as const;

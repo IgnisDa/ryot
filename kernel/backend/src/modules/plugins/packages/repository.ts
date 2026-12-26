@@ -1,0 +1,2187 @@
+import { DbError } from "@ryot-io/contract/errors";
+import type { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import type { PluginRevisionClient } from "@ryot-io/contract/modules/plugins/schemas";
+import {
+	type PluginPackageId,
+	SandboxProviderId,
+	SandboxScriptId,
+} from "@ryot-io/contract/schema/brands";
+import { pluginSourceHash } from "@ryot-io/plugin-archive/source";
+import { PluginClientArtifact } from "@ryot-io/plugin-client-contract";
+import { jsonValueEquals } from "@ryot-io/ts-utils/json";
+import { compareCodeUnits } from "@ryot-io/ts-utils/order";
+import { generateId } from "better-auth";
+import {
+	and,
+	asc,
+	eq,
+	exists,
+	gt,
+	inArray,
+	isNotNull,
+	isNull,
+	like,
+	ne,
+	not,
+	notExists,
+	notInArray,
+	or,
+	sql,
+} from "drizzle-orm";
+import { Context, Effect, Layer, Result, Schema } from "effect";
+
+import { DefinitionRepository } from "#modules/definitions/repository";
+import { definitionText } from "#modules/definitions/text";
+import { ClientArtifactsRepository } from "#modules/pages/bundles/repository";
+import {
+	lockPluginIngestionForUser,
+	PLUGIN_INGESTION_ADVISORY_LOCK_KEY,
+} from "#modules/plugins/packages/ingestion-fence";
+import { pluginSandboxAuthority } from "#modules/scripts/authorization/plugin-authority";
+import { pluginRevisionSections } from "#platform/db/immutable-revisions";
+import { DatabaseSession } from "#platform/db/session";
+import * as schema from "#schema/tables/combined";
+
+import { redactPluginConfig } from "../configuration/redaction";
+import { PluginConfigRevisions } from "../configuration/revisions";
+import { pluginPointerFields, storedScriptFields } from "./persisted-projections";
+import { normalizePluginSource, storedPluginScripts, verifyPluginClientArtifact } from "./pipeline";
+import type {
+	NormalizedPlugin,
+	NormalizedPluginScript,
+	PluginPersistenceIdentity,
+	PluginRevision,
+	PluginScriptDescriptor,
+	PluginSourceFiles,
+	StoredPlugin,
+	StoredPluginIdentity,
+} from "./types";
+import { decodeRetainedManifest, type PluginRevisionIncompatibleError } from "./validation";
+
+type PluginPointerRow = typeof schema.plugin.$inferSelect;
+
+type PersistedScript = { readonly source: string } & Omit<NormalizedPluginScript, "entry">;
+
+const retainedScriptExecution = (now: Date) => sql<boolean>`(exists (
+	select 1 from ${schema.scriptRun} r
+	where r.sandbox_script_id = ${schema.sandboxScript.id}
+) or exists (
+	select 1 from ${schema.scriptRun} r
+	where r.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
+	and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${now})
+) or exists (
+	select 1 from ${schema.sandboxWorkflowReference} w
+	where w.script_id = ${schema.sandboxScript.id}
+) or exists (
+	select 1 from ${schema.sandboxWorkflowReference} w
+	join ${schema.sandboxScript} pinned on pinned.id = w.script_id
+	where pinned.plugin_revision_id = ${schema.sandboxScript.pluginRevisionId}
+))`;
+
+const pendingRevisionScript = sql<boolean>`exists (
+	select 1 from ${schema.pluginPendingActivation} p
+	where p.revision_id = ${schema.sandboxScript.pluginRevisionId}
+)`;
+
+const workspaceBuiltScript = sql<boolean>`exists (
+	select 1 from ${schema.pluginDraft} w
+	where w.built_revision_id = ${schema.sandboxScript.pluginRevisionId}
+)`;
+
+const providerRows = (pluginId: string, providers: PluginManifest["providers"]) =>
+	providers.map((provider) => ({
+		pluginId,
+		slug: provider.slug,
+		information: provider.information,
+		name: definitionText(pluginId, provider.name),
+		rootEntitySchemaSlug: provider.rootEntitySchemaSlug,
+	}));
+
+export type UnreadablePrivatePlugin = StoredPluginIdentity & {
+	readonly status: string;
+	readonly contentHash: string;
+	readonly unreadable: PluginRevisionIncompatibleError;
+};
+
+type UnreadableRevision = {
+	readonly id: string;
+	readonly pluginId: string;
+	readonly contentHash: string;
+	readonly unreadable: PluginRevisionIncompatibleError;
+};
+
+type LoadedPluginRevision = PluginRevision & {
+	readonly id: string;
+	readonly version: string;
+	readonly pluginId: string;
+	readonly compiledHashes: Readonly<Record<string, string>>;
+};
+
+const revisionFields = {
+	id: schema.pluginRevision.id,
+	packageId: schema.plugin.packageId,
+	pluginId: schema.pluginRevision.pluginId,
+	manifest: schema.pluginRevision.manifest,
+	contentHash: schema.pluginRevision.contentHash,
+};
+
+type RevisionRow = { readonly packageId: PluginPackageId } & Pick<
+	typeof schema.pluginRevision.$inferSelect,
+	"id" | "manifest" | "pluginId" | "contentHash"
+>;
+
+const decodedManifestLimit = 256;
+
+// A revision's manifest never changes, and decoding a large one dominates plugin reads, so decoded manifests are
+// kept by revision ID.
+const makeManifestDecoder = () => {
+	const decoded = new Map<string, PluginManifest>();
+	return (revisionId: string, manifest: unknown, pluginId: string) => {
+		const cached = decoded.get(revisionId);
+		if (cached) {
+			return Effect.succeed(cached);
+		}
+		return Effect.tap(decodeRetainedManifest(manifest, pluginId), (value) =>
+			Effect.sync(() => {
+				const oldest = decoded.keys().next();
+				if (decoded.size >= decodedManifestLimit && !oldest.done) {
+					decoded.delete(oldest.value);
+				}
+				decoded.set(revisionId, value);
+			}),
+		);
+	};
+};
+type ManifestDecoder = ReturnType<typeof makeManifestDecoder>;
+
+const toLoadedRevision = Effect.fn(function* (
+	row: RevisionRow,
+	scripts: ReadonlyArray<{ readonly slug: string; readonly contentHash: string }>,
+	decode: ManifestDecoder,
+) {
+	const decoded = yield* Effect.result(decode(row.id, row.manifest, row.pluginId));
+	if (Result.isFailure(decoded)) {
+		return {
+			id: row.id,
+			pluginId: row.pluginId,
+			unreadable: decoded.failure,
+			contentHash: row.contentHash,
+		} satisfies UnreadableRevision;
+	}
+	const manifest = decoded.success;
+	const storedHashes = new Map(scripts.map((script) => [script.slug, script.contentHash]));
+	const compiledHashes: Record<string, string> = {};
+	const descriptors: Array<PluginScriptDescriptor> = [];
+	for (const script of manifest.scripts) {
+		for (const { slug, metadata } of storedPluginScripts(script)) {
+			const contentHash = storedHashes.get(slug);
+			if (!contentHash) {
+				return yield* new DbError({
+					message: `Plugin ${row.packageId} is missing compiled script ${slug}`,
+				});
+			}
+			compiledHashes[slug] = contentHash;
+			descriptors.push({ slug, metadata, contentHash, name: script.name, entry: script.entry });
+		}
+	}
+	return {
+		manifest,
+		id: row.id,
+		compiledHashes,
+		scripts: descriptors,
+		pluginId: row.pluginId,
+		contentHash: row.contentHash,
+		version: manifest.metadata.version,
+	} satisfies LoadedPluginRevision;
+});
+
+const loadRevisionsForSession = (database: DatabaseSession["Service"], decode: ManifestDecoder) =>
+	Effect.fn("PluginRepository.loadRevisions")(function* (ids: ReadonlyArray<string>) {
+		const rows = yield* database.run((db) =>
+			db
+				.select(revisionFields)
+				.from(schema.pluginRevision)
+				.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))
+				.where(inArray(schema.pluginRevision.id, ids)),
+		);
+		const scripts = yield* database.run((db) =>
+			db
+				.select({
+					slug: schema.sandboxScript.slug,
+					contentHash: schema.sandboxScript.contentHash,
+					pluginRevisionId: schema.sandboxScript.pluginRevisionId,
+				})
+				.from(schema.sandboxScript)
+				.where(inArray(schema.sandboxScript.pluginRevisionId, ids)),
+		);
+		return yield* Effect.forEach(rows, (row) =>
+			toLoadedRevision(
+				row,
+				scripts.filter(({ pluginRevisionId }) => pluginRevisionId === row.id),
+				decode,
+			),
+		);
+	});
+
+const readableRevision = (revision: UnreadableRevision | LoadedPluginRevision) =>
+	"unreadable" in revision ? Effect.fail(revision.unreadable) : Effect.succeed(revision);
+
+const lookupRetainedRevisionForSession = (
+	loadRevisions: ReturnType<typeof loadRevisionsForSession>,
+) =>
+	Effect.fn("PluginRepository.lookupRetainedRevision")(function* (pluginRevisionId: string) {
+		const [revision] = yield* loadRevisions([pluginRevisionId]);
+		if (!revision) {
+			return yield* new DbError({
+				message: `Plugin revision ${pluginRevisionId} is not persisted`,
+			});
+		}
+		return revision;
+	});
+
+const pluginIdentity = (pointer: PluginPointerRow): StoredPluginIdentity =>
+	pointer.ownerId === null
+		? {
+				ownerId: null,
+				id: pointer.id,
+				scope: "system",
+				packageId: pointer.packageId,
+				activationId: pointer.activationId,
+			}
+		: {
+				scope: "user",
+				id: pointer.id,
+				ownerId: pointer.ownerId,
+				packageId: pointer.packageId,
+				activationId: pointer.activationId,
+			};
+
+const toStoredPlugin = (pointer: PluginPointerRow, revision: LoadedPluginRevision) =>
+	({
+		...pluginIdentity(pointer),
+		status: pointer.status,
+		scripts: revision.scripts,
+		manifest: revision.manifest,
+		contentHash: revision.contentHash,
+	}) satisfies StoredPlugin;
+
+const toRetainedPlugin = (
+	pointer: PluginPointerRow,
+	revision: UnreadableRevision | LoadedPluginRevision,
+): StoredPlugin | UnreadablePrivatePlugin =>
+	"unreadable" in revision
+		? {
+				...pluginIdentity(pointer),
+				status: pointer.status,
+				unreadable: revision.unreadable,
+				contentHash: revision.contentHash,
+			}
+		: toStoredPlugin(pointer, revision);
+
+export class PluginRepository extends Context.Service<PluginRepository>()(
+	"@ryot-io/kernel-backend/modules/plugins/packages/repository/PluginRepository",
+	{
+		make: Effect.gen(function* () {
+			const database = yield* DatabaseSession;
+			const decodeManifest = makeManifestDecoder();
+			const loadRevisions = loadRevisionsForSession(database, decodeManifest);
+			const lookupRetainedRevision = lookupRetainedRevisionForSession(loadRevisions);
+			const lookupRevision = (pluginRevisionId: string) =>
+				Effect.flatMap(lookupRetainedRevision(pluginRevisionId), readableRevision);
+			const configs = yield* PluginConfigRevisions;
+			const definitions = yield* DefinitionRepository;
+			const artifacts = yield* ClientArtifactsRepository;
+			const lockIngestion = Effect.fn("PluginRepository.lockIngestion")(function* () {
+				yield* database.run((db) =>
+					db.execute(
+						sql`select pg_advisory_xact_lock(hashtext(${PLUGIN_INGESTION_ADVISORY_LOCK_KEY}))`,
+					),
+				);
+			});
+			const hasValidatedSystemDefinitions = Effect.fn(
+				"PluginRepository.hasValidatedSystemDefinitions",
+			)(function* (fingerprint: string) {
+				const [row] = yield* database.run((db) =>
+					db.select().from(schema.systemDefinitionValidation),
+				);
+				return row?.fingerprint === fingerprint;
+			});
+			const recordSystemDefinitionValidation = Effect.fn(
+				"PluginRepository.recordSystemDefinitionValidation",
+			)(function* (fingerprint: string) {
+				yield* database.run((db) =>
+					db
+						.insert(schema.systemDefinitionValidation)
+						.values({ fingerprint })
+						.onConflictDoUpdate({
+							set: { fingerprint },
+							target: schema.systemDefinitionValidation.singleton,
+						}),
+				);
+			});
+			const tryLockIngestion = Effect.fn("PluginRepository.tryLockIngestion")(function* () {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({
+							acquired: sql<boolean>`pg_try_advisory_xact_lock(hashtext(${PLUGIN_INGESTION_ADVISORY_LOCK_KEY}))`,
+						})
+						.from(sql`(select 1) as admission`),
+				);
+				return row?.acquired === true;
+			});
+			const hasLiveWorkflowReferences = Effect.fn("PluginRepository.hasLiveWorkflowReferences")(
+				function* () {
+					const [row] = yield* database.run((db) =>
+						db
+							.select({ executionId: schema.sandboxWorkflowReference.executionId })
+							.from(schema.sandboxWorkflowReference)
+							.limit(1),
+					);
+					return row !== undefined;
+				},
+			);
+
+			const lockIngestionForUser = Effect.fn("PluginRepository.lockIngestionForUser")(
+				(userId: string) => lockPluginIngestionForUser(database, userId),
+			);
+
+			const toRetainedPlugins = Effect.fn(function* (rows: ReadonlyArray<PluginPointerRow>) {
+				const revisions = yield* loadRevisions(
+					rows.flatMap(({ activeRevisionId }) => (activeRevisionId ? [activeRevisionId] : [])),
+				);
+				const revisionsById = new Map(revisions.map((revision) => [revision.id, revision]));
+				return yield* Effect.forEach(rows, (row) => {
+					const revision = row.activeRevisionId
+						? revisionsById.get(row.activeRevisionId)
+						: undefined;
+					return revision
+						? Effect.succeed(toRetainedPlugin(row, revision))
+						: new DbError({ message: `Plugin ${row.packageId} has no retained active revision` });
+				});
+			});
+			const toStoredPlugins = Effect.fn(function* (rows: ReadonlyArray<PluginPointerRow>) {
+				return yield* Effect.forEach(yield* toRetainedPlugins(rows), (plugin) =>
+					"unreadable" in plugin ? Effect.fail(plugin.unreadable) : Effect.succeed(plugin),
+				);
+			});
+
+			const activeSystem = and(eq(schema.plugin.status, "active"), isNull(schema.plugin.ownerId));
+
+			const listActiveSystemPlugins = Effect.fn("PluginRepository.listActiveSystemPlugins")(
+				function* (limit?: number) {
+					const rows = yield* database.run((db) => {
+						const query = db
+							.select(pluginPointerFields)
+							.from(schema.plugin)
+							.where(activeSystem)
+							.orderBy(asc(schema.plugin.packageId));
+						return limit === undefined ? query : query.limit(limit);
+					});
+					return yield* toStoredPlugins(rows);
+				},
+			);
+
+			const findActiveSystemPluginByPackageId = Effect.fn(
+				"PluginRepository.findActiveSystemPluginByPackageId",
+			)(function* (packageId: PluginPackageId) {
+				const rows = yield* database.run((db) =>
+					db
+						.select(pluginPointerFields)
+						.from(schema.plugin)
+						.where(and(activeSystem, eq(schema.plugin.packageId, packageId)))
+						.limit(1),
+				);
+				const [plugin] = yield* toStoredPlugins(rows);
+				return plugin ?? null;
+			});
+			const findActiveSystemPluginById = Effect.fn("PluginRepository.findActiveSystemPluginById")(
+				function* (pluginId: string) {
+					const rows = yield* database.run((db) =>
+						db
+							.select(pluginPointerFields)
+							.from(schema.plugin)
+							.where(and(activeSystem, eq(schema.plugin.id, pluginId)))
+							.limit(1),
+					);
+					const [plugin] = yield* toStoredPlugins(rows);
+					return plugin ?? null;
+				},
+			);
+			const findPrivateByPackageIdForUser = Effect.fn(
+				"PluginRepository.findPrivateByPackageIdForUser",
+			)(function* (packageId: PluginPackageId, userId: string) {
+				const rows = yield* database.run((db) =>
+					db
+						.select(pluginPointerFields)
+						.from(schema.plugin)
+						.where(and(eq(schema.plugin.packageId, packageId), eq(schema.plugin.ownerId, userId)))
+						.limit(1),
+				);
+				const [row] = rows;
+				return row?.activeRevisionId ? { ...pluginIdentity(row), status: row.status } : null;
+			});
+			const findUninstalledActivation = Effect.fn("PluginRepository.findUninstalledActivation")(
+				function* (activationId: string) {
+					const [uninstalled] = yield* database.run((db) =>
+						db
+							.select({
+								pluginId: schema.plugin.id,
+								ownerId: schema.plugin.ownerId,
+								installationId: schema.pluginInstallation.id,
+							})
+							.from(schema.plugin)
+							.leftJoin(
+								schema.pluginInstallation,
+								and(
+									eq(schema.pluginInstallation.pluginId, schema.plugin.id),
+									eq(schema.pluginInstallation.userId, schema.plugin.ownerId),
+								),
+							)
+							.where(
+								and(
+									eq(schema.plugin.activationId, activationId),
+									not(eq(schema.plugin.status, "active")),
+								),
+							)
+							.limit(1),
+					);
+					return uninstalled ?? null;
+				},
+			);
+
+			const listActiveHttpRateLimits = Effect.fn("PluginRepository.listActiveHttpRateLimits")(
+				function* () {
+					const rows = yield* database.run((db) =>
+						db
+							.select({
+								id: schema.plugin.id,
+								packageId: schema.plugin.packageId,
+								httpRateLimits: schema.pluginRevision.httpRateLimits,
+							})
+							.from(schema.plugin)
+							.innerJoin(
+								schema.pluginRevision,
+								eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+							)
+							.where(activeSystem)
+							.orderBy(asc(schema.plugin.packageId)),
+					);
+					return Array.from(rows, ({ id, ...row }) => ({ ...row, owner: definitionOwner(id) }));
+				},
+			);
+
+			const findKernelScript = Effect.fn("PluginRepository.findKernelScript")(function* (
+				slug: string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select(storedScriptFields)
+						.from(schema.kernelScript)
+						.innerJoin(
+							schema.sandboxScript,
+							eq(schema.sandboxScript.id, schema.kernelScript.scriptId),
+						)
+						.where(eq(schema.kernelScript.slug, slug))
+						.limit(1),
+				);
+				return row ? { ...row, id: SandboxScriptId.make(row.id) } : null;
+			});
+
+			const readPrivateForUser = Effect.fn("PluginRepository.readPrivateForUser")(function* (
+				userId: string,
+				limit?: number,
+			) {
+				const rows = yield* database.run((db) => {
+					const query = db
+						.select(pluginPointerFields)
+						.from(schema.plugin)
+						.where(
+							and(
+								eq(schema.plugin.status, "active"),
+								isNotNull(schema.plugin.ownerId),
+								eq(schema.plugin.ownerId, userId),
+							),
+						);
+					return limit === undefined ? query : query.limit(limit);
+				});
+				return yield* toRetainedPlugins(rows);
+			});
+			/** The user's private plugins this release can read; the others can't run anywhere. */
+			const listPrivateForUser = Effect.fn("PluginRepository.listPrivateForUser")(function* (
+				userId: string,
+				limit?: number,
+			) {
+				return (yield* readPrivateForUser(userId, limit)).filter(
+					(plugin): plugin is StoredPlugin => !("unreadable" in plugin),
+				);
+			});
+			const listUnreadablePrivateForUser = Effect.fn(
+				"PluginRepository.listUnreadablePrivateForUser",
+			)(function* (userId: string) {
+				return (yield* readPrivateForUser(userId)).filter(
+					(plugin): plugin is UnreadablePrivatePlugin => "unreadable" in plugin,
+				);
+			});
+
+			/**
+			 * A private plugin to update or uninstall, or an uninstalled one to reinstall over its last
+			 * revision, which works even when this release can't read it.
+			 */
+			const findPrivateTargetForUser = Effect.fn("PluginRepository.findPrivateTargetForUser")(
+				function* (pluginId: string, userId: string, status: "active" | "inactive" = "active") {
+					const [row] = yield* database.run((db) =>
+						db
+							.select(pluginPointerFields)
+							.from(schema.plugin)
+							.where(
+								and(
+									eq(schema.plugin.id, pluginId),
+									eq(schema.plugin.status, status),
+									isNotNull(schema.plugin.ownerId),
+									eq(schema.plugin.ownerId, userId),
+								),
+							)
+							.limit(1),
+					);
+					if (!row?.activeRevisionId) {
+						return null;
+					}
+					return toRetainedPlugin(row, yield* lookupRetainedRevision(row.activeRevisionId));
+				},
+			);
+
+			const listPrivatePluginIds = Effect.fn("PluginRepository.listPrivatePluginIds")(function* () {
+				const rows = yield* database.run((db) =>
+					db
+						.select({ id: schema.plugin.id })
+						.from(schema.plugin)
+						.where(and(eq(schema.plugin.status, "active"), isNotNull(schema.plugin.ownerId)))
+						.orderBy(asc(schema.plugin.id)),
+				);
+				return rows.map(({ id }) => id);
+			});
+			const findActiveRetainedManifest = Effect.fn("PluginRepository.findActiveRetainedManifest")(
+				function* (pluginId: string) {
+					const [row] = yield* database.run((db) =>
+						db
+							.select({ manifest: schema.pluginRevision.manifest })
+							.from(schema.plugin)
+							.innerJoin(
+								schema.pluginRevision,
+								eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+							)
+							.where(eq(schema.plugin.id, pluginId))
+							.limit(1),
+					);
+					const manifest: unknown = row?.manifest;
+					return manifest;
+				},
+			);
+
+			const resolveProviderBySlugs = Effect.fn("PluginRepository.resolveProviderBySlugs")(
+				function* (input: { pluginId: string; providerSlug: string }) {
+					const [row] = yield* database.run((db) =>
+						db
+							.select({
+								id: schema.sandboxProvider.id,
+								entitySchemaSlug: schema.sandboxProvider.rootEntitySchemaSlug,
+							})
+							.from(schema.sandboxProvider)
+							.innerJoin(schema.plugin, eq(schema.plugin.id, schema.sandboxProvider.pluginId))
+							.where(
+								and(
+									eq(schema.plugin.status, "active"),
+									eq(schema.sandboxProvider.slug, input.providerSlug),
+									eq(schema.sandboxProvider.pluginId, input.pluginId),
+								),
+							)
+							.limit(1),
+					);
+					return row ? { ...row, id: SandboxProviderId.make(row.id) } : null;
+				},
+			);
+
+			const hasEntityReferences = Effect.fn("PluginRepository.hasEntityReferences")(function* (
+				pluginId: string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ id: schema.entity.id })
+						.from(schema.entity)
+						.leftJoin(
+							schema.sandboxProvider,
+							eq(schema.entity.providerId, schema.sandboxProvider.id),
+						)
+						.where(
+							or(
+								eq(schema.entity.entitySchemaPluginId, pluginId),
+								eq(schema.sandboxProvider.pluginId, pluginId),
+							),
+						)
+						.limit(1),
+				);
+				return row !== undefined;
+			});
+
+			const hasIntegrationReferences = Effect.fn("PluginRepository.hasIntegrationReferences")(
+				function* (input: { pluginId: string; pluginInstallationId?: string }) {
+					const [row] = yield* database.run((db) =>
+						db
+							.select({ id: schema.integration.id })
+							.from(schema.integration)
+							.innerJoin(
+								schema.pluginInstallation,
+								eq(schema.pluginInstallation.id, schema.integration.pluginInstallationId),
+							)
+							.where(
+								and(
+									eq(schema.pluginInstallation.pluginId, input.pluginId),
+									input.pluginInstallationId
+										? eq(schema.pluginInstallation.id, input.pluginInstallationId)
+										: undefined,
+								),
+							)
+							.limit(1),
+					);
+					return row !== undefined;
+				},
+			);
+
+			const hasDefinitionReferences = Effect.fn("PluginRepository.hasDefinitionReferences")(
+				function* (pluginId: string) {
+					const [relationship] = yield* database.run((db) =>
+						db
+							.select({ id: schema.relationship.id })
+							.from(schema.relationship)
+							.where(eq(schema.relationship.relationshipSchemaPluginId, pluginId))
+							.limit(1),
+					);
+					if (relationship) {
+						return true;
+					}
+
+					return false;
+				},
+			);
+			const findReferencedRemovedDeclarations = Effect.fn(
+				"PluginRepository.findReferencedRemovedDeclarations",
+			)(function* (previous: StoredPlugin, next: PluginManifest) {
+				const removedProviders = previous.manifest.providers.filter(
+					({ slug }) => !next.providers.some((provider) => provider.slug === slug),
+				);
+				const removedIntegrationProviders = previous.manifest.integrationProviders.filter(
+					({ slug }) => !next.integrationProviders.some((provider) => provider.slug === slug),
+				);
+				const removedOperations = previous.manifest.operations.filter(
+					({ slug }) => !next.operations.some((operation) => operation.slug === slug),
+				);
+				const removedExports = Object.keys(previous.manifest.client?.exports ?? {}).filter(
+					(name) => !Object.hasOwn(next.client?.exports ?? {}, name),
+				);
+				const referenced = new Set<string>();
+				if (removedProviders.length > 0) {
+					const rows = yield* database.run((db) =>
+						db
+							.select({ slug: schema.sandboxProvider.slug })
+							.from(schema.entity)
+							.innerJoin(
+								schema.sandboxProvider,
+								eq(schema.entity.providerId, schema.sandboxProvider.id),
+							)
+							.where(
+								and(
+									eq(schema.sandboxProvider.pluginId, previous.id),
+									inArray(
+										schema.sandboxProvider.slug,
+										removedProviders.map(({ slug }) => slug),
+									),
+								),
+							),
+					);
+					for (const row of rows) {
+						referenced.add(`provider:${row.slug}`);
+					}
+				}
+				if (removedIntegrationProviders.length > 0) {
+					const rows = yield* database.run((db) =>
+						db
+							.select({ provider: schema.integration.provider })
+							.from(schema.integration)
+							.innerJoin(
+								schema.pluginInstallation,
+								eq(schema.pluginInstallation.id, schema.integration.pluginInstallationId),
+							)
+							.where(
+								and(
+									eq(schema.pluginInstallation.pluginId, previous.id),
+									inArray(
+										schema.integration.provider,
+										removedIntegrationProviders.map(({ slug }) => slug),
+									),
+								),
+							),
+					);
+					for (const row of rows) {
+						referenced.add(`integration-provider:${row.provider}`);
+					}
+				}
+				if (removedExports.length > 0 || removedOperations.length > 0) {
+					const consumers = yield* database.run((db) =>
+						db
+							.select({ ownerId: schema.plugin.ownerId, manifest: schema.pluginRevision.manifest })
+							.from(schema.plugin)
+							.innerJoin(
+								schema.pluginRevision,
+								eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+							)
+							.where(
+								and(eq(schema.plugin.status, "active"), not(eq(schema.plugin.id, previous.id))),
+							),
+					);
+					const scope = previous.scope;
+					if (
+						consumers.some(({ ownerId, manifest }) =>
+							Object.values(manifest.dependencies ?? {}).some(
+								(reference) =>
+									reference.packageId === previous.packageId &&
+									reference.scope === scope &&
+									(scope === "system" || ownerId === null || ownerId === previous.ownerId),
+							),
+						)
+					) {
+						for (const name of removedExports) {
+							referenced.add(`client-export:${name}`);
+						}
+						for (const { slug } of removedOperations) {
+							referenced.add(`operation:${slug}`);
+						}
+					}
+				}
+				return [...referenced].sort();
+			});
+
+			const isActiveRevision = Effect.fn("PluginRepository.isActiveRevision")(function* (input: {
+				readonly pluginId: string;
+				readonly contentHash: string;
+			}) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ id: schema.plugin.id })
+						.from(schema.plugin)
+						.innerJoin(
+							schema.pluginRevision,
+							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+						)
+						.where(
+							and(
+								eq(schema.plugin.id, input.pluginId),
+								eq(schema.plugin.status, "active"),
+								eq(schema.pluginRevision.contentHash, input.contentHash),
+							),
+						)
+						.limit(1),
+				);
+				return row !== undefined;
+			});
+
+			const listRevisionCatalogs = Effect.fn("PluginRepository.listRevisionCatalogs")(function* (
+				pluginRevisionId: string,
+			) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({
+							locale: schema.pluginRevisionCatalog.locale,
+							catalog: schema.pluginRevisionCatalog.catalog,
+						})
+						.from(schema.pluginRevisionCatalog)
+						.where(eq(schema.pluginRevisionCatalog.pluginRevisionId, pluginRevisionId)),
+				);
+				return Object.fromEntries(rows.map(({ locale, catalog }) => [locale, catalog]));
+			});
+
+			const loadSource = Effect.fn("PluginRepository.loadSource")(function* (hash: string) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({
+							path: schema.pluginSourceFile.path,
+							contents: schema.pluginSourceFile.contents,
+						})
+						.from(schema.pluginSourceFile)
+						.where(eq(schema.pluginSourceFile.sourceHash, hash)),
+				);
+				const files = Object.fromEntries(
+					rows
+						.map(({ path, contents }) => [path, new Uint8Array(contents)] as const)
+						.sort(([left], [right]) => compareCodeUnits(left, right)),
+				);
+				if (pluginSourceHash(files) !== hash) {
+					return yield* new DbError({ message: `Plugin source ${hash} does not match its files` });
+				}
+				const source: PluginSourceFiles = { hash, files };
+				return source;
+			});
+
+			/** The `client/` and `shared/` files of a stored source, which client builds read. */
+			const loadClientSource = Effect.fn("PluginRepository.loadClientSource")(function* (
+				hash: string,
+			) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({
+							path: schema.pluginSourceFile.path,
+							contents: schema.pluginSourceFile.contents,
+						})
+						.from(schema.pluginSourceFile)
+						.where(
+							and(
+								eq(schema.pluginSourceFile.sourceHash, hash),
+								or(
+									like(schema.pluginSourceFile.path, "client/%"),
+									like(schema.pluginSourceFile.path, "shared/%"),
+								),
+							),
+						),
+				);
+				return Object.fromEntries(
+					rows.map(({ path, contents }) => [path, new Uint8Array(contents)] as const),
+				);
+			});
+
+			const persistSource = Effect.fn("PluginRepository.persistSource")(function* (
+				source: PluginSourceFiles,
+			) {
+				if (pluginSourceHash(source.files) !== source.hash) {
+					return yield* new DbError({ message: "Plugin source hash does not match its files" });
+				}
+				const insert = database.run((db) =>
+					db
+						.insert(schema.pluginSource)
+						.values({ hash: source.hash })
+						.onConflictDoNothing()
+						.returning({ hash: schema.pluginSource.hash }),
+				);
+				// Locking a reused source keeps the garbage collector from deleting it before the revision
+				// referencing it commits; one it deleted first is inserted again.
+				const reuse = database.run((db) =>
+					db
+						.select({ hash: schema.pluginSource.hash })
+						.from(schema.pluginSource)
+						.where(eq(schema.pluginSource.hash, source.hash))
+						.for("key share"),
+				);
+				const [inserted] = yield* insert;
+				const [reused] = inserted ? [] : yield* reuse;
+				const [reinserted] = inserted || reused ? [] : yield* insert;
+				if (!inserted && !reused && !reinserted) {
+					return yield* new DbError({
+						message: `Plugin source ${source.hash} could not be stored`,
+					});
+				}
+				const files = Object.entries(source.files);
+				if (reused || files.length === 0) {
+					return yield* Effect.void;
+				}
+				return yield* database
+					.run((db) =>
+						db
+							.insert(schema.pluginSourceFile)
+							.values(
+								files.map(([path, contents]) => ({
+									path,
+									sourceHash: source.hash,
+									contents: Buffer.from(contents),
+								})),
+							),
+					)
+					.pipe(Effect.asVoid);
+			});
+
+			/** The content hash of each of the user's active private plugins, by package ID. */
+			const listPrivateContentHashesForUser = Effect.fn(
+				"PluginRepository.listPrivateContentHashesForUser",
+			)(function* (userId: string) {
+				return yield* database.run((db) =>
+					db
+						.select({
+							id: schema.plugin.id,
+							packageId: schema.plugin.packageId,
+							contentHash: schema.pluginRevision.contentHash,
+						})
+						.from(schema.plugin)
+						.innerJoin(
+							schema.pluginRevision,
+							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+						)
+						.where(and(eq(schema.plugin.status, "active"), eq(schema.plugin.ownerId, userId))),
+				);
+			});
+
+			const listSystemPublishers = Effect.fn("PluginRepository.listSystemPublishers")(function* () {
+				const rows = yield* database.run((db) =>
+					db
+						.selectDistinct({
+							publisher: sql<string>`split_part(${schema.plugin.packageId}, '/', 1)`,
+						})
+						.from(schema.plugin)
+						.where(isNull(schema.plugin.ownerId)),
+				);
+				return rows.map(({ publisher }) => publisher);
+			});
+			/** Whether the user has an active or pending private plugin published under `publisher`. */
+			const hasPrivatePlugins = Effect.fn("PluginRepository.hasPrivatePlugins")(function* (
+				userId: string,
+				publisher: string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ id: schema.plugin.id })
+						.from(schema.plugin)
+						.where(
+							and(
+								eq(schema.plugin.ownerId, userId),
+								ne(schema.plugin.status, "inactive"),
+								sql`split_part(${schema.plugin.packageId}, '/', 1) = ${publisher}`,
+							),
+						)
+						.limit(1),
+				);
+				return row !== undefined;
+			});
+
+			/** Deletes up to `limit` sources no revision references, skipping any a persist holds. */
+			const deleteUnreferencedSources = Effect.fn("PluginRepository.deleteUnreferencedSources")(
+				function* (limit: number) {
+					const unreferenced = yield* database.run((db) =>
+						db
+							.select({ hash: schema.pluginSource.hash })
+							.from(schema.pluginSource)
+							.where(
+								notExists(
+									db
+										.select({ id: schema.pluginRevision.id })
+										.from(schema.pluginRevision)
+										.where(eq(schema.pluginRevision.sourceHash, schema.pluginSource.hash)),
+								),
+							)
+							.orderBy(asc(schema.pluginSource.hash))
+							.limit(limit)
+							.for("update", { skipLocked: true }),
+					);
+					const hashes = unreferenced.map(({ hash }) => hash);
+					if (hashes.length === 0) {
+						return hashes;
+					}
+					yield* database.run((db) =>
+						db
+							.delete(schema.pluginSourceFile)
+							.where(inArray(schema.pluginSourceFile.sourceHash, hashes)),
+					);
+					yield* database.run((db) =>
+						db.delete(schema.pluginSource).where(inArray(schema.pluginSource.hash, hashes)),
+					);
+					return hashes;
+				},
+			);
+
+			/** A stored revision of `ownerId`'s private plugin: its source hash and the release it records. */
+			const findOwnedRevision = Effect.fn("PluginRepository.findOwnedRevision")(function* (input: {
+				readonly ownerId: string;
+				readonly pluginId: string;
+				readonly contentHash: string;
+			}) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							packageId: schema.plugin.packageId,
+							sourceHash: schema.pluginRevision.sourceHash,
+							ryotRelease: sql<string>`${schema.pluginRevision.manifest} ->> 'ryotRelease'`,
+						})
+						.from(schema.pluginRevision)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))
+						.where(
+							and(
+								eq(schema.plugin.id, input.pluginId),
+								eq(schema.plugin.ownerId, input.ownerId),
+								eq(schema.pluginRevision.contentHash, input.contentHash),
+							),
+						)
+						.limit(1),
+				);
+				return revision ?? null;
+			});
+
+			/**
+			 * The active plugin with `packageId`: `ownerId`'s private one, or the system one when
+			 * `ownerId` is null, with its active revision's source hash and client exports.
+			 */
+			const findActiveRevisionByPackageId = Effect.fn(
+				"PluginRepository.findActiveRevisionByPackageId",
+			)(function* (input: {
+				readonly ownerId: null | string;
+				readonly packageId: PluginPackageId;
+			}) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							pluginId: schema.plugin.id,
+							sourceHash: schema.pluginRevision.sourceHash,
+							exports: sql<null | NonNullable<
+								NonNullable<PluginManifest["client"]>["exports"]
+							>>`${schema.pluginRevision.client} -> 'exports'`,
+						})
+						.from(schema.plugin)
+						.innerJoin(
+							schema.pluginRevision,
+							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+						)
+						.where(
+							and(
+								eq(schema.plugin.status, "active"),
+								eq(schema.plugin.packageId, input.packageId),
+								input.ownerId === null
+									? isNull(schema.plugin.ownerId)
+									: eq(schema.plugin.ownerId, input.ownerId),
+							),
+						)
+						.limit(1),
+				);
+				return revision ? { ...revision, exports: revision.exports ?? {} } : null;
+			});
+
+			const findActiveSource = Effect.fn("PluginRepository.findActiveSource")(function* (
+				pluginId: string,
+			) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({ sourceHash: schema.pluginRevision.sourceHash })
+						.from(schema.plugin)
+						.innerJoin(
+							schema.pluginRevision,
+							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+						)
+						.where(and(eq(schema.plugin.id, pluginId), eq(schema.plugin.status, "active")))
+						.limit(1),
+				);
+				if (!revision) {
+					return yield* new DbError({ message: `Plugin ${pluginId} has no active revision` });
+				}
+				return yield* loadSource(revision.sourceHash);
+			});
+
+			/**
+			 * Active private plugins of accounts not being retired whose latest build is not of
+			 * `release` and whose rebuild for it has not failed, leaving out turned-off installations
+			 * and plugins with an activation waiting for approval.
+			 */
+			const listStaleBuiltPrivatePlugins = Effect.fn(
+				"PluginRepository.listStaleBuiltPrivatePlugins",
+			)(function* (release: string, after: null | string, limit: number) {
+				return yield* database.run((db) =>
+					db
+						.select({
+							id: schema.plugin.id,
+							ownerId: schema.user.id,
+							installationId: schema.pluginInstallation.id,
+						})
+						.from(schema.plugin)
+						.innerJoin(schema.user, eq(schema.user.id, schema.plugin.ownerId))
+						.innerJoin(
+							schema.pluginInstallation,
+							and(
+								eq(schema.pluginInstallation.pluginId, schema.plugin.id),
+								eq(schema.pluginInstallation.userId, schema.user.id),
+							),
+						)
+						.where(
+							and(
+								after === null ? undefined : gt(schema.plugin.id, after),
+								eq(schema.plugin.status, "active"),
+								isNull(schema.user.retiringAt),
+								isNull(schema.pluginInstallation.uninstalledAt),
+								ne(schema.pluginInstallation.health, "incompatible"),
+								sql`${schema.plugin.builtRelease} is distinct from ${release}`,
+								sql`${schema.plugin.rebuildFailedRelease} is distinct from ${release}`,
+								notExists(
+									db
+										.select({ id: schema.pluginPendingActivation.id })
+										.from(schema.pluginPendingActivation)
+										.where(eq(schema.pluginPendingActivation.pluginId, schema.plugin.id)),
+								),
+							),
+						)
+						.orderBy(asc(schema.plugin.id))
+						.limit(limit),
+				);
+			});
+
+			/** The release the active plugin's revision was built for. */
+			const findBuiltRelease = Effect.fn("PluginRepository.findBuiltRelease")(function* (
+				pluginId: string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ builtRelease: schema.plugin.builtRelease })
+						.from(schema.plugin)
+						.where(and(eq(schema.plugin.id, pluginId), eq(schema.plugin.status, "active")))
+						.limit(1),
+				);
+				return row?.builtRelease ?? null;
+			});
+
+			/** Records that rebuilding the plugin's active revision under `release` failed. */
+			const recordRebuildFailure = Effect.fn("PluginRepository.recordRebuildFailure")(
+				function* (input: {
+					readonly release: string;
+					readonly pluginId: string;
+					readonly contentHash: string;
+				}) {
+					yield* database.run((db) =>
+						db
+							.update(schema.plugin)
+							.set({ rebuildFailedRelease: input.release })
+							.where(
+								and(
+									eq(schema.plugin.id, input.pluginId),
+									eq(schema.plugin.status, "active"),
+									inArray(
+										schema.plugin.activeRevisionId,
+										db
+											.select({ id: schema.pluginRevision.id })
+											.from(schema.pluginRevision)
+											.where(
+												and(
+													eq(schema.pluginRevision.pluginId, input.pluginId),
+													eq(schema.pluginRevision.contentHash, input.contentHash),
+												),
+											),
+									),
+								),
+							),
+					);
+				},
+			);
+
+			const listCompiledPackageArtifacts = Effect.fn(
+				"PluginRepository.listCompiledPackageArtifacts",
+			)(function* (pluginId: string) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							id: schema.pluginRevision.id,
+							packageId: schema.plugin.packageId,
+							manifest: schema.pluginRevision.manifest,
+							sourceHash: schema.pluginRevision.sourceHash,
+							contentHash: schema.pluginRevision.contentHash,
+							clientArtifactHash: schema.pluginRevision.clientArtifactHash,
+						})
+						.from(schema.plugin)
+						.innerJoin(
+							schema.pluginRevision,
+							eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+						)
+						.where(and(eq(schema.plugin.id, pluginId), eq(schema.plugin.status, "active")))
+						.limit(1),
+				);
+				if (!revision) {
+					return yield* new DbError({ message: `Plugin ${pluginId} has no active revision` });
+				}
+				const manifest = yield* decodeManifest(revision.id, revision.manifest, pluginId);
+				const scriptRows = yield* database.run((db) =>
+					db
+						.select({
+							slug: schema.sandboxScript.slug,
+							javascript: schema.sandboxScript.compiledCode,
+						})
+						.from(schema.sandboxScript)
+						.where(eq(schema.sandboxScript.pluginRevisionId, revision.id)),
+				);
+				const scriptsBySlug = new Map(scriptRows.map((script) => [script.slug, script]));
+				const storedScripts = manifest.scripts.flatMap((script) =>
+					storedPluginScripts(script).map(({ slug, operation }) => ({
+						slug,
+						operation,
+						entry: script.entry,
+					})),
+				);
+				if (
+					scriptsBySlug.size !== scriptRows.length ||
+					scriptRows.length !== storedScripts.length
+				) {
+					return yield* new DbError({
+						message: `Plugin ${pluginId} has incomplete retained compiled scripts`,
+					});
+				}
+				const compiledScripts = yield* Effect.forEach(
+					storedScripts,
+					({ slug, entry, operation }) => {
+						const retained = scriptsBySlug.get(slug);
+						if (!retained) {
+							return Effect.fail(
+								new DbError({ message: `Plugin ${pluginId} is missing compiled script ${slug}` }),
+							);
+						}
+						return Effect.succeed({
+							entry,
+							javascript: retained.javascript,
+							...(operation ? { operation } : {}),
+						});
+					},
+				);
+
+				const catalogs = yield* listRevisionCatalogs(revision.id);
+				const source = yield* loadSource(revision.sourceHash);
+				const normalizeRetainedArtifacts = (compiledClient?: PluginClientArtifact) =>
+					normalizePluginSource(manifest, {
+						source,
+						catalogs,
+						compiledScripts,
+						manifest: revision.manifest,
+						...(compiledClient ? { compiledClient } : {}),
+					}).pipe(
+						Effect.mapError(
+							(error) =>
+								new DbError({
+									message: `Plugin ${pluginId} has invalid retained artifacts: ${error.issues.join("; ")}`,
+								}),
+						),
+					);
+
+				const compiledClient = revision.clientArtifactHash
+					? yield* artifacts.loadClientArtifact(revision.clientArtifactHash)
+					: undefined;
+				const archivedClient =
+					compiledClient && Schema.is(PluginClientArtifact)(compiledClient)
+						? compiledClient
+						: undefined;
+				if (
+					compiledClient &&
+					(!archivedClient || archivedClient.packageId !== manifest.metadata.packageId)
+				) {
+					return yield* new DbError({
+						message: "Retained client artifact package identity does not match the manifest",
+					});
+				}
+				if (manifest.client && !compiledClient) {
+					return yield* new DbError({
+						message: `Plugin ${pluginId} is missing its retained compiled client artifact`,
+					});
+				}
+				const normalized = yield* normalizeRetainedArtifacts(archivedClient);
+				if (normalized.contentHash !== revision.contentHash) {
+					return yield* new DbError({
+						message: `Plugin ${pluginId} retained package hash does not match its artifacts`,
+					});
+				}
+				const recordedManifest: unknown = revision.manifest;
+				return {
+					source,
+					catalogs,
+					compiledScripts,
+					recordedManifest,
+					...(archivedClient ? { compiledClient: archivedClient } : {}),
+				};
+			});
+			const findActiveClientImports = Effect.fn("PluginRepository.findActiveClientImports")(
+				function* (pluginId: string) {
+					const [row] = yield* database.run((db) =>
+						db
+							.select({ imports: schema.clientArtifact.imports })
+							.from(schema.plugin)
+							.innerJoin(
+								schema.pluginRevision,
+								eq(schema.pluginRevision.id, schema.plugin.activeRevisionId),
+							)
+							.innerJoin(
+								schema.clientArtifact,
+								eq(schema.clientArtifact.hash, schema.pluginRevision.clientArtifactHash),
+							)
+							.where(eq(schema.plugin.id, pluginId))
+							.limit(1),
+					);
+					return row?.imports ?? [];
+				},
+			);
+			/** The revision a plugin's candidates are reviewed against: an uninstalled plugin's last one. */
+			const findActiveRevisionId = Effect.fn("PluginRepository.findActiveRevisionId")(function* (
+				pluginId: string,
+			) {
+				const [row] = yield* database.run((db) =>
+					db
+						.select({ activeRevisionId: schema.plugin.activeRevisionId })
+						.from(schema.plugin)
+						.where(eq(schema.plugin.id, pluginId))
+						.limit(1),
+				);
+				return row?.activeRevisionId ?? null;
+			});
+			/** A stored revision, active or not, with its scripts and its client artifact's imports. */
+			const findRevision = Effect.fn("PluginRepository.findRevision")(function* (
+				pluginRevisionId: string,
+			) {
+				const revision = yield* lookupRevision(pluginRevisionId);
+				const [client] = yield* database.run((db) =>
+					db
+						.select({ imports: schema.clientArtifact.imports })
+						.from(schema.pluginRevision)
+						.innerJoin(
+							schema.clientArtifact,
+							eq(schema.clientArtifact.hash, schema.pluginRevision.clientArtifactHash),
+						)
+						.where(eq(schema.pluginRevision.id, pluginRevisionId))
+						.limit(1),
+				);
+				return {
+					scripts: revision.scripts,
+					manifest: revision.manifest,
+					imports: client?.imports ?? [],
+					contentHash: revision.contentHash,
+				};
+			});
+			const findRevisionClient = Effect.fn("PluginRepository.findRevisionClient")(function* (
+				pluginId: string,
+				contentHash: string,
+			) {
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							ownerId: schema.plugin.ownerId,
+							routes: sql<null | Readonly<
+								Record<string, string>
+							>>`${schema.pluginRevision.client} -> 'routes'`,
+							gettingStarted: sql<
+								PluginRevisionClient["gettingStarted"]
+							>`${schema.pluginRevision.client} -> 'gettingStarted'`,
+							assistantStarters: sql<
+								PluginRevisionClient["assistantStarters"]
+							>`${schema.pluginRevision.client} -> 'assistantStarters'`,
+							capabilities: sql<null | NonNullable<
+								PluginRevisionClient["capabilities"]
+							>>`${schema.pluginRevision.client} -> 'capabilities'`,
+							createRoutes: sql<
+								PluginRevisionClient["createRoutes"]
+							>`(select jsonb_object_agg(entity.key, entity.value -> 'createRoute') from jsonb_each(${schema.pluginRevision.client} -> 'entities') entity where entity.value -> 'createRoute' is not null)`,
+						})
+						.from(schema.pluginRevision)
+						.innerJoin(schema.plugin, eq(schema.plugin.id, schema.pluginRevision.pluginId))
+						.where(
+							and(
+								eq(schema.pluginRevision.pluginId, pluginId),
+								eq(schema.pluginRevision.contentHash, contentHash),
+							),
+						)
+						.limit(1),
+				);
+				return revision ?? null;
+			});
+
+			const persistKernelScript = Effect.fn("PluginRepository.persistKernelScript")(function* (
+				script: PersistedScript,
+			) {
+				yield* database.run((db) =>
+					db
+						.insert(schema.sandboxScript)
+						.values({ ...script, pluginRevisionId: null })
+						.onConflictDoNothing(),
+				);
+				const [existing] = yield* database.run((db) =>
+					db
+						.select()
+						.from(schema.sandboxScript)
+						.where(
+							and(
+								eq(schema.sandboxScript.slug, script.slug),
+								eq(schema.sandboxScript.contentHash, script.contentHash),
+								isNull(schema.sandboxScript.pluginRevisionId),
+							),
+						)
+						.limit(1),
+				);
+				if (
+					existing?.providerId !== null ||
+					existing.name !== script.name ||
+					existing.source !== script.source ||
+					existing.compiledCode !== script.compiledCode ||
+					existing.compiledFormat !== script.compiledFormat ||
+					!jsonValueEquals(existing.metadata, script.metadata)
+				) {
+					return yield* new DbError({
+						message: `Kernel script ${script.slug} conflicts with immutable stored data`,
+					});
+				}
+				yield* database.run((db) =>
+					db
+						.insert(schema.kernelScript)
+						.values({ slug: script.slug, scriptId: existing.id })
+						.onConflictDoUpdate({
+							set: { scriptId: existing.id },
+							target: schema.kernelScript.slug,
+						}),
+				);
+				return undefined;
+			});
+
+			/**
+			 * Reserves a package ID for its owner with a `pending` plugin, or returns `null` when it is taken.
+			 * The owner's inactive plugin of that ID is reused: one never activated becomes `pending`, and an
+			 * uninstalled one stays inactive with its last revision, as reinstalling its archive leaves it.
+			 */
+			const reservePrivatePlugin = Effect.fn("PluginRepository.reservePrivatePlugin")(
+				function* (input: { readonly ownerId: string; readonly packageId: PluginPackageId }) {
+					yield* database.requireTransaction;
+					const [reused] = yield* database.run((db) =>
+						db
+							.update(schema.plugin)
+							.set({
+								status: sql`case when ${schema.plugin.activeRevisionId} is null then 'pending' else ${schema.plugin.status} end`,
+							})
+							.where(
+								and(
+									eq(schema.plugin.ownerId, input.ownerId),
+									eq(schema.plugin.status, "inactive"),
+									eq(schema.plugin.packageId, input.packageId),
+								),
+							)
+							.returning({ id: schema.plugin.id }),
+					);
+					if (reused) {
+						return reused.id;
+					}
+					const [row] = yield* database.run((db) =>
+						db
+							.insert(schema.plugin)
+							.values({ status: "pending", ownerId: input.ownerId, packageId: input.packageId })
+							.onConflictDoNothing()
+							.returning({ id: schema.plugin.id }),
+					);
+					return row?.id ?? null;
+				},
+			);
+
+			/** Stores a revision without activating it, creating its plugin as `pending` when missing. */
+			const persistRevision = Effect.fn("PluginRepository.persistRevision")(function* (
+				plugin: NormalizedPlugin,
+				identity: PluginPersistenceIdentity,
+			) {
+				yield* database.requireTransaction;
+				const { packageId } = plugin.manifest.metadata;
+				if (identity.pluginId) {
+					const targetId = identity.pluginId;
+					const [target] = yield* database.run((db) =>
+						db
+							.select(pluginPointerFields)
+							.from(schema.plugin)
+							.where(eq(schema.plugin.id, targetId))
+							.limit(1),
+					);
+					if (!target || target.packageId !== packageId || target.ownerId !== identity.ownerId) {
+						return yield* new DbError({
+							message: "Plugin update package identity does not match its target",
+						});
+					}
+				}
+				const [inserted] = yield* database.run((db) =>
+					db
+						.insert(schema.plugin)
+						.values({ packageId, status: "pending", ownerId: identity.ownerId })
+						.onConflictDoNothing()
+						.returning({ id: schema.plugin.id }),
+				);
+				const [persisted] = inserted
+					? [inserted]
+					: yield* database.run((db) =>
+							db
+								.select({ id: schema.plugin.id })
+								.from(schema.plugin)
+								.where(
+									and(
+										eq(schema.plugin.packageId, packageId),
+										identity.pluginId ? eq(schema.plugin.id, identity.pluginId) : undefined,
+										identity.ownerId === null
+											? isNull(schema.plugin.ownerId)
+											: eq(schema.plugin.ownerId, identity.ownerId),
+									),
+								)
+								.limit(1),
+						);
+				if (!persisted) {
+					return yield* new DbError({ message: `Plugin ${packageId} could not be persisted` });
+				}
+				const pluginId = persisted.id;
+				const [existingRevision] = yield* database.run((db) =>
+					db
+						.select({
+							id: schema.pluginRevision.id,
+							manifest: schema.pluginRevision.manifest,
+							clientArtifactHash: schema.pluginRevision.clientArtifactHash,
+						})
+						.from(schema.pluginRevision)
+						.where(
+							and(
+								eq(schema.pluginRevision.pluginId, pluginId),
+								eq(schema.pluginRevision.contentHash, plugin.contentHash),
+							),
+						)
+						.limit(1),
+				);
+				if (
+					existingRevision &&
+					!jsonValueEquals(existingRevision.manifest, plugin.recordedManifest)
+				) {
+					return yield* new DbError({
+						message: "Immutable plugin revision conflicts with stored manifest",
+					});
+				}
+				const clientArtifactHash = plugin.compiledClient?.hash ?? null;
+				if (existingRevision && existingRevision.clientArtifactHash !== clientArtifactHash) {
+					return yield* new DbError({
+						message: "Immutable plugin revision conflicts with stored client artifact",
+					});
+				}
+				if (plugin.compiledClient) {
+					if (!plugin.manifest.client) {
+						return yield* new DbError({
+							message: "Plugin client artifact has no client declaration",
+						});
+					}
+					if (!verifyPluginClientArtifact(plugin.manifest, plugin.compiledClient)) {
+						return yield* new DbError({
+							message: "Plugin client artifact metadata hash does not match its contents",
+						});
+					}
+					yield* artifacts.persistClientArtifact(plugin.compiledClient);
+				}
+				if (!existingRevision) {
+					yield* persistSource(plugin.source);
+				}
+				const [insertedRevision] = existingRevision
+					? []
+					: yield* database.run((db) =>
+							db
+								.insert(schema.pluginRevision)
+								.select((qb) =>
+									qb
+										.select({
+											...pluginRevisionSections(sql`source.manifest`),
+											id: sql`${generateId()}`.as("id"),
+											pluginId: sql`${pluginId}`.as("plugin_id"),
+											sourceHash: sql`${plugin.source.hash}`.as("source_hash"),
+											contentHash: sql`${plugin.contentHash}`.as("content_hash"),
+											clientArtifactHash: sql`${clientArtifactHash}`.as("client_artifact_hash"),
+											sandboxAuthority:
+												sql`${JSON.stringify(pluginSandboxAuthority(plugin.manifest))}::jsonb`.as(
+													"sandbox_authority",
+												),
+											clientConfigSchema:
+												sql`${JSON.stringify(redactPluginConfig(plugin.manifest.configSchema, {}).configSchema)}::jsonb`.as(
+													"client_config_schema",
+												),
+										})
+										.from(
+											sql`(select ${JSON.stringify(plugin.recordedManifest)}::jsonb as manifest) as source`,
+										),
+								)
+								.returning({ id: schema.pluginRevision.id }),
+						);
+				const revision = existingRevision ?? insertedRevision;
+				if (!revision) {
+					return yield* new DbError({ message: "Plugin revision could not be persisted" });
+				}
+				const pluginRevisionId = revision.id;
+				if (insertedRevision) {
+					yield* database.run((db) =>
+						db
+							.insert(schema.pluginRevisionCatalog)
+							.values(
+								Object.entries(plugin.catalogs).map(([locale, catalog]) => ({
+									locale,
+									catalog,
+									pluginRevisionId,
+								})),
+							),
+					);
+					yield* definitions.writeRevisionDefinitions({
+						pluginId,
+						pluginRevisionId,
+						manifest: plugin.manifest,
+					});
+				}
+				const providerSlugs = plugin.manifest.providers.map(({ slug }) => slug);
+				const providers =
+					providerSlugs.length > 0
+						? yield* database
+								.run((db) =>
+									db
+										.insert(schema.sandboxProvider)
+										.values(providerRows(pluginId, plugin.manifest.providers))
+										.onConflictDoNothing({
+											target: [schema.sandboxProvider.pluginId, schema.sandboxProvider.slug],
+										}),
+								)
+								.pipe(
+									Effect.andThen(
+										database.run((db) =>
+											db
+												.select({
+													id: schema.sandboxProvider.id,
+													slug: schema.sandboxProvider.slug,
+												})
+												.from(schema.sandboxProvider)
+												.where(
+													and(
+														eq(schema.sandboxProvider.pluginId, pluginId),
+														inArray(schema.sandboxProvider.slug, providerSlugs),
+													),
+												),
+										),
+									),
+								)
+						: [];
+				const providerIdBySlug = new Map(providers.map((provider) => [provider.slug, provider.id]));
+				if (plugin.scripts.length > 0) {
+					yield* Effect.forEach(
+						plugin.scripts,
+						(script) =>
+							Effect.gen(function* () {
+								const providerSlug =
+									script.metadata.kind === "provider"
+										? script.metadata.slug
+										: script.metadata.kind === "operation" && script.metadata.providerSlug;
+								const providerId = providerSlug ? providerIdBySlug.get(providerSlug) : undefined;
+								if (providerSlug && !providerId) {
+									return yield* new DbError({
+										message: `Plugin ${packageId} is missing provider ${providerSlug}`,
+									});
+								}
+								const [retained] = yield* database.run((db) =>
+									db
+										.select()
+										.from(schema.sandboxScript)
+										.where(
+											and(
+												eq(schema.sandboxScript.pluginRevisionId, pluginRevisionId),
+												eq(schema.sandboxScript.slug, script.slug),
+											),
+										)
+										.limit(1),
+								);
+								if (retained) {
+									if (
+										retained.contentHash !== script.contentHash ||
+										retained.compiledCode !== script.compiledCode ||
+										retained.compiledFormat !== script.compiledFormat ||
+										retained.name !== script.name ||
+										!jsonValueEquals(retained.metadata, script.metadata) ||
+										retained.providerId !== (providerId ?? null)
+									) {
+										return yield* new DbError({
+											message: "Immutable plugin revision conflicts with retained script",
+										});
+									}
+								} else {
+									yield* database.run((db) =>
+										db
+											.insert(schema.sandboxScript)
+											.values({
+												source: null,
+												pluginRevisionId,
+												slug: script.slug,
+												name: script.name,
+												metadata: script.metadata,
+												providerId: providerId ?? null,
+												contentHash: script.contentHash,
+												compiledCode: script.compiledCode,
+												compiledFormat: script.compiledFormat,
+											}),
+									);
+								}
+								return undefined;
+							}),
+						{ discard: true },
+					);
+				}
+				return { pluginId, pluginRevisionId };
+			});
+
+			/** Makes a stored revision its plugin's active one and applies its provider names and information. */
+			const activateRevision = Effect.fn("PluginRepository.activateRevision")(function* (input: {
+				readonly pluginId: string;
+				readonly pluginRevisionId: string;
+			}) {
+				yield* database.requireTransaction;
+				const { pluginId, pluginRevisionId } = input;
+				const [revision] = yield* database.run((db) =>
+					db
+						.select({
+							providers: schema.pluginRevision.providers,
+							ryotRelease: sql<string>`${schema.pluginRevision.manifest} ->> 'ryotRelease'`,
+						})
+						.from(schema.pluginRevision)
+						.where(
+							and(
+								eq(schema.pluginRevision.id, pluginRevisionId),
+								eq(schema.pluginRevision.pluginId, pluginId),
+							),
+						)
+						.limit(1),
+				);
+				if (!revision) {
+					return yield* new DbError({
+						message: `Plugin revision ${pluginRevisionId} is not stored`,
+					});
+				}
+				if (revision.providers.length > 0) {
+					yield* database.run((db) =>
+						db
+							.insert(schema.sandboxProvider)
+							.values(providerRows(pluginId, revision.providers))
+							.onConflictDoUpdate({
+								target: [schema.sandboxProvider.pluginId, schema.sandboxProvider.slug],
+								set: {
+									updatedAt: sql`now()`,
+									name: sql`excluded.name`,
+									information: sql`excluded.information`,
+									rootEntitySchemaSlug: sql`excluded.root_entity_schema_slug`,
+								},
+							}),
+					);
+				}
+				yield* database.run((db) =>
+					db
+						.update(schema.plugin)
+						.set({
+							status: "active",
+							rebuildFailedRelease: null,
+							builtRelease: revision.ryotRelease,
+							activeRevisionId: pluginRevisionId,
+							activationId: sql`case when ${schema.plugin.status} = 'inactive' then gen_random_uuid()::text else ${schema.plugin.activationId} end`,
+							environmentConfigRevisionId: sql`case when ${schema.plugin.activeRevisionId} = ${pluginRevisionId} then ${schema.plugin.environmentConfigRevisionId} end`,
+						})
+						.where(eq(schema.plugin.id, pluginId)),
+				);
+				yield* database.run((db) =>
+					db
+						.update(schema.pluginRevision)
+						.set({ activatedAt: sql`now()` })
+						.where(
+							and(
+								eq(schema.pluginRevision.id, pluginRevisionId),
+								isNull(schema.pluginRevision.activatedAt),
+							),
+						),
+				);
+				return undefined;
+			});
+
+			const persist = Effect.fn("PluginRepository.persist")(function* (
+				plugin: NormalizedPlugin,
+				identity: PluginPersistenceIdentity,
+			) {
+				const staged = yield* persistRevision(plugin, identity);
+				yield* activateRevision(staged);
+				return staged.pluginId;
+			});
+
+			const setEnvironmentConfigRevision = Effect.fn(
+				"PluginRepository.setEnvironmentConfigRevision",
+			)(function* (pluginId: string, configRevisionId: string) {
+				yield* database.run((db) =>
+					db
+						.update(schema.plugin)
+						.set({ environmentConfigRevisionId: configRevisionId })
+						.where(eq(schema.plugin.id, pluginId)),
+				);
+			});
+
+			const resolveEnvironmentConfig = Effect.fn("PluginRepository.resolveEnvironmentConfig")(
+				function* (plugin: Pick<StoredPlugin, "id" | "manifest" | "packageId">) {
+					const [row] = yield* database.run((db) =>
+						db
+							.select({ activeRevisionId: schema.plugin.activeRevisionId })
+							.from(schema.plugin)
+							.where(eq(schema.plugin.id, plugin.id))
+							.limit(1),
+					);
+					if (!row?.activeRevisionId) {
+						return yield* new DbError({
+							message: `Plugin ${plugin.packageId} has no active revision`,
+						});
+					}
+					const configRevisionId = yield* configs.resolveEnvironment({
+						pluginId: plugin.id,
+						pluginRevisionId: row.activeRevisionId,
+						packageId: plugin.manifest.metadata.packageId,
+					});
+					yield* setEnvironmentConfigRevision(plugin.id, configRevisionId);
+					yield* Effect.logInfo(
+						`Resolved environment configuration ${configRevisionId} for plugin ${plugin.packageId}`,
+					);
+					return configRevisionId;
+				},
+			);
+
+			const deactivate = Effect.fn("PluginRepository.deactivate")(function* (pluginId: string) {
+				yield* database.run((db) =>
+					db
+						.update(schema.plugin)
+						.set({ status: "inactive" })
+						.where(eq(schema.plugin.id, pluginId)),
+				);
+			});
+			const rotatePrivateActivation = Effect.fn("PluginRepository.rotatePrivateActivation")(
+				function* (input: {
+					readonly ownerId: string;
+					readonly pluginId: string;
+					readonly expectedActivationId: string;
+				}) {
+					yield* database.requireTransaction;
+					yield* lockIngestionForUser(input.ownerId);
+					yield* configs.lock(input.pluginId);
+					const [updated] = yield* database.run((db) =>
+						db
+							.update(schema.plugin)
+							.set({ activationId: sql`gen_random_uuid()::text` })
+							.where(
+								and(
+									eq(schema.plugin.id, input.pluginId),
+									eq(schema.plugin.ownerId, input.ownerId),
+									eq(schema.plugin.status, "active"),
+									eq(schema.plugin.activationId, input.expectedActivationId),
+									sql`exists (select 1 from ${schema.pluginInstallation} where ${schema.pluginInstallation.pluginId} = ${schema.plugin.id} and ${schema.pluginInstallation.userId} = ${input.ownerId} and ${schema.pluginInstallation.isInitialized} = false and ${schema.pluginInstallation.health} = 'incompatible' and ${schema.pluginInstallation.uninstalledAt} is null)`,
+								),
+							)
+							.returning({ activationId: schema.plugin.activationId }),
+					);
+					if (!updated) {
+						return yield* new DbError({
+							message: "Private plugin activation changed before initialization recovery",
+						});
+					}
+					return updated.activationId;
+				},
+			);
+
+			const deleteInactiveUnreferencedPlugins = Effect.fn(
+				"PluginRepository.deleteInactiveUnreferencedPlugins",
+			)(function* (limit: number) {
+				return yield* database.run((db) => {
+					const candidates = db
+						.select({ id: schema.plugin.id })
+						.from(schema.plugin)
+						.where(
+							and(
+								isNotNull(schema.plugin.ownerId),
+								eq(schema.plugin.status, "inactive"),
+								notExists(
+									db
+										.select({ id: schema.pluginInstallation.id })
+										.from(schema.pluginInstallation)
+										.where(eq(schema.pluginInstallation.pluginId, schema.plugin.id)),
+								),
+								notExists(
+									db
+										.select({ id: schema.pluginPendingActivation.id })
+										.from(schema.pluginPendingActivation)
+										.where(eq(schema.pluginPendingActivation.pluginId, schema.plugin.id)),
+								),
+								notExists(
+									db
+										.select({ pluginId: schema.pluginDraft.pluginId })
+										.from(schema.pluginDraft)
+										.where(eq(schema.pluginDraft.pluginId, schema.plugin.id)),
+								),
+								notExists(
+									db
+										.select({ id: schema.entity.id })
+										.from(schema.entity)
+										.where(eq(schema.entity.entitySchemaPluginId, schema.plugin.id)),
+								),
+								notExists(
+									db
+										.select({ id: schema.event.id })
+										.from(schema.event)
+										.where(eq(schema.event.eventSchemaPluginId, schema.plugin.id)),
+								),
+								notExists(
+									db
+										.select({ id: schema.relationship.id })
+										.from(schema.relationship)
+										.where(eq(schema.relationship.relationshipSchemaPluginId, schema.plugin.id)),
+								),
+								notExists(
+									db
+										.select({ id: schema.scriptRun.id })
+										.from(schema.scriptRun)
+										.where(
+											and(
+												eq(schema.scriptRun.pluginId, schema.plugin.id),
+												eq(schema.scriptRun.kind, "after-hook"),
+											),
+										),
+								),
+								notExists(
+									db
+										.select({ executionId: schema.sandboxWorkflowReference.executionId })
+										.from(schema.sandboxWorkflowReference)
+										.innerJoin(
+											schema.sandboxScript,
+											eq(schema.sandboxWorkflowReference.scriptId, schema.sandboxScript.id),
+										)
+										.innerJoin(
+											schema.pluginRevision,
+											eq(schema.sandboxScript.pluginRevisionId, schema.pluginRevision.id),
+										)
+										.where(eq(schema.pluginRevision.pluginId, schema.plugin.id)),
+								),
+								notExists(
+									db
+										.select({ id: schema.entity.id })
+										.from(schema.entity)
+										.innerJoin(
+											schema.sandboxProvider,
+											eq(schema.entity.providerId, schema.sandboxProvider.id),
+										)
+										.where(eq(schema.sandboxProvider.pluginId, schema.plugin.id)),
+								),
+								// Deleting the plugin deletes its requests, so it waits for their waiters to hear they settled.
+								notExists(
+									db
+										.select({ id: schema.entityEnrichmentRequest.id })
+										.from(schema.entityEnrichmentRequest)
+										.innerJoin(
+											schema.sandboxProvider,
+											eq(schema.entityEnrichmentRequest.providerId, schema.sandboxProvider.id),
+										)
+										.where(
+											and(
+												eq(schema.sandboxProvider.pluginId, schema.plugin.id),
+												inArray(schema.entityEnrichmentRequest.state, [
+													"queued",
+													"running",
+													"retrying",
+												]),
+											),
+										),
+								),
+							),
+						)
+						.orderBy(asc(schema.plugin.id))
+						.limit(limit);
+					return db
+						.delete(schema.plugin)
+						.where(inArray(schema.plugin.id, candidates))
+						.returning({ id: schema.plugin.id });
+				});
+			});
+
+			/**
+			 * Deletes up to `limit` revisions that were never activated and that no plugin, pending
+			 * activation, workspace build, installation configuration, script run or workflow still uses.
+			 */
+			const deleteUnretainedRevisions = Effect.fn("PluginRepository.deleteUnretainedRevisions")(
+				function* (limit: number) {
+					const rows = yield* database.run((db) =>
+						db.execute<{ readonly id: string }>(
+							sql`with candidates as (
+					select r.id from plugin_revision r
+					where r.activated_at is null
+					and not exists (select 1 from plugin p where p.active_revision_id = r.id)
+					and not exists (select 1 from plugin_pending_activation a where r.id in (a.revision_id, a.base_revision_id))
+					and not exists (select 1 from plugin_draft w where w.built_revision_id = r.id)
+					and not exists (select 1 from plugin_installation i join plugin_config_revision c on c.id = i.active_config_revision_id where c.plugin_revision_id = r.id)
+					and not exists (select 1 from script_run s where s.plugin_revision_id = r.id)
+					and not exists (select 1 from sandbox_workflow_reference w join sandbox_script s on s.id = w.script_id where s.plugin_revision_id = r.id)
+					order by r.id
+					limit ${limit}
+				) delete from plugin_revision where id in (select id from candidates) returning id`,
+							"objects",
+						),
+					);
+					return rows.map(({ id }) => id);
+				},
+			);
+
+			const deleteUnreferencedScripts = Effect.fn("PluginRepository.deleteUnreferencedScripts")(
+				function* (liveContentHashes: ReadonlySet<string>, input: { now: Date; limit: number }) {
+					return yield* database.run((db) => {
+						const executionReference = retainedScriptExecution(input.now);
+						const candidates = db
+							.select({ id: schema.sandboxScript.id })
+							.from(schema.sandboxScript)
+							.where(
+								and(
+									liveContentHashes.size > 0
+										? notInArray(schema.sandboxScript.contentHash, [...liveContentHashes])
+										: undefined,
+									not(executionReference),
+									notExists(
+										db
+											.select({ slug: schema.kernelScript.slug })
+											.from(schema.kernelScript)
+											.where(eq(schema.kernelScript.scriptId, schema.sandboxScript.id)),
+									),
+									notExists(
+										db
+											.select({ id: schema.plugin.id })
+											.from(schema.plugin)
+											.where(
+												and(
+													eq(schema.plugin.activeRevisionId, schema.sandboxScript.pluginRevisionId),
+													eq(schema.plugin.status, "active"),
+												),
+											),
+									),
+									not(pendingRevisionScript),
+									not(workspaceBuiltScript),
+								),
+							)
+							.orderBy(asc(schema.sandboxScript.id))
+							.limit(input.limit);
+						return db
+							.delete(schema.sandboxScript)
+							.where(inArray(schema.sandboxScript.id, candidates))
+							.returning({
+								id: schema.sandboxScript.id,
+								contentHash: schema.sandboxScript.contentHash,
+							});
+					});
+				},
+			);
+
+			const listPersistedLivenessContentHashes = Effect.fn(
+				"PluginRepository.listPersistedLivenessContentHashes",
+			)(function* (now: Date) {
+				const rows = yield* database.run((db) =>
+					db
+						.select({ contentHash: schema.sandboxScript.contentHash })
+						.from(schema.sandboxScript)
+						.where(
+							or(
+								exists(
+									db
+										.select({ slug: schema.kernelScript.slug })
+										.from(schema.kernelScript)
+										.where(eq(schema.kernelScript.scriptId, schema.sandboxScript.id)),
+								),
+								retainedScriptExecution(now),
+								exists(
+									db
+										.select({ id: schema.plugin.id })
+										.from(schema.plugin)
+										.where(
+											and(
+												eq(schema.plugin.activeRevisionId, schema.sandboxScript.pluginRevisionId),
+												eq(schema.plugin.status, "active"),
+											),
+										),
+								),
+								pendingRevisionScript,
+								workspaceBuiltScript,
+							),
+						),
+				);
+				return rows.map(({ contentHash }) => contentHash);
+			});
+
+			return {
+				persist,
+				deactivate,
+				loadSource,
+				findRevision,
+				lockIngestion,
+				persistRevision,
+				loadClientSource,
+				activateRevision,
+				findKernelScript,
+				isActiveRevision,
+				tryLockIngestion,
+				findActiveSource,
+				findBuiltRelease,
+				hasPrivatePlugins,
+				findOwnedRevision,
+				listPrivateForUser,
+				findRevisionClient,
+				persistKernelScript,
+				hasEntityReferences,
+				listRevisionCatalogs,
+				reservePrivatePlugin,
+				listSystemPublishers,
+				findActiveRevisionId,
+				recordRebuildFailure,
+				lockIngestionForUser,
+				listPrivatePluginIds,
+				resolveProviderBySlugs,
+				findActiveClientImports,
+				rotatePrivateActivation,
+				listActiveSystemPlugins,
+				hasDefinitionReferences,
+				findPrivateTargetForUser,
+				resolveEnvironmentConfig,
+				listActiveHttpRateLimits,
+				hasIntegrationReferences,
+				deleteUnreferencedSources,
+				findUninstalledActivation,
+				deleteUnreferencedScripts,
+				deleteUnretainedRevisions,
+				hasLiveWorkflowReferences,
+				findActiveSystemPluginById,
+				findActiveRetainedManifest,
+				listStaleBuiltPrivatePlugins,
+				listUnreadablePrivateForUser,
+				listCompiledPackageArtifacts,
+				setEnvironmentConfigRevision,
+				hasValidatedSystemDefinitions,
+				findPrivateByPackageIdForUser,
+				findActiveRevisionByPackageId,
+				listPrivateContentHashesForUser,
+				recordSystemDefinitionValidation,
+				findActiveSystemPluginByPackageId,
+				findReferencedRemovedDeclarations,
+				deleteInactiveUnreferencedPlugins,
+				listPersistedLivenessContentHashes,
+				validateConfigurationKeys: configs.validateKeys,
+				// Ordered by `plugin.id` so the per-plugin advisory locks match `lockCatalog`.
+				resolveEnvironmentConfigs: Effect.fn("PluginRepository.resolveEnvironmentConfigs")(
+					function* () {
+						for (const plugin of yield* listActiveSystemPlugins()) {
+							yield* resolveEnvironmentConfig(plugin);
+						}
+					},
+				),
+				pruneRevisionArtifacts: Effect.fn("PluginRepository.pruneRevisionArtifacts")(
+					function* (input: { now: Date; limit: number; retryWindowDays: number }) {
+						yield* database.run((db) =>
+							db.execute(sql`with candidates as (
+					select i.id from plugin_installation i where i.uninstalled_at <= ${input.now} - ${input.retryWindowDays} * interval '24 hours'
+					and not exists (select 1 from sandbox_workflow_reference w where w.plugin_installation_id = i.id)
+					and not exists (select 1 from script_run r join plugin_config_revision c on c.id = r.plugin_config_revision_id where c.plugin_installation_id = i.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
+					limit ${input.limit}
+				) delete from plugin_installation where id in (select id from candidates)`),
+						);
+						yield* database.run((db) =>
+							db.execute(sql`with candidates as (
+					select c.id from plugin_config_revision c
+					where c.encrypted_payload is not null
+					and not exists (select 1 from plugin_installation i where i.active_config_revision_id = c.id and i.uninstalled_at is null)
+					and c.owner_user_id is not null
+					and not exists (select 1 from script_run r where r.plugin_config_revision_id = c.id and (r.status in ('queued', 'running') or r.artifacts_expire_at > ${input.now}))
+					and not exists (select 1 from sandbox_workflow_reference w join sandbox_script s on s.id = w.script_id join plugin_revision r on r.id = s.plugin_revision_id where w.plugin_installation_id = c.plugin_installation_id or r.plugin_id = (select plugin_id from plugin_revision where id = c.plugin_revision_id))
+					limit ${input.limit}
+				) update plugin_config_revision set encrypted_payload = null, payload_pruned_at = ${input.now} where id in (select id from candidates)`),
+						);
+					},
+				),
+			};
+		}),
+	},
+) {
+	static readonly layer = Layer.effect(this, this.make).pipe(
+		Layer.provide(
+			Layer.mergeAll(
+				PluginConfigRevisions.layer,
+				DefinitionRepository.layer,
+				ClientArtifactsRepository.layer,
+			),
+		),
+	);
+}

@@ -1,0 +1,47 @@
+---
+title: Jellyfin library
+description: Have Ryot keep a list of the movies and episodes on your Jellyfin server as owned copies.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
+Ryot checks your Jellyfin server every few minutes and records every movie and episode on it as a
+copy you own, with details such as resolution, HDR and audio format. It doesn't record what you
+watch; use [Jellyfin playback](/integrations/jellyfin-playback) for that.
+
+## Before you start
+
+- You need your Jellyfin address and a Jellyfin API key. A Jellyfin administrator can create one in
+  the Jellyfin dashboard under **API Keys**.
+- You need the ID of the Jellyfin user whose libraries Ryot should read. In the Jellyfin dashboard,
+  open **Users** and select the user. The ID is the `userId` part of the page address.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Jellyfin" />
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Jellyfin library**.
+2. Enter the Jellyfin address under **Base URL**, the user ID under **Server user ID** and the key
+   under **API key**.
+3. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What comes across
+
+Every movie and episode that user can see becomes an owned copy in Ryot, with its details. If a file
+has more than one version, each version is its own copy. When you remove a file from Jellyfin, Ryot
+removes its copy too.
+
+## If something goes wrong
+
+**"Couldn't read this entry."**
+Jellyfin doesn't know what the item is, an episode has no season or episode number, or the item has
+no file. Use **Identify** in Jellyfin to fix it.

@@ -1,0 +1,23 @@
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import { workoutDeleteContract } from "../../shared/operation-contracts";
+
+export default defineOperation({
+	name: "Delete workout",
+	contract: workoutDeleteContract,
+	run: (input) =>
+		Effect.succeed({
+			output: { entityId: input.entityId },
+			changes: {
+				entities: { deletes: [{ entityId: input.entityId, entitySchemaSlug: "workout" }] },
+			},
+		}),
+	public: {
+		demoAccess: "protected",
+		title: "Delete workout",
+		hints: { destructive: true, idempotent: false },
+		description:
+			"Permanently delete a workout and its composed exercise and set data. Returns the deleted workout ID.",
+	},
+});

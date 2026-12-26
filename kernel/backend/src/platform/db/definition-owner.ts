@@ -1,0 +1,12 @@
+import {
+	type DefinitionOwner,
+	definitionOwnerPluginId,
+} from "@ryot-io/contract/modules/plugins/references";
+import { eq, isNull } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
+
+export const pluginIdWhere = (column: PgColumn, pluginId: null | string) =>
+	pluginId === null ? isNull(column) : eq(column, pluginId);
+
+export const ownerWhere = (column: PgColumn, owner: DefinitionOwner) =>
+	pluginIdWhere(column, definitionOwnerPluginId(owner));

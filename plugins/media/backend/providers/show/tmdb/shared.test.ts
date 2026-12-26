@@ -1,0 +1,830 @@
+import { describe, expect, it } from "bun:test";
+
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import {
+	httpTextOrJson,
+	makeProviderTestHost,
+	providerCache,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
+import provider from "./provider.sandbox";
+
+const makeHost = makeProviderTestHost(provider.manifest, {
+	log: () => Effect.succeed(null),
+	getUserSettings: () => Effect.succeed({ allowNsfw: false }),
+	...providerCache(null),
+	getPluginConfig: providerConfig("token"),
+});
+type TvFixtures = {
+	images?: unknown;
+	show: Record<string, unknown>;
+	appended?: Record<string, unknown>;
+	other?: (pathname: string) => unknown;
+};
+const makeTvHost = (id: string, fixtures: TvFixtures, requests: URL[] = []) =>
+	makeHost((_method, url) => {
+		const requestUrl = new URL(url);
+		requests.push(requestUrl);
+		if (requestUrl.pathname === `/3/tv/${id}`) {
+			const keys = (requestUrl.searchParams.get("append_to_response") ?? "").split(",");
+			return httpTextOrJson({
+				...fixtures.show,
+				...Object.fromEntries(
+					keys.flatMap((key) =>
+						fixtures.appended && key in fixtures.appended ? [[key, fixtures.appended[key]]] : [],
+					),
+				),
+			});
+		}
+		if (requestUrl.pathname === `/3/tv/${id}/images`) {
+			return httpTextOrJson(fixtures.images ?? { posters: [], backdrops: [] });
+		}
+		return httpTextOrJson(fixtures.other?.(requestUrl.pathname) ?? {});
+	});
+
+describe("show.tmdb sandbox script", () => {
+	it("enriches matching TV episodes through the show's IMDb ID", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const requests: URL[] = [];
+				const host = makeTvHost(
+					"1",
+					{
+						show: { id: 1, name: "The Simpsons", seasons: [{ id: 38, season_number: 38 }] },
+						appended: {
+							external_ids: { imdb_id: "tt0096697" },
+							"season/38": {
+								season_number: 38,
+								episodes: [
+									{ id: 8, episode_number: 8, air_date: "2026-11-22" },
+									{ id: 9, episode_number: 9, air_date: "2026-11-29" },
+								],
+							},
+						},
+						other: (path) =>
+							path === "/lookup/shows"
+								? { id: 83 }
+								: [
+										{
+											number: 8,
+											season: 38,
+											id: 3803533,
+											airtime: "20:00",
+											airdate: "2026-11-22",
+											airstamp: "2026-11-22T20:00:00-05:00",
+										},
+										{
+											id: 9,
+											number: 9,
+											season: 38,
+											airtime: "20:00",
+											airdate: "2026-11-30",
+											airstamp: "2026-11-30T20:00:00-05:00",
+										},
+									],
+					},
+					requests,
+				);
+				const result = yield* runProviderTest(
+					"details",
+					provider.operations.details,
+					{ externalId: "1" },
+					host,
+				);
+				expect(
+					requests
+						.filter((url) => url.hostname === "api.tvmaze.com")
+						.map((url) => url.pathname + url.search),
+				).toEqual(["/lookup/shows?imdb=tt0096697", "/shows/83/episodes"]);
+				const episodes = result.childEntities?.[0]?.childEntities;
+				expect(episodes?.[0]?.properties).toMatchObject({
+					publishDate: "2026-11-22",
+					airingAt: "2026-11-23T01:00:00.000Z",
+					airingSourceUrl: "https://www.tvmaze.com/episodes/3803533",
+				});
+				expect(episodes?.[1]?.properties).not.toHaveProperty("airingAt");
+			}),
+		));
+
+	it("keeps TMDB recommendations as related entities", () => {
+		const host = makeTvHost("1", {
+			show: { id: 1, name: "Source" },
+			appended: {
+				recommendations: {
+					results: [
+						{ id: 2, name: "Pick One", title: "Pick One" },
+						{ id: 3, name: "Pick Two", title: "Pick Two" },
+					],
+				},
+			},
+		});
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.map((result) => {
+					expect(
+						result.relatedEntityGroups?.find(
+							({ relationshipSchemaSlug }) => relationshipSchemaSlug === "media-suggestion",
+						),
+					).toEqual({
+						direction: "outgoing",
+						synchronization: "authoritative",
+						coverage: { status: "complete" },
+						relationshipSchemaSlug: "media-suggestion",
+						entities: [
+							{ externalId: "2", name: "Pick One", providerSlug: "show.tmdb" },
+							{ externalId: "3", name: "Pick Two", providerSlug: "show.tmdb" },
+						],
+					});
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it.each([
+		{
+			appended: {},
+			label: "missing inventories",
+			show: { id: 1, seasons: [], name: "Source" },
+			companyCoverage: {
+				status: "source-limited",
+				reason: "TMDB show companies inventory was missing or malformed",
+			},
+			peopleCoverage: {
+				status: "source-limited",
+				reason: "TMDB show aggregate credits did not include cast and crew arrays",
+			},
+		},
+		{
+			label: "explicit empty inventories",
+			peopleCoverage: { status: "complete" },
+			companyCoverage: { status: "complete" },
+			appended: { aggregate_credits: { cast: [], crew: [] } },
+			show: { id: 1, seasons: [], networks: [], name: "Source", production_companies: [] },
+		},
+	])(
+		"reports full show credit coverage for $label",
+		({ show, appended, peopleCoverage, companyCoverage }) => {
+			const host = makeTvHost("1", { show, appended });
+			return Effect.runPromise(
+				runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+					Effect.map((result) => {
+						const groups = result.relatedEntityGroups ?? [];
+						expect(
+							groups.find(
+								({ relationshipSchemaSlug }) => relationshipSchemaSlug === "person-to-show",
+							),
+						).toMatchObject({
+							entities: [],
+							direction: "incoming",
+							coverage: peopleCoverage,
+							synchronization: "authoritative",
+						});
+						expect(
+							groups.find(
+								({ relationshipSchemaSlug }) => relationshipSchemaSlug === "company-to-show",
+							),
+						).toMatchObject({
+							entities: [],
+							direction: "incoming",
+							coverage: companyCoverage,
+							synchronization: "authoritative",
+						});
+						return undefined;
+					}),
+				),
+			);
+		},
+	);
+
+	it("appends only trailers, watch providers and episode groups to the show request at base level", () => {
+		const requests: URL[] = [];
+		const host = makeTvHost(
+			"1",
+			{
+				show: { id: 1, seasons: [], name: "Source" },
+				appended: {
+					credits: { crew: [], cast: [{ id: 5, name: "Actor" }] },
+					recommendations: { results: [{ id: 2, name: "Pick" }] },
+				},
+			},
+			requests,
+		);
+		return Effect.runPromise(
+			runProviderTest(
+				"details",
+				provider.operations.details,
+				{ level: "base", externalId: "1" },
+				host,
+			).pipe(
+				Effect.map((result) => {
+					expect(
+						requests.map(({ pathname, searchParams }) => [
+							pathname,
+							searchParams.get("append_to_response"),
+							searchParams.get("language"),
+						]),
+					).toEqual([["/3/tv/1", "videos,watch/providers,episode_groups,external_ids", "en"]]);
+					expect(
+						result.relatedEntityGroups?.map(({ relationshipSchemaSlug }) => relationshipSchemaSlug),
+					).toEqual([]);
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("fetches seasons through show appends in chunks of at most twenty", () => {
+		const requests: URL[] = [];
+		const host = makeTvHost(
+			"1",
+			{
+				show: {
+					id: 1,
+					name: "Long Runner",
+					seasons: Array.from({ length: 25 }, (_, index) => ({
+						id: 100 + index,
+						season_number: index,
+					})),
+				},
+				appended: Object.fromEntries(
+					Array.from({ length: 25 }, (_, index) => [
+						`season/${index}`,
+						{ episodes: [], season_number: index, name: `Season ${index}` },
+					]),
+				),
+			},
+			requests,
+		);
+		return Effect.runPromise(
+			runProviderTest(
+				"details",
+				provider.operations.details,
+				{ level: "base", externalId: "1" },
+				host,
+			).pipe(
+				Effect.map((result) => {
+					const seasonRequests = requests.filter(({ searchParams }) =>
+						searchParams.get("append_to_response")?.startsWith("season/"),
+					);
+					expect(
+						seasonRequests.map(({ searchParams }) =>
+							searchParams.get("append_to_response")?.split(","),
+						),
+					).toEqual([
+						Array.from({ length: 20 }, (_, index) => `season/${index}`),
+						Array.from({ length: 5 }, (_, index) => `season/${index + 20}`),
+					]);
+					expect(result.childEntities?.map(({ name, externalId }) => [name, externalId])).toEqual(
+						Array.from({ length: 25 }, (_, index) => [`Season ${index}`, String(100 + index)]),
+					);
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("fails when a requested season is absent from the appended response", () => {
+		const host = makeTvHost("1", {
+			appended: { "season/1": { episodes: [] } },
+			show: {
+				id: 1,
+				name: "Source",
+				seasons: [
+					{ id: 101, season_number: 1 },
+					{ id: 102, season_number: 2 },
+				],
+			},
+		});
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.flip,
+				Effect.map((error) => {
+					expect(error.message).toBe("TMDB returned no object for season 2");
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("fails when a requested season has no episodes array", () => {
+		const host = makeTvHost("1", {
+			appended: { "season/1": { episodes: null } },
+			show: { id: 1, name: "Source", seasons: [{ id: 101, season_number: 1 }] },
+		});
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.flip,
+				Effect.map((error) => {
+					expect(error.message).toBe("TMDB returned no episodes array for season 1");
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("fetches a child episode's artwork independently of show details", () => {
+		const requested: string[] = [];
+		const host = makeHost((_method, url) => {
+			const request = new URL(url);
+			requested.push(request.pathname);
+			return httpTextOrJson({
+				stills: [
+					{ iso_639_1: null, file_path: "/one.jpg" },
+					{ iso_639_1: "fr", file_path: "/two.jpg" },
+					{ iso_639_1: "ja", file_path: "/three.jpg" },
+				],
+			});
+		});
+		return Effect.runPromise(
+			Effect.gen(function* () {
+				const result = yield* runProviderTest(
+					"assets",
+					provider.operations.assets,
+					{
+						externalId: "11",
+						continuation: null,
+						entitySchemaSlug: "show-episode",
+						properties: { seasonNumber: 2, episodeNumber: 3, parentShowExternalId: "1" },
+					},
+					host,
+				);
+				expect(result.coverage).toEqual({ status: "complete" });
+				expect(requested).toEqual(["/3/tv/1/season/2/episode/3/images"]);
+				expect(result.assets.map(({ purpose, sourceId }) => [sourceId, purpose])).toEqual([
+					["/one.jpg", "still"],
+					["/two.jpg", "still"],
+					["/three.jpg", "still"],
+				]);
+			}),
+		);
+	});
+
+	it("classifies show, season, and episode images", () => {
+		const host = makeTvHost("1", {
+			appended: {
+				"season/1": {
+					name: "Season 1",
+					season_number: 1,
+					poster_path: "/season.jpg",
+					episodes: [{ id: 11, name: "Pilot", episode_number: 1, still_path: "/still.jpg" }],
+				},
+			},
+			show: {
+				id: 1,
+				genres: [],
+				networks: [],
+				name: "Source",
+				created_by: [],
+				poster_path: "/show.jpg",
+				production_companies: [],
+				backdrop_path: "/show-backdrop.jpg",
+				seasons: [{ id: 101, season_number: 1 }],
+			},
+		});
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.map((result) => {
+					expect(result).toMatchObject({
+						properties: {},
+						assets: [
+							{ type: "remote", purpose: "cover", url: "https://image.tmdb.org/t/p/w500/show.jpg" },
+							{
+								type: "remote",
+								purpose: "backdrop",
+								url: "https://image.tmdb.org/t/p/w780/show-backdrop.jpg",
+							},
+						],
+					});
+					expect(result.childEntities).toMatchObject([
+						{
+							properties: {},
+							assets: [
+								{
+									type: "remote",
+									purpose: "cover",
+									url: "https://image.tmdb.org/t/p/w500/season.jpg",
+								},
+							],
+							childEntities: [
+								{
+									properties: {},
+									assets: [
+										{
+											type: "remote",
+											purpose: "still",
+											url: "https://image.tmdb.org/t/p/w300/still.jpg",
+										},
+									],
+								},
+							],
+						},
+					]);
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("keeps the offer kinds and the country link TMDB reports for a show", () => {
+		const host = makeTvHost("1", {
+			show: { id: 1, seasons: [], name: "Source" },
+			appended: {
+				"watch/providers": {
+					results: {
+						GB: {
+							link: "https://www.themoviedb.org/tv/1/watch?locale=GB",
+							ads: [{ provider_name: "Tubi", logo_path: "/tubi.jpg" }],
+							free: [{ provider_name: "Tubi", logo_path: "/tubi.jpg" }],
+						},
+					},
+				},
+			},
+		});
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.map((result) => {
+					expect(result.properties).toMatchObject({
+						watchProviders: [
+							{
+								country: "GB",
+								link: "https://www.themoviedb.org/tv/1/watch?locale=GB",
+								providers: [
+									{
+										name: "Tubi",
+										offers: ["free", "ads"],
+										image: "https://image.tmdb.org/t/p/w342/tubi.jpg",
+									},
+								],
+							},
+						],
+					});
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("stores TMDB episode groups as episode orders of episode ids in group order", () => {
+		const requests: URL[] = [];
+		const host = makeTvHost(
+			"1437",
+			{
+				show: { id: 1437, seasons: [], name: "Firefly" },
+				appended: {
+					episode_groups: {
+						id: 1437,
+						results: [
+							{
+								type: 6,
+								name: "Production Order",
+								id: "5acfb4960e0a26346d0046d2",
+								description: "The proper and intended order of Firefly episodes.",
+							},
+							{ type: 9, id: "unknown-kind", name: "Unknown Kind" },
+							{ type: 3, name: "", id: "unnamed" },
+							{ type: 3, id: "dvd-order", description: "", name: "DVD Order" },
+						],
+					},
+				},
+				other: (pathname) =>
+					pathname === "/3/tv/episode_group/5acfb4960e0a26346d0046d2"
+						? {
+								groups: [
+									{
+										order: 2,
+										name: "Movie",
+										episodes: [{ order: 0, id: 1048600, season_number: 0, episode_number: 1 }],
+									},
+									{
+										order: 1,
+										name: "Season 1",
+										episodes: [
+											{ order: 1, id: 1048594, season_number: 1, episode_number: 1 },
+											{ order: 0, id: 1048593, season_number: 1, episode_number: 11 },
+											{ id: 0, order: 2 },
+											{ order: 3, id: "1048595" },
+										],
+									},
+								],
+							}
+						: { groups: [] },
+			},
+			requests,
+		);
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1437" }, host).pipe(
+				Effect.map((result) => {
+					expect(
+						requests
+							.map(({ pathname }) => pathname)
+							.filter((path) => path.includes("/episode_group/")),
+					).toEqual([
+						"/3/tv/episode_group/5acfb4960e0a26346d0046d2",
+						"/3/tv/episode_group/dvd-order",
+					]);
+					expect(result.properties).toMatchObject({
+						episodeOrders: [
+							{
+								type: "production",
+								name: "Production Order",
+								externalId: "5acfb4960e0a26346d0046d2",
+								description: "The proper and intended order of Firefly episodes\\.",
+								groups: [
+									{ order: 1, name: "Season 1", episodeExternalIds: ["1048593", "1048594"] },
+									{ order: 2, name: "Movie", episodeExternalIds: ["1048600"] },
+								],
+							},
+							{
+								groups: [],
+								type: "dvd",
+								name: "DVD Order",
+								description: null,
+								externalId: "dvd-order",
+							},
+						],
+					});
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("fetches every listed episode order without silently applying a local HTTP budget", () => {
+		const requests: URL[] = [];
+		const host = makeTvHost(
+			"456",
+			{
+				other: () => ({ groups: [] }),
+				show: { seasons: [], name: "Order source" },
+				appended: {
+					episode_groups: {
+						results: Array.from({ length: 60 }, (_, index) => ({
+							type: 3,
+							id: `order-${index}`,
+							name: `order-${index}`,
+						})),
+					},
+				},
+			},
+			requests,
+		);
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "456" }, host).pipe(
+				Effect.map((result) => {
+					expect(requests).toHaveLength(61);
+					expect(result.properties).toMatchObject({
+						episodeOrders: Array.from({ length: 60 }, (_, index) => ({
+							externalId: `order-${index}`,
+						})),
+					});
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("uses aggregate credits for all jobs and classifies guests from episode guest-star lists", () => {
+		const host = makeTvHost("1", {
+			show: {
+				id: 1,
+				networks: [],
+				name: "Series",
+				production_companies: [],
+				seasons: [{ id: 101, season_number: 1 }],
+				created_by: [{ id: 13, name: "Creator" }],
+			},
+			appended: {
+				credits: { crew: [], cast: [{ id: 11, name: "Regular" }] },
+				"season/1": {
+					season_number: 1,
+					episodes: [
+						{
+							id: 1011,
+							episode_number: 1,
+							guest_stars: [{ id: 9 }, { id: 10 }, { id: 10 }, { id: 11 }],
+						},
+						{ id: 1012, episode_number: 2, guest_stars: [{ id: 10 }, { id: 11 }] },
+						{ id: 1013, episode_number: 3, guest_stars: [{ id: 11 }] },
+					],
+				},
+				aggregate_credits: {
+					crew: [
+						{
+							id: 12,
+							name: "Crew",
+							department: "Production",
+							jobs: [
+								{ episode_count: 3, job: "Executive Producer" },
+								{ job: "Producer", episode_count: 3 },
+							],
+						},
+					],
+					cast: [
+						{
+							id: 9,
+							order: 4,
+							name: "Older Credit",
+							total_episode_count: 8,
+							known_for_department: "Acting",
+							roles: [
+								{ episode_count: 7, character: "Older Role" },
+								{ episode_count: 1, character: "Second Role" },
+							],
+						},
+						{
+							id: 10,
+							order: 5,
+							name: "Guest",
+							total_episode_count: 2,
+							known_for_department: "Acting",
+							roles: [{ episode_count: 2, character: "Guest Role" }],
+						},
+						{
+							id: 11,
+							name: "Regular",
+							total_episode_count: 3,
+							known_for_department: "Acting",
+							roles: [{ episode_count: 3, character: "Regular Role" }],
+						},
+					],
+				},
+			},
+		});
+
+		return Effect.runPromise(
+			runProviderTest("details", provider.operations.details, { externalId: "1" }, host).pipe(
+				Effect.map((result) => {
+					const group = result.relatedEntityGroups?.find(
+						({ relationshipSchemaSlug }) => relationshipSchemaSlug === "person-to-show",
+					);
+					expect(group).toMatchObject({
+						coverage: { status: "complete" },
+						synchronization: "authoritative",
+					});
+					expect(group?.entities.find(({ externalId }) => externalId === "9")).toMatchObject({
+						relationshipProperties: {
+							order: 4,
+							isGuest: false,
+							character: "Older Role / Second Role",
+						},
+					});
+					expect(group?.entities.find(({ externalId }) => externalId === "10")).toMatchObject({
+						relationshipProperties: { isGuest: true, character: "Guest Role" },
+					});
+					expect(group?.entities.find(({ externalId }) => externalId === "11")).toMatchObject({
+						relationshipProperties: { isGuest: false },
+					});
+					expect(group?.entities.find(({ externalId }) => externalId === "12")).toMatchObject({
+						relationshipProperties: {
+							creditKinds: ["crew"],
+							departments: ["Production"],
+							roles: ["Executive Producer", "Producer"],
+						},
+					});
+					expect(group?.entities.find(({ externalId }) => externalId === "13")).toMatchObject({
+						relationshipProperties: { roles: [], creditKinds: ["crew"], roleCodes: ["creator"] },
+					});
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	it("classifies localized show posters and episode stills", () => {
+		const host = makeHost((_method, url) =>
+			url.includes("/translations")
+				? httpTextOrJson({ translations: [{ iso_639_1: "fr", data: { name: "Série" } }] })
+				: httpTextOrJson({
+						stills: [{ iso_639_1: "fr", file_path: "/still-fr.jpg" }],
+						posters: [{ iso_639_1: "fr", file_path: "/poster-fr.jpg" }],
+					}),
+		);
+		return Effect.runPromise(
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
+				{ name: "Show", language: "fr", properties: {}, externalId: "1", entitySchemaSlug: "show" },
+				host,
+			).pipe(
+				Effect.flatMap((showResult) => {
+					expect(showResult.properties).toMatchObject({
+						localizedArtwork: {
+							type: "remote",
+							purpose: "cover",
+							url: "https://image.tmdb.org/t/p/w500/poster-fr.jpg",
+						},
+					});
+					return runProviderTest(
+						"translate",
+						provider.operations.translate,
+						{
+							language: "fr",
+							externalId: "2",
+							name: "Episode",
+							entitySchemaSlug: "show-episode",
+							properties: { seasonNumber: 1, episodeNumber: 2, parentShowExternalId: "1" },
+						},
+						host,
+					);
+				}),
+				Effect.map((episodeResult) => {
+					expect(episodeResult.properties).toMatchObject({
+						localizedArtwork: {
+							type: "remote",
+							purpose: "still",
+							url: "https://image.tmdb.org/t/p/w300/still-fr.jpg",
+						},
+					});
+					return undefined;
+				}),
+			),
+		);
+	});
+
+	const episodeCreditsInput = {
+		continuation: null,
+		externalId: "62000",
+		direction: "incoming" as const,
+		entitySchemaSlug: "show-episode",
+		relationshipSchemaSlug: "person-to-show-episode",
+		properties: { seasonNumber: 9, episodeNumber: 1, parentShowExternalId: "2316" },
+	};
+
+	it("credits an episode's cast, guest stars after the cast, and every crew job", () => {
+		const requests: URL[] = [];
+		const host = makeHost((_method, url) => {
+			requests.push(new URL(url));
+			return httpTextOrJson({
+				cast: [{ id: 1, order: 0, name: "Regular", character: "Lead" }],
+				guest_stars: [
+					{ id: 2, order: 1, name: "Visitor", character: "Doctor" },
+					{ id: 3, order: 0, name: "Cameo", character: "Self (uncredited)" },
+				],
+				crew: [
+					{ id: 4, job: "Writer", name: "Writer", department: "Writing" },
+					{ id: 4, name: "Writer", job: "Director", department: "Directing" },
+				],
+			});
+		});
+		return Effect.runPromise(
+			runProviderTest("related", provider.operations.related, episodeCreditsInput, host).pipe(
+				Effect.map((result) => {
+					expect(requests.map(({ pathname }) => pathname)).toEqual([
+						"/3/tv/2316/season/9/episode/1/credits",
+					]);
+					expect(result.coverage).toEqual({ status: "complete" });
+					expect(result.entities).toMatchObject([
+						{
+							externalId: "1",
+							relationshipProperties: { order: 0, isGuest: false, character: "Lead" },
+						},
+						{
+							externalId: "2",
+							relationshipProperties: { order: 2, isGuest: true, character: "Doctor" },
+						},
+						{
+							externalId: "3",
+							relationshipProperties: {
+								order: 1,
+								isGuest: true,
+								isUncredited: true,
+								character: "Self (uncredited)",
+							},
+						},
+						{
+							externalId: "4",
+							relationshipProperties: {
+								creditKinds: ["crew"],
+								roles: ["Writer", "Director"],
+								departments: ["Writing", "Directing"],
+							},
+						},
+					]);
+				}),
+			),
+		);
+	});
+
+	it("reports episode credits without cast, guest star, and crew arrays as source-limited", () =>
+		Effect.runPromise(
+			runProviderTest(
+				"related",
+				provider.operations.related,
+				episodeCreditsInput,
+				makeHost(() => httpTextOrJson({ cast: [], crew: [] })),
+			).pipe(
+				Effect.map((result) => {
+					expect(result).toEqual({
+						entities: [],
+						coverage: {
+							status: "source-limited",
+							reason: "TMDB episode credits did not include cast, guest star, and crew arrays",
+						},
+					});
+				}),
+			),
+		));
+});

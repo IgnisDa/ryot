@@ -1,0 +1,37 @@
+---
+import { Badge } from "@astrojs/starlight/components";
+
+interface Props {
+	readonly rows: readonly {
+		readonly name: string;
+		readonly docsPath: string;
+		readonly description: string;
+		readonly pro?: boolean;
+	}[];
+	readonly descriptionHeading: string;
+}
+
+const { rows, descriptionHeading } = Astro.props;
+---
+
+<table>
+	<thead>
+		<tr>
+			<th>Service</th>
+			<th>{descriptionHeading}</th>
+		</tr>
+	</thead>
+	<tbody>
+		{
+			rows.map((entry) => (
+				<tr>
+					<td>
+						<a href={entry.docsPath}>{entry.name}</a>
+						{entry.pro && <Badge text="Pro" />}
+					</td>
+					<td>{entry.description}</td>
+				</tr>
+			))
+		}
+	</tbody>
+</table>

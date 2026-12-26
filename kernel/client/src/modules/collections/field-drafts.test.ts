@@ -1,0 +1,57 @@
+import { describe, expect, it } from "bun:test";
+
+import { collectionFieldFrom, fieldDraftFrom, newFieldDraft } from "./field-drafts";
+
+describe("collection field drafts", () => {
+	it("converts drafts to fields with typed defaults and trimmed choices", () => {
+		expect(
+			collectionFieldFrom({
+				...newFieldDraft(),
+				type: "number",
+				label: " Score ",
+				description: "  ",
+				defaultValue: "4.5",
+			}),
+		).toEqual({ label: "Score", type: "number", required: false, defaultValue: 4.5 });
+		expect(
+			collectionFieldFrom({
+				...newFieldDraft(),
+				key: "mood",
+				label: "Mood",
+				type: "choice",
+				required: true,
+				defaultValue: "calm",
+				choices: " calm \n\n busy ",
+			}),
+		).toEqual({
+			key: "mood",
+			label: "Mood",
+			type: "choice",
+			required: true,
+			defaultValue: "calm",
+			choices: ["calm", "busy"],
+		});
+		expect(
+			collectionFieldFrom({
+				...newFieldDraft(),
+				label: "Done",
+				type: "boolean",
+				defaultValue: "false",
+			}),
+		).toEqual({ label: "Done", type: "boolean", required: false, defaultValue: false });
+	});
+
+	it("keeps stored defaults the editor cannot show until the field type changes", () => {
+		const draft = fieldDraftFrom({
+			key: "tags",
+			label: "Tags",
+			required: false,
+			type: "text-list",
+			defaultValue: ["a", "b"],
+		});
+		expect(collectionFieldFrom(draft).defaultValue).toEqual(["a", "b"]);
+		expect(
+			collectionFieldFrom({ ...draft, type: "text", storedDefault: undefined }).defaultValue,
+		).toBeUndefined();
+	});
+});

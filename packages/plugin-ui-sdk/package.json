@@ -1,0 +1,100 @@
+{
+	"name": "@ryot-io/plugin-ui-sdk",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/plugin-ui-sdk"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src"
+	],
+	"type": "module",
+	"exports": {
+		"./markdown": {
+			"types": "./src/markdown.tsx",
+			"default": "./src/markdown.tsx"
+		},
+		"./theme.css": "./src/theme.css",
+		"./form": {
+			"types": "./src/form.tsx",
+			"default": "./src/form.tsx"
+		},
+		"./schema-form": {
+			"types": "./src/schema-form/index.tsx",
+			"default": "./src/schema-form/index.tsx"
+		},
+		"./canvas": {
+			"types": "./src/canvas.ts",
+			"default": "./src/canvas.ts"
+		},
+		"./charts": {
+			"types": "./src/charts.tsx",
+			"default": "./src/charts.tsx"
+		},
+		"./table": {
+			"types": "./src/table.tsx",
+			"default": "./src/table.tsx"
+		},
+		"./icon": {
+			"types": "./src/icon.tsx",
+			"default": "./src/icon.tsx"
+		},
+		"./sync": {
+			"types": "./src/sync.tsx",
+			"default": "./src/sync.tsx"
+		},
+		"./datetime": {
+			"types": "./src/datetime.ts",
+			"default": "./src/datetime.ts"
+		},
+		".": {
+			"types": "./src/index.tsx",
+			"default": "./src/index.tsx"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@base-ui/react": "1.10.0",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@tanstack/charts": "1.6.1",
+		"@tanstack/react-form": "2.0.0-alpha.4",
+		"@tanstack/react-hotkeys": "1.1.0",
+		"@types/mdast": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"clsx": "catalog:",
+		"effect": "catalog:",
+		"lucide-react": "1.96.0",
+		"mdast-util-directive": "catalog:",
+		"mdast-util-from-markdown": "catalog:",
+		"micromark-extension-directive": "catalog:",
+		"motion": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"react-markdown": "10.1.0",
+		"remark-directive": "4.0.0",
+		"remark-gfm": "catalog:"
+	},
+	"devDependencies": {
+		"bun-types": "catalog:",
+		"@effect/platform-bun": "catalog:",
+		"@ryot-io/testing": "workspace:*",
+		"@testing-library/react": "catalog:",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"axe-core": "catalog:",
+		"jsdom": "catalog:"
+	}
+}

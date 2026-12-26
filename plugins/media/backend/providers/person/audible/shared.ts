@@ -1,0 +1,68 @@
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import { normalizePlainDescription } from "../../../lib/plain-description";
+import { remoteImages } from "../../../lib/remote-images";
+import { audibleFetchJson } from "../../../lib/vendors/audible";
+
+const AUTHORS_URL = "https://api.audnex.us/authors";
+
+export const search = defineProviderOperation("search", (input, host) => {
+	const params = new URLSearchParams({ region: "us", name: input.query });
+	return audibleFetchJson(
+		host,
+		`${AUTHORS_URL}?${params.toString()}`,
+		"Audnex author search request failed",
+		"Audnex",
+	).pipe(
+		Effect.map((payloadValue) => {
+			const allItems = asArray(payloadValue);
+			const totalItems = allItems.length;
+			const startIndex = (input.page - 1) * input.pageSize;
+			const endIndex = Math.min(startIndex + input.pageSize, totalItems);
+			const items = allItems.slice(startIndex, endIndex).flatMap((author) => {
+				const record = asRecord(author);
+				const externalId = stringValue(record?.["asin"]);
+				const name = stringValue(record?.["name"]);
+				if (!externalId || !name) {
+					return [];
+				}
+				return [{ externalId, title: name }];
+			});
+			return {
+				items,
+				details: { totalItems, nextPage: endIndex < totalItems ? input.page + 1 : null },
+			};
+		}),
+	);
+});
+
+export const details = defineProviderOperation("details", (input, host) => {
+	const params = new URLSearchParams({ region: "us" });
+	return audibleFetchJson(
+		host,
+		`${AUTHORS_URL}/${input.externalId}?${params.toString()}`,
+		"Audnex author details request failed",
+		"Audnex",
+	).pipe(
+		Effect.map((payloadValue) => {
+			const record = asRecord(payloadValue);
+			const name = stringValue(record?.["name"]);
+			if (!name) {
+				throw new Error("Audnex returned no author name");
+			}
+			const image = stringValue(record?.["image"]);
+			const description = normalizePlainDescription(record?.["description"]);
+			return {
+				name,
+				properties: {
+					description,
+					alternateNames: [],
+					images: remoteImages([image, "profile"]),
+					sourceUrl: `https://www.audible.com/author/${input.externalId}`,
+				},
+			};
+		}),
+	);
+});

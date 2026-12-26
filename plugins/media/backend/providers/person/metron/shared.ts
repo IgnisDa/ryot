@@ -1,0 +1,76 @@
+import { defineProviderOperation, searchPageDetails } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import { remoteImages } from "../../../lib/remote-images";
+import { normalizeRichDescription } from "../../../lib/rich-description";
+import { getIdentifier, loadMetronJson, parseMetronYear } from "../../../lib/vendors/metron";
+
+export const search = defineProviderOperation("search", (input, host) => {
+	const params = new URLSearchParams({
+		name: input.query,
+		page: String(input.page),
+		page_size: String(input.pageSize),
+	});
+	return loadMetronJson(
+		host,
+		`https://metron.cloud/api/creator/?${params.toString()}`,
+		"Metron creator search request failed",
+	).pipe(
+		Effect.map((payloadValue) => {
+			const payload = asRecord(payloadValue);
+			const count = numberValue(payload?.["count"]);
+			const totalItems = count === null ? 0 : Math.max(0, Math.trunc(count));
+			const results = payload?.["results"];
+			const items = asArray(results).flatMap((creator) => {
+				const record = asRecord(creator);
+				const externalId = getIdentifier(record?.["id"]);
+				const name = stringValue(record?.["name"]);
+				if (!externalId || !name) {
+					return [];
+				}
+				const image = stringValue(record?.["image"]);
+				const birthYear = parseMetronYear(record?.["birth"]);
+				return [
+					{
+						externalId,
+						title: name,
+						...(image === null ? {} : { imageUrl: image }),
+						...(birthYear === null ? {} : { metadata: [birthYear] as const }),
+					},
+				];
+			});
+			return { items, details: searchPageDetails(input, totalItems) };
+		}),
+	);
+});
+
+export const details = defineProviderOperation("details", (input, host) =>
+	loadMetronJson(
+		host,
+		`https://metron.cloud/api/creator/${encodeURIComponent(input.externalId)}/`,
+		"Metron creator details request failed",
+	).pipe(
+		Effect.flatMap((payloadValue) =>
+			Effect.gen(function* () {
+				const payload = asRecord(payloadValue);
+				const name = stringValue(payload?.["name"]);
+				if (!name) {
+					throw new Error("Metron creator payload is missing name");
+				}
+				const image = stringValue(payload?.["image"]);
+				return {
+					name,
+					properties: {
+						alternateNames: [],
+						images: remoteImages([image, "profile"]),
+						birthDate: stringValue(payload?.["birth"]),
+						deathDate: stringValue(payload?.["death"]),
+						sourceUrl: `https://metron.cloud/creator/${input.externalId}`,
+						description: yield* normalizeRichDescription(payload?.["desc"], "https://metron.cloud"),
+					},
+				};
+			}),
+		),
+	),
+);

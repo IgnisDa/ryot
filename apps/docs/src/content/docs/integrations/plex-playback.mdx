@@ -1,0 +1,59 @@
+---
+title: Plex playback
+description: Record the movies and episodes you watch on Plex in Ryot as you watch them, using a Plex webhook.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Plex playback records what you watch on your Plex server while you watch it. Plex tells Ryot when
+you start, pause, resume or stop a movie or episode, and Ryot updates your progress. When Plex marks
+something watched, Ryot records it as finished.
+
+This covers what you watch from now on. To bring over what you watched before, use the
+[Plex import](/importing/plex). To bring in which titles you own, use
+[Plex library](/integrations/plex-library).
+
+## Before you start
+
+- The Plex account that owns the Plex server needs an active Plex Pass.
+- Plex must have identified your movies and shows. Ryot can't record anything Plex doesn't
+  recognize.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Plex playback**.
+2. To record only your own plays, enter your Plex username under **Username**. Leave it empty to
+   record everyone who watches on the Plex server.
+3. Select **Continue**, then **Connect**.
+4. Open the new integration and copy its **Webhook URL**.
+5. In Plex, open **Settings**, then **Webhooks**. Select **Add Webhook**, paste the URL and save.
+
+</Steps>
+
+## What comes across
+
+| In Plex                               | In Ryot                                    |
+| ------------------------------------- | ------------------------------------------ |
+| Starting, pausing, resuming, stopping | Your progress through the movie or episode |
+| Plex marks it watched                 | Finished                                   |
+
+The show doesn't need to be in your library first.
+[Minimum progress and Maximum progress](/integrations/overview#common-settings) decide when progress
+is too small to keep and when it counts as finished.
+
+## If something goes wrong
+
+**Plays from other people show up.**
+Fill in **Username**. It must match your Plex username exactly.
+
+**Nothing arrives.**
+Check that the webhook is saved in Plex under the account that owns the Plex server, and that Plex
+can reach your Ryot address.
+
+**Runs fail with a lookup error.**
+Plex hasn't identified that item correctly. Fix the match in Plex.

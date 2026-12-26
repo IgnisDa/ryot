@@ -1,0 +1,140 @@
+import type { ContractRequest } from "@ryot-io/contract/client";
+import { ImportRunId } from "@ryot-io/contract/schema/brands";
+import type { RyotClientError } from "@ryot-io/plugin-client-sdk";
+import { createRyotQuery } from "@ryot-io/plugin-client-sdk/react";
+import type { Recipe } from "@ryot-io/ryotql";
+import {
+	type ImportIssuesPage,
+	importIssuesRecipe,
+	importRunRecipe,
+	manualImportRunsRecipe,
+} from "@ryot-io/ryotql-recipes/import-runs";
+import {
+	type ImportSourcesPage,
+	importSourcesRecipe,
+} from "@ryot-io/ryotql-recipes/import-sources";
+import { type PaginationError, readAllPages } from "@ryot-io/ryotql/paging";
+import { Context, Effect, Layer, Schema } from "effect";
+
+import type { KernelRyotClient } from "#/api/ryot-client";
+import {
+	defineKernelMutation,
+	defineKernelQuery,
+	type KernelOperationContext,
+	runHostGroup,
+} from "#/host-services";
+
+const IMPORT_RUNS_PAGE_SIZE = 20;
+
+export const importIssuesQuery = createRyotQuery<
+	Recipe.Arguments<typeof importIssuesRecipe> & {
+		readonly after?: string;
+		readonly limit?: number;
+	},
+	ImportIssuesPage
+>(({ input, client }) =>
+	client.data.query(
+		importIssuesRecipe,
+		{ runId: input.runId },
+		{ pages: { issues: { limit: input.limit, after: input.after } } },
+	),
+);
+
+type ImportsClient = Pick<KernelRyotClient, "data">;
+
+export class ImportsLoadError extends Schema.TaggedError<
+	ImportsLoadError,
+	{ readonly brand: unique symbol }
+>()("ImportsLoadError", { cause: Schema.Unknown, stage: Schema.Literals(["run", "runs"]) }) {}
+
+export class ImportsService extends Context.Service<ImportsService>()(
+	"@ryot-io/kernel-client/modules/imports/service/ImportsService",
+	{
+		make: Effect.sync(() => {
+			const loadRuns = Effect.fn("ImportsService.loadRuns")(function* (
+				client: ImportsClient,
+				after: string | undefined,
+			) {
+				return yield* client.data
+					.query(
+						manualImportRunsRecipe,
+						{},
+						{ pages: { importRuns: { after, limit: IMPORT_RUNS_PAGE_SIZE } } },
+					)
+					.pipe(Effect.mapError((cause) => new ImportsLoadError({ cause, stage: "runs" })));
+			});
+			const loadRun = Effect.fn("ImportsService.loadRun")(function* (
+				client: ImportsClient,
+				input: Recipe.Arguments<typeof importRunRecipe> & {
+					readonly after?: string;
+					readonly limit?: number;
+				},
+			) {
+				return yield* client.data
+					.query(importRunRecipe, { runId: input.runId })
+					.pipe(Effect.mapError((cause) => new ImportsLoadError({ cause, stage: "run" })));
+			});
+
+			return { loadRun, loadRuns };
+		}),
+	},
+) {
+	static readonly layer = Layer.effect(this, this.make);
+}
+
+export const importRunsQuery = defineKernelQuery(
+	({ input, client, hostServices }: KernelOperationContext<string | undefined>) =>
+		hostServices.runtime.runSync(ImportsService).loadRuns(client, input),
+);
+
+export const importRunQuery = defineKernelQuery(
+	({
+		input,
+		client,
+		hostServices,
+	}: KernelOperationContext<
+		Recipe.Arguments<typeof importRunRecipe> & { readonly after?: string; readonly limit?: number }
+	>) => hostServices.runtime.runSync(ImportsService).loadRun(client, input),
+);
+
+export const importSourcesQuery = createRyotQuery<
+	void,
+	readonly ImportSourceItem[],
+	RyotClientError | PaginationError
+>(({ client }) =>
+	Effect.gen(function* () {
+		const { items } = yield* readAllPages((after) =>
+			client.data.query(importSourcesRecipe, {}, { pages: { sources: { after } } }),
+		);
+		return items.map(({ id: _id, exportHelp, ...source }) =>
+			exportHelp === null ? source : Object.assign(source, { exportHelp }),
+		);
+	}),
+);
+
+export type ImportSourceItem = Omit<ImportSourcesPage["items"][number], "id" | "exportHelp"> & {
+	readonly exportHelp?: NonNullable<ImportSourcesPage["items"][number]["exportHelp"]>;
+};
+
+type CreateRunPayload = ContractRequest<"imports", "createRun">["payload"];
+
+export const createImportRunMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<CreateRunPayload>) =>
+		runHostGroup(hostServices, "imports", (group) => group.createRun({ payload: input })).pipe(
+			Effect.tap(() => client.mutationCompleted.refresh),
+		),
+);
+
+export const deleteImportRunMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
+		runHostGroup(hostServices, "imports", (group) =>
+			group.deleteRun({ params: { runId: ImportRunId.make(input) } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+);
+
+export const cancelImportRunMutation = defineKernelMutation(
+	({ input, client, hostServices }: KernelOperationContext<string>) =>
+		runHostGroup(hostServices, "imports", (group) =>
+			group.cancelRun({ params: { runId: ImportRunId.make(input) } }),
+		).pipe(Effect.tap(() => client.mutationCompleted.refresh)),
+);

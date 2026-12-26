@@ -1,0 +1,110 @@
+---
+title: Media history (JSON)
+description: Write movie, show and podcast history and reviews in a simple JSON format and import it into Ryot.
+sidebar:
+  order: 90
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Media history is a simple file format for adding watch history and reviews to Ryot. Use it if
+another tool can write it, if you write a small script to move your data from an app Ryot doesn't
+import from, or to add history by hand.
+
+## Before you start
+
+- You need the ID of each title on the site Ryot looks it up on, such as the number in a TMDB
+  address.
+- That site must be set up on your server. For TMDB, see
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Import a file
+
+<Steps>
+
+1. Save your history as a `.json` file in the [format below](#format).
+2. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **Media history (JSON)**.
+3. Upload the file under **Media history file**, select **Continue**, then **Start import**.
+
+</Steps>
+
+## Format
+
+The file is a JSON array with one entry per title:
+
+| Field              | Meaning                                                  |
+| ------------------ | -------------------------------------------------------- |
+| `title`            | The title's name. It is only used in the import report.  |
+| `entitySchemaSlug` | The kind of media, such as `show`, `movie` or `podcast`. |
+| `providerSlug`     | The provider that knows the title, such as `show.tmdb`.  |
+| `externalId`       | The title's ID at that provider.                         |
+| `events`           | The history to add to the title, in any order.           |
+
+Each event has:
+
+| Field             | Meaning                                                                    |
+| ----------------- | -------------------------------------------------------------------------- |
+| `eventSchemaSlug` | What happened, such as `progress`, `complete` or `review`.                 |
+| `occurredAt`      | When it happened, as a UTC timestamp such as `2024-01-02T20:30:00Z`.       |
+| `episode`         | Optional. The episode or season of a show or podcast the event belongs to. |
+| `properties`      | The event's details, using the same fields as history you record in Ryot.  |
+
+An `episode` takes one of these forms:
+
+- `{ "type": "show", "seasonNumber": 1, "episodeNumber": 2 }` for a show episode
+- `{ "type": "show-season", "seasonNumber": 1 }` for a review of a whole season
+- `{ "type": "podcast", "episodeNumber": 12 }` for a podcast episode by number
+- `{ "type": "podcast-title", "episodeTitle": "Pilot" }` for a podcast episode by title
+
+Common `properties` are:
+
+- `progressPercent`: how far through you are, from 0 to 100.
+- `position`: the exact place you're at instead, such as `{ "unit": "pages", "position": 120 }`. The
+  unit is `pages`, `minutes`, `episodes`, `chapters` or `volumes`.
+- `startedOn`: when you started.
+- `timeSpent`: how long you spent, in minutes.
+- `consumedOn`: a list of where you watched or listened, such as `["Plex"]`.
+- `platform`: the hardware a game was played on, such as `"PlayStation 5"`.
+- `completionExtent`: how much of a game a completion finished: `mainStory`, `mainAndExtras` or
+  `completionist`.
+- `calendarDate`: the day, when you know the day but not the time. Set `occurredAt` to midnight UTC
+  of that day; something you finished then counts as finished at the end of the day.
+- `dateUnknown`: `true` when you do not know the date at all.
+- `rating` (0 to 100), `text` and `isSpoiler`: for reviews.
+- `sourceRun`: any text. Events of one title that share it belong to the same viewing.
+
+```json title="history.json"
+[
+  {
+    "title": "Example Show",
+    "entitySchemaSlug": "show",
+    "providerSlug": "show.tmdb",
+    "externalId": "1399",
+    "events": [
+      {
+        "eventSchemaSlug": "complete",
+        "occurredAt": "2024-01-02T20:30:00Z",
+        "episode": { "type": "show", "seasonNumber": 1, "episodeNumber": 2 },
+        "properties": { "consumedOn": ["Plex"] }
+      },
+      {
+        "eventSchemaSlug": "review",
+        "occurredAt": "2024-01-03T09:00:00Z",
+        "episode": { "type": "show-season", "seasonNumber": 1 },
+        "properties": { "rating": 80, "text": "A strong first season." }
+      }
+    ]
+  }
+]
+```
+
+## What happens on import
+
+- An event that doesn't fit is listed in the import report, and the rest of the title still
+  imports.
+- An event for an episode or season the title doesn't have is listed in the import report.
+- Importing the same file again adds the same history again.
+
+For anything beyond media history, such as other apps' records or relationships, use the general
+[Data import](/importing/data-json) format.

@@ -1,0 +1,95 @@
+---
+title: Body measurements
+description: Track body weight, body fat, waist size or any other number over time, with charts and pinned metrics.
+sidebar:
+  order: 6
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Measurements let you follow any number about your body over time, such as weight, body fat, waist
+size or resting heart rate. Each thing you measure is a **metric**. Open **Measurements** in the
+sidebar to see them all.
+
+## Add a metric
+
+You start with one metric, **Weight** in kilograms.
+
+<Steps>
+
+1. Open **Measurements** and select **Add metric**.
+2. Enter a **Name**, such as "Weight" or "Resting heart rate".
+3. Enter a **Unit**, such as "bpm", if it has one.
+4. Select **Add metric**.
+
+</Steps>
+
+Some common names always use the same unit, so they match [OpenScale](/importing/open-scale)
+imports: Weight, Bone and LBM use kg, Waist and Hip use cm, Fat, Water and Muscle use %, and BMI
+uses kg/m².
+
+## Log a measurement
+
+<Steps>
+
+1. Select **Log measurement**, on **Measurements** or under **Pinned measurements** on the Fitness
+   home page.
+2. Check the **Date and time**.
+3. Enter a value for each metric you measured. Use **Add metric value** to add more. Leave out any
+   you didn't measure.
+4. Add a note if you like, then save.
+
+</Steps>
+
+Values you enter together are saved as one measurement, with the same date and note.
+
+You can also log a measurement during a workout from the workout's menu. It's saved right away and
+kept even if you throw the workout away.
+
+## See your trends
+
+Select a metric to chart it over **1M**, **3M**, **1Y** or **All**. The line shows the overall
+trend, and the dots show your average for each day or week. Use **Compare with** to add a second
+metric to the chart.
+
+Everything except the longer ranges is free. **3M**, **1Y** and **All** need
+[Ryot Pro](/self-hosting/pro-key).
+
+The table of metrics shows each one's **Latest** value, how much it changed over the range and when
+you last logged it. Sort it **A–Z**, by **Recent** or by **Most changed**.
+
+## Pin your favorite metrics
+
+Select the star next to a metric to pin it. Pinned metrics appear at the top of the page and under
+**Pinned measurements** on the Fitness home page. You can pin up to three. Your first two metrics
+are pinned for you.
+
+## Change or delete a metric
+
+Open a metric's menu on **Measurements** to rename it, change its unit or delete it. Deleting a metric
+also deletes all its readings, and you can't undo it.
+
+## Edit or delete a measurement
+
+**Readings** on **Measurements** lists all your measurements, newest first. Open a measurement's
+menu to:
+
+- **Edit measurement**: change its time, values or note. Clearing a value removes it.
+- **Delete measurement**: delete it and all its values for good.
+
+## Import your history
+
+You can import measurements from an OpenScale export. See [OpenScale](/importing/open-scale). Ryot
+creates any metrics you don't have yet.
+
+## If something goes wrong
+
+**"This metric already exists. Choose a different name."**
+You already have a metric with that name, perhaps with different spacing or punctuation. Use that
+one.
+
+**"Only 3 metrics can be pinned. Unpin one first."**
+Remove the star from another metric, then pin this one.
+
+**The chart has gaps.**
+Days or weeks without a measurement are left empty, and the line starts again after a gap.

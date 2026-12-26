@@ -1,0 +1,72 @@
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asArray, asRecord, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import { normalizeRichDescription } from "../../../lib/rich-description";
+import {
+	getKeySegment,
+	loadOpenLibraryJson,
+	parseDescription,
+} from "../../../lib/vendors/openlibrary";
+
+const trimmedOrNull = (value: unknown) => (typeof value === "string" ? value.trim() : null);
+
+export const details = defineProviderOperation("details", (input, host) => {
+	const requestedIdentifier = getKeySegment(input.externalId);
+	if (!requestedIdentifier) {
+		throw new Error("externalId is required");
+	}
+	return loadOpenLibraryJson(
+		host,
+		`https://openlibrary.org/authors/${requestedIdentifier}.json`,
+		"OpenLibrary author",
+	).pipe(
+		Effect.flatMap((payloadValue) =>
+			Effect.gen(function* () {
+				const authorPayload = asRecord(payloadValue);
+				const name = stringValue(authorPayload?.["name"]);
+				if (!name) {
+					throw new Error("OpenLibrary author payload is missing name");
+				}
+
+				const alternateNames: string[] = [];
+				const addAlternateName = (value: unknown) => {
+					if (typeof value !== "string") {
+						return;
+					}
+					const trimmed = value.trim();
+					if (trimmed && !alternateNames.includes(trimmed)) {
+						alternateNames.push(trimmed);
+					}
+				};
+				addAlternateName(authorPayload?.["personal_name"]);
+				const alternateNamesValue = authorPayload?.["alternate_names"];
+				for (const alternateName of Array.isArray(alternateNamesValue) ? alternateNamesValue : []) {
+					addAlternateName(alternateName);
+				}
+
+				const links = authorPayload?.["links"];
+				const website =
+					asArray(links)
+						.map((link) => stringValue(asRecord(link)?.["url"]))
+						.find((url) => url) ?? null;
+
+				return {
+					name,
+					properties: {
+						website,
+						images: [],
+						alternateNames,
+						birthDate: trimmedOrNull(authorPayload?.["birth_date"]),
+						deathDate: trimmedOrNull(authorPayload?.["death_date"]),
+						sourceUrl: `https://openlibrary.org/authors/${requestedIdentifier}`,
+						description: yield* normalizeRichDescription(
+							parseDescription(authorPayload?.["bio"]),
+							"https://openlibrary.org",
+						),
+					},
+				};
+			}),
+		),
+	);
+});

@@ -1,0 +1,33 @@
+import type { ServerOrigin } from "#/api/origin";
+import { type SafeRedirect, sanitizeRedirect } from "#/modules/server/redirect";
+
+type OnboardingCompletionDecision = Exclude<OnboardingGateDecision, { action: "stay" }>;
+
+type OnboardingGateDecision =
+	| { readonly to: SafeRedirect; readonly action: "enter-instance-admin" }
+	| { readonly action: "stay"; readonly redirectTo: undefined | SafeRedirect }
+	| {
+			readonly to: "/auth";
+			readonly action: "start-oauth";
+			readonly redirectTo: undefined | SafeRedirect;
+	  };
+
+export function decideOnboardingGate(
+	isNative: boolean,
+	server: null | ServerOrigin,
+	redirectIntent: unknown,
+): OnboardingGateDecision {
+	return isNative && server === null
+		? { action: "stay", redirectTo: sanitizeRedirect(redirectIntent) }
+		: decideOnboardingCompletion(redirectIntent);
+}
+
+export function decideOnboardingCompletion(redirectIntent: unknown): OnboardingCompletionDecision {
+	const redirectTo = sanitizeRedirect(redirectIntent);
+	const pathname = redirectTo && new URL(redirectTo, "https://ryot.invalid").pathname;
+	return redirectTo !== undefined &&
+		pathname !== undefined &&
+		/^\/instance-admin(?:\/|$)/.test(pathname)
+		? { to: redirectTo, action: "enter-instance-admin" }
+		: { redirectTo, to: "/auth", action: "start-oauth" };
+}

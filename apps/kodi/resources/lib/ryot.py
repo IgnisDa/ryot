@@ -1,9 +1,6 @@
-import os
-from pathlib import Path
-from datetime import date
 import urllib.request
 import json
-from typing import Literal, Optional
+from typing import Optional
 
 class Ryot:
     def __init__(self, url: str) -> None:

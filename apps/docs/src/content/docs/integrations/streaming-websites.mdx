@@ -1,0 +1,96 @@
+---
+title: Streaming websites
+description: Record movies and shows you watch on streaming websites in Ryot, using the Ryot browser extension.
+sidebar:
+  badge:
+    text: Pro
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+When you watch a movie or episode on a streaming website, the Ryot browser extension tells Ryot,
+which works out what it is and records your progress as you watch. This integration needs
+[Ryot Pro](/self-hosting/pro-key).
+
+<Aside type="caution" title="Beta">
+  Every website is different, so Ryot can't recognize everything. Tell us about sites where it fails
+  on [GitHub](https://github.com/ignisda/ryot/issues).
+</Aside>
+
+## Before you start
+
+- You need Chrome, Edge, Brave or a similar browser, or Firefox.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Streaming websites**.
+2. Select **Continue**, then **Connect**.
+3. From the latest [Ryot release on GitHub](https://github.com/ignisda/ryot/releases), download the
+   extension file whose name ends in `-chrome.zip` or `-firefox.zip`.
+4. Install it:
+   - **Chrome, Edge or Brave:** unzip the file. Open `chrome://extensions`, turn on
+     **Developer mode**, select **Load unpacked** and choose the unzipped folder.
+   - **Firefox:** open `about:debugging`, select **This Firefox**, then **Load Temporary Add-on**,
+     and choose the ZIP file. Firefox removes it when it restarts, so repeat this after each
+     restart.
+5. Open the extension from your browser's toolbar and select **Set up**. Enter your server's address,
+   select **Connect**, then sign in and approve the request.
+6. Under **Streaming websites**, select **Allow**. Your browser asks whether the extension may read
+   websites; accept.
+
+</Steps>
+
+Repeat steps 3 to 6 in every browser you want to use.
+
+Start a video. The extension's popup shows "Recording" and the title once Ryot recognizes what
+you're watching.
+
+## What comes across
+
+- Your progress through movies and episodes Ryot recognizes: when a video starts, pauses or
+  finishes, and every minute in between.
+- Videos shorter than 10 minutes, such as trailers and clips, are ignored.
+- YouTube is left out. Connect [YouTube](/integrations/youtube) to record what you watch there.
+- Where you watched: the name of a well-known service, such as Netflix, or the website's address.
+
+To recognize a video, Ryot receives the website's name and the page's title, headings and the
+description it publishes for search engines. It never receives the full address, and private windows
+are never recorded.
+
+## Leave websites out
+
+On the website, open the extension's popup and select **Exclude site**. To see or change the whole
+list, open the integration in Ryot and edit **Excluded sites**.
+
+## Stop
+
+- **Pause for a while:** turn on **Pause in this browser** in the popup.
+- **Disconnect one browser:** select **Manage** in the popup, then **Sign out**.
+- **Disconnect every browser:** in Ryot, open **Settings**, then **Connected apps and keys**, and select **Revoke access**
+  next to **Ryot browser extension**.
+
+## If something goes wrong
+
+**The popup says "Couldn't tell what this page shows, so nothing is recorded."**
+Ryot couldn't tell which movie or episode this is. For a show, the page has to say which season and
+episode is playing.
+
+**The popup stays on "No video playing on this page."**
+The extension hasn't found a video on the page, or the video is shorter than 10 minutes.
+
+**"Can't reach your server"**
+What you watch is kept in the browser for up to a week and sent once your server is back.
+
+**"Extension update needed"**
+Your server runs a newer Ryot than this extension supports. Install the extension from the latest
+[Ryot release on GitHub](https://github.com/ignisda/ryot/releases), as in [Set it up](#set-it-up).
+
+**"Server update needed"**
+The extension is newer than your server, and tells you which Ryot version it needs. Upgrade the
+server (see [Upgrading](/self-hosting/upgrading)), or install the extension from the release that
+matches your server.

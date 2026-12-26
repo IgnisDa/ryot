@@ -1,0 +1,125 @@
+---
+title: Your media library
+description: Find titles in your library, track owned copies, see what is coming up, remove or merge titles, and change Media settings.
+sidebar:
+  label: Your library
+  order: 5
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Your Media library holds every title you've chosen to track. Only you can see it, and it feeds your
+pages, Home, calendar and stats.
+
+## What's in your library
+
+A title joins your library when you add it, log something for it, import it, record a copy you own,
+or start monitoring it.
+
+Titles you only come across, such as a recommendation or a movie in an actor's credits, aren't in
+your library until you add them. Wherever Ryot lists titles, the ones in your library have a small
+check mark.
+
+## Find titles
+
+Each type has a page, such as **Movies**, **Shows** or **Books**, plus pages for series and
+franchises, **People** and **Companies**. Useful filters include:
+
+- **Status**, such as **Backlog**, **In progress**, **On hold** or **Completed**.
+- **Your rating**, **Public rating**, **Times completed** and **Last completed**.
+- **Date added to library** and **Activity** (when you last did something with it).
+- **Monitored** and **Owned**.
+- **Genres**, and **Details from**, the source a title's details came from.
+
+See [Views](/concepts/views) for how search, filters and layouts work, and
+[Collections](/concepts/collections) to make your own lists, such as comfort movies.
+
+## Track owned copies
+
+Record the DVDs, Blu-rays, digital purchases and other copies you own.
+
+<Steps>
+
+1. Open the title, or an episode, then open its **⋯** menu and select **Owned copies**.
+2. Select **Add copy**.
+3. Fill in what you know, such as **Format**, **Resolution**, **HDR** or **Audio codec**. Every
+   field is optional.
+4. Save.
+
+</Steps>
+
+A title with at least one copy counts as **Owned** in filters. Deleting the last copy keeps the
+title in your library with its history.
+
+Some integrations can record copies for you: [Plex library](/integrations/plex-library),
+[Jellyfin library](/integrations/jellyfin-library), [Emby library](/integrations/emby-library),
+[Komga](/integrations/komga) and [Audiobookshelf](/integrations/audiobookshelf). Those copies are
+marked **Synced**, and the integration keeps them up to date, so you can't edit them yourself.
+
+## See what's coming up
+
+- **Upcoming** on the Media home page lists new episodes of shows and podcasts you're watching or
+  caught up on, upcoming anime episodes, and release dates of titles you
+  [monitor](/media/monitoring).
+- The [Calendar](/concepts/calendar) shows episodes and release dates for titles in your library, except
+  videos.
+
+Titles without a known date don't appear. For a one-time reminder about a title, choose
+**Reminders** from its **⋯** menu; see [Reminders](/concepts/reminders).
+
+## Change several titles at once
+
+Open the **⋯** menu of a page such as **Movies**, choose **Select** and tick the titles. The bar at the
+bottom can add them to a collection, add them to your backlog, mark them finished or remove them from
+your library.
+
+## Remove a title or merge duplicates
+
+Open the title and use its **⋯** menu:
+
+- **Delete your data…** deletes everything you recorded for the title, its seasons and episodes:
+  history, reviews, owned copies and monitoring. It also takes the title out of your collections.
+  The title's details stay in Ryot. You can't undo this.
+- **Merge your data into…** moves everything you recorded to another title of the same type, such as
+  when you added the same movie twice from two different sources. Episodes are paired by season and
+  episode number. If some can't be paired, nothing is merged.
+- **Delete title…** deletes a title you created yourself, with its seasons, episodes and everything
+  you recorded for it. You can't undo this.
+
+An import or integration can add a removed title back the next time it runs.
+
+## Media settings
+
+Open **Settings**, then **Plugins**, and choose **Preferences** under **Media**:
+
+| Setting                                          | What it does                                                                                          |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| **Show adult titles**                            | Includes sexually explicit titles in search results. Off by default. The mobile apps never show them. |
+| **Upcoming days ahead**                          | How far ahead **Upcoming** looks, from 1 to 365 days. Default: 14.                                    |
+| **One upcoming entry per title**                 | Shows only the next episode or release of each title in **Upcoming**. On by default.                  |
+| **Viewing country**                              | Which country's services appear under **Where to watch**. Default: **Automatic (browser region)**.    |
+| **Book sources**, **Movie sources** and the rest | The places Ryot suggests when you log something, one list for each type.                              |
+| **Video game stores and formats**                | The stores and formats suggested for games.                                                           |
+| **Video game platforms**                         | The platforms suggested for games.                                                                    |
+
+Ryot also adds new places to these lists when you type them while logging.
+
+Titles and descriptions appear in your language when there's a translation. Change your language
+in [Preferences](/concepts/preferences).
+
+## If something goes wrong
+
+**"Where to watch" is missing.**
+It only appears for movies and shows, and only when there are services for your
+**Viewing country**. Pick your country in Media settings if the automatic choice is wrong.
+
+**A title has no trailers.**
+Trailers appear for movies, shows, anime and video games when the source of the details lists one on
+YouTube. If you added the title a while ago, open it and select **Refresh details**.
+
+**A title I removed came back.**
+An import or integration added it again. Pause that integration, or remove the title from the other
+app, then remove it here.
+
+**"Some episodes or seasons don't match. Refresh both titles and try again."**
+Open both titles, select **Refresh details**, and try the merge again.

@@ -1,0 +1,112 @@
+import { Schema } from "effect";
+
+import { strictStruct } from "../../schema/utils";
+import { BrowserAccess } from "../browser-sources/schemas";
+import { integrationLots } from "../integrations/types";
+import { SANDBOX_HOST_CAPABILITIES } from "../scripts/wire";
+import { AuthoredSchemaText, ManifestText } from "./manifest-text";
+import { PluginClientCapability } from "./manifest/client";
+import { PluginPackageReference } from "./references";
+
+export const PLUGIN_ACTIVATION_REVIEW_LIMITS = { changes: 5_000 } as const;
+
+const change = <const Kind extends string, Fields extends Schema.Struct.Fields>(
+	kind: Kind,
+	fields: Fields,
+) => strictStruct({ kind: Schema.Literal(kind), ...fields });
+
+const EnteredServerSource = Schema.Union([
+	strictStruct({ kind: Schema.Literal("config") }),
+	strictStruct({ name: ManifestText, kind: Schema.Literal("import-source") }),
+	strictStruct({ name: ManifestText, kind: Schema.Literal("integration") }),
+]);
+
+const LifecycleOperation = Schema.Literals(["create", "delete", "update"]);
+
+const PluginReactionTarget = Schema.Union([
+	strictStruct({
+		entity: AuthoredSchemaText,
+		operation: LifecycleOperation,
+		resource: Schema.Literal("entity"),
+	}),
+	strictStruct({
+		event: AuthoredSchemaText,
+		entity: AuthoredSchemaText,
+		operation: LifecycleOperation,
+		resource: Schema.Literal("event"),
+	}),
+	strictStruct({
+		operation: LifecycleOperation,
+		relationship: AuthoredSchemaText,
+		resource: Schema.Literal("relationship"),
+	}),
+	strictStruct({ entity: ManifestText, resource: Schema.Literal("provider-entity-import") }),
+	strictStruct({ signal: ManifestText, resource: Schema.Literal("signal") }),
+	strictStruct({
+		operation: LifecycleOperation,
+		dependency: PluginPackageReference,
+		resource: Schema.Literal("dependency"),
+		type: Schema.Literals(["entity", "event", "relationship"]),
+	}),
+]);
+
+/**
+ * One way a candidate revision can do more than the active one. Changes name what they affect with
+ * the candidate's manifest text, or authored descriptions and titles, never with slugs.
+ */
+export const PluginAuthorityChange = Schema.Union([
+	change("site", { origin: Schema.String }),
+	change("entered-server", { source: EnteredServerSource }),
+	change("oauth-provider", {
+		name: ManifestText,
+		sites: Schema.Array(Schema.String),
+		scopes: Schema.Array(Schema.String),
+	}),
+	change("oauth-access", {
+		name: ManifestText,
+		sites: Schema.Array(Schema.String),
+		scopes: Schema.Array(Schema.String),
+	}),
+	change("schedule", { description: Schema.String }),
+	change("infrequent-schedule", {}),
+	change("signal-schedule", { signal: ManifestText }),
+	change("reaction", { target: PluginReactionTarget, stage: Schema.Literals(["before", "after"]) }),
+	change("fold-input", {
+		subject: Schema.Union([
+			strictStruct({ entity: AuthoredSchemaText }),
+			strictStruct({ dependency: PluginPackageReference }),
+		]),
+	}),
+	change("operation", { title: Schema.String }),
+	change("membership-join", {
+		target: ManifestText,
+		join: Schema.Literals(["events", "provider-import", "collection-add"]),
+	}),
+	change("membership-create", { target: ManifestText, entity: ManifestText }),
+	change("entity-type", { name: ManifestText }),
+	change("event-type", { name: ManifestText, entity: ManifestText }),
+	change("relationship-type", { name: ManifestText }),
+	change("signal-type", { name: ManifestText }),
+	change("provider", { name: ManifestText }),
+	change("import-source", { name: ManifestText }),
+	change("integration", { name: ManifestText, lot: Schema.Literals(integrationLots) }),
+	change("browser-source", { ...BrowserAccess.fields, name: ManifestText }),
+	change("bootstrap", { description: Schema.String }),
+	change("plugin-dependency", { reference: PluginPackageReference }),
+	change("plugin-export", { reference: PluginPackageReference }),
+	change("client-capability", { capability: PluginClientCapability }),
+	change("capability", { capability: Schema.Literals([...SANDBOX_HOST_CAPABILITIES]) }),
+]);
+
+export type PluginAuthorityChange = typeof PluginAuthorityChange.Type;
+
+/** What submitted the candidate revision an activation waits on. */
+export const PluginActivationSource = Schema.Literals([
+	"push",
+	"install",
+	"update",
+	"rebuild",
+	"draft",
+]);
+
+export type PluginActivationSource = typeof PluginActivationSource.Type;

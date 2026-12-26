@@ -1,0 +1,48 @@
+---
+title: AniList
+description: Import your AniList anime and manga lists, progress, scores, reviews, favorites and custom lists from a GDPR data download.
+sidebar:
+  order: 10
+---
+
+import { Aside, Steps } from "@astrojs/starlight/components";
+
+Bring over your AniList anime and manga lists: each entry's status, how far you got, your score and
+notes, your reviews, your favorites and your custom lists. AniList's download doesn't include when
+you watched each episode, so Ryot records where you are now, not each step along the way.
+
+<Aside type="tip">
+  To keep Ryot in step with AniList from now on, also set up the [AniList
+  integration](/integrations/anilist). It doesn't bring over scores, notes or custom lists, so run
+  this import first.
+</Aside>
+
+## Before you start
+
+Find out which time zone your AniList account uses, so dates come across correctly.
+
+## Import your lists
+
+<Steps>
+
+1. Sign in to AniList and open your [account settings](https://anilist.co/settings/account).
+2. Under **GDPR Data Download**, select **Download** and save the file.
+3. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **AniList**.
+4. Upload the file under **AniList export** and pick your **Time zone**.
+5. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What comes across
+
+| In AniList                                             | In Ryot                                           |
+| ------------------------------------------------------ | ------------------------------------------------- |
+| Episode, chapter and volume progress                   | How far you are in each anime or manga            |
+| Watching/Reading, Completed, Planning, Paused, Dropped | In progress, Completed, Backlog, On hold, Dropped |
+| Score and notes                                        | A review                                          |
+| Written reviews                                        | Reviews, with the summary above the text          |
+| Favorites                                              | A **Favorite** collection                         |
+| Custom lists                                           | Collections with the same names                   |
+
+Completed entries come across without a finish date, because AniList doesn't include it.

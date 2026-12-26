@@ -1,0 +1,352 @@
+import { afterEach, describe, expect } from "bun:test";
+
+import {
+	createTestRyotClock,
+	disposePluginBridges,
+	mountPluginPage,
+	pluginContributor,
+	routeLocation,
+	savedViewPageContext,
+} from "@ryot-io/plugin-client-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { PluginId, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { fireEvent, screen, waitFor, within } from "@testing-library/dom";
+import { it } from "@voila.dev/effect-bun-test";
+import { act, type ComponentType, useState } from "react";
+
+import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
+import { rankingResponse } from "../../tests/client/analytics-fixtures";
+import { fitnessCatalogs } from "../../tests/client/test-text";
+import { AnalyticsRankings } from "./rankings";
+import type { AnalyticsScope, WorkoutDrillRequest } from "./reporting-model";
+
+afterEach(disposePluginBridges);
+
+const selection = {
+	grouping: "day",
+	comparison: "none",
+	range: { days: 7, kind: "rolling" },
+} as const;
+
+const makeScope = (
+	owner = "fitness-owner",
+	timeZone = TimeZone.make("America/New_York"),
+	selected: AnalyticsScope["selection"] = selection,
+): AnalyticsScope => ({
+	timeZone,
+	selection: selected,
+	reference: { kind: "local", pluginId: PluginId.make(owner) },
+});
+
+const documentText = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+const itemAt = <Item,>(items: readonly Item[], index: number): Item => {
+	const item = items[index];
+	if (item === undefined) {
+		throw new Error(`Expected an item at index ${index}`);
+	}
+	return item;
+};
+const targetTable = () => screen.getByRole("list", { name: "Muscle rankings" });
+
+const rankingRow = (
+	id: string,
+	name: string,
+	weightedSets: null | number,
+	sets = 0,
+	exerciseOccurrences = 0,
+	workouts = 0,
+) => ({ id, name, sets, workouts, weightedSets, exerciseOccurrences });
+const mountPage = (clock: ReturnType<typeof createTestRyotClock>, Component: ComponentType) =>
+	mountPluginPage(Component, {
+		catalogs: fitnessCatalogs,
+		bootstrap: clock.bootstrap,
+		location: routeLocation("/v/analytics"),
+		queryExecution: () => ({
+			weekStart: 1,
+			now: clock.now(),
+			timeZone: TimeZone.make("America/New_York"),
+		}),
+		page: {
+			...savedViewPageContext({
+				settings: {},
+				savedViewId: "analytics",
+				rendererName: "analytics",
+				view: { icon: "chart", name: "Analytics" },
+			}),
+			contributors: [
+				pluginContributor({
+					name: "Fitness",
+					pluginId: "fitness-owner",
+					packageId: PLUGIN_PACKAGE_ID,
+				}),
+			],
+		},
+	});
+
+const mountRankings = (
+	clock: ReturnType<typeof createTestRyotClock>,
+	scope: AnalyticsScope,
+	onOpenWorkouts: (request: WorkoutDrillRequest) => void = () => {},
+) =>
+	mountPage(clock, () => (
+		<AnalyticsRankings scope={scope} compact={false} onOpenWorkouts={onOpenWorkouts} />
+	));
+
+describe("Fitness analytics rankings", () => {
+	it.live(
+		"keeps zero-activity roots and omits nullable weighted values from bars",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				const page = mountRankings(clock, makeScope());
+				try {
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(1)),
+					);
+					page.replyQuery(itemAt(page.queryRequests("targets"), 0).requestId, {
+						outcome: "success",
+						response: rankingResponse(null, [
+							rankingRow("target-empty", "No activity root", null),
+							rankingRow("target-zero", "Known zero", 0),
+						]),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(screen.getByText("2 muscles")).toBeDefined()),
+					);
+					const table = screen.getByRole("list", { name: "Muscle rankings" });
+					expect(within(table).getByText("No activity root")).toBeDefined();
+					expect(within(table).getByText("Known zero")).toBeDefined();
+					expect(within(table).getByText("Unknown")).toBeDefined();
+					const ranked = within(table).getAllByRole("listitem");
+					expect(ranked).toHaveLength(2);
+					expect(ranked[0]?.textContent).toContain("Known zero");
+					expect(ranked[1]?.textContent).toContain("No activity root");
+				} finally {
+					page.dispose();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"loads more than 100 root rows through the next cursor",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				const page = mountRankings(clock, makeScope());
+				try {
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(1)),
+					);
+					const firstPage = itemAt(page.queryRequests("targets"), 0);
+					page.replyQuery(firstPage.requestId, {
+						outcome: "success",
+						response: rankingResponse(
+							"target-cursor-1",
+							Array.from({ length: 100 }, (_, index) =>
+								rankingRow(`target-${index + 1}`, `Target ${index + 1}`, index),
+							),
+						),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(screen.getByText("100+ muscles")).toBeDefined()),
+					);
+					act(() => {
+						fireEvent.click(screen.getByRole("button", { name: "Show more muscles" }));
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(2)),
+					);
+					const continuation = itemAt(page.queryRequests("targets"), 1);
+					expect(yield* documentText(bindTestRequest(continuation.request))).toContain(
+						"target-cursor-1",
+					);
+					page.replyQuery(continuation.requestId, {
+						outcome: "success",
+						response: rankingResponse(null, [rankingRow("target-101", "Target 101", 101)]),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(screen.getByText("101 muscles")).toBeDefined()),
+					);
+					expect(screen.getByText("Target 101")).toBeDefined();
+					expect(page.queryRequests("targets")).toHaveLength(2);
+				} finally {
+					page.dispose();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"opens row workouts with its filter, stable selection and displayed period caption",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				yield* Effect.promise(() => clock.setTime(Date.parse("2026-11-01T18:00:00Z")));
+				const opened: WorkoutDrillRequest[] = [];
+				const page = mountRankings(clock, makeScope(), (request) => opened.push(request));
+				try {
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(1)),
+					);
+					const request = itemAt(page.queryRequests("targets"), 0);
+					expect(yield* documentText(bindTestRequest(request.request))).toContain("fitness-owner");
+					expect(request.request.arguments).toMatchObject({ range: "rolling-7" });
+					page.replyQuery(request.requestId, {
+						outcome: "success",
+						response: rankingResponse(null, [rankingRow("target-back", "Upper back", 2, 4, 3, 2)]),
+					});
+					const buttonName = /^Upper back/;
+					yield* Effect.promise(() =>
+						waitFor(() => expect(screen.getByRole("button", { name: buttonName })).toBeDefined()),
+					);
+					act(() => {
+						fireEvent.click(screen.getByRole("button", { name: buttonName }));
+					});
+					expect(opened).toEqual([
+						{
+							title: "Upper back",
+							periodCaption: "Oct 26 – Nov 1, 2026",
+							filter: { kind: "targets", id: "target-back" },
+							selection: {
+								grouping: "day",
+								comparison: "none",
+								range: { kind: "custom", endDate: "2026-11-01", startDate: "2026-10-26" },
+							},
+						},
+					]);
+				} finally {
+					page.dispose();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"retains loaded rows after an append failure and retries the same cursor",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				const page = mountRankings(clock, makeScope());
+				try {
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(1)),
+					);
+					page.replyQuery(itemAt(page.queryRequests("targets"), 0).requestId, {
+						outcome: "success",
+						response: rankingResponse("retry-cursor", [rankingRow("kept", "Retained target", 1)]),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(within(targetTable()).getByText("Retained target")).toBeDefined()),
+					);
+					act(() => {
+						fireEvent.click(screen.getByRole("button", { name: "Show more muscles" }));
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(2)),
+					);
+					const append = itemAt(page.queryRequests("targets"), 1);
+					page.replyQuery(append.requestId, { outcome: "failure", reason: "query-failed" });
+					yield* Effect.promise(() =>
+						waitFor(() => expect(screen.getByText("Couldn't load more muscles.")).toBeDefined()),
+					);
+					expect(within(targetTable()).getByText("Retained target")).toBeDefined();
+					act(() => {
+						fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(3)),
+					);
+					const retry = itemAt(page.queryRequests("targets"), 2);
+					expect(yield* documentText(bindTestRequest(retry.request))).toContain("retry-cursor");
+					page.replyQuery(retry.requestId, {
+						outcome: "success",
+						response: rankingResponse(null, [rankingRow("later", "Later target", 2)]),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(within(targetTable()).getByText("Later target")).toBeDefined()),
+					);
+					expect(within(targetTable()).getByText("Retained target")).toBeDefined();
+				} finally {
+					page.dispose();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"resets on scope changes and ignores late pages from the previous owner",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				const initialScope = makeScope();
+				function ScopeProbe() {
+					const [scope, setScope] = useState(initialScope);
+					return (
+						<>
+							<button
+								type="button"
+								onClick={() =>
+									setScope(
+										makeScope("fitness-next", TimeZone.make("Europe/Paris"), {
+											grouping: "day",
+											comparison: "none",
+											range: { kind: "custom", endDate: "2026-09-03", startDate: "2026-09-01" },
+										}),
+									)
+								}
+							>
+								Change scope
+							</button>
+							<AnalyticsRankings scope={scope} compact={false} onOpenWorkouts={() => {}} />
+						</>
+					);
+				}
+				const page = mountPage(clock, ScopeProbe);
+				try {
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(1)),
+					);
+					const oldRequest = itemAt(page.queryRequests("targets"), 0);
+					act(() => {
+						fireEvent.click(screen.getByRole("button", { name: "Change scope" }));
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.queryRequests("targets")).toHaveLength(2)),
+					);
+					const newRequest = itemAt(page.queryRequests("targets"), 1);
+					const nextDocument = yield* documentText(bindTestRequest(newRequest.request));
+					expect(nextDocument).toContain("fitness-next");
+					expect(newRequest.request.arguments).toMatchObject({
+						customEndDate: "2026-09-03",
+						customStartDate: "2026-09-01",
+					});
+					expect(nextDocument).not.toContain("fitness-owner");
+					page.replyQuery(oldRequest.requestId, {
+						outcome: "success",
+						response: rankingResponse(null, [rankingRow("stale", "Stale owner row", 99)]),
+					});
+					page.replyQuery(newRequest.requestId, {
+						outcome: "success",
+						response: rankingResponse(null, [rankingRow("new-target", "New owner target", 1)]),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() =>
+							expect(within(targetTable()).getByText("New owner target")).toBeDefined(),
+						),
+					);
+					expect(within(targetTable()).queryByText("Stale owner row")).toBeNull();
+				} finally {
+					page.dispose();
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+});

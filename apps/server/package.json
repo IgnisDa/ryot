@@ -1,0 +1,46 @@
+{
+	"name": "@ryot-io/server",
+	"private": true,
+	"exports": {
+		"./tooling/shipped-plugins": "./tooling/shipped-plugins.ts"
+	},
+	"scripts": {
+		"dev": "bun run dev.ts",
+		"build": "bun run tooling/build.ts",
+		"build:production": "bun run tooling/build.ts --production",
+		"assemble": "bun run tooling/assemble.ts",
+		"fix": "ryot-fix",
+		"test:integration": "ryot-database-test --parallel=2 --timeout=120000",
+		"check": "ryot-check",
+		"run-migration": "bun turbo --filter=@ryot-io/kernel-backend --filter=@ryot-io/kernel-renderers generate && RUN_MIGRATION_ONLY=true bun run src/main.ts"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "catalog:",
+		"@effect/sql-pg": "catalog:",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/definitions": "workspace:*",
+		"@ryot-io/fitness-plugin": "workspace:*",
+		"@ryot-io/kernel-backend": "workspace:*",
+		"@ryot-io/languages": "workspace:*",
+		"@ryot-io/media-plugin": "workspace:*",
+		"@ryot-io/plugin-backend-sdk": "workspace:*",
+		"@ryot-io/plugin-build": "workspace:*",
+		"@ryot-io/plugin-kit": "workspace:*",
+		"drizzle-orm": "catalog:",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@ryot-io/compiler": "workspace:*",
+		"@ryot-io/kernel-renderers": "workspace:*",
+		"@ryot-io/plugin-archive": "workspace:*",
+		"@ryot-io/plugin-client-contract": "workspace:*",
+		"@ryot-io/release-notes": "workspace:*",
+		"@ryot-io/ryotql": "workspace:*",
+		"@ryot-io/ryotql-recipes": "workspace:*",
+		"@ryot-io/sandbox": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
+	}
+}

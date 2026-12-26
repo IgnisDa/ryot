@@ -1,0 +1,474 @@
+import type { Formatters } from "@ryot-io/plugin-client-sdk/react";
+import { DateTime } from "@ryot-io/plugin-kit/effect";
+import {
+	addCalendarDays,
+	calendarBuckets,
+	calendarPeriod,
+	localDateOf,
+	type ReportingCalendar,
+	startOfCalendarUnit,
+	type TimeZone,
+} from "@ryot-io/plugin-kit/schema";
+import { formatDuration, type Metric, type MetricDelta, metricDelta } from "@ryot-io/plugin-ui-sdk";
+import { dateFormat } from "@ryot-io/plugin-ui-sdk/datetime";
+
+import { elapsedWorkoutSeconds } from "../../shared/fitness-metrics";
+import type {
+	WorkoutComparison,
+	WorkoutListItem,
+	WorkoutPeriodTotals,
+	WorkoutSummary,
+} from "../../shared/workout-list-recipes";
+import type { FitnessText } from "../messages";
+import {
+	type FitnessT,
+	formatNumber,
+	formatSetMain,
+	formatVolume,
+	joinMeta,
+	parseDate,
+} from "../workout/format";
+
+const CARD_EXERCISES = 3;
+const CARD_MUSCLES = 3;
+
+const HEATMAP_WEEKS = 26;
+
+export const periodOptions = [
+	{ days: 7, key: "7D" },
+	{ days: 30, key: "1M" },
+	{ days: 90, key: "3M" },
+	{ key: "1Y", days: 365 },
+] as const;
+
+export type PeriodKey = (typeof periodOptions)[number]["key"];
+
+const periodOf = (key: PeriodKey) =>
+	periodOptions.find((option) => option.key === key) ?? periodOptions[1];
+
+export const periodRange = (key: PeriodKey) => ({
+	kind: "rolling" as const,
+	days: periodOf(key).days,
+});
+
+const keyDate = (key: string) => new Date(`${key}T00:00:00.000Z`);
+
+const keyFormat = (formatters: Formatters, options: Intl.DateTimeFormatOptions) =>
+	formatters.dateTime({ ...options, timeZone: "UTC" });
+
+export const yearUnless = (sameYear: boolean) => (sameYear ? {} : { year: "numeric" as const });
+
+const keyDayFormat = (formatters: Formatters, key: string, currentYear: string) =>
+	keyFormat(formatters, {
+		day: "numeric",
+		month: "short",
+		...yearUnless(key.startsWith(currentYear)),
+	});
+
+const shortDay = (formatters: Formatters, key: string, currentYear: string) =>
+	keyDayFormat(formatters, key, currentYear).format(keyDate(key));
+
+const weekRange = (formatters: Formatters, key: string, currentYear: string) =>
+	keyDayFormat(formatters, key, currentYear).formatRange(
+		keyDate(key),
+		keyDate(addCalendarDays(key, 6)),
+	);
+
+const compactVolume = { notation: "compact", maximumFractionDigits: 1 } as const;
+
+export const cardVolume = (
+	formatters: Formatters,
+	card: { readonly imperial: boolean; readonly volume: null | number },
+) => (card.volume === null ? null : formatVolume(formatters, card.volume, card.imperial));
+
+export const countLabel = (
+	text: FitnessText,
+	noun: "pr" | "set" | "award" | "workout" | "exercise",
+	count: number,
+) => text("common.count", { noun, count });
+
+export type PreviousWorkoutComparison = {
+	readonly day: null | string;
+	readonly change: MetricDelta;
+	readonly templateName: null | string;
+	readonly kind: "repeated" | "template";
+};
+
+type Comparison = PreviousWorkoutComparison | { readonly kind: "none" };
+
+export const comparisonLabel = (text: FitnessText, comparison: PreviousWorkoutComparison) => {
+	if (comparison.kind === "repeated") {
+		return comparison.day === null
+			? text("client.workouts.repeated")
+			: text("client.workouts.repeated-from", { day: comparison.day });
+	}
+	const name = comparison.templateName ?? "";
+	return comparison.day === null
+		? text("client.workouts.template-first", { name })
+		: text("client.workouts.template-last", { name, day: comparison.day });
+};
+
+const comparisonFor = (
+	formatters: Formatters,
+	item: WorkoutListItem,
+	comparisons: ReadonlyMap<string, WorkoutComparison>,
+	currentYear: string,
+	timeZone: TimeZone,
+): Comparison => {
+	const id = item.repeatedFromId ?? item.previousTemplateWorkoutId;
+	const previous = id === null ? undefined : comparisons.get(id);
+	const previousDate = parseDate(previous?.startedAt ?? null);
+	const day =
+		previousDate === null
+			? null
+			: shortDay(formatters, localDateOf(previousDate, timeZone), currentYear);
+	const change = metricDelta(item.volume, previous?.volume ?? null);
+	if (item.repeatedFromId !== null) {
+		return { day, change, kind: "repeated", templateName: null };
+	}
+	if (item.template !== null) {
+		return { day, change, kind: "template", templateName: item.template.name };
+	}
+	return { kind: "none" };
+};
+
+type CardDuration = { readonly seconds: number; readonly kind: "active" | "elapsed" };
+
+export const durationOf = (
+	item: Pick<WorkoutListItem, "endedAt" | "startedAt" | "activeDuration">,
+): null | CardDuration => {
+	if (item.activeDuration !== null) {
+		return { kind: "active", seconds: item.activeDuration };
+	}
+	const elapsed = elapsedWorkoutSeconds(item.startedAt, item.endedAt);
+	return elapsed === null ? null : { kind: "elapsed", seconds: elapsed };
+};
+
+export const describeDuration = (
+	formatters: Formatters,
+	text: FitnessText,
+	duration: CardDuration,
+) => ({
+	value: formatDuration(formatters, duration.seconds),
+	label: text(
+		duration.kind === "active" ? "client.workout.active-duration" : "client.workouts.elapsed",
+	),
+});
+
+export type WorkoutCard = ReturnType<typeof buildWorkoutCards>[number];
+
+export const workoutMetrics = (
+	text: FitnessText,
+	formatters: Formatters,
+	card: WorkoutCard,
+): readonly Metric[] => {
+	const duration =
+		card.duration === null ? null : describeDuration(formatters, text, card.duration);
+	return [
+		{
+			key: "duration",
+			text: duration?.value ?? "—",
+			label: duration?.label ?? text("property.duration"),
+		},
+		{ key: "volume", label: text("property.volume"), text: cardVolume(formatters, card) ?? "—" },
+		{
+			key: "sets",
+			text: formatNumber(formatters, card.sets),
+			label: text("client.workouts.sets-exercises", {
+				exercises: countLabel(text, "exercise", card.exercises),
+			}),
+		},
+	];
+};
+
+export const buildWorkoutCards = (
+	formatters: Formatters,
+	input: {
+		readonly now: number;
+		readonly imperial: boolean;
+		readonly timeZone: TimeZone;
+		readonly items: readonly WorkoutListItem[];
+		readonly weekStart: ReportingCalendar["weekStart"];
+		readonly comparisons: readonly WorkoutComparison[];
+	},
+) => {
+	const { now, imperial, timeZone, weekStart } = input;
+	const currentYear = localDateOf(now, timeZone).slice(0, 4);
+	const comparisons = new Map(input.comparisons.map((comparison) => [comparison.id, comparison]));
+	const dayFormat = (sameYear: boolean) =>
+		formatters.dateTime({
+			timeZone,
+			day: "numeric",
+			month: "short",
+			weekday: "short",
+			...yearUnless(sameYear),
+		});
+	const currentYearDay = dayFormat(true);
+	const otherYearDay = dayFormat(false);
+	const timeFormat = dateFormat(formatters, "time", timeZone);
+	const weekdayFormat = formatters.dateTime({ timeZone, weekday: "short" });
+	const startFields = (started: Date | null) => {
+		if (started === null) {
+			return { day: null, time: null, week: null, weekday: null, dayOfMonth: null };
+		}
+		const key = localDateOf(started, timeZone);
+		return {
+			time: timeFormat.format(started),
+			weekday: weekdayFormat.format(started),
+			dayOfMonth: String(Number(key.slice(8))),
+			week: startOfCalendarUnit(localDateOf(started, timeZone), "week", weekStart),
+			day: (key.startsWith(currentYear) ? currentYearDay : otherYearDay).format(started),
+		};
+	};
+	return input.items.map((item) => {
+		const muscles = item.muscles.items;
+		const lines = item.exercises.flatMap(({ id, best, name, setCount, recordSets }) =>
+			best.items.map((set) => ({
+				name,
+				key: id,
+				best: set,
+				sets: setCount,
+				record: recordSets > 0,
+			})),
+		);
+		return {
+			lines,
+			imperial,
+			name: item.name,
+			id: item.entityId,
+			sets: item.setCount,
+			volume: item.volume,
+			duration: durationOf(item),
+			exercises: item.exerciseCount,
+			personalBests: item.personalBests,
+			top: lines.slice(0, CARD_EXERCISES),
+			moreMuscles: Math.max(0, item.muscleCount - CARD_MUSCLES),
+			moreExercises: Math.max(0, item.exerciseCount - CARD_EXERCISES),
+			muscles: muscles.slice(0, CARD_MUSCLES).map(({ name }) => name),
+			comparison: comparisonFor(formatters, item, comparisons, currentYear, timeZone),
+			...startFields(parseDate(item.startedAt)),
+		};
+	});
+};
+
+const formatTotals = (
+	t: FitnessT,
+	formatters: Formatters,
+	text: FitnessText,
+	totals: undefined | WorkoutPeriodTotals,
+	imperial: boolean,
+) =>
+	totals === undefined
+		? null
+		: joinMeta(t, [
+				countLabel(text, "workout", totals.workouts),
+				totals.activeDuration === null
+					? text("client.workouts.active-unknown")
+					: text("client.workouts.active", {
+							duration: formatDuration(formatters, totals.activeDuration),
+						}),
+				totals.volume > 0 ? formatVolume(formatters, totals.volume, imperial, compactVolume) : null,
+				totals.personalBests > 0 ? countLabel(text, "award", totals.personalBests) : null,
+			]);
+
+export type WeekSection = ReturnType<typeof groupByWeek>[number];
+
+export const groupByWeek = (
+	t: FitnessT,
+	formatters: Formatters,
+	text: FitnessText,
+	input: {
+		readonly now: number;
+		readonly imperial: boolean;
+		readonly timeZone: TimeZone;
+		readonly cards: readonly WorkoutCard[];
+		readonly totals: readonly WorkoutPeriodTotals[];
+		readonly weekStart: ReportingCalendar["weekStart"];
+	},
+) => {
+	const { now, imperial, timeZone, weekStart } = input;
+	const current = startOfCalendarUnit(localDateOf(now, timeZone), "week", weekStart);
+	const currentYear = current.slice(0, 4);
+	const totals = new Map(input.totals.map((item) => [localDateOf(item.at, timeZone), item]));
+	const sections: { key: string; cards: WorkoutCard[] }[] = [];
+	for (const card of input.cards) {
+		const key = card.week ?? "";
+		const last = sections.at(-1);
+		if (last?.key === key) {
+			last.cards.push(card);
+		} else {
+			sections.push({ key, cards: [card] });
+		}
+	}
+	return sections.map(({ key, cards }) => {
+		const range = key === "" ? null : weekRange(formatters, key, currentYear);
+		let title = range ?? text("client.workouts.undated");
+		if (key === current) {
+			title = text("client.workouts.this-week");
+		} else if (key === addCalendarDays(current, -7)) {
+			title = text("client.workouts.last-week");
+		}
+		return {
+			key,
+			cards,
+			title,
+			range: title === range ? null : range,
+			totals: formatTotals(t, formatters, text, totals.get(key), imperial),
+		};
+	});
+};
+
+export const weeksWindow = (cards: readonly WorkoutCard[]) => {
+	const keys = cards.flatMap(({ week }) => (week === null ? [] : [week])).sort();
+	const first = keys.at(0);
+	const last = keys.at(-1);
+	return first === undefined || last === undefined
+		? null
+		: {
+				endAt: DateTime.formatIso(DateTime.makeUnsafe(addCalendarDays(last, 8))),
+				startAt: DateTime.formatIso(DateTime.makeUnsafe(addCalendarDays(first, -1))),
+			};
+};
+
+const activeDurationDetail = (
+	formatters: Formatters,
+	text: FitnessText,
+	current: WorkoutSummary["current"],
+) => {
+	if (current.timedWorkouts === 0 || current.activeDuration === null) {
+		return text("client.workouts.summary.no-timed");
+	}
+	const average = formatDuration(formatters, current.activeDuration / current.timedWorkouts);
+	return current.timedWorkouts < current.workouts
+		? text("client.workouts.summary.average-partial", {
+				average,
+				workouts: current.workouts,
+				timed: current.timedWorkouts,
+			})
+		: text("client.workouts.summary.average", { average });
+};
+
+export const buildSummaryTiles = (
+	t: FitnessT,
+	formatters: Formatters,
+	text: FitnessText,
+	summary: WorkoutSummary,
+	period: PeriodKey,
+	imperial: boolean,
+	describeDelta: (delta: MetricDelta) => string,
+): readonly Metric[] => {
+	const { current, previous } = summary;
+	const volume = current.volume;
+	const awards = current.personalBests;
+	const latestRecord = summary.latestRecord;
+	const weeks = periodOf(period).days / 7;
+	const volumeDetail = text("client.workouts.summary.volume-change", {
+		days: periodOf(period).days,
+		change: describeDelta(metricDelta(volume, previous.volume)),
+	});
+	const awardDetail =
+		latestRecord === null
+			? text("client.workouts.summary.awards-none")
+			: text("client.workouts.summary.awards-latest", {
+					name: latestRecord.exerciseName,
+					set: formatSetMain(
+						t,
+						formatters,
+						text,
+						latestRecord.exerciseKind,
+						latestRecord,
+						imperial,
+					),
+				});
+	return [
+		{
+			key: "workouts",
+			label: text("client.workouts.title"),
+			text: formatNumber(formatters, current.workouts),
+			hint: text("client.workouts.summary.per-week", {
+				count: Math.round((current.workouts / weeks) * 10) / 10,
+			}),
+		},
+		{
+			key: "active-duration",
+			label: text("client.workout.active-duration"),
+			hint: activeDurationDetail(formatters, text, current),
+			text:
+				current.activeDuration === null
+					? text("client.editor.stat.unknown")
+					: formatDuration(formatters, current.activeDuration),
+		},
+		{
+			key: "volume",
+			hint: volumeDetail,
+			label: text("property.volume"),
+			text: formatVolume(formatters, volume, imperial, compactVolume),
+		},
+		{
+			key: "awards",
+			hint: awardDetail,
+			text: formatNumber(formatters, awards),
+			label: text("client.workouts.summary.awards"),
+		},
+	];
+};
+
+export const buildHeatmap = (
+	formatters: Formatters,
+	summary: WorkoutSummary,
+	now: number,
+	{ timeZone, weekStart }: ReportingCalendar,
+) => {
+	const today = localDateOf(now, timeZone);
+	const currentWeek = startOfCalendarUnit(today, "week", weekStart);
+	const first = addCalendarDays(currentWeek, (1 - HEATMAP_WEEKS) * 7);
+	const days = new Map(
+		calendarBuckets(summary.days, {
+			timeZone,
+			weekStart,
+			grouping: "day",
+			at: (day) => day.at,
+			period: calendarPeriod(first, today, timeZone),
+		}).map(({ date, points }) => [
+			date,
+			{
+				trained: points.some(({ workouts }) => workouts > 0),
+				volume: points.reduce((volume, point) => volume + point.volume, 0),
+			},
+		]),
+	);
+	const volumes = summary.days
+		.flatMap(({ volume }) => (volume > 0 ? [volume] : []))
+		.sort((left, right) => left - right);
+	const quartile = (fraction: number) => volumes[Math.floor((volumes.length - 1) * fraction)] ?? 0;
+	const thresholds = [quartile(0.25), quartile(0.5), quartile(0.75)];
+	const weeks = Array.from({ length: HEATMAP_WEEKS }, (_week, index) => {
+		const key = addCalendarDays(currentWeek, (index - HEATMAP_WEEKS + 1) * 7);
+		const cells = Array.from({ length: 7 }, (_day, offset) => {
+			const day = addCalendarDays(key, offset);
+			const entry = days.get(day);
+			if (day > today) {
+				return { key: day, level: null };
+			}
+			if (!entry?.trained) {
+				return { key: day, level: 0 };
+			}
+			return { key: day, level: 1 + thresholds.filter((value) => entry.volume > value).length };
+		});
+		return {
+			key,
+			cells,
+			trained: cells.some(({ level }) => level !== null && level > 0),
+			month:
+				Number(key.slice(8)) <= 7
+					? keyFormat(formatters, { month: "short" }).format(keyDate(key))
+					: null,
+		};
+	});
+	const completed = weeks.at(-1)?.trained === true ? weeks : weeks.slice(0, -1);
+	let streak = 0;
+	while (completed.at(-streak - 1)?.trained === true) {
+		streak += 1;
+	}
+	return { weeks, streak };
+};

@@ -1,0 +1,57 @@
+event: response.created
+data: {"type":"response.created","sequence_number":0,"response":{"input_transformations":[],"id":"resp_08e57550b5b91434016b2958df9c1487d09e07d91bd871211a","object":"response","created_at":1797871840,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-5.4-mini-2026-03-17","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"search","description":"Read records","parameters":{"type":"object","required":["query"],"properties":{"query":{"type":"string"}}},"output_schema":null,"strict":false}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"current_turn","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+event: response.in_progress
+data: {"type":"response.in_progress","sequence_number":1,"response":{"input_transformations":[],"id":"resp_08e57550b5b91434016b2958df9c1487d09e07d91bd871211a","object":"response","created_at":1797871840,"completed_at":null,"status":"in_progress","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-5.4-mini-2026-03-17","access_programs":null,"previous_response_id":null,"instructions":null,"output":[],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"search","description":"Read records","parameters":{"type":"object","required":["query"],"properties":{"query":{"type":"string"}}},"output_schema":null,"strict":false}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"current_turn","mode":"standard"},"user":null,"usage":null,"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"auto","truncation":"disabled","image":{"context_compression":"disabled"}}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"reasoning","id":"rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163","summary":[],"content":[],"encrypted_content":"encrypted-reasoning"}}
+
+event: response.reasoning_summary_part.added
+data: {"type":"response.reasoning_summary_part.added","sequence_number":3,"item_id":"rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163","output_index":0,"summary_index":0,"part":{"type":"summary_text","text":""}}
+
+event: response.reasoning_summary_text.delta
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":4,"item_id":"rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163","output_index":0,"summary_index":0,"delta":"**Searching recent records**\n\nI","obfuscation":"8"}
+
+event: response.reasoning_summary_text.delta
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":5,"item_id":"rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163","output_index":0,"summary_index":0,"delta":" should","obfuscation":"RhL655hIC"}
+
+event: response.reasoning_summary_text.done
+data: {"type":"response.reasoning_summary_text.done","sequence_number":82,"item_id":"rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163","output_index":0,"summary_index":0,"text":"**Searching recent records**\n\nI should quickly gather what I need by using the search tool. It might make sense not to ask for clarification, so I'll go ahead and search for \"recent records.\" This way, I can get the latest information available. I wonder what interesting findings I'll uncover! Let's see what the search yields. It's often a bit of an adventure piecing everything together, but I'm ready for it!"}
+
+event: response.reasoning_summary_part.done
+data: {"type":"response.reasoning_summary_part.done","sequence_number":83,"item_id":"rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163","output_index":0,"summary_index":0,"part":{"type":"summary_text","text":"**Searching recent records**\n\nI should quickly gather what I need by using the search tool. It might make sense not to ask for clarification, so I'll go ahead and search for \"recent records.\" This way, I can get the latest information available. I wonder what interesting findings I'll uncover! Let's see what the search yields. It's often a bit of an adventure piecing everything together, but I'm ready for it!"}}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","sequence_number":84,"output_index":0,"item":{"type":"reasoning","id":"rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163","summary":[{"type":"summary_text","text":"**Searching recent records**\n\nI should quickly gather what I need by using the search tool. It might make sense not to ask for clarification, so I'll go ahead and search for \"recent records.\" This way, I can get the latest information available. I wonder what interesting findings I'll uncover! Let's see what the search yields. It's often a bit of an adventure piecing everything together, but I'm ready for it!"}],"content":[],"encrypted_content":"encrypted-reasoning"}}
+
+event: response.output_item.added
+data: {"type":"response.output_item.added","sequence_number":85,"output_index":1,"item":{"type":"function_call","id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","call_id":"call_ea725c3d3afc48009d2a432956360a8b","name":"search","arguments":"","status":"in_progress"}}
+
+event: response.function_call_arguments.delta
+data: {"type":"response.function_call_arguments.delta","sequence_number":86,"item_id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","output_index":1,"delta":"{\"","obfuscation":"rZ4Ujw7YiPWqRa"}
+
+event: response.function_call_arguments.delta
+data: {"type":"response.function_call_arguments.delta","sequence_number":87,"item_id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","output_index":1,"delta":"query","obfuscation":"fmtiN9c7nqN"}
+
+event: response.function_call_arguments.delta
+data: {"type":"response.function_call_arguments.delta","sequence_number":88,"item_id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","output_index":1,"delta":"\":\"","obfuscation":"5vwmSMgwxPSSk"}
+
+event: response.function_call_arguments.delta
+data: {"type":"response.function_call_arguments.delta","sequence_number":89,"item_id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","output_index":1,"delta":"recent","obfuscation":"dwsh5soBQJ"}
+
+event: response.function_call_arguments.delta
+data: {"type":"response.function_call_arguments.delta","sequence_number":90,"item_id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","output_index":1,"delta":" records","obfuscation":"70oStv1d"}
+
+event: response.function_call_arguments.delta
+data: {"type":"response.function_call_arguments.delta","sequence_number":91,"item_id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","output_index":1,"delta":"\"}","obfuscation":"HnOT6RvFEN8mFV"}
+
+event: response.function_call_arguments.done
+data: {"type":"response.function_call_arguments.done","sequence_number":92,"item_id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","output_index":1,"arguments":"{\"query\":\"recent records\"}"}
+
+event: response.output_item.done
+data: {"type":"response.output_item.done","sequence_number":93,"output_index":1,"item":{"type":"function_call","id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","call_id":"call_ea725c3d3afc48009d2a432956360a8b","name":"search","arguments":"{\"query\":\"recent records\"}","status":"completed"}}
+
+event: response.completed
+data: {"type":"response.completed","sequence_number":94,"response":{"input_transformations":[],"id":"resp_08e57550b5b91434016b2958df9c1487d09e07d91bd871211a","object":"response","created_at":1797871840,"completed_at":1797871842,"status":"completed","background":false,"frequency_penalty":0.0,"presence_penalty":0.0,"moderation":null,"model":"gpt-5.4-mini-2026-03-17","access_programs":null,"previous_response_id":null,"instructions":null,"output":[{"type":"reasoning","id":"rs_08e57550b5b91434016b2958e0965487d086adbc1050fa3163","summary":[{"type":"summary_text","text":"**Searching recent records**\n\nI should quickly gather what I need by using the search tool. It might make sense not to ask for clarification, so I'll go ahead and search for \"recent records.\" This way, I can get the latest information available. I wonder what interesting findings I'll uncover! Let's see what the search yields. It's often a bit of an adventure piecing everything together, but I'm ready for it!"}],"content":[],"encrypted_content":"encrypted-reasoning"},{"type":"function_call","id":"fc_08e57550b5b91434016b2958e2824887d0819a4d868c96cdd2","call_id":"call_ea725c3d3afc48009d2a432956360a8b","name":"search","arguments":"{\"query\":\"recent records\"}","status":"completed"}],"error":null,"incomplete_details":null,"tools":[{"type":"function","name":"search","description":"Read records","parameters":{"type":"object","required":["query"],"properties":{"query":{"type":"string"}}},"output_schema":null,"strict":false}],"tool_choice":"auto","parallel_tool_calls":true,"prompt_cache_key":null,"prompt_cache_retention":"24h","text":{"format":{"type":"text"},"verbosity":"medium"},"top_p":0.98,"top_logprobs":0,"temperature":1.0,"reasoning":{"effort":"low","summary":"detailed","context":"current_turn","mode":"standard"},"user":null,"usage":{"input_tokens":52,"input_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"cache_write_tokens_details":{"ttl_30m_tokens":0,"ttl_12h_tokens":0}},"output_tokens":54,"output_tokens_details":{"reasoning_tokens":34},"total_tokens":106},"tool_usage":{"image_gen":{"input_tokens":0,"output_tokens":0,"total_tokens":0,"input_tokens_details":{"text_tokens":0,"image_tokens":0},"output_tokens_details":{"image_tokens":0,"text_tokens":0}},"web_search":{"num_requests":0}},"safety_identifier":null,"store":false,"metadata":{},"max_output_tokens":4096,"max_tool_calls":null,"service_tier":"default","truncation":"disabled","image":{"context_compression":"disabled"}}}
+

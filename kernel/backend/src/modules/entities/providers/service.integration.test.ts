@@ -1,0 +1,404 @@
+import { expect } from "bun:test";
+
+import type { CurrentUserValue } from "@ryot-io/contract/auth-middleware";
+import {
+	ProviderEntityBadRequest,
+	ProviderEntityNotFound,
+} from "@ryot-io/contract/modules/entity-providers/schemas";
+import {
+	EntityId,
+	EntitySchemaSlug,
+	EventSchemaSlug,
+	SandboxProviderId,
+	UserId,
+} from "@ryot-io/contract/schema/brands";
+import { UTC } from "@ryot-io/contract/schema/time-zone";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { layer } from "@voila.dev/effect-bun-test";
+import { eq } from "drizzle-orm";
+import { Cause, Context, Effect, Exit, Fiber, Layer, Option, Ref } from "effect";
+
+import { EventSchemaReader } from "#modules/definitions/event-schemas";
+import { EntitiesRepository } from "#modules/entities/repository";
+import { PluginRuntimeResolver } from "#modules/plugins/catalog/runtime-resolver";
+import { DatabaseSession } from "#platform/db/session";
+import { TransientValues } from "#platform/transient-values";
+import { WorkflowExecutionNotifications } from "#platform/workflow/execution-notifications";
+import { createWorkflowJobId, deriveJobIdSecret } from "#platform/workflow/job-id";
+import { job } from "#schema/tables/jobs";
+import { databaseLayer, makeAppConfigLayer, type MockOverrides } from "#testing/effect";
+
+import { ProviderImportAdmission } from "./admission";
+import { admissionDatabaseLayer } from "./admission.test-support";
+import {
+	entityImportIdentity,
+	EntityImportJob,
+	storeEntityImportOutcome,
+} from "./entity-import-job";
+import { makeEntityImportService } from "./service";
+
+const user: CurrentUserValue = {
+	image: null,
+	name: "Test User",
+	email: "user@example.com",
+	id: UserId.make("user-1"),
+	preferences: {
+		weekStart: null,
+		interfaceLocale: null,
+		contentLanguage: null,
+		reportingTimeZone: UTC,
+		ratingScale: "hundred",
+		disableIntegrations: false,
+	},
+};
+
+const externalId = "ext-123";
+const providerId = SandboxProviderId.make("provider-1");
+const entitySchemaSlug = EntitySchemaSlug.make("schema-1");
+const provider: NonNullable<
+	Effect.Success<ReturnType<PluginRuntimeResolver["Service"]["findProviderAvailableToUser"]>>
+> = {
+	id: providerId,
+	pluginId: "plugin",
+	slug: "provider.slug",
+	pluginScope: "system",
+	createdAt: new Date(0),
+	updatedAt: new Date(0),
+	information: { source: "provider" },
+	rootEntitySchemaSlug: entitySchemaSlug,
+	name: { key: "test.provider", namespace: "provider-plugin" },
+};
+
+const mockEntitiesRepository = Layer.mock(EntitiesRepository);
+
+const makeEntitiesRepository = (overrides: MockOverrides<typeof mockEntitiesRepository> = {}) =>
+	mockEntitiesRepository({ ...overrides });
+
+const fakeEntitySchemaScope = {
+	userId: null,
+	isBuiltin: false,
+	id: entitySchemaSlug,
+	slug: entitySchemaSlug,
+	pluginId: provider.pluginId,
+	propertiesSchema: { fields: {} },
+};
+
+type Admission = ProviderImportAdmission["Service"];
+type SubmitInput = Parameters<Admission["submit"]>[0];
+
+class FakeAdmission extends Context.Service<
+	FakeAdmission,
+	{ readonly submitted: Effect.Effect<ReadonlyArray<SubmitInput>> }
+>()("@ryot-io/kernel-backend/modules/entities/providers/service.integration.test/FakeAdmission") {}
+
+const serviceLayerOver = <E>(
+	database: Layer.Layer<DatabaseSession, E>,
+	options: {
+		readonly activeProvider?: null | typeof provider;
+		readonly entryEventSchemaSlugs?: ReadonlyArray<string>;
+		readonly entitiesRepo?: Layer.Layer<EntitiesRepository>;
+		readonly submit?: (input: SubmitInput) => Effect.Success<ReturnType<Admission["submit"]>>;
+	} = {},
+) =>
+	Layer.unwrap(
+		Effect.gen(function* () {
+			const submitted = yield* Ref.make<ReadonlyArray<SubmitInput>>([]);
+			const { submit } = options;
+			const dependencies = Layer.mergeAll(
+				makeAppConfigLayer(),
+				options.entitiesRepo ?? makeEntitiesRepository(),
+				Layer.mock(EventSchemaReader)({
+					getScopeForUser: (input) =>
+						Effect.succeed(
+							options.entryEventSchemaSlugs?.includes(input.eventSchemaSlug) &&
+								input.entitySchemaSlug === entitySchemaSlug &&
+								input.entitySchemaPluginId === provider.pluginId
+								? {
+										id: input.eventSchemaSlug,
+										slug: input.eventSchemaSlug,
+										pluginId: provider.pluginId,
+										propertiesSchema: { fields: {} },
+										entitySchemaSlug: input.entitySchemaSlug,
+										name: { namespace: "kernel", key: "test.planned" },
+									}
+								: null,
+						),
+				}),
+				Layer.mock(PluginRuntimeResolver)({
+					findProviderAvailableToUser: () =>
+						Effect.succeed(
+							options.activeProvider === undefined ? provider : options.activeProvider,
+						),
+				}),
+				Layer.succeed(FakeAdmission, { submitted: Ref.get(submitted) }),
+			);
+			const admission = Layer.mock(ProviderImportAdmission)({
+				...(submit && {
+					submit: (input) =>
+						Ref.update(submitted, (all) => [...all, input]).pipe(Effect.as(submit(input))),
+				}),
+			});
+			return admission.pipe(
+				Layer.provideMerge(WorkflowExecutionNotifications.layer),
+				Layer.provideMerge(TransientValues.layer),
+				Layer.provideMerge(dependencies),
+				Layer.provideMerge(database),
+			);
+		}),
+	);
+
+const makeServiceLayer = (options: Parameters<typeof serviceLayerOver>[1] = {}) =>
+	serviceLayerOver(databaseLayer, options);
+
+const queued = (input: SubmitInput) => ({
+	status: "queued" as const,
+	id: input.payload.executionId,
+});
+
+const getFailure = <A, E>(result: Exit.Exit<A, E>) => {
+	expect(Exit.isFailure(result)).toBe(true);
+	assert(Exit.isFailure(result), "Expected effect to fail");
+	const failure = Cause.findErrorOption(result.cause);
+	assert(Option.isSome(failure), "Expected typed failure");
+
+	return failure.value;
+};
+
+const withSchema = makeEntitiesRepository({
+	findEntitySchemaForUser: () => Effect.succeed(fakeEntitySchemaScope),
+});
+
+layer(
+	makeServiceLayer({
+		submit: queued,
+		entitiesRepo: withSchema,
+		entryEventSchemaSlugs: ["planned"],
+	}),
+)((test) => {
+	test.effect(
+		"submits an entry event the root entity schema declares",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* makeEntityImportService;
+				yield* service.import(user, { providerId, externalId, entryEventSchemaSlug: "planned" });
+				const submitted = yield* (yield* FakeAdmission).submitted;
+				expect(submitted[0]?.payload.entryEventSchemaSlug).toBe(EventSchemaSlug.make("planned"));
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeServiceLayer({
+		submit: queued,
+		entitiesRepo: withSchema,
+		entryEventSchemaSlugs: ["planned"],
+	}),
+)((test) => {
+	test.effect(
+		"rejects an entry event the root entity schema does not declare",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* makeEntityImportService;
+				const result = yield* Effect.exit(
+					service.import(user, { providerId, externalId, entryEventSchemaSlug: "unknown" }),
+				);
+				expect(getFailure(result)).toEqual(
+					new ProviderEntityBadRequest({
+						reason: { code: "invalid-import-input", field: "entryEventSchemaSlug" },
+					}),
+				);
+				expect(yield* (yield* FakeAdmission).submitted).toEqual([]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeServiceLayer({
+		submit: queued,
+		entitiesRepo: withSchema,
+		activeProvider: { ...provider, pluginScope: "user" },
+	}),
+)((test) => {
+	test.effect(
+		"submits private provider imports with user-owned entity scope",
+		() => {
+			return Effect.gen(function* () {
+				const service = yield* makeEntityImportService;
+				yield* service.import(user, { providerId, externalId });
+				const submitted = yield* (yield* FakeAdmission).submitted;
+				expect(submitted[0]).toMatchObject({
+					payload: { entityScope: { type: "user", userId: user.id } },
+				});
+			});
+		},
+		testTimeout,
+	);
+});
+
+layer(
+	makeServiceLayer({
+		entitiesRepo: withSchema,
+		submit: () => ({ id: "exec-pending", status: "duplicate" as const }),
+	}),
+)((test) => {
+	test.effect(
+		"returns the pending job for a duplicate import",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* makeEntityImportService;
+				const result = yield* service.import(user, { providerId, externalId });
+				expect(result.jobId).toBe(
+					createWorkflowJobId(
+						deriveJobIdSecret("test-admin-token"),
+						{ executionId: "exec-pending" },
+						user.id,
+					),
+				);
+			}),
+		testTimeout,
+	);
+});
+
+layer(makeServiceLayer())((test) => {
+	test.effect(
+		"returns NotFound for a jobId with an invalid signature",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* makeEntityImportService;
+				const result = yield* Effect.exit(
+					service.getImportResult(user, "fake-execution-id.badsig"),
+				);
+				expect(getFailure(result)).toEqual(
+					new ProviderEntityNotFound({
+						reason: { code: "import-job-not-found", jobId: "fake-execution-id.badsig" },
+					}),
+				);
+			}),
+		testTimeout,
+	);
+});
+
+const importResultLayer = serviceLayerOver(admissionDatabaseLayer);
+
+const importResultFor = (executionId: string) => {
+	const jobId = createWorkflowJobId(
+		deriveJobIdSecret("test-admin-token"),
+		{ executionId },
+		user.id,
+	);
+	return {
+		jobId,
+		result: Effect.flatMap(makeEntityImportService, (service) =>
+			service.getImportResult(user, jobId),
+		),
+	};
+};
+
+const seedImportJob = (id: string, status: "queued" | "failed" | "running", error?: string) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) =>
+			db
+				.insert(job)
+				.values({
+					id,
+					status,
+					payload: {},
+					attempts: 0,
+					priority: 0,
+					maxAttempts: 3,
+					backoffMs: 5_000,
+					error: error ?? null,
+					maxBackoffMs: 3_600_000,
+					kind: EntityImportJob.name,
+				}),
+		),
+	);
+
+const removeImportJob = (id: string) =>
+	Effect.flatMap(DatabaseSession, (session) =>
+		session.run((db) => db.delete(job).where(eq(job.id, id))),
+	);
+
+// A wait only hears a notification published after it starts listening.
+const letWaitStart = Effect.promise(() => Bun.sleep(100));
+
+const importedEntity = {
+	externalId,
+	providerId,
+	properties: {},
+	name: "Imported",
+	entitySchemaPluginId: null,
+	id: EntityId.make("entity-imported"),
+	createdAt: "2026-10-10T00:00:00.000Z",
+	updatedAt: "2026-10-10T00:00:00.000Z",
+	populatedAt: "2026-10-10T00:00:00.000Z",
+	entitySchemaSlug: EntitySchemaSlug.make("item"),
+};
+
+layer(importResultLayer)((test) => {
+	test.effect(
+		"reports an import that lost its job without an outcome as cancelled",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* importResultFor("lost-import").result).toEqual({ status: "cancelled" });
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"reports completion on its notification, before the finished job is removed",
+		() =>
+			Effect.gen(function* () {
+				const { result } = importResultFor("woken-import");
+				yield* seedImportJob("woken-import", "running");
+				const notifications = yield* WorkflowExecutionNotifications;
+				const fiber = yield* Effect.forkChild(result);
+				yield* letWaitStart;
+				yield* storeEntityImportOutcome("woken-import", {
+					_tag: "completed",
+					entity: importedEntity,
+				});
+				yield* notifications.publish(entityImportIdentity("woken-import"));
+				expect(yield* Fiber.join(fiber)).toEqual<unknown>({
+					status: "completed",
+					data: importedEntity,
+				});
+				yield* removeImportJob("woken-import");
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"returns a stored failure with its stage without waiting",
+		() =>
+			Effect.gen(function* () {
+				yield* storeEntityImportOutcome("failed-import", {
+					_tag: "failed",
+					message: "refused",
+					stage: "entry-event",
+				});
+				expect(yield* importResultFor("failed-import").result).toEqual({
+					status: "failed",
+					reason: { stage: "entry-event", code: "import-failed" },
+				});
+			}),
+		testTimeout,
+	);
+
+	test.effect(
+		"reports a job that ran out of attempts as failed",
+		() =>
+			Effect.gen(function* () {
+				yield* seedImportJob("exhausted-import", "failed", "boom");
+				expect(yield* importResultFor("exhausted-import").result).toEqual({
+					status: "failed",
+					reason: { stage: "population", code: "import-failed" },
+				});
+				yield* removeImportJob("exhausted-import");
+			}),
+		testTimeout,
+	);
+});

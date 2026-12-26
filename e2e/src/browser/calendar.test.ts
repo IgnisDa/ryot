@@ -1,0 +1,83 @@
+import { savedViewPath } from "@ryot-io/contract/modules/plugins/navigation";
+import { randomUuid } from "@ryot-io/testing/random";
+import { Effect } from "effect";
+import { Playwright, PlaywrightSpawner } from "effect-playwright";
+
+import {
+	createAuthenticatedClient,
+	createEntity,
+	installFixtureClientPlugin,
+	listEntitySchemas,
+} from "~/fixtures/kernel";
+import { requirePresent } from "~/support/assertions";
+import { pluginFrame, signInThroughHostedOAuth } from "~/support/browser";
+import { expect, it } from "~/support/effect-test";
+import { getFrontendUrl } from "~/support/harness-target";
+
+const calendarPath = savedViewPath({ kind: "kernel", slug: "calendar" });
+
+const monthParam = (page: Playwright.Page) =>
+	page.evaluate(() => new URLSearchParams(window.location.search).get("month"));
+
+const waitForMonthParam = (page: Playwright.Page, previous: null | string) =>
+	page.locator("body").waitForFunction((body, before) => {
+		const month = new URLSearchParams(body.ownerDocument.location.search).get("month");
+		return month !== null && month !== before;
+	}, previous);
+
+it.live("shows a new fixture entity today, navigates months, and keeps hidden state", () =>
+	Effect.gen(function* () {
+		const { email, client, password } = yield* createAuthenticatedClient();
+		const installation = yield* installFixtureClientPlugin(client);
+		const pokemonSchema = requirePresent(
+			(yield* listEntitySchemas(client, {
+				slugs: ["pokemon"],
+				pluginId: installation.pluginId,
+			}))[0],
+			"Fixture Pokemon schema was not registered",
+		);
+		const name = `Calendar Pokemon ${yield* randomUuid}`;
+		yield* createEntity(client, {
+			name,
+			entitySchema: pokemonSchema.reference,
+			properties: { sourceUrl: "https://pokeapi.example/calendar" },
+		});
+
+		const browser = yield* Playwright.Browser;
+		const page = yield* browser.newPage({ viewport: { width: 1280, height: 900 } });
+		yield* signInThroughHostedOAuth(page, email, password);
+		yield* page.goto(`${getFrontendUrl()}${calendarPath}`);
+		const frame = pluginFrame(page);
+		yield* frame.getByRole("heading", { level: 1, name: "Calendar" }).waitFor();
+
+		const row = frame.getByRole("link").filter({ hasText: name });
+		yield* row.waitFor({ state: "visible" });
+		expect(yield* row.textContent()).toContain("https://pokeapi.example/calendar");
+		const day = frame.locator("section[data-day]").filter({ hasText: name });
+		yield* day.getByText("Today", { exact: true }).waitFor({ state: "visible" });
+
+		const current = yield* monthParam(page);
+		yield* frame.getByRole("button", { name: "Next month" }).click();
+		yield* waitForMonthParam(page, current);
+		const next = yield* monthParam(page);
+		yield* row.waitFor({ state: "detached" });
+		yield* frame.getByRole("button", { name: "Previous month" }).click();
+		yield* waitForMonthParam(page, next);
+		yield* row.waitFor({ state: "visible" });
+
+		const chip = frame.getByRole("button", { name: /Pokemon added/ });
+		expect(yield* chip.getAttribute("aria-pressed")).toBe("true");
+		yield* chip.click();
+		yield* frame
+			.getByRole("button", { pressed: false, name: /Pokemon added/ })
+			.waitFor({ state: "visible" });
+		yield* row.waitFor({ state: "detached" });
+
+		yield* page.reload();
+		const reloaded = pluginFrame(page);
+		yield* reloaded
+			.getByRole("button", { pressed: false, name: /Pokemon added/ })
+			.waitFor({ state: "visible" });
+		expect(yield* reloaded.getByRole("link").filter({ hasText: name }).count).toBe(0);
+	}).pipe(PlaywrightSpawner.withBrowser),
+);

@@ -1,0 +1,214 @@
+---
+title: Personal trackers
+description: Track anything with your own questions, then record, correct, export and share entries.
+sidebar:
+  label: Personal trackers
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+A **tracker** keeps a list of things you follow and a record of each time something happens. A
+places journal, for example, lists the restaurants you visit (its **items**) and records each
+visit (its **entries**) with the dishes you ordered, a rating and a photo. Plugins add trackers
+such as Movies or Workouts, and you can create your own for anything else.
+
+## Find your trackers
+
+Select **Edit navigation** in the sidebar, then **Manage trackers**, to open the **Trackers** page.
+It lists the trackers in your sidebar, then the ones you hid or archived. Use **Search trackers**
+to find one by name.
+
+Each tracker has **Log** to add an entry, and a menu with:
+
+- **Pin to Home** or **Remove from Home**. See [Home](/concepts/home).
+- **Edit**, for trackers you created.
+- **Hide**, to take the tracker out of the sidebar and search. Choose **Show** under **Hidden** to
+  bring it back.
+
+## Create a tracker
+
+<Steps>
+
+1. On the **Trackers** page, select **New tracker**.
+2. Enter a **Name**, such as "Places".
+3. Under **Items**, keep **New items**. To follow the same things in two trackers, choose
+   **Items from another tracker**. Each tracker keeps its own entries.
+4. Enter an **Item name** for one thing you follow, such as "Place", and an **Entry name** for one
+   record, such as "Visit".
+5. Under **Fields**, choose **Add field** for each question you want to answer, and pick its
+   **Type**.
+6. Choose **Review tracker** to check the form, then **Create tracker**.
+
+</Steps>
+
+You can also describe the tracker to [Ryo](/concepts/ryo), which shows you the design before it
+creates anything.
+
+### Types of field
+
+| Type                | What you fill in                                                             |
+| ------------------- | ---------------------------------------------------------------------------- |
+| **Text**            | Any text, such as a note                                                     |
+| **Number**          | A number                                                                     |
+| **Yes or no**       | A yes or no answer                                                           |
+| **One choice**      | One of the **Choices** you list                                              |
+| **Several choices** | Any of the **Choices** you list                                              |
+| **Date**            | A date                                                                       |
+| **Rating**          | A whole number up to the maximum you set in **Out of**                       |
+| **Rated list**      | Several named rows, each with a rating, such as the dishes you ordered       |
+| **Location**        | A place on a map                                                             |
+| **Photos**          | Up to eight photos. Private unless you add them to a shared page.            |
+| **Links**           | Entries from your other trackers, such as the visits and books from one trip |
+
+You can't change a field's type once it's saved. To record something different, add a new field.
+Archiving a field or a choice keeps its old answers and stops asking it on new entries.
+
+Some fields have extra options:
+
+- In a **Rated list**, you can also mark each row **Favorite**, **Again** or **Not again**. If you
+  wrote the rows as text in an earlier entry, choose **Use rows from** to turn each line into a
+  row.
+- For a **Location**, tap the map, enter the **Latitude** and **Longitude**, or choose
+  **Use my location**. Ryot never sends your location to another service.
+- For **Links**, enter dates under **From** and **To** to find entries from those days, then choose
+  the ones to link.
+- **Show previous answer** shows your last answer when you record the same item again, such as
+  what you ordered last time.
+
+## Record an entry
+
+<Steps>
+
+1. Choose **Log** on the **Trackers** page or on the tracker's page, or choose the tracker on
+   [Home](/concepts/home).
+2. Pick an item, or type a new name and choose **Add**.
+3. Check **When**, and answer the questions.
+4. Choose **Log**.
+
+</Steps>
+
+If you're offline, Ryot keeps the entry on your device and saves it when you're back online.
+
+## Browse a tracker
+
+Use **Show** on a tracker's page to switch between:
+
+- **Items**: everything you follow. Choose an item to see all its entries. From there you can
+  **Rename** it, or **Merge** it into another item if you have two names for the same thing. Merging
+  moves every entry to the other item.
+- **History**: every entry, newest first. Use **Filter** to show only entries answered yes to a
+  **Yes or no** field, or turn on **Map** to see entries with a location on a map.
+
+[Search](/concepts/search) finds your trackers' items and answers too. If you remember ordering
+ramen, search for "ramen" to open the visit where you wrote it down.
+
+## Correct or delete an entry
+
+<Steps>
+
+1. Open the tracker and choose **History**.
+2. Choose the entry, change your answers and choose **Save changes**.
+3. To remove it, choose **Delete**, then confirm. You can't bring back a deleted entry.
+
+</Steps>
+
+If the entry changed on another device while you were editing, choose **Keep latest** or
+**Keep yours**.
+
+## Change what a form asks
+
+Open a tracker you created, select **Edit**, then **Customize form**. There you can reorder
+questions, hide one, make one required or fill in a starting value.
+
+- To ask a question only sometimes, put a yes or no or one-choice question before it and choose
+  **Ask only when**.
+- Select **New shortcut** to make a quicker version of the form, such as "Quick" with the optional
+  questions hidden. Choose **All questions** while recording to see the full form.
+
+Your existing entries stay the same.
+
+## Edit or archive a tracker
+
+Open the tracker and select **Edit**. Make your changes, choose **Review changes** to see what will
+change, then choose **Save changes**.
+
+To stop using a tracker, open its editor, choose **Archive**, then **Archive tracker**. It leaves
+your sidebar, and its entries stay in your history. To bring it back, open it under **Archived** on
+the **Trackers** page, select **Edit**, choose **Restore**, then **Restore tracker**.
+
+## Export entries
+
+On the tracker's page, choose **Export entries** to download every item and entry, with your
+answers and dates. Photos are listed but not included. To keep your photos too, make an
+[account backup](/self-hosting/backups#account-backups).
+
+## Share answers with Ryo or an app
+
+Ryo and apps that use an [API key](/concepts/account-and-security#api-keys) can't see your entries
+unless you share them.
+
+<Steps>
+
+1. Open the tracker and choose **History**.
+2. Choose the share button on an entry.
+3. Under **Share with**, choose Ryo or one of your API keys.
+4. Under **Answers to share**, choose the answers it may read. Under **Also share**, choose
+   **Item and entry count** if it may also see the item's name and how many entries it has.
+5. Choose **Share**.
+
+</Steps>
+
+To take the access back, choose **Stop sharing** in the same window. Editing the entry also stops
+sharing it.
+
+## Let Ryo help design a tracker
+
+**Design access** lets Ryo or an API key see a tracker's fields and choices, so it can suggest
+changes. It never sees your entries.
+
+<Steps>
+
+1. Open the tracker and select **Edit**.
+2. Under **Design access**, choose **Manage**.
+3. Under **Who can see it**, choose Ryo or an API key, then choose **Give access**.
+
+</Steps>
+
+The access ends when you change the tracker yourself, or when you choose **Revoke access**.
+
+## Share a tracker as a file
+
+You can send a tracker's design to someone so they can track the same things. The file holds the
+names of the tracker, its fields and its choices. Your entries and settings stay with you.
+
+<Steps>
+
+1. Open **Settings**, then **Your Ryot apps**, and choose **Share tracker**.
+2. Choose the **Tracker**.
+3. If you like, turn on **Include an example** and write a made-up entry that shows how to use it.
+4. Choose **Download** and send the file.
+
+</Steps>
+
+If you change the tracker later, share it again. People who imported it can then update their copy.
+
+## Share an entry with a link
+
+With Pro, choose the share button on an entry, then **Share with a link**. The
+[page](/concepts/sharing/) starts with the item's name only. Tick each answer you want visitors to
+see. A location includes exact coordinates.
+
+Ryo and API keys get no access to the entry this way. Editing the entry leaves the page as it is
+until you publish it again. Deleting the entry removes it from the page at once.
+
+## Import a tracker
+
+<Steps>
+
+1. Open **Settings**, then **Your Ryot apps**, and choose **Import tracker**.
+2. Choose the file someone sent you.
+3. Under **Import into**, choose **A new app**, or update an app you imported earlier. Updating keeps
+   your own changes to its tracker.
+4. Choose **Review**, check the changes, then choose **Import**.
+
+</Steps>

@@ -1,0 +1,24 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"generate": {
+			"inputs": [
+				"$TURBO_EXTENDS$",
+				"!src/**/*.generated.ts",
+				"!plugin-templates/*/shared/messages.generated.ts",
+				"$TURBO_ROOT$/apps/docs/src/content/docs/agents/**",
+				"$TURBO_ROOT$/apps/docs/src/content/docs/plugins/authoring/**",
+				"$TURBO_ROOT$/apps/docs/src/content/docs/plugins/reference/**"
+			],
+			"outputs": [
+				"plugin-templates/*/shared/messages.generated.ts",
+				"src/modules/definitions/*.generated.ts",
+				"src/modules/definitions/kernel-scripts/shared/messages.generated.ts",
+				"src/modules/agent-tools/*.generated.ts",
+				"src/modules/plugins/drafts/*.generated.ts"
+			],
+			"dependsOn": ["^build"]
+		},
+		"test:memory": { "outputLogs": "errors-only", "dependsOn": ["generate"] }
+	}
+}

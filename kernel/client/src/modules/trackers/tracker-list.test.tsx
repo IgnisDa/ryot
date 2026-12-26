@@ -1,0 +1,236 @@
+import { expect } from "bun:test";
+
+import type { ContractRequest } from "@ryot-io/contract/client";
+import type {
+	ApplicationArrangement,
+	ApplicationDestination,
+} from "@ryot-io/contract/modules/applications/schemas";
+import type { TrackerDefinition } from "@ryot-io/contract/modules/applications/trackers";
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { it } from "@voila.dev/effect-bun-test";
+import { Effect } from "effect";
+
+import type { AuthenticatedApiError } from "#/api/authenticated";
+import { makeAuthenticatedApiStub } from "#/api/ports.test-layer";
+import { mountHostedTestScreen } from "#/host-screen.test-support";
+
+import { TrackerList } from "./tracker-list";
+
+type Arrangement = typeof ApplicationArrangement.Type;
+
+const packageId = PluginPackageId.make("test/garden");
+
+const shipped = (key: string, name: string): ApplicationDestination => ({
+	key,
+	name,
+	packageId,
+	slug: key,
+	search: [],
+	kind: "view",
+	icon: "list",
+	href: `/v/p/test/garden/${key}`,
+	installationId: "installation-garden",
+	tracker: { actionHref: `/p/test/garden/${key}/log` },
+});
+
+const personal = (id: string, name: string): ApplicationDestination => ({
+	name,
+	slug: id,
+	search: [],
+	icon: "list",
+	key: `t:${id}`,
+	kind: "tracker",
+	packageId: null,
+	installationId: null,
+	href: `/trackers/${id}`,
+	tracker: { actionHref: `/trackers/${id}?record=1` },
+});
+
+const archivedTracker: TrackerDefinition = {
+	id: "old",
+	fields: [],
+	revision: 1,
+	retired: true,
+	name: "Old log",
+	entryName: "Note",
+	hintFieldId: null,
+	itemName: "Subject",
+	itemTypeId: "type-1",
+};
+
+const initial: Arrangement = {
+	revision: 4,
+	selection: null,
+	pinnedActions: [],
+	applicationId: "application-1",
+	active: ["t:dining", "c:notes", "plants"],
+	catalog: [
+		shipped("plants", "Plants"),
+		shipped("beds", "Beds"),
+		personal("dining", "Dining diary"),
+		{
+			search: [],
+			name: "Notes",
+			slug: "notes",
+			icon: "folder",
+			key: "c:notes",
+			packageId: null,
+			href: "/e/notes",
+			kind: "collection",
+			installationId: null,
+		},
+	],
+};
+
+const routes = Object.fromEntries(
+	[
+		"/trackers/$trackerId",
+		"/trackers/$trackerId/edit",
+		"/v/p/test/garden/$slug",
+		"/p/test/garden/$slug/log",
+	].map((path) => [path, <p key={path}>{path}</p>]),
+);
+
+const mountList = (
+	options: { readonly readOnly?: boolean; readonly pinFailure?: AuthenticatedApiError } = {},
+) => {
+	let arrangement = initial;
+	const selected: ContractRequest<"applications", "replaceSelection">[] = [];
+	const pinned: ContractRequest<"applications", "pinAction">[] = [];
+	const state = () => ({
+		home: [],
+		latestChange: null,
+		revision: arrangement.revision,
+		applicationId: arrangement.applicationId,
+	});
+	const view = mountHostedTestScreen(<TrackerList readOnly={options.readOnly ?? false} />, {
+		routes,
+		query: () => Effect.succeed({ data: {} }),
+		layer: makeAuthenticatedApiStub({
+			applications: {
+				trackers: () => Effect.succeed([archivedTracker]),
+				arrangement: () => Effect.sync(() => arrangement),
+				replaceSelection: (_, request) =>
+					Effect.sync(() => {
+						selected.push(request);
+						arrangement = {
+							...arrangement,
+							revision: arrangement.revision + 1,
+							selection: request.payload.selection,
+							active: request.payload.selection ?? arrangement.active,
+						};
+						return state();
+					}),
+				pinAction: (_, request) => {
+					pinned.push(request);
+					if (options.pinFailure !== undefined) {
+						return Effect.fail(options.pinFailure);
+					}
+					return Effect.sync(() => {
+						const keys = arrangement.pinnedActions ?? [];
+						arrangement = {
+							...arrangement,
+							revision: arrangement.revision + 1,
+							pinnedActions: request.payload.pinned
+								? [...keys, request.payload.key]
+								: keys.filter((key) => key !== request.payload.key),
+						};
+						return state();
+					});
+				},
+			},
+		}),
+	});
+	return { view, pinned, selected };
+};
+
+const openMenu = (name: string) =>
+	Effect.gen(function* () {
+		fireEvent.click(
+			yield* Effect.promise(() => screen.findByRole("button", { name: `Options for ${name}` })),
+		);
+	});
+
+const chooseMenuItem = (name: string) =>
+	Effect.gen(function* () {
+		fireEvent.click(yield* Effect.promise(() => screen.findByRole("menuitem", { name })));
+	});
+
+it.live("lists shown trackers in order and keeps hidden and archived trackers reachable", () =>
+	Effect.gen(function* () {
+		const list = mountList();
+		yield* Effect.addFinalizer(() => Effect.promise(list.view.dispose));
+		const shown = yield* Effect.promise(() =>
+			screen.findByRole("region", { name: "Shown trackers" }),
+		);
+		expect(
+			within(shown)
+				.getAllByRole("listitem")
+				.map((row) => row.textContent),
+		).toEqual(["Dining diaryLog", "PlantsLog"]);
+		const hidden = screen.getByRole("region", { name: "Hidden" });
+		expect(within(hidden).getByText("Beds")).toBeTruthy();
+		const archived = screen.getByRole("region", { name: "Archived" });
+		expect(within(archived).getByRole("link", { name: /Old log/ })).toBeTruthy();
+
+		fireEvent.change(screen.getByRole("searchbox", { name: "Search trackers" }), {
+			target: { value: "PLA" },
+		});
+		expect(within(shown).getAllByRole("listitem")).toHaveLength(1);
+		expect(screen.queryByRole("region", { name: "Hidden" })).toBeNull();
+		expect(screen.queryByRole("region", { name: "Archived" })).toBeNull();
+		fireEvent.change(screen.getByRole("searchbox", { name: "Search trackers" }), {
+			target: { value: "nothing" },
+		});
+		expect(screen.getByText("No matching trackers")).toBeTruthy();
+		fireEvent.change(screen.getByRole("searchbox", { name: "Search trackers" }), {
+			target: { value: "" },
+		});
+
+		fireEvent.click(screen.getByRole("link", { name: "Log to Plants" }));
+		yield* Effect.promise(() => screen.findByText("/p/test/garden/$slug/log"));
+		expect(list.view.router.state.location.pathname).toBe("/p/test/garden/plants/log");
+	}),
+);
+
+it.live("hides and shows trackers without touching other pages", () =>
+	Effect.gen(function* () {
+		const list = mountList();
+		yield* Effect.addFinalizer(() => Effect.promise(list.view.dispose));
+		yield* openMenu("Dining diary");
+		yield* chooseMenuItem("Hide");
+		const hidden = yield* Effect.promise(() => screen.findByRole("region", { name: "Hidden" }));
+		yield* Effect.promise(() => waitFor(() => within(hidden).getByText("Dining diary")));
+		fireEvent.click(within(hidden).getByRole("button", { name: "Show Beds" }));
+		yield* Effect.promise(() =>
+			waitFor(() => expect(within(hidden).queryByText("Beds")).toBeNull()),
+		);
+		expect(
+			list.selected.map(({ payload }) => [payload.expectedRevision, payload.selection]),
+		).toEqual([
+			[4, ["c:notes", "plants"]],
+			[5, ["c:notes", "plants", "beds"]],
+		]);
+	}),
+);
+
+it.live("pins and removes a tracker's action from Home", () =>
+	Effect.gen(function* () {
+		const list = mountList();
+		yield* Effect.addFinalizer(() => Effect.promise(list.view.dispose));
+		yield* openMenu("Plants");
+		yield* chooseMenuItem("Pin to Home");
+		const shown = screen.getByRole("region", { name: "Shown trackers" });
+		yield* Effect.promise(() => within(shown).findByText("Pinned to Home"));
+		yield* openMenu("Plants");
+		yield* chooseMenuItem("Remove from Home");
+		yield* Effect.promise(() =>
+			waitFor(() => expect(within(shown).queryByText("Pinned to Home")).toBeNull()),
+		);
+		expect(list.pinned.map(({ payload }) => [payload.key, payload.pinned])).toEqual([
+			["plants", true],
+			["plants", false],
+		]);
+	}),
+);

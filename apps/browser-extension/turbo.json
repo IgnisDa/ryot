@@ -1,0 +1,30 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"build": {
+			"env": ["RYOT_VERSION"],
+			"dependsOn": [
+				"^transit",
+				"generate",
+				"@ryot-io/brand#build",
+				"@ryot-io/kernel-messages#build"
+			],
+			"outputs": ["dist/**", "!dist/chrome-mv3-e2e/**"]
+		},
+		"build:e2e": {
+			"env": ["RYOT_VERSION"],
+			"outputLogs": "errors-only",
+			"outputs": ["dist/chrome-mv3-e2e/**"],
+			"dependsOn": [
+				"^transit",
+				"generate",
+				"@ryot-io/brand#build",
+				"@ryot-io/kernel-messages#build"
+			]
+		},
+		"generate": {
+			"outputs": ["dist/messages/**", ".wxt/**"],
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/i18n/src/**"]
+		}
+	}
+}

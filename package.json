@@ -1,31 +1,80 @@
 {
-	"name": "@ryot/root",
-	"packageManager": "yarn@4.1.1",
-	"engines": {
-		"node": "24.22.1"
+	"name": "@ryot-io/root",
+	"license": "Elastic-2.0",
+	"workspaces": [
+		"apps/*",
+		"kernel/*",
+		"packages/*",
+		"plugins/*",
+		"e2e",
+		"tooling/*"
+	],
+	"catalog": {
+		"@better-auth/api-key": "1.7.32",
+		"@better-auth/oauth-provider": "1.7.32",
+		"@better-auth/passkey": "1.7.32",
+		"@effect/platform-bun": "4.2.2",
+		"@effect/sql-pg": "4.2.2",
+		"@react-email/render": "2.3.2",
+		"@tailwindcss/vite": "4.3.5",
+		"@testcontainers/postgresql": "12.2.3",
+		"@testing-library/dom": "10.4.2",
+		"@testing-library/react": "16.3.3",
+		"@types/mdast": "4.0.4",
+		"@types/react": "19.3.4",
+		"@types/react-dom": "19.3.0",
+		"@voila.dev/effect-bun-test": "4.0.4",
+		"axe-core": "4.14.1",
+		"better-auth": "1.7.32",
+		"bun-types": "1.5.0",
+		"clsx": "2.1.1",
+		"drizzle-kit": "1.0.0-rc.6",
+		"drizzle-orm": "1.0.0-rc.6",
+		"effect": "4.2.2",
+		"fflate": "0.8.3",
+		"jsdom": "31.3.0",
+		"mdast-util-directive": "3.2.1",
+		"mdast-util-from-markdown": "2.1.0",
+		"micromark-extension-directive": "4.0.0",
+		"motion": "15.0.3",
+		"nodemailer": "11.3.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1",
+		"remark-gfm": "4.0.1",
+		"sharp": "0.35.6",
+		"tailwindcss": "4.3.5",
+		"testcontainers": "12.2.3",
+		"ts-pattern": "5.9.2",
+		"typescript": "7.1.2",
+		"vite": "8.4.6"
 	},
 	"scripts": {
-		"dev": "turbo dev",
-		"lint": "turbo lint",
-		"test": "turbo test",
-		"build": "turbo build",
-		"typecheck": "turbo typecheck"
+		"fix": "turbo fix",
+		"generate": "turbo run generate",
+		"build": "bun tooling/repository/development/build.ts",
+		"doctor": "bun tooling/repository/development/doctor.ts",
+		"check": "bun run check:repo && turbo run check",
+		"dev:docs": "turbo run dev --filter=@ryot-io/docs",
+		"services:up": "bun tooling/repository/development/services.ts up",
+		"dev:website": "turbo run dev --filter=@ryot-io/website",
+		"services:down": "bun tooling/repository/development/services.ts down",
+		"dev:emails": "turbo run dev --filter=@ryot-io/email-templates",
+		"dev": "turbo run dev --filter=@ryot-io/server --filter=@ryot-io/kernel-client",
+		"setup": "bun run doctor && bun tooling/repository/development/configure.ts && bun run services:up && bun run generate",
+		"check:repo": "turbo run check:repo && bun tooling/repository/duplicate-functions.ts && bun tooling/repository/unused-code.ts && fallow --only-analyses dead-code,architecture"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.3.15",
-		"tsconfig-moon": "1.4.2",
-		"turbo": "2.8.10",
-		"typescript": "5.9.3"
+		"@effect/tsgo": "0.80.0",
+		"@ryot-io/workspace": "workspace:*",
+		"bun-types": "catalog:",
+		"eslint-plugin-perfectionist": "5.14.0",
+		"fallow": "4.0.1",
+		"turbo": "2.11.17",
+		"typescript": "catalog:"
 	},
-	"workspaces": [
-		"apps/browser-extension",
-		"apps/docs",
-		"apps/frontend",
-		"apps/website",
-		"libs/generated",
-		"libs/graphql",
-		"libs/transactional",
-		"libs/ts-utils",
-		"tests"
-	]
+	"packageManager": "bun@1.5.0",
+	"patchedDependencies": {
+		"bun-types@1.5.0": "patches/bun-types@1.5.0.patch",
+		"@wxt-dev/auto-icons@2.0.0": "patches/@wxt-dev%2Fauto-icons@2.0.0.patch"
+	}
 }

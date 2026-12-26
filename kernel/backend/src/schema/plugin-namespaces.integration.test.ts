@@ -1,0 +1,244 @@
+import { describe, expect } from "bun:test";
+
+import { DbError } from "@ryot-io/contract/errors";
+import { definitionKey, definitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { PluginId, PluginRevisionId, UserId } from "@ryot-io/contract/schema/brands";
+import { testPluginPackageId } from "@ryot-io/contract/testing";
+import { assert } from "@ryot-io/testing/assert";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { layer } from "@voila.dev/effect-bun-test";
+import { eq } from "drizzle-orm";
+import { Effect, Result } from "effect";
+
+import { DefinitionCatalog } from "#modules/definitions/catalog";
+import { DefinitionRepository } from "#modules/definitions/repository";
+import {
+	installRevisionPackage,
+	revisionDatabaseLayer,
+	revisionPackage,
+} from "#modules/plugins/packages/revision.test-support";
+import { quarantinePackageIdentityConflicts } from "#modules/plugins/store.test-support";
+import { insertPluginRevision } from "#modules/plugins/test-support";
+import { DatabaseSession } from "#platform/db/session";
+
+import * as tables from "./tables/combined";
+
+describe("plugin namespaces in the generated migration baseline", () => {
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"enforces plugin identity namespace constraints",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const owner = UserId.make("owner");
+					const packageValue = revisionPackage("whiskey", "v1", "bottle");
+					const otherPackage = revisionPackage("other", "v1", "other-bottle");
+					const system = yield* installRevisionPackage(packageValue);
+					yield* installRevisionPackage(packageValue, owner);
+					const otherSystem = yield* installRevisionPackage(otherPackage);
+
+					const duplicateSystemPackage = yield* Effect.result(
+						session.run((db) =>
+							db.transaction((tx) =>
+								tx
+									.insert(tables.plugin)
+									.values({
+										status: "installing",
+										packageId: packageValue.manifest.metadata.packageId,
+									}),
+							),
+						),
+					);
+					assert(Result.isFailure(duplicateSystemPackage));
+					assert(duplicateSystemPackage.failure instanceof DbError);
+					expect(duplicateSystemPackage.failure.code).toBe("23505");
+
+					const duplicatePrivatePackage = yield* Effect.result(
+						session.run((db) =>
+							db.transaction((tx) =>
+								tx
+									.insert(tables.plugin)
+									.values({
+										ownerId: owner,
+										status: "installing",
+										packageId: packageValue.manifest.metadata.packageId,
+									}),
+							),
+						),
+					);
+					assert(Result.isFailure(duplicatePrivatePackage));
+					assert(duplicatePrivatePackage.failure instanceof DbError);
+					expect(duplicatePrivatePackage.failure.code).toBe("23505");
+
+					const changedPackageId = yield* Effect.result(
+						session.run((db) =>
+							db.transaction((tx) =>
+								tx
+									.update(tables.plugin)
+									.set({ packageId: testPluginPackageId() })
+									.where(eq(tables.plugin.id, system.pluginId)),
+							),
+						),
+					);
+					assert(Result.isFailure(changedPackageId));
+					assert(changedPackageId.failure instanceof DbError);
+					expect(changedPackageId.failure.code).toBe("23001");
+
+					const mismatchedRevisionIdentity = yield* Effect.result(
+						session.run((db) =>
+							db.transaction((tx) =>
+								insertPluginRevision(tx, {
+									pluginId: system.pluginId,
+									id: "mismatched-revision",
+									manifest: otherPackage.manifest,
+									contentHash: otherPackage.contentHash,
+								}),
+							),
+						),
+					);
+					assert(Result.isFailure(mismatchedRevisionIdentity));
+					assert(mismatchedRevisionIdentity.failure instanceof DbError);
+					expect(mismatchedRevisionIdentity.failure.code).toBe("23503");
+
+					const mismatchedActiveRevision = yield* Effect.result(
+						session.run((db) =>
+							db.transaction((tx) =>
+								tx
+									.update(tables.plugin)
+									.set({ activeRevisionId: otherSystem.revisionId })
+									.where(eq(tables.plugin.id, system.pluginId)),
+							),
+						),
+					);
+					assert(Result.isFailure(mismatchedActiveRevision));
+					assert(mismatchedActiveRevision.failure instanceof DbError);
+					expect(mismatchedActiveRevision.failure.code).toBe("23503");
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"stores equal local names without replacing another package or retained private authority",
+			() =>
+				Effect.gen(function* () {
+					const session = yield* DatabaseSession;
+					const a = revisionPackage("whiskey", "v1", "bottle");
+					const b = revisionPackage("whiskey", "v1", "bottle");
+					const privateA = yield* installRevisionPackage(a, UserId.make("owner"));
+					const systemA = yield* installRevisionPackage(a);
+					const systemB = yield* installRevisionPackage(b);
+					yield* quarantinePackageIdentityConflicts(a.manifest.metadata.packageId);
+					expect(new Set([systemA.pluginId, systemB.pluginId, privateA.pluginId]).size).toBe(3);
+					const definitions = (yield* (yield* DefinitionCatalog).forUser(
+						"owner",
+					)).entitySchemas.filter(({ slug, isEffective }) => slug === "bottle" && isEffective);
+					expect(
+						definitions
+							.map(({ pluginId }) => {
+								assert(pluginId !== null);
+								return pluginId;
+							})
+							.sort((left, right) => {
+								if (left < right) {
+									return -1;
+								}
+								return left > right ? 1 : 0;
+							}),
+					).toEqual(
+						[systemA.pluginId, systemB.pluginId].sort((left, right) => {
+							if (left < right) {
+								return -1;
+							}
+							return left > right ? 1 : 0;
+						}),
+					);
+					const [authority] = yield* session.run((db) =>
+						db
+							.select({ sandboxAuthority: tables.pluginRevision.sandboxAuthority })
+							.from(tables.pluginRevision)
+							.where(eq(tables.pluginRevision.id, privateA.revisionId)),
+					);
+					assert(authority);
+					expect(authority.sandboxAuthority.packageId).toBe(a.manifest.metadata.packageId);
+				}),
+			testTimeout,
+		);
+	});
+
+	layer(revisionDatabaseLayer)((test) => {
+		test.effect(
+			"keeps private active definitions user-specific and retained revision metadata exact",
+			() =>
+				Effect.gen(function* () {
+					const definitions = yield* DefinitionRepository;
+					const original = revisionPackage("whiskey", "v1", "bottle");
+					const owner = UserId.make("owner");
+					const recipient = UserId.make("recipient");
+					const first = yield* installRevisionPackage(original, owner);
+					const second = yield* installRevisionPackage(original, recipient);
+					const next = revisionPackage(
+						"whiskey",
+						"v2",
+						"bottle",
+						original.manifest.metadata.packageId,
+					);
+					const upgraded = yield* installRevisionPackage(
+						{
+							...next,
+							manifest: {
+								...next.manifest,
+								entitySchemas: next.manifest.entitySchemas.map((schema) =>
+									Object.assign({}, schema, {
+										propertiesSchema: {
+											...schema.propertiesSchema,
+											fields: {
+												...schema.propertiesSchema.fields,
+												label: {
+													type: "string",
+													label: { key: "test.label" },
+													description: "Optional label",
+												},
+											},
+										},
+									}),
+								),
+							},
+						},
+						owner,
+					);
+					expect(upgraded.pluginId).toBe(first.pluginId);
+					expect(upgraded.revisionId).not.toBe(first.revisionId);
+					expect(second.pluginId).not.toBe(first.pluginId);
+					const ownerSnapshot = yield* definitions.getUserSnapshot(owner, { listed: false });
+					const recipientSnapshot = yield* definitions.getUserSnapshot(recipient, {
+						listed: false,
+					});
+					const ownerKey = definitionKey("entity", definitionOwner(first.pluginId), "bottle");
+					const recipientKey = definitionKey("entity", definitionOwner(second.pluginId), "bottle");
+					expect(ownerSnapshot.entitySchemas[ownerKey]?.propertiesSchema.fields).toHaveProperty(
+						"label",
+					);
+					expect(
+						recipientSnapshot.entitySchemas[recipientKey]?.propertiesSchema.fields,
+					).not.toHaveProperty("label");
+					const pinned = yield* definitions.getSnapshotForContext(
+						{
+							pluginId: PluginId.make(first.pluginId),
+							pluginRevisionId: PluginRevisionId.make(first.revisionId),
+						},
+						owner,
+					);
+					expect(pinned.entitySchemas[ownerKey]?.propertiesSchema.fields).not.toHaveProperty(
+						"label",
+					);
+					const activeRows = (yield* (yield* DefinitionCatalog).forUser(owner)).entitySchemas
+						.filter(({ slug, pluginId }) => pluginId === first.pluginId && slug === "bottle")
+						.map(({ pluginRevisionId }) => ({ revision: pluginRevisionId }));
+					expect(activeRows).toEqual([{ revision: upgraded.revisionId }]);
+				}),
+			testTimeout,
+		);
+	});
+});

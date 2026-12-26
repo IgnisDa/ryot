@@ -1,0 +1,21 @@
+{
+	"name": "@ryot-io/workspace",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"ryot-check": "./check.ts",
+		"ryot-fix": "./fix.ts"
+	},
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix",
+		"test": "ryot-test"
+	},
+	"devDependencies": {
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/testing": "workspace:*",
+		"@typescript-eslint/utils": "8.77.0",
+		"bun-types": "catalog:",
+		"effect": "catalog:"
+	}
+}

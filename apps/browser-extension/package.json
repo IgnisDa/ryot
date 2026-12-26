@@ -1,33 +1,42 @@
 {
+	"name": "@ryot-io/browser-extension",
+	"version": "0.1.0",
 	"private": true,
 	"type": "module",
-	"version": "0.1.0",
-	"name": "@ryot/browser-extension",
 	"scripts": {
-		"typecheck": "tsc",
-		"lint": "biome check .",
-		"build-chrome": "wxt zip -b chrome",
-		"build-firefox": "wxt zip -b firefox",
-		"build": "yarn run build-chrome && yarn run build-firefox"
-	},
-	"devDependencies": {
-		"@types/react": "19.2.14",
-		"@types/react-dom": "19.2.3",
-		"@wxt-dev/auto-icons": "1.1.0",
-		"@wxt-dev/module-react": "1.1.5",
-		"vite-tsconfig-paths": "6.1.1",
-		"wxt": "0.20.17"
+		"fix": "ryot-fix",
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"build:e2e": "wxt build -b chrome --mode e2e -c e2e/wxt.config.ts",
+		"build": "wxt zip -b chrome && wxt zip -b firefox",
+		"generate": "wxt prepare && bun run tooling/build-messages.ts"
 	},
 	"dependencies": {
-		"@ryot/generated": "workspace:*",
-		"@ryot/ts-utils": "workspace:*",
-		"@tailwindcss/vite": "4.1.18",
-		"graphql": "16.12.0",
-		"graphql-request": "7.4.0",
-		"lucide-react": "0.563.0",
-		"react": "19.2.4",
-		"react-dom": "19.2.4",
-		"tailwindcss": "4.1.18",
-		"ts-pattern": "5.9.0"
+		"@ryot-io/brand": "workspace:*",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/instance-contract": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/oauth-client": "workspace:*",
+		"@ryot-io/plugin-ui-sdk": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@tailwindcss/vite": "catalog:",
+		"effect": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"tailwindcss": "catalog:"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "catalog:",
+		"@ryot-io/testing": "workspace:*",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"@wxt-dev/auto-icons": "2.0.0",
+		"@wxt-dev/module-react": "1.2.2",
+		"bun-types": "catalog:",
+		"jsdom": "catalog:",
+		"vite-tsconfig-paths": "6.1.1",
+		"wxt": "0.21.5"
 	}
 }

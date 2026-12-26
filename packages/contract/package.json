@@ -1,0 +1,40 @@
+{
+	"name": "@ryot-io/contract",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/contract"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src"
+	],
+	"exports": {
+		"./*": {
+			"types": "./src/*.ts",
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@ryot-io/i18n": "workspace:*",
+		"@ryot-io/instance-contract": "workspace:*",
+		"@ryot-io/kernel-messages": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
+	}
+}

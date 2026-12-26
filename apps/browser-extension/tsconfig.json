@@ -1,17 +1,16 @@
 {
-	"extends": "./.wxt/tsconfig.json",
+	"extends": "../../tsconfig.options.json",
 	"compilerOptions": {
-		"baseUrl": ".",
-		"strict": true,
-		"noEmit": true,
-		"outDir": "dist",
+		"target": "ESNext",
+		"module": "preserve",
+		"moduleDetection": "force",
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"noUncheckedIndexedAccess": true,
 		"jsx": "react-jsx",
+		"types": ["bun-types"],
 		"allowImportingTsExtensions": true,
-		"paths": {
-			"@ryot/graphql/*": ["../../libs/graphql/src/*"],
-			"@ryot/ts-utils/*": ["../../libs/ts-utils/src/*"],
-			"@ryot/generated/*": ["../../libs/generated/src/*"],
-			"@ryot/ts-utils": ["../../libs/ts-utils/src/index.ts"]
-		}
-	}
+		"paths": { "~/*": ["./src/*"] }
+	},
+	"include": ["**/*.ts", "**/*.tsx", ".wxt/wxt.d.ts"],
+	"exclude": ["node_modules", "dist"]
 }

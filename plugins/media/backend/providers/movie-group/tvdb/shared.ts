@@ -1,0 +1,87 @@
+import { defineProviderOperation } from "@ryot-io/plugin-backend-sdk/provider";
+import { asRecord, numberValue, stringValue } from "@ryot-io/plugin-backend-sdk/wire";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import { numericExternalId } from "../../../lib/external-id";
+import { MediaSandboxError } from "../../../lib/failures";
+import { normalizePlainDescription } from "../../../lib/plain-description";
+import { recordsValue } from "../../../lib/records";
+import { remoteImages } from "../../../lib/remote-images";
+import {
+	bcp47ToTvdb,
+	buildTranslationResult,
+	getTranslationFields,
+	tvdbGet,
+	tvdbGetOptional,
+} from "../../../lib/vendors/tvdb";
+
+export const search = defineProviderOperation("search", () =>
+	Effect.fail(new MediaSandboxError({ message: "TVDB does not support movie group search" })),
+);
+
+export const details = defineProviderOperation("details", (input, host) =>
+	Effect.gen(function* () {
+		yield* numericExternalId(input.externalId, "TVDB list");
+		const language = bcp47ToTvdb("en");
+		const [payload, translationData] = yield* Effect.all(
+			[
+				tvdbGet(host, `/lists/${input.externalId}/extended`),
+				tvdbGetOptional(host, `/lists/${input.externalId}/translations/${language}`),
+			],
+			{ concurrency: "unbounded" },
+		);
+		const list = asRecord(payload["data"]) ?? payload;
+		const translation = getTranslationFields(translationData);
+		const title = translation.name ?? stringValue(list["name"]) ?? "Unnamed List";
+		const description = normalizePlainDescription(translation.description ?? list["overview"]);
+		const image = stringValue(list["image"]);
+		const images = remoteImages([image, "cover"]);
+		const movieEntities = recordsValue(list["entities"]).filter(
+			(entity) => entity["movieId"] != null,
+		);
+		const parts = movieEntities.length;
+		const relatedEntities = [...movieEntities]
+			.sort((a, b) => (numberValue(a["order"]) ?? 0) - (numberValue(b["order"]) ?? 0))
+			.flatMap((entity, idx) => {
+				const memberId = stringValue(entity["movieId"]);
+				if (!memberId) {
+					return [];
+				}
+				const memberName = stringValue(entity["name"]) ?? "Loading...";
+				return [
+					{
+						name: memberName,
+						externalId: memberId,
+						providerSlug: "movie.tvdb",
+						relationshipProperties: { order: idx + 1 },
+					},
+				];
+			});
+		const url = stringValue(list["url"]);
+		const sourceUrl = url ? `https://thetvdb.com/lists/${url}` : null;
+		return {
+			name: title,
+			properties: { parts, images, sourceUrl, description },
+			relatedEntityGroups: [
+				{
+					entities: relatedEntities,
+					direction: "outgoing" as const,
+					synchronization: "authoritative" as const,
+					coverage: { status: "complete" as const },
+					relationshipSchemaSlug: "movie-group-to-movie",
+				},
+			],
+		};
+	}),
+);
+
+export const translate = defineProviderOperation("translate", (input, host) =>
+	Effect.gen(function* () {
+		yield* numericExternalId(input.externalId, "TVDB list");
+		const providerLanguage = bcp47ToTvdb(input.language);
+		return yield* tvdbGetOptional(
+			host,
+			`/lists/${input.externalId}/translations/${providerLanguage}`,
+		).pipe(Effect.map((translationData) => buildTranslationResult(translationData, null)));
+	}),
+);

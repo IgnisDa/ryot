@@ -1,0 +1,121 @@
+import { describe, expect, it } from "bun:test";
+
+import { Effect } from "@ryot-io/plugin-kit/effect";
+
+import {
+	httpSuccess,
+	makeProviderTestHost,
+	providerConfig,
+	runProviderTest,
+} from "../../../../tests/backend/provider-test-host";
+import provider from "./provider.sandbox";
+import { details } from "./shared";
+
+const makeHost = makeProviderTestHost(provider.manifest, {
+	getPluginConfig: providerConfig("token"),
+	getUserSettings: () => Effect.succeed({ allowNsfw: false }),
+});
+
+describe("person.tmdb sandbox script", () => {
+	it("emits separate movie and show credit groups with roles", () => {
+		const host = makeHost((_method, url) => {
+			if (url.includes("/combined_credits")) {
+				return httpSuccess({
+					crew: [
+						{ id: 2, title: "Film", job: "Writer", media_type: "movie" },
+						{ id: 3, name: "Show", job: "Director", media_type: "tv" },
+					],
+					cast: [
+						{ id: 2, order: 3, title: "Film", media_type: "movie", character: " Hero " },
+						{ id: 2, order: 0, title: "Film", media_type: "movie", character: "Villain" },
+						{ id: 2, order: 1, title: "Film", character: "Hero", media_type: "movie" },
+						{ id: 3, name: "Show", character: " ", media_type: "tv" },
+					],
+				});
+			}
+			return httpSuccess({ name: "Creator" });
+		});
+
+		return runProviderTest("details", details, { externalId: "1" }, host).pipe(
+			Effect.map((result) => {
+				expect(result.relatedEntityGroups).toMatchObject([
+					{
+						direction: "outgoing",
+						synchronization: "additive",
+						coverage: { status: "complete" },
+						relationshipSchemaSlug: "person-to-movie",
+						entities: [
+							{
+								externalId: "2",
+								providerSlug: "movie.tmdb",
+								relationshipProperties: {
+									order: 0,
+									roles: ["Writer"],
+									roleCodes: ["actor"],
+									character: "Hero / Villain",
+									creditKinds: ["cast", "crew"],
+								},
+							},
+						],
+					},
+					{
+						direction: "outgoing",
+						synchronization: "additive",
+						coverage: { status: "complete" },
+						relationshipSchemaSlug: "person-to-show",
+						entities: [
+							{
+								externalId: "3",
+								providerSlug: "show.tmdb",
+								relationshipProperties: {
+									roles: ["Director"],
+									roleCodes: ["actor"],
+									creditKinds: ["cast", "crew"],
+								},
+							},
+						],
+					},
+				]);
+				expect(
+					result.relatedEntityGroups?.[1]?.entities[0]?.relationshipProperties,
+				).not.toHaveProperty("character");
+				return undefined;
+			}),
+			Effect.runPromise,
+		);
+	});
+
+	it("classifies localized profile images", () => {
+		const host = makeHost((_method, url) =>
+			url.includes("/translations")
+				? httpSuccess({ translations: [{ iso_639_1: "fr", data: { name: "Créateur" } }] })
+				: httpSuccess({ profiles: [{ iso_639_1: "fr", file_path: "/localized.jpg" }] }),
+		);
+
+		return Effect.runPromise(
+			runProviderTest(
+				"translate",
+				provider.operations.translate,
+				{
+					name: "Person",
+					language: "fr",
+					properties: {},
+					externalId: "1",
+					entitySchemaSlug: "person",
+				},
+				host,
+			).pipe(
+				Effect.map((result) => {
+					expect(result.properties).toMatchObject({
+						localizedArtwork: {
+							type: "remote",
+							purpose: "profile",
+							url: "https://image.tmdb.org/t/p/h632/localized.jpg",
+						},
+					});
+					return undefined;
+				}),
+			),
+		);
+	});
+});

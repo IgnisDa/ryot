@@ -1,0 +1,74 @@
+---
+title: Views
+description: Browse, search, filter and sort lists of items.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+A **view** is a list of items you open from the sidebar, such as **Movies**, **Books** or
+**Workouts**. Each view has its own search, filters, sorting and layout.
+
+Plugins add most views. Every account also has these:
+
+- **Collections** lists your [collections](/concepts/collections).
+- **Calendar** shows dates from all your plugins. See [Calendar](/concepts/calendar).
+- **Analytics** shows charts of your activity. See [Analytics](/concepts/analytics).
+
+To choose which views appear in the sidebar, use
+[Edit navigation](/concepts/sidebar#edit-navigation).
+
+## Browse a view
+
+Most views have these controls at the top:
+
+- **Search this view**: type to narrow the list. Select **Exit search** to go back.
+- **Filters**: select **Add filter** to show only items that match your rules. With more than one
+  rule, choose **Match all** or **Match any**. Select **Clear filters** to start over. Filtering by
+  date, and using more than one rule, need [Ryot Pro](/self-hosting/pro-key).
+- **Sort by**: change the order, and switch between ascending and descending. Each item shows the
+  value you sorted by. In a table you can also press a column's title.
+- **View as**: switch between **Grid view**, **List view** and **Table view**, where offered. Ryot
+  remembers your choice for each view on this device.
+
+Search, filters and sorting only change what you see right now. They reset when you open the view
+again from the sidebar.
+
+Scroll down and select **Load more results** to see more.
+
+## Add items from a view
+
+Many views have an **Add** button at the top. On a phone it's a round **+** button, and on a
+computer you can press <kbd>A</kbd>. It opens the **Add to library** window. If you search a
+view and find nothing, select **Search online for "…"** to look for the same text online. See
+[Add items](/concepts/adding-items).
+
+## Work with several items at once
+
+<Steps>
+
+1. Open the view's **⋯** menu and choose **Select**.
+2. Tick the items you want, or select **Select all matching** to pick every item that matches your
+   search and filters.
+3. Select **Add to collection** and choose a collection, or choose one of the other actions. Views of
+   media also offer **Mark as finished**, for example.
+
+</Steps>
+
+Select **Clear** to cancel.
+
+## Share a view
+
+Open the view's **⋯** menu and choose **Share** to send it as a [page](/concepts/sharing) that people
+can open without a Ryot account. If you filtered the view first, only those items are on the page. Sharing a filtered view
+needs [Ryot Pro](/self-hosting/pro-key).
+
+## If something goes wrong
+
+**"Saved view not found"**
+The view came from a plugin that's no longer on your account.
+
+**"No items in this view match the current filters."**
+Select **Clear filters**, or remove the rule that hides what you expect.
+
+**A view I hid is missing.**
+Add it back with [Edit navigation](/concepts/sidebar#edit-navigation).

@@ -1,0 +1,114 @@
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import type { PluginUserPreferences } from "@ryot-io/plugin-client-sdk";
+import {
+	AnalyticsSection,
+	SaveScreenImage,
+	useAnalyticsSections,
+	usePageContext,
+	usePluginLocation,
+	useRyotViewport,
+} from "@ryot-io/plugin-client-sdk/plugin";
+import {
+	ActiveScreenContext,
+	useEntitlement,
+	useRyot,
+	useT,
+	useUserPreferences,
+} from "@ryot-io/plugin-client-sdk/react";
+import { PluginScreenFrame } from "@ryot-io/plugin-client-sdk/screen";
+import {
+	analyticsSectionKey,
+	entitledReportingSelection,
+	parseReportingSearch,
+	reportingSearchParams,
+	type ReportingSelection,
+} from "@ryot-io/plugin-kit/schema";
+import { EmptyState, QueryStatus, SegmentedControl } from "@ryot-io/plugin-ui-sdk";
+import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
+import { useContext } from "react";
+
+import { AnalyticsControls } from "./analytics-controls";
+
+export default function AnalyticsPage() {
+	const page = usePageContext();
+	const isActiveScreen = useContext(ActiveScreenContext);
+	const ryot = useRyot();
+	const location = usePluginLocation();
+	const t = useT();
+	const sections = useAnalyticsSections();
+	const preferences = useUserPreferences();
+	const pro = useEntitlement("pro");
+	const { compact, safeAreaBottom } = useRyotViewport();
+	const selection = entitledReportingSelection(
+		parseReportingSearch(location.search),
+		pro.data ?? [],
+	);
+	const selectionParams = reportingSearchParams(selection);
+	const requested = new URLSearchParams(location.search).get("section");
+	const active =
+		sections.find((section) => analyticsSectionKey(section) === requested) ?? sections[0];
+	const updateSelection = (next: ReportingSelection) =>
+		ryot.navigation.pageSearch.push(reportingSearchParams(next));
+	const sectionNav =
+		active !== undefined && sections.length > 1 ? (
+			<div className="max-w-full min-w-0 overflow-x-auto">
+				<SegmentedControl
+					value={analyticsSectionKey(active)}
+					label={t(kernelMessage("renderer.analytics.sections"))}
+					onChange={(key) => ryot.navigation.pageSearch.push({ section: key })}
+					options={sections.map((section) => ({
+						label: t(section.name),
+						value: analyticsSectionKey(section),
+						content: (
+							<>
+								<AppIcon name={section.icon} />
+								{t(section.name)}
+							</>
+						),
+					}))}
+				/>
+			</div>
+		) : null;
+	const content = ({ timeZone }: PluginUserPreferences) =>
+		active === undefined ? (
+			<EmptyState
+				icon={<AppIcon size="lg" name="chart-column" />}
+				title={t(kernelMessage("renderer.analytics.empty-title"))}
+				description={t(kernelMessage("renderer.analytics.empty-description"))}
+			/>
+		) : (
+			<section className="min-w-0" aria-label={t(active.name)}>
+				<AnalyticsSection
+					timeZone={timeZone}
+					registration={active}
+					selection={selection}
+					key={analyticsSectionKey(active)}
+				/>
+			</section>
+		);
+	return (
+		<PluginScreenFrame
+			width="wide"
+			titleIcon={page.view?.icon ?? "chart-column"}
+			title={page.view ? page.view.name : kernelMessage("definition.saved-view.analytics")}
+		>
+			<div className="grid w-full gap-5" style={{ paddingBottom: safeAreaBottom + 48 }}>
+				<QueryStatus query={preferences} onRetry={preferences.refetch}>
+					{({ timeZone, weekStart }) => (
+						<AnalyticsControls
+							compact={compact}
+							timeZone={timeZone}
+							leading={sectionNav}
+							weekStart={weekStart}
+							selection={selection}
+							onSelectionChange={updateSelection}
+							key={Object.values(selectionParams).join("|")}
+							action={active === undefined ? null : <SaveScreenImage title={t(active.name)} />}
+						/>
+					)}
+				</QueryStatus>
+				{isActiveScreen && preferences.data !== undefined ? content(preferences.data) : null}
+			</div>
+		</PluginScreenFrame>
+	);
+}

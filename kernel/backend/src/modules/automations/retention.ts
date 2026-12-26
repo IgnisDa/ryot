@@ -1,0 +1,54 @@
+import { DbError } from "@ryot-io/contract/errors";
+import { DateTime, Duration, Effect } from "effect";
+
+import { ScriptGarbageCollector } from "#modules/plugins/packages/script-garbage-collector";
+import { ScriptRunRepository } from "#modules/scripts/history/repository";
+import { AppConfig } from "#platform/config/service";
+
+import { makeAutomationTriggerRepository } from "./trigger-repository";
+
+export const makeAutomationRetention = Effect.gen(function* () {
+	const config = yield* AppConfig;
+	const runs = yield* ScriptRunRepository;
+	const triggers = yield* makeAutomationTriggerRepository;
+	const scriptGarbageCollector = yield* ScriptGarbageCollector;
+
+	const runBatch = Effect.fn("AutomationRetention.runBatch")(function* (now: Date, limit: number) {
+		if (!Number.isFinite(now.getTime()) || !Number.isSafeInteger(limit) || limit < 1) {
+			return yield* new DbError({
+				message: "Automation retention requires a valid time and positive integer limit",
+			});
+		}
+		const historyBefore = DateTime.toDate(
+			DateTime.subtractDuration(
+				DateTime.makeUnsafe(now),
+				Duration.days(config.automations.historyRetentionDays),
+			),
+		);
+		const prunedTriggers = yield* triggers.prunePayloads({
+			limit,
+			prunedAt: now,
+			before: historyBefore,
+		});
+		const failedOrphans = yield* runs.failOrphaned({ now, limit });
+		const clearedScriptPins = yield* runs.clearExpiredScriptPins({ now, limit });
+		const deletedRuns = yield* runs.deleteExpired({ now, limit, before: historyBefore });
+		const deletedTriggers = yield* triggers.deleteExpired({ limit, before: historyBefore });
+		const garbageCollection = yield* scriptGarbageCollector.collect({
+			now,
+			limit,
+			scheduled: true,
+		});
+
+		return {
+			garbageCollection,
+			deletedRuns: deletedRuns.length,
+			failedOrphans: failedOrphans.length,
+			prunedTriggers: prunedTriggers.length,
+			deletedTriggers: deletedTriggers.length,
+			clearedScriptPins: clearedScriptPins.length,
+		};
+	});
+
+	return { runBatch };
+});

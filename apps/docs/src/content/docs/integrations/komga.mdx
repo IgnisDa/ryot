@@ -1,0 +1,63 @@
+---
+title: Komga
+description: Keep your reading progress on comics, manga and books in step between Komga and Ryot.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
+Ryot checks your [Komga](https://komga.org) server every few minutes and updates your progress on
+the books, comics and manga you're reading. It can also record the books in your library as copies
+you own.
+
+## Before you start
+
+- You need your Komga address, such as `https://komga.example.com`.
+- You need a Komga API key. Create one in Komga under **User Settings**, then **API Keys**.
+- Each book in Komga needs a link that tells Ryot what it is. Tools such as
+  [Komf](https://github.com/Snd-R/komf) add these for you. To add one yourself, open the book in
+  Komga, choose **Edit**, then **Links**, and add a link with one of these names:
+
+  | Link name                       | Use for |
+  | ------------------------------- | ------- |
+  | `AniList`                       | Manga   |
+  | `MyAnimeList` or `MAL`          | Manga   |
+  | `MangaUpdates`                  | Manga   |
+  | `Hardcover`                     | Books   |
+  | `OpenLibrary`                   | Books   |
+  | `GoogleBooks` or `Google Books` | Books   |
+
+- For MyAnimeList, Hardcover or Google Books links, your server administrator needs to have set up
+  that site. See [Anime and manga](/self-hosting/providers/anime-and-manga) and
+  [Books](/self-hosting/providers/books).
+
+<PrivateServerAccess server="Komga" />
+
+## Set it up
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Integrations**. Select **Connect a service** and choose
+   **Komga**.
+2. Enter your Komga address under **Base URL** and the key under **API key**.
+3. Turn on **Sync owned copies** if you want Ryot to record the books in your library as owned.
+4. Select **Continue**, then **Connect**.
+
+</Steps>
+
+## What comes across
+
+- **Books:** how far you are in each book you're reading.
+- **Manga:** the chapters you've read. If you're part way through chapter 12, Ryot records up to
+  chapter 11; when you finish it, chapter 12. Set each book's **Number** in Komga to its chapter
+  number so progress lands on the right chapter.
+- **Owned copies** (with **Sync owned copies**): each linked book in your library.
+
+Ryot only sees books Komga shows as in progress. If you start and finish a book between two checks,
+Ryot misses it, so log that finish yourself.
+
+## If something goes wrong
+
+**A book is listed as an issue in the run report.**
+It has no link Ryot understands, or the link is wrong. Add or fix the link in Komga.

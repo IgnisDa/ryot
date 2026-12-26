@@ -1,0 +1,998 @@
+import { afterEach, describe, expect } from "bun:test";
+
+import { EntityId, EntitySchemaSlug, PluginPackageId } from "@ryot-io/contract/schema/brands";
+import { testText } from "@ryot-io/kernel-messages/testing";
+import {
+	CLIENT_API_VERSION,
+	CLIENT_ARTIFACT_FORMAT,
+	CLIENT_BRIDGE_PROTOCOL_VERSION,
+	CLIENT_COMPILER_VERSION,
+	type ClientPageContext,
+	type PluginBridgeInit,
+	type PluginLogicalLocation,
+	type PluginRouteLocation,
+} from "@ryot-io/plugin-client-contract";
+import { defineOperationContract } from "@ryot-io/plugin-kit/operations";
+import { Modal } from "@ryot-io/plugin-ui-sdk";
+import { assert } from "@ryot-io/testing/assert";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { fireEvent, waitFor } from "@testing-library/dom";
+import { it } from "@voila.dev/effect-bun-test";
+import { Deferred, Effect, Layer, ManagedRuntime, Schema } from "effect";
+import { SecureRandom } from "effect/crypto";
+import { useEffect, useState } from "react";
+
+import { RyotClientError } from "../client/errors";
+import { type EntityRendererProps, usePluginParams, usePluginTitle } from "../navigation/routing";
+import { createRyotQuery } from "../queries/definitions";
+import { useRyotQuery } from "../queries/hooks";
+import { useRyot, useRyotSchedule, useRyotTheme } from "../queries/provider";
+import {
+	makeRyotPluginRuntime,
+	RyotClientService,
+	RyotNavigationService,
+} from "../runtime/runtime";
+import { RyotScheduleService } from "../schedule";
+import {
+	createTestRyotClock,
+	mountPluginPage,
+	startTestPluginBridge,
+	testBridgeLocale,
+	testHttpClientLayer,
+	waitForMessagePortMacrotask,
+} from "../testing";
+import { createClientBootstrap } from "./application";
+import { usePageContext } from "./page-context";
+
+const metadata = {
+	hash: "composition-hash",
+	format: CLIENT_ARTIFACT_FORMAT,
+	apiVersion: CLIENT_API_VERSION,
+	compilerVersion: CLIENT_COMPILER_VERSION,
+	bridgeVersion: CLIENT_BRIDGE_PROTOCOL_VERSION,
+};
+const init: PluginBridgeInit = {
+	...testBridgeLocale(),
+	mode: "light",
+	inline: false,
+	safeAreaTop: 0,
+	safeAreaBottom: 0,
+	documentKey: "page-1",
+	format: metadata.format,
+	sessionId: "session-id",
+	compositionHash: metadata.hash,
+	apiVersion: metadata.apiVersion,
+	bridgeVersion: metadata.bridgeVersion,
+	compilerVersion: metadata.compilerVersion,
+};
+
+const pressMod = (key: string) => {
+	fireEvent.keyDown(document, { key, ctrlKey: true });
+	fireEvent.keyDown(document, { key, metaKey: true });
+};
+const routeLocation = (path: string, search = ""): PluginRouteLocation => ({
+	path,
+	search,
+	kind: "route",
+});
+const replacementPage = (label: string): ClientPageContext => ({
+	view: null,
+	contributors: [],
+	settings: { label },
+	route: { params: {} },
+	renderer: { kind: "kernel", name: "fixture" },
+	target: {
+		path: "/",
+		search: "",
+		kind: "plugin-route",
+		packageId: PluginPackageId.make("test/fixture"),
+	},
+});
+let bootstraps: Array<{ dispose: () => void }> = [];
+
+const Home = () => {
+	const ryot = useRyot();
+	const ryotTheme = useRyotTheme();
+	const [result, setResult] = useState("pending");
+	useEffect(() => {
+		Effect.runFork(
+			Effect.andThen(
+				ryot.operations.invoke({
+					input: {},
+					contract: defineOperationContract({
+						output: Schema.String,
+						operationSlug: "greet",
+						input: Schema.Struct({}),
+						packageId: PluginPackageId.make("test/fixture"),
+					}),
+				}),
+				(output) => Effect.sync(() => setResult(output)),
+			),
+		);
+	}, [ryot]);
+	return <p>{`${ryotTheme.resolvedMode}:${result}`}</p>;
+};
+
+const StaticHome = () => <p>Mounted</p>;
+
+const SelectedPage = ({ entityId, entitySchemaSlug }: Partial<EntityRendererProps>) => {
+	const { target } = usePageContext();
+	const params = usePluginParams();
+	return (
+		<p>{`${target.kind}:${params.itemId ?? "none"}:${entityId ?? "none"}:${entitySchemaSlug ?? "none"}`}</p>
+	);
+};
+
+const OverlayHome = () => {
+	const [open, setOpen] = useState(false);
+	return (
+		<>
+			<button type="button" onClick={() => setOpen(true)}>
+				Open
+			</button>
+			{open && (
+				<Modal label={testText("Overlay")} onClose={() => setOpen(false)}>
+					<button type="button">Inside</button>
+				</Modal>
+			)}
+		</>
+	);
+};
+
+const TitledHome = () => {
+	usePluginTitle("Home");
+	return <p>Mounted</p>;
+};
+
+const TitledDetail = () => {
+	const { itemId } = usePluginParams();
+	usePluginTitle(`Item ${itemId}`);
+	return <p>Mounted</p>;
+};
+
+const CrashingHome = () => {
+	throw new Error("fatal render");
+};
+
+const ScheduledHome = () => {
+	const schedule = useRyotSchedule();
+	const [ticks, setTicks] = useState(0);
+	useEffect(() => schedule.after(100, () => setTicks((current) => current + 1)), [schedule]);
+	return <p>{`ticks:${ticks}`}</p>;
+};
+
+const liveBootstrap = createClientBootstrap(makeRyotPluginRuntime);
+const launch = (start: Parameters<typeof startTestPluginBridge>[0]) => {
+	const bootstrap = startTestPluginBridge(start, metadata);
+	bootstraps.push(bootstrap);
+	return bootstrap;
+};
+const openPlugin = (
+	definition: Parameters<typeof liveBootstrap.bootstrapClientPlugin>[0],
+	bootstrap = liveBootstrap,
+) => launch((offer) => bootstrap.bootstrapClientPlugin(definition, {}, offer));
+const openPage = (component: Parameters<typeof liveBootstrap.bootstrapClientPage>[0]) =>
+	launch((offer) => liveBootstrap.bootstrapClientPage(component, {}, offer));
+
+const mountSelectedPage = (page: ClientPageContext, location: PluginLogicalLocation) => {
+	document.body.innerHTML = '<div id="app"></div>';
+	const { port } = openPage(SelectedPage);
+	port.start();
+	port.postMessage({ ...init, page });
+	port.postMessage({
+		index: 0,
+		location,
+		key: "k0",
+		compact: false,
+		edgeBack: false,
+		type: "location",
+		leading: "drawer",
+	});
+	return port;
+};
+
+afterEach(() => {
+	for (const bootstrap of bootstraps) {
+		bootstrap.dispose();
+	}
+	bootstraps = [];
+	document.head.innerHTML = "";
+	document.body.innerHTML = "";
+});
+
+describe("bootstrapClientPlugin", () => {
+	it.live(
+		"interrupts pending page work on disposal without disposing its harness clock",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				let started = false;
+				let interrupted = false;
+				const Pending = () => {
+					const schedule = useRyotSchedule();
+					useEffect(() => {
+						schedule.run(
+							Effect.sync(() => {
+								started = true;
+							}).pipe(
+								Effect.andThen(Effect.never),
+								Effect.ensuring(
+									Effect.sync(() => {
+										interrupted = true;
+									}),
+								),
+							),
+							() => {},
+						);
+					}, [schedule]);
+					return <p>Waiting</p>;
+				};
+				try {
+					const page = mountPluginPage(Pending, {
+						bootstrap: clock.bootstrap,
+						location: routeLocation("/"),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(page.container?.textContent).toBe("Waiting")),
+					);
+					yield* Effect.promise(() => waitFor(() => expect(started).toBe(true)));
+					page.dispose();
+					yield* Effect.promise(() => waitFor(() => expect(interrupted).toBe(true)));
+					const next = mountPluginPage(ScheduledHome, {
+						bootstrap: clock.bootstrap,
+						location: routeLocation("/"),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(next.container?.textContent).toBe("ticks:0")),
+					);
+					yield* Effect.promise(() => clock.advance(100));
+					expect(next.container?.textContent).toBe("ticks:1");
+					next.dispose();
+				} finally {
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"cleans up the port and listeners when runtime construction fails",
+		() =>
+			Effect.gen(function* () {
+				const clock = createTestRyotClock();
+				const broken = createClientBootstrap(() => {
+					throw new Error("private bootstrap failure");
+				});
+				try {
+					const failed = mountPluginPage(StaticHome, {
+						bootstrap: broken,
+						location: routeLocation("/"),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() =>
+							expect(failed.messages).toContainEqual({ reason: "failed", type: "lifecycle-close" }),
+						),
+					);
+					failed.dispose();
+					const next = mountPluginPage(ScheduledHome, {
+						bootstrap: clock.bootstrap,
+						location: routeLocation("/"),
+					});
+					yield* Effect.promise(() =>
+						waitFor(() => expect(next.container?.textContent).toBe("ticks:0")),
+					);
+					yield* Effect.promise(() => clock.advance(100));
+					expect(next.container?.textContent).toBe("ticks:1");
+					next.dispose();
+				} finally {
+					yield* Effect.promise(() => clock.dispose());
+				}
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"disposes a runtime once after fatal bootstrap failure and explicit disposal",
+		() =>
+			Effect.gen(function* () {
+				let disposals = 0;
+				const bootstrap = createClientBootstrap((client, navigation) =>
+					ManagedRuntime.make(
+						Layer.mergeAll(
+							RyotClientService.layer(client),
+							RyotNavigationService.layer(navigation),
+							Layer.provide(
+								RyotScheduleService.layer,
+								Layer.merge(SecureRandom.layerWebCrypto, testHttpClientLayer),
+							),
+							Layer.effectDiscard(
+								Effect.addFinalizer(() =>
+									Effect.sync(() => {
+										disposals += 1;
+									}),
+								),
+							),
+						),
+					),
+				);
+				const page = mountPluginPage(StaticHome, { bootstrap, location: routeLocation("/") });
+				yield* Effect.promise(() =>
+					waitFor(() => expect(page.container?.textContent).toBe("Mounted")),
+				);
+				window.dispatchEvent(
+					new ErrorEvent("error", { cancelable: true, error: new Error("fatal") }),
+				);
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(page.messages).toContainEqual({ reason: "failed", type: "lifecycle-close" }),
+					),
+				);
+				yield* Effect.promise(() => waitFor(() => expect(disposals).toBe(1)));
+				page.dispose();
+				yield* waitForMessagePortMacrotask;
+				expect(disposals).toBe(1);
+			}),
+		testTimeout,
+	);
+
+	it("does not offer a port without valid embedded metadata", () => {
+		document.body.innerHTML = '<div id="app"></div>';
+		const offered: MessagePort[] = [];
+		const bootstrap = liveBootstrap.bootstrapClientPlugin(
+			{ home: { component: Home } },
+			{},
+			(port) => offered.push(port),
+		);
+		bootstraps.push(bootstrap);
+		expect(offered).toEqual([]);
+	});
+
+	it.live(
+		"refuses initialization for a different composition on the offered port",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPlugin({ home: { component: StaticHome } });
+				const messages: unknown[] = [];
+				port.addEventListener("message", ({ data }) => messages.push(data));
+				port.start();
+				port.postMessage({ ...init, compositionHash: "other-composition" });
+				port.postMessage(init);
+				yield* waitForMessagePortMacrotask;
+
+				expect(messages).toEqual([]);
+				expect(document.getElementById("app")?.textContent).toBe("");
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"creates one session client and supplies it through RyotProvider",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPlugin({ home: { component: Home } });
+
+				const messages: unknown[] = [];
+				port.addEventListener("message", ({ data }) => messages.push(data));
+				port.start();
+				port.postMessage(init);
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: routeLocation("/"),
+				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(messages).toContainEqual(
+							objectContaining({ requestId: "operation-1", type: "operation-request" }),
+						),
+					),
+				);
+				port.postMessage({
+					value: "Hello",
+					outcome: "success",
+					type: "operation-result",
+					requestId: "operation-1",
+					committed: { events: [] },
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("light:Hello")),
+				);
+				port.postMessage({ mode: "dark", type: "theme" });
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("dark:Hello")),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"renders a selected dynamic page at its logical route with prepared params",
+		() =>
+			Effect.gen(function* () {
+				mountSelectedPage(
+					{
+						view: null,
+						settings: {},
+						contributors: [],
+						route: { params: { itemId: "item-1" } },
+						renderer: { kind: "plugin", pluginId: "plugin-1", exportName: "details" },
+						target: {
+							search: "tab=stats",
+							kind: "plugin-route",
+							path: "/details/item-1",
+							packageId: PluginPackageId.make("test/plugin-1"),
+						},
+					},
+					routeLocation("/details/item-1", "tab=stats"),
+				);
+
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(document.getElementById("app")?.textContent).toBe(
+							"plugin-route:item-1:none:none",
+						),
+					),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"replaces page state and cancelled query caches while keeping the runtime client",
+		() =>
+			Effect.gen(function* () {
+				const clients: unknown[] = [];
+				let reads = 0;
+				const pending = Deferred.makeUnsafe<string, RyotClientError>();
+				const query = createRyotQuery(() =>
+					Effect.suspend(() => {
+						reads++;
+						return reads === 1 ? Deferred.await(pending) : Effect.succeed("fresh");
+					}),
+				);
+				const Counter = () => {
+					const client = useRyot();
+					const result = useRyotQuery(query);
+					const { settings } = usePageContext();
+					const [count, setCount] = useState(0);
+					useEffect(() => {
+						clients.push(client);
+					}, [client]);
+					return (
+						<button
+							type="button"
+							onClick={() => setCount((value) => value + 1)}
+						>{`${typeof settings.label === "string" ? settings.label : ""}:${count}:${result.isError ? "disposed" : (result.data ?? "pending")}`}</button>
+					);
+				};
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPage(Counter);
+
+				port.start();
+				const navigation = {
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location" as const,
+					leading: "drawer" as const,
+					location: routeLocation("/"),
+				};
+				port.postMessage({ ...init, page: replacementPage("Records") });
+				port.postMessage(navigation);
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(document.getElementById("app")?.textContent).toBe("Records:0:pending"),
+					),
+				);
+				const button = document.querySelector("button");
+				assert(button);
+				fireEvent.click(button);
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(document.getElementById("app")?.textContent).toBe("Records:1:pending"),
+					),
+				);
+				port.postMessage({
+					navigation,
+					type: "document",
+					documentKey: "page-2",
+					page: replacementPage("Journal"),
+				});
+				yield* Effect.promise(() => waitFor(() => expect(clients).toHaveLength(2)));
+				yield* Deferred.fail(pending, new RyotClientError({ reason: "disposed" }));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(document.getElementById("app")?.textContent).toBe("Journal:0:fresh"),
+					),
+				);
+				expect(reads).toBe(2);
+				expect(clients).toHaveLength(2);
+				expect(clients[1]).toBe(clients[0]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"renders a selected entity page with entity renderer props",
+		() =>
+			Effect.gen(function* () {
+				const port = mountSelectedPage(
+					{
+						view: null,
+						settings: {},
+						contributors: [],
+						route: { params: {} },
+						renderer: { kind: "plugin", exportName: "detail", pluginId: "plugin-1" },
+						target: {
+							kind: "entity",
+							entitySchemaPluginId: "plugin-1",
+							entityId: EntityId.make("entity-1"),
+							entitySchemaSlug: EntitySchemaSlug.make("task"),
+						},
+					},
+					{
+						kind: "entity",
+						search: "tab=history",
+						entityId: EntityId.make("entity-1"),
+						entitySchemaSlug: EntitySchemaSlug.make("task"),
+					},
+				);
+
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(document.getElementById("app")?.textContent).toBe("entity:none:entity-1:task"),
+					),
+				);
+
+				port.postMessage({
+					index: 1,
+					key: "k1",
+					compact: false,
+					edgeBack: true,
+					leading: "back",
+					type: "location",
+					location: {
+						search: "",
+						kind: "entity",
+						entityId: EntityId.make("entity-2"),
+						entitySchemaSlug: EntitySchemaSlug.make("task"),
+					},
+				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(document.getElementById("app")?.textContent).toContain(
+							"entity:none:entity-2:task",
+						),
+					),
+				);
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: {
+						kind: "entity",
+						search: "tab=history",
+						entityId: EntityId.make("entity-1"),
+						entitySchemaSlug: EntitySchemaSlug.make("task"),
+					},
+				});
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(document.getElementById("app")?.textContent).toContain(
+							"entity:none:entity-1:task",
+						),
+					),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"forwards root kernel shortcuts and respects overlays",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPlugin({ home: { component: OverlayHome } });
+
+				const messages: unknown[] = [];
+				port.addEventListener("message", ({ data }) => messages.push(data));
+				port.start();
+				port.postMessage(init);
+				const shortcuts = () =>
+					messages.filter(
+						(message) =>
+							typeof message === "object" &&
+							message !== null &&
+							"type" in message &&
+							message.type === "kernel-shortcut",
+					);
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: routeLocation("/"),
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.querySelector("button")?.textContent).toBe("Open")),
+				);
+				yield* waitForMessagePortMacrotask;
+				pressMod("j");
+				pressMod("k");
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(shortcuts()).toEqual([
+							{ shortcut: "assistant", type: "kernel-shortcut" },
+							{ type: "kernel-shortcut", shortcut: "command-center" },
+						]),
+					),
+				);
+
+				const open = document.querySelector("button");
+				assert(open instanceof HTMLButtonElement);
+				fireEvent.click(open);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull()),
+				);
+				yield* waitForMessagePortMacrotask;
+				pressMod("j");
+				pressMod("k");
+				yield* waitForMessagePortMacrotask;
+				expect(shortcuts()).toHaveLength(2);
+
+				const previousOpen = document.querySelector("button");
+				assert(previousOpen instanceof HTMLButtonElement);
+				port.postMessage({
+					type: "document",
+					documentKey: "page-2",
+					page: replacementPage("Journal"),
+					navigation: {
+						index: 0,
+						key: "k0",
+						compact: true,
+						edgeBack: false,
+						type: "location",
+						leading: "drawer",
+						location: routeLocation("/"),
+					},
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						const remountedOpen = document.querySelector("button");
+						expect(remountedOpen).not.toBe(previousOpen);
+						expect(remountedOpen?.textContent).toBe("Open");
+					}),
+				);
+
+				const remountedOpen = document.querySelector("button");
+				assert(remountedOpen instanceof HTMLButtonElement);
+				fireEvent.click(remountedOpen);
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull()),
+				);
+				port.postMessage({ type: "dismiss-overlay", requestId: "overlay-after-replacement" });
+				yield* Effect.promise(() =>
+					waitFor(() => {
+						expect(document.querySelector('[role="dialog"]')).toBeNull();
+						expect(messages).toContainEqual({
+							type: "dismiss-overlay-result",
+							requestId: "overlay-after-replacement",
+						});
+					}),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"publishes the active screen's own title, including after a pop",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPlugin({
+					home: { component: TitledHome },
+					routes: [{ path: "/items/$itemId", component: TitledDetail }],
+				});
+
+				const messages: unknown[] = [];
+				port.addEventListener("message", ({ data }) => messages.push(data));
+				port.start();
+				port.postMessage(init);
+				const headers = () =>
+					messages.filter(
+						(message) =>
+							typeof message === "object" &&
+							message !== null &&
+							"type" in message &&
+							message.type === "header",
+					);
+				const goTo = (index: number, key: string, path: string) => {
+					port.postMessage({
+						key,
+						index,
+						compact: false,
+						type: "location",
+						edgeBack: index > 0,
+						location: routeLocation(path),
+						leading: index > 0 ? "back" : "drawer",
+					});
+					return waitFor(() => expect(document.getElementById("app")?.textContent).toBe("Mounted"));
+				};
+
+				yield* Effect.promise(() => goTo(0, "home", "/"));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(headers()).toEqual([
+							{ index: 0, key: "home", type: "header", header: { title: "Home" } },
+						]),
+					),
+				);
+
+				yield* Effect.promise(() => goTo(1, "detail", "/items/1"));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(headers().at(-1)).toEqual({
+							index: 1,
+							key: "detail",
+							type: "header",
+							header: { title: "Item 1" },
+						}),
+					),
+				);
+
+				yield* Effect.promise(() => goTo(0, "home", "/"));
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(headers().at(-1)).toEqual({
+							index: 0,
+							key: "home",
+							type: "header",
+							header: { title: "Home" },
+						}),
+					),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"does not mount plugin React before the initial location",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPlugin({ home: { component: StaticHome } });
+
+				port.start();
+				port.postMessage(init);
+				yield* waitForMessagePortMacrotask;
+				expect(document.getElementById("app")?.textContent).toBe("");
+
+				yield* waitForMessagePortMacrotask;
+				expect(document.getElementById("app")?.textContent).toBe("");
+
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: routeLocation("/"),
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("Mounted")),
+				);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"contains fatal window errors before activation, but not late resize notifications",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPlugin({ home: { component: StaticHome } });
+
+				const messages: unknown[] = [];
+				port.addEventListener("message", ({ data }) => messages.push(data));
+				port.start();
+				port.postMessage(init);
+				yield* waitForMessagePortMacrotask;
+				window.dispatchEvent(
+					new ErrorEvent("error", {
+						message: "ResizeObserver loop completed with undelivered notifications.",
+					}),
+				);
+				yield* waitForMessagePortMacrotask;
+				expect(messages).not.toContainEqual({ reason: "failed", type: "lifecycle-close" });
+				const error = new ErrorEvent("error", { cancelable: true, error: new Error("fatal") });
+				window.dispatchEvent(error);
+
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(messages).toContainEqual({ reason: "failed", type: "lifecycle-close" }),
+					),
+				);
+				expect(error.defaultPrevented).toBe(true);
+				expect(document.getElementById("app")?.textContent).toBe("");
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"contains fatal React render errors",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPlugin({ home: { component: CrashingHome } });
+
+				const messages: unknown[] = [];
+				port.addEventListener("message", ({ data }) => messages.push(data));
+				port.start();
+				port.postMessage(init);
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: routeLocation("/"),
+				});
+
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(messages).toContainEqual({ reason: "failed", type: "lifecycle-close" }),
+					),
+				);
+				expect(document.getElementById("app")?.textContent).toBe("");
+				const error = new ErrorEvent("error", { cancelable: true, error: new Error("late") });
+				window.dispatchEvent(error);
+				expect(error.defaultPrevented).toBe(false);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"reports unhandled rejections and removes session listeners after failure",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const bootstrap = openPlugin({ home: { component: StaticHome } });
+				const { port } = bootstrap;
+
+				const messages: unknown[] = [];
+				port.addEventListener("message", ({ data }) => messages.push(data));
+				port.start();
+				port.postMessage(init);
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: routeLocation("/"),
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("Mounted")),
+				);
+
+				const rejection = new Event("unhandledrejection", { cancelable: true });
+				window.dispatchEvent(rejection);
+				yield* Effect.promise(() =>
+					waitFor(() =>
+						expect(messages).toContainEqual({ reason: "failed", type: "lifecycle-close" }),
+					),
+				);
+				expect(rejection.defaultPrevented).toBe(true);
+
+				bootstrap.dispose();
+				const lateError = new ErrorEvent("error", { cancelable: true, error: new Error("late") });
+				const lateRejection = new Event("unhandledrejection", { cancelable: true });
+				window.dispatchEvent(lateError);
+				window.dispatchEvent(lateRejection);
+				expect(lateError.defaultPrevented).toBe(false);
+				expect(lateRejection.defaultPrevented).toBe(false);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"removes session listeners on normal disposal",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const bootstrap = openPlugin({ home: { component: StaticHome } });
+				const { port } = bootstrap;
+
+				port.start();
+				port.postMessage(init);
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: routeLocation("/"),
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("Mounted")),
+				);
+
+				bootstrap.dispose();
+				const error = new ErrorEvent("error", { cancelable: true, error: new Error("late") });
+				const rejection = new Event("unhandledrejection", { cancelable: true });
+				window.dispatchEvent(error);
+				window.dispatchEvent(rejection);
+				expect(error.defaultPrevented).toBe(false);
+				expect(rejection.defaultPrevented).toBe(false);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"closes its bootstrap port when disposed before initialization",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const bootstrap = openPlugin({ home: { component: Home } });
+				const { port } = bootstrap;
+				const messages: unknown[] = [];
+				port.addEventListener("message", ({ data }) => messages.push(data));
+				port.start();
+				bootstrap.dispose();
+				port.postMessage(init);
+				yield* waitForMessagePortMacrotask;
+
+				expect(messages).toEqual([]);
+				expect(document.getElementById("app")?.textContent).toBe("");
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"unmounts the React root when the host disposes the runtime",
+		() =>
+			Effect.gen(function* () {
+				document.body.innerHTML = '<div id="app"></div>';
+				const { port } = openPlugin({ home: { component: StaticHome } });
+
+				port.start();
+				port.postMessage(init);
+				port.postMessage({
+					index: 0,
+					key: "k0",
+					compact: false,
+					edgeBack: false,
+					type: "location",
+					leading: "drawer",
+					location: routeLocation("/"),
+				});
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("Mounted")),
+				);
+
+				port.postMessage({ reason: "disposed", type: "lifecycle-close" });
+
+				yield* Effect.promise(() =>
+					waitFor(() => expect(document.getElementById("app")?.textContent).toBe("")),
+				);
+			}),
+		testTimeout,
+	);
+});

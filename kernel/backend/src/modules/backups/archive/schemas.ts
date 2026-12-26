@@ -1,0 +1,644 @@
+import { AppSettings } from "@ryot-io/contract/modules/applications/profiles";
+import {
+	ApplicationPagePreferences,
+	ApplicationSelection,
+	ApplicationShortcuts,
+	DestinationKeys,
+	Presentation,
+} from "@ryot-io/contract/modules/applications/schemas";
+import { TemplateOrigin } from "@ryot-io/contract/modules/applications/templates";
+import {
+	PhotoUpload,
+	TrackerDefinition,
+	TrackerEntry,
+	TrackerItem,
+} from "@ryot-io/contract/modules/applications/trackers";
+import { ExcludedBrowserSites } from "@ryot-io/contract/modules/browser-sources/sites";
+import {
+	type DataEntityRecord,
+	DataRecordProperties,
+	DataRecordTimestamp,
+} from "@ryot-io/contract/modules/data-records/records";
+import { dataJsonSource } from "@ryot-io/contract/modules/imports/data-json";
+import { NotificationOutcome } from "@ryot-io/contract/modules/notifications/delivery";
+import { PluginManifest } from "@ryot-io/contract/modules/plugins/manifest";
+import { PluginProviderOperation } from "@ryot-io/contract/modules/plugins/provider-inputs";
+import type { DefinitionOwner } from "@ryot-io/contract/modules/plugins/references";
+import { PluginInstallationIncompatibilityReason } from "@ryot-io/contract/modules/plugins/schemas";
+import { PageDraft } from "@ryot-io/contract/modules/publishing/schemas";
+import {
+	ReminderReason,
+	ReminderScheduleEvidence,
+	ReminderState,
+} from "@ryot-io/contract/modules/reminders/schemas";
+import { PluginPackageId, PluginPackageSegment } from "@ryot-io/contract/schema/brands";
+import { JsonValue } from "@ryot-io/contract/schema/json";
+import { isNamedTimeZone } from "@ryot-io/contract/schema/time-zone";
+import { UserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { IsoUtcString, strictStruct } from "@ryot-io/contract/schema/utils";
+import { CompiledCatalog } from "@ryot-io/i18n/catalog";
+import { PluginClientArtifactFromBase64 } from "@ryot-io/plugin-client-contract";
+import { isObjectRecord } from "@ryot-io/ts-utils/predicates";
+import { Effect, Schema, type SchemaAST, SchemaIssue } from "effect";
+
+import {
+	decodeDataEntityRecord,
+	decodeDataEventRecord,
+	decodeDataRelationshipRecord,
+} from "#modules/data-records/decoder";
+
+const nonNegativeInteger = Schema.Finite.pipe(
+	Schema.check(Schema.isInt()),
+	Schema.check(Schema.isGreaterThanOrEqualTo(0)),
+);
+const sha256 = Schema.String.pipe(
+	Schema.check(Schema.makeFilter((value) => /^[a-f0-9]{64}$/.test(value))),
+);
+export const decodeArchiveJsonObject = Schema.decodeUnknownEffect(DataRecordProperties);
+
+export const ARCHIVE_SECTION_PATHS = [
+	"profile.json",
+	"private-plugins.ndjson",
+	"installations.ndjson",
+	"entities.ndjson",
+	"entity-dependencies.ndjson",
+	"relationships.ndjson",
+	"events.ndjson",
+	"trackers.ndjson",
+	"calendar-source-overrides.ndjson",
+	"integrations.ndjson",
+	"reminders.ndjson",
+	"fold-values.ndjson",
+	"shared-pages.ndjson",
+] as const;
+
+export type ArchiveSectionPath = (typeof ARCHIVE_SECTION_PATHS)[number];
+
+const ArchiveSectionManifest = strictStruct({
+	sha256,
+	count: nonNegativeInteger,
+	path: Schema.Literals(ARCHIVE_SECTION_PATHS),
+});
+export type ArchiveSectionManifest = typeof ArchiveSectionManifest.Type;
+
+const ArchiveAssetManifest = strictStruct({
+	sha256,
+	size: nonNegativeInteger,
+	contentType: Schema.String,
+	path: Schema.String.pipe(
+		Schema.check(Schema.makeFilter((value) => /^assets\/[a-f0-9]{64}$/.test(value))),
+	),
+});
+export type ArchiveAssetManifest = typeof ArchiveAssetManifest.Type;
+
+const ArchiveBlobManifest = strictStruct({
+	sha256,
+	size: nonNegativeInteger,
+	contentType: Schema.String,
+	path: Schema.String.pipe(
+		Schema.check(Schema.makeFilter((value) => /^blobs\/[a-f0-9]{64}$/.test(value))),
+	),
+});
+export type ArchiveBlobManifest = typeof ArchiveBlobManifest.Type;
+
+const ArchivePluginDefinitionContract = strictStruct({
+	client: PluginManifest.fields.client,
+	providers: PluginManifest.fields.providers,
+	savedViews: PluginManifest.fields.savedViews,
+	entitySchemas: PluginManifest.fields.entitySchemas,
+	signalSchemas: PluginManifest.fields.signalSchemas,
+	userSettingsSchema: PluginManifest.fields.userSettingsSchema,
+	relationshipSchemas: PluginManifest.fields.relationshipSchemas,
+	integrationProviders: PluginManifest.fields.integrationProviders,
+});
+type ArchivePluginDefinitionContract = typeof ArchivePluginDefinitionContract.Type;
+
+export const archivePluginDefinitionContract = (
+	manifest: PluginManifest,
+): ArchivePluginDefinitionContract => ({
+	...(manifest.client === undefined ? {} : { client: manifest.client }),
+	providers: manifest.providers,
+	savedViews: manifest.savedViews,
+	entitySchemas: manifest.entitySchemas,
+	signalSchemas: manifest.signalSchemas,
+	...(manifest.userSettingsSchema === undefined
+		? {}
+		: { userSettingsSchema: manifest.userSettingsSchema }),
+	relationshipSchemas: manifest.relationshipSchemas,
+	integrationProviders: manifest.integrationProviders,
+});
+
+export const ArchiveRequiredPlugin = strictStruct({
+	contentHash: sha256,
+	version: Schema.String,
+	packageId: PluginPackageId,
+	definitionContract: ArchivePluginDefinitionContract,
+});
+export type ArchiveRequiredPlugin = typeof ArchiveRequiredPlugin.Type;
+
+export const ArchiveManifest = strictStruct({
+	archiveId: Schema.String,
+	appVersion: Schema.String,
+	version: Schema.Literal(1),
+	createdAt: DataRecordTimestamp,
+	format: Schema.Literal("ryot-backup"),
+	redactions: Schema.Array(Schema.String),
+	blobs: Schema.Array(ArchiveBlobManifest),
+	assets: Schema.Array(ArchiveAssetManifest),
+	sections: Schema.Array(ArchiveSectionManifest),
+	requiredPlugins: Schema.Array(ArchiveRequiredPlugin),
+});
+export type ArchiveManifest = typeof ArchiveManifest.Type;
+
+const ArchiveApplication = strictStruct({
+	home: ApplicationShortcuts,
+	presentation: Presentation,
+	pinnedActions: DestinationKeys,
+	selection: ApplicationSelection,
+	settings: Schema.optionalKey(AppSettings),
+	origin: Schema.optionalKey(TemplateOrigin),
+	pagePreferences: ApplicationPagePreferences,
+});
+export const ArchiveProfile = strictStruct({
+	name: Schema.String,
+	preferences: UserPreferences,
+	image: Schema.NullOr(Schema.String),
+	application: Schema.optionalKey(ArchiveApplication),
+	pluginPublisher: Schema.NullOr(PluginPackageSegment),
+	additionalApps: Schema.optionalKey(Schema.Array(ArchiveApplication)),
+});
+export type ArchiveProfile = typeof ArchiveProfile.Type;
+
+const ArchivePluginCompiledScript = strictStruct({
+	entry: Schema.String,
+	javascript: Schema.String,
+	operation: Schema.optionalKey(PluginProviderOperation),
+});
+type ArchivePluginCompiledScript = typeof ArchivePluginCompiledScript.Type;
+
+export const ArchivePrivatePluginRecord = strictStruct({
+	key: Schema.String,
+	contentHash: sha256,
+	version: Schema.String,
+	manifest: Schema.Unknown,
+	packageId: PluginPackageId,
+	catalogs: Schema.Record(Schema.String, CompiledCatalog),
+	compiledScripts: Schema.Array(ArchivePluginCompiledScript),
+	compiledClient: Schema.optional(PluginClientArtifactFromBase64),
+	source: Schema.Record(Schema.String, Schema.Uint8ArrayFromBase64),
+});
+export type ArchivePrivatePluginRecord = typeof ArchivePrivatePluginRecord.Type;
+
+/**
+ * A private plugin as a backup stores it, with its manifest as the plugin's revision recorded it
+ * (the form the content hash covers), and that manifest decoded once through the plugin's own
+ * upgrade step.
+ */
+export type ArchivePrivatePlugin = Omit<ArchivePrivatePluginRecord, "manifest"> & {
+	readonly manifest: PluginManifest;
+	readonly recordedManifest: unknown;
+};
+
+export const recordedPrivatePlugin = (
+	plugin: ArchivePrivatePlugin,
+): ArchivePrivatePluginRecord => ({
+	key: plugin.key,
+	source: plugin.source,
+	version: plugin.version,
+	catalogs: plugin.catalogs,
+	packageId: plugin.packageId,
+	contentHash: plugin.contentHash,
+	manifest: plugin.recordedManifest,
+	compiledScripts: plugin.compiledScripts,
+	...(plugin.compiledClient ? { compiledClient: plugin.compiledClient } : {}),
+});
+
+const ArchiveInstallation = strictStruct({
+	sortOrder: Schema.Finite,
+	packageKey: Schema.String,
+	config: DataRecordProperties,
+	hiddenIntent: Schema.Boolean,
+	isInitialized: Schema.Boolean,
+	createdAt: DataRecordTimestamp,
+	updatedAt: DataRecordTimestamp,
+	userSettings: DataRecordProperties,
+	healthReason: Schema.NullOr(Schema.String),
+	configuredSecretPaths: Schema.Array(Schema.String),
+	incompatibilityReason: Schema.NullOr(PluginInstallationIncompatibilityReason),
+	lifecycleIntent: Schema.Literals(["ready", "needs-configuration", "hidden", "incompatible"]),
+});
+export type ArchiveInstallation = typeof ArchiveInstallation.Type;
+
+type ArchiveRow = Record<string, unknown>;
+
+const archiveOwner = (pluginKey: unknown) =>
+	pluginKey === null ? { kind: "kernel" } : { kind: "plugin", pluginId: pluginKey };
+
+const archivePluginKey = (owner: DefinitionOwner): null | string =>
+	owner.kind === "plugin" ? owner.pluginId : null;
+
+/**
+ * An archive row decoded as the shared data record it maps to, then mapped back to its archived
+ * shape. A row naming a field only the record has is refused rather than overwritten. The mapped
+ * rows' property order is the archived byte order, so blank lines keep it from being sorted.
+ */
+const archiveRecordRow = <R, A>(
+	decodeRecord: (
+		input: unknown,
+		options?: SchemaAST.ParseOptions,
+	) => Effect.Effect<R, SchemaIssue.Issue>,
+	recordKeys: ReadonlyArray<string>,
+	toRecord: (row: ArchiveRow) => unknown,
+	fromRecord: (record: R) => A | undefined,
+) =>
+	Schema.declareConstructor<A>()([], () => (row, ast, options) => {
+		if (!isObjectRecord(row) || recordKeys.some((key) => Object.hasOwn(row, key))) {
+			return Effect.fail(new SchemaIssue.InvalidType(ast, row, options));
+		}
+		return Effect.flatMap(decodeRecord(toRecord(row), options), (record) => {
+			const value = fromRecord(record);
+			return value === undefined
+				? Effect.fail(new SchemaIssue.InvalidType(ast, row, options))
+				: Effect.succeed(value);
+		});
+	});
+
+const entitySchemaReference = (slug: unknown, pluginKey: unknown) => ({
+	slug,
+	owner: archiveOwner(pluginKey),
+});
+
+export const ArchiveUserEntity = archiveRecordRow(
+	decodeDataEntityRecord,
+	["key", "kind", "restore", "entitySchema"],
+	({
+		id,
+		provider,
+		createdAt,
+		updatedAt,
+		externalId,
+		populatedAt,
+		entitySchemaSlug,
+		entitySchemaPluginKey,
+		...fields
+	}) => ({
+		...fields,
+		key: id,
+		kind: "custom",
+		restore: { provider, createdAt, updatedAt, externalId, populatedAt },
+		entitySchema: entitySchemaReference(entitySchemaSlug, entitySchemaPluginKey),
+	}),
+	(record) => {
+		if (
+			record.kind !== "custom" ||
+			record.restore === undefined ||
+			record.restore.dependency !== undefined
+		) {
+			return undefined;
+		}
+		const { restore, entitySchema } = record;
+		const entitySchemaSlug: string = entitySchema.slug;
+		return {
+			id: record.key,
+			name: record.name,
+			provider: restore.provider,
+			createdAt: restore.createdAt,
+			updatedAt: restore.updatedAt,
+
+			entitySchemaSlug,
+			properties: record.properties,
+			externalId: restore.externalId,
+			populatedAt: restore.populatedAt,
+			entitySchemaPluginKey: archivePluginKey(entitySchema.owner),
+		};
+	},
+);
+export type ArchiveUserEntity = typeof ArchiveUserEntity.Type;
+
+const dependencyRow = <E extends null | string, I>(
+	record: { readonly name: string } & Pick<DataEntityRecord, "key" | "entitySchema">,
+	restore: { readonly externalId: E; readonly provider: ArchiveUserEntity["provider"] },
+	dependency: { readonly identity: I },
+) => {
+	const entitySchemaSlug: string = record.entitySchema.slug;
+	return {
+		id: record.key,
+		name: record.name,
+		provider: restore.provider,
+		identity: dependency.identity,
+
+		entitySchemaSlug,
+		externalId: restore.externalId,
+		entitySchemaPluginKey: archivePluginKey(record.entitySchema.owner),
+	};
+};
+
+export const ArchiveEntityDependency = archiveRecordRow(
+	decodeDataEntityRecord,
+	["key", "restore", "entitySchema"],
+	({
+		id,
+		kind,
+		provider,
+		identity,
+		externalId,
+		entitySchemaSlug,
+		entitySchemaPluginKey,
+		...fields
+	}) => {
+		const reference = {
+			key: id,
+			entitySchema: entitySchemaReference(entitySchemaSlug, entitySchemaPluginKey),
+		};
+		if (kind !== "snapshot") {
+			return {
+				...fields,
+				...reference,
+				kind: "reference",
+				restore: { provider, externalId, dependency: { kind, identity } },
+			};
+		}
+		const { createdAt, updatedAt, populatedAt, translations, ...snapshot } = fields;
+		return {
+			...snapshot,
+			...reference,
+			kind: "custom",
+			restore: {
+				provider,
+				createdAt,
+				updatedAt,
+				externalId,
+				populatedAt,
+				dependency: { kind, identity, translations },
+			},
+		};
+	},
+	(record) => {
+		if (record.kind === "reference") {
+			const { restore } = record;
+			const { dependency } = restore;
+			return dependency.kind === "provider-reference"
+				? { ...dependencyRow(record, restore, dependency), kind: dependency.kind }
+				: { ...dependencyRow(record, restore, dependency), kind: dependency.kind };
+		}
+		if (record.kind !== "custom" || record.restore === undefined) {
+			return undefined;
+		}
+		const { restore } = record;
+		const { dependency } = restore;
+		if (dependency === undefined) {
+			return undefined;
+		}
+		return {
+			...dependencyRow(record, restore, dependency),
+			createdAt: restore.createdAt,
+			updatedAt: restore.updatedAt,
+
+			kind: dependency.kind,
+			properties: record.properties,
+			populatedAt: restore.populatedAt,
+			translations: dependency.translations,
+		};
+	},
+);
+export type ArchiveEntityDependency = typeof ArchiveEntityDependency.Type;
+
+const ArchiveRelationship = archiveRecordRow(
+	decodeDataRelationshipRecord,
+	["restore", "identityKey", "sourceEntityKey", "targetEntityKey", "relationshipSchema"],
+	(row) => {
+		const {
+			id,
+			key,
+			scope,
+			createdAt,
+			sourceEntityId,
+			targetEntityId,
+			relationshipSchemaSlug,
+			relationshipSchemaPluginKey,
+			...fields
+		} = row;
+		return {
+			...fields,
+			key: id,
+			sourceEntityKey: sourceEntityId,
+			targetEntityKey: targetEntityId,
+			relationshipSchema: {
+				slug: relationshipSchemaSlug,
+				owner: archiveOwner(relationshipSchemaPluginKey),
+			},
+			...(Object.hasOwn(row, "key") ? { identityKey: key } : {}),
+			restore: { scope, createdAt },
+		};
+	},
+	(record) => {
+		if (record.restore === undefined) {
+			return undefined;
+		}
+		const { restore, relationshipSchema } = record;
+		const relationshipSchemaSlug: string = relationshipSchema.slug;
+		return {
+			id: record.key,
+			sourceEntityId: record.sourceEntityKey,
+			targetEntityId: record.targetEntityKey,
+
+			createdAt: restore.createdAt,
+
+			relationshipSchemaSlug,
+			...(record.identityKey === undefined ? {} : { key: record.identityKey }),
+			scope: restore.scope,
+			properties: record.properties,
+			relationshipSchemaPluginKey: archivePluginKey(relationshipSchema.owner),
+		};
+	},
+);
+export type ArchiveRelationship = typeof ArchiveRelationship.Type;
+
+export const ArchiveEvent = archiveRecordRow(
+	decodeDataEventRecord,
+	["key", "restore", "entityKey", "sessionEntityKey"],
+	({
+		id,
+		orderKey,
+		entityId,
+		createdAt,
+		updatedAt,
+		orderCreatedAt,
+		sessionEntityId,
+		eventSchemaPluginKey,
+		...fields
+	}) => ({
+		...fields,
+		key: id,
+		entityKey: entityId,
+		...(sessionEntityId === null ? {} : { sessionEntityKey: sessionEntityId ?? null }),
+		restore: {
+			orderKey,
+			createdAt,
+			updatedAt,
+			orderCreatedAt,
+			owner: archiveOwner(eventSchemaPluginKey),
+		},
+	}),
+	(record) => {
+		if (record.restore === undefined) {
+			return undefined;
+		}
+		const { restore } = record;
+		return {
+			id: record.key,
+			orderKey: restore.orderKey,
+			orderCreatedAt: restore.orderCreatedAt,
+			eventSchemaSlug: record.eventSchemaSlug,
+
+			occurredAt: record.occurredAt,
+			properties: record.properties,
+
+			entityId: record.entityKey,
+			createdAt: restore.createdAt,
+			updatedAt: restore.updatedAt,
+			sessionEntityId: record.sessionEntityKey ?? null,
+			eventSchemaPluginKey: archivePluginKey(restore.owner),
+		};
+	},
+);
+export type ArchiveEvent = typeof ArchiveEvent.Type;
+
+const ArchiveFoldValue = strictStruct({
+	value: JsonValue,
+	entityId: Schema.String,
+	pluginKey: Schema.String,
+});
+export type ArchiveFoldValue = typeof ArchiveFoldValue.Type;
+
+const ArchiveCalendarSourceOverride = strictStruct({
+	slug: Schema.String,
+	isHidden: Schema.Boolean,
+	pluginKey: Schema.String,
+});
+export type ArchiveCalendarSourceOverride = typeof ArchiveCalendarSourceOverride.Type;
+
+const ArchiveIntegration = strictStruct({
+	id: Schema.String,
+	provider: Schema.String,
+	isDisabled: Schema.Boolean,
+	createdAt: DataRecordTimestamp,
+	updatedAt: DataRecordTimestamp,
+	minimumProgress: Schema.String,
+	maximumProgress: Schema.String,
+	sourceKey: Schema.NonEmptyString,
+	name: Schema.NullOr(Schema.String),
+	excludedSites: ExcludedBrowserSites,
+	providerSpecifics: DataRecordProperties,
+	packageKey: Schema.NullOr(Schema.String),
+	lastFinishedAt: Schema.NullOr(DataRecordTimestamp),
+	configuredSecretPaths: Schema.Array(Schema.String),
+	lot: Schema.Literals(["yank", "sink", "push", "browser"]),
+	extraSettings: strictStruct({ disableOnContinuousErrors: Schema.Boolean }),
+}).pipe(
+	Schema.check(
+		Schema.makeFilter(
+			(record) =>
+				record.packageKey !== null || (record.provider === dataJsonSource && record.lot === "sink"),
+		),
+	),
+);
+export type ArchiveIntegration = typeof ArchiveIntegration.Type;
+
+const ArchiveReminder = strictStruct({
+	state: ReminderState,
+	id: Schema.NonEmptyString,
+	entityTitle: Schema.String,
+	createdAt: DataRecordTimestamp,
+	updatedAt: DataRecordTimestamp,
+	reason: Schema.NullOr(ReminderReason),
+	entityId: Schema.NullOr(Schema.String),
+	timezone: Schema.NullOr(Schema.String),
+	dueAt: Schema.NullOr(DataRecordTimestamp),
+	replacementId: Schema.NullOr(Schema.String),
+	outcome: Schema.NullOr(NotificationOutcome),
+	parentEntityId: Schema.NullOr(Schema.String),
+	settledAt: Schema.NullOr(DataRecordTimestamp),
+	processingAt: Schema.NullOr(DataRecordTimestamp),
+	originalSchedule: Schema.NullOr(ReminderScheduleEvidence),
+	message: Schema.String.pipe(Schema.check(Schema.isMinLength(1))),
+}).pipe(
+	Schema.check(
+		Schema.makeFilter((row) => {
+			if (row.timezone !== null && !isNamedTimeZone(row.timezone)) {
+				return false;
+			}
+			if (row.state === "scheduled" || row.state === "processing") {
+				if (row.entityId === null || row.dueAt === null || row.timezone === null) {
+					return false;
+				}
+			}
+			if (row.state === "processing" && row.processingAt === null) {
+				return false;
+			}
+			if (
+				row.state === "needs-scheduling" &&
+				(row.dueAt !== null || row.timezone !== null || row.originalSchedule === null)
+			) {
+				return false;
+			}
+			return row.state === "settled"
+				? row.outcome !== null && row.settledAt !== null
+				: row.outcome === null;
+		}),
+	),
+);
+export type ArchiveReminder = typeof ArchiveReminder.Type;
+
+/** A page as its owner last edited it. Its photos and plugins are named as the archive names them. */
+const ArchiveSharedPage = strictStruct({
+	draft: PageDraft,
+	id: Schema.NonEmptyString,
+	plugins: Schema.Record(Schema.String, Schema.NonEmptyString),
+});
+
+const ArchiveTrackerRecord = Schema.Union([
+	strictStruct({ kind: Schema.Literal("definition"), ...TrackerDefinition.fields }),
+	strictStruct({ kind: Schema.Literal("item"), ...TrackerItem.fields }),
+	strictStruct({
+		kind: Schema.Literal("entry"),
+		...TrackerEntry.fields,
+		createdAt: IsoUtcString,
+		photos: Schema.Array(
+			strictStruct({
+				original: sha256,
+				thumbnail: sha256,
+				id: PhotoUpload.fields.id,
+				mime: PhotoUpload.fields.mime,
+			}),
+		).check(Schema.isMaxLength(256)),
+	}),
+]);
+export const ARCHIVE_CODECS = {
+	"events.ndjson": ArchiveEvent,
+	"profile.json": ArchiveProfile,
+	"reminders.ndjson": ArchiveReminder,
+	"entities.ndjson": ArchiveUserEntity,
+	"fold-values.ndjson": ArchiveFoldValue,
+	"trackers.ndjson": ArchiveTrackerRecord,
+	"shared-pages.ndjson": ArchiveSharedPage,
+	"integrations.ndjson": ArchiveIntegration,
+	"installations.ndjson": ArchiveInstallation,
+	"relationships.ndjson": ArchiveRelationship,
+	"private-plugins.ndjson": ArchivePrivatePluginRecord,
+	"entity-dependencies.ndjson": ArchiveEntityDependency,
+	"calendar-source-overrides.ndjson": ArchiveCalendarSourceOverride,
+} as const;
+
+export type ArchiveRecords = {
+	readonly profile: ArchiveProfile;
+	readonly reminders: ReadonlyArray<ArchiveReminder>;
+	readonly entities: ReadonlyArray<ArchiveUserEntity>;
+	readonly foldValues: ReadonlyArray<ArchiveFoldValue>;
+	readonly integrations: ReadonlyArray<ArchiveIntegration>;
+	readonly installations: ReadonlyArray<ArchiveInstallation>;
+	readonly relationships: ReadonlyArray<ArchiveRelationship>;
+	readonly privatePlugins: ReadonlyArray<ArchivePrivatePlugin>;
+	readonly entityDependencies: ReadonlyArray<ArchiveEntityDependency>;
+	readonly calendarSourceOverrides: ReadonlyArray<ArchiveCalendarSourceOverride>;
+};

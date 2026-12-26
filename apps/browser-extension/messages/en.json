@@ -1,0 +1,70 @@
+{
+	"connect.action": "Connect",
+	"connect.failed": {
+		"message": "{reason, select, unreachable {Couldn't reach this server. Check its address and try again.} refused {Couldn't sign in. Try again.} other {Couldn't sign in. Try again.}}",
+		"description": "Shown when connecting to a Ryot server failed. {reason} is unreachable or refused."
+	},
+	"connect.server.hint": "Keep this address for Ryot Cloud, or enter your own server's.",
+	"connect.server.invalid": "Enter a web address, such as https://ryot.example.com.",
+	"connect.server.label": "Server address",
+	"connect.signed-out": "This browser was signed out of Ryot.",
+	"integration.allow": "Allow",
+	"integration.permission-refused": "Your browser didn't give Ryot access to websites. Select Allow to try again.",
+	"integration.stop": "Stop allowing",
+	"page.blocked": {
+		"message": "{reason, select, integration {Paused in Ryot} account {All integrations are paused in Ryot} pro {Needs Ryot Pro} other {Unavailable}}",
+		"description": "Why an integration takes nothing from this browser. {reason} is integration, account or pro."
+	},
+	"page.exclude-site": "Exclude site",
+	"page.excluded": "This site is excluded",
+	"page.idle": {
+		"message": "{kind, select, playback {No video playing on this page} activity {Not recording this page} other {Not recording this page}}",
+		"description": "Shown when an integration has nothing to record on the open page. {kind} is playback or activity."
+	},
+	"page.include-site": "Include site",
+	"page.not-allowed": "Waiting for you to allow it",
+	"page.observing": {
+		"message": "{kind, select, playback {Recording this video} activity {Recording this page} other {Recording this page}}",
+		"description": "Shown when an integration records the open page. {kind} is playback or activity."
+	},
+	"page.observing-label": {
+		"message": "Recording “{label}”",
+		"description": "{label} is what the integration recognized on the open page, such as a film's title."
+	},
+	"page.paused": "Paused",
+	"page.recognizing": "Finding out what this page shows…",
+	"page.review": "Review",
+	"page.unrecognized": "Couldn't tell what this page shows, so nothing is recorded",
+	"popup.change-failed": "Couldn't save that. Try again.",
+	"popup.connect.action": "Set up",
+	"popup.connect.description": "Connect this browser to your Ryot account to record what you allow.",
+	"popup.connect.title": "Not connected",
+	"popup.manage": "Manage",
+	"popup.no-integrations": "Your Ryot account has no browser integrations yet.",
+	"popup.not-permitted": "Allow an integration first.",
+	"popup.pause.title": "Pause in this browser",
+	"popup.signed-out.title": "Signed out",
+	"popup.title": {
+		"message": "Ryot",
+		"description": "The product name, shown as the popup's heading."
+	},
+	"problem.unreachable.description": "What this browser records waits here for up to a week.",
+	"problem.unreachable.title": "Can't reach your server",
+	"setup.add-integration": "Add an integration",
+	"setup.connected": {
+		"message": "{account} on {server}",
+		"description": "The connected account. {account} is the person's name and {server} the Ryot server's host name."
+	},
+	"setup.connected-title": "Ryot in this browser",
+	"setup.integrations": "Integrations",
+	"setup.no-integrations": "Add a browser integration in Ryot, then allow it here.",
+	"setup.sign-out": "Sign out",
+	"setup.title": "Connect this browser",
+	"update.client.description": "Your Ryot server needs a newer version of this extension. Install the latest one from Ryot's releases on GitHub.",
+	"update.client.title": "Extension update needed",
+	"update.server.description": {
+		"message": "This extension needs a server running Ryot {release} or later. Ask your server administrator to update it.",
+		"description": "{release} is a Ryot release number, such as 10.2.0."
+	},
+	"update.server.title": "Server update needed"
+}

@@ -1,0 +1,933 @@
+import { expect } from "bun:test";
+
+import { DemoOperationProtected, WriteAccessDenied } from "@ryot-io/contract/auth-middleware";
+import { PolicyRejected } from "@ryot-io/contract/modules/changes/policies";
+import { EventBadRequest } from "@ryot-io/contract/modules/events/schemas";
+import {
+	READ_ONLY_FRAME_HEADER,
+	ReadOnlyFrame,
+} from "@ryot-io/contract/modules/pages/read-only-frame";
+import type { PluginOperation } from "@ryot-io/contract/modules/plugins/manifest/scripts";
+import {
+	PluginConflictError,
+	PluginNotFoundError,
+	PluginOperationRejected,
+} from "@ryot-io/contract/modules/plugins/schemas";
+import type { AccessClass, WriteAccess } from "@ryot-io/contract/oauth";
+import {
+	EventId,
+	PluginConfigRevisionId,
+	PluginId,
+	PluginPackageId,
+	PluginRevisionId,
+	SandboxScriptId,
+	UserId,
+} from "@ryot-io/contract/schema/brands";
+import { entitlementRequired, type Entitlements } from "@ryot-io/contract/schema/entitlement";
+import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { defaultUserPreferences } from "@ryot-io/contract/schema/user-preferences";
+import { emptySandboxExecutionMetadata, fixtureManifest } from "@ryot-io/contract/testing";
+import { AuthUnauthorized } from "@ryot-io/instance-contract/admin-auth";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
+import { scriptsDigestOf } from "@ryot-io/sandbox/host/executor.test-support";
+import { assert } from "@ryot-io/testing/assert";
+import { assertExitFails } from "@ryot-io/testing/effect-assertions";
+import { objectContaining } from "@ryot-io/testing/matchers";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { layer } from "@voila.dev/effect-bun-test";
+import { Cause, Context, Effect, Exit, Layer, Option, Ref } from "effect";
+import { Headers } from "effect/http";
+
+import { AuthService } from "#modules/accounts/auth/service";
+import { fakeCommit } from "#modules/changes/change-sets.test-support";
+import { emptyCommitResult } from "#modules/changes/receipts";
+import { ScriptChangesLayer } from "#modules/changes/script-changes";
+import { type ChangeSetFailure, ChangeSets } from "#modules/changes/service";
+import { EntityUserDataBadRequest } from "#modules/entities/user-data/errors";
+import { mutationAdmissionTestLayer } from "#modules/mutations/admission.test-support";
+import { scriptCallsLayer } from "#modules/scripts/executions/calls.test-support";
+import { SandboxRepository } from "#modules/scripts/registry/repository";
+import { DatabaseSession } from "#platform/db/session";
+import { entitlementsLayer } from "#platform/entitlements.test-support";
+
+import { PluginRuntimeResolver } from "../catalog/runtime-resolver";
+import { PluginDraftRepository } from "../drafts/repository";
+import type { PluginInstallationHydratedState } from "../installations/repository";
+import { PluginRepository } from "../packages/repository";
+import { OperationsService } from "./service";
+
+const SYSTEM_ID = PluginId.make("fixture-plugin-id");
+const PRIVATE_ID = PluginId.make("private-plugin-id");
+const DRIVER_REF = "operation.fixture";
+const OPERATION_SLUG = "resolve.fixture";
+const SOURCE_HASH = "source-hash";
+
+const USER_ONE = UserId.make("user-1");
+const USER_TWO = UserId.make("user-2");
+const SYSTEM_PACKAGE_ID = PluginPackageId.make("test/fixture");
+const PRIVATE_PACKAGE_ID = PluginPackageId.make("test/private-fixture");
+
+const privateInstallation = (
+	overrides: Partial<PluginInstallationHydratedState> = {},
+): PluginInstallationHydratedState => ({
+	config: {},
+	sortOrder: 0,
+	isHidden: false,
+	userId: USER_ONE,
+	userSettings: {},
+	dataAllowed: false,
+	healthReason: null,
+	isInitialized: true,
+	uninstalledAt: null,
+	pluginScope: "user",
+	pluginId: PRIVATE_ID,
+	health: "incompatible",
+	createdAt: new Date(0),
+	updatedAt: new Date(0),
+	activeConfigRevisionId: null,
+	id: "install-private-user-1",
+	packageId: PRIVATE_PACKAGE_ID,
+	incompatibilityReason: "package-identity-conflict",
+	...overrides,
+});
+
+type AvailableOperation = Pick<PluginOperation, "demoAccess" | "entitlement"> & {
+	readonly ownerId: UserId;
+	readonly scriptId?: string;
+	readonly pluginId: PluginId;
+	readonly installationId: string;
+	readonly scope: "user" | "system";
+	readonly packageId?: PluginPackageId;
+};
+
+const availablePackageId = (available: AvailableOperation) =>
+	available.packageId ?? (available.scope === "system" ? SYSTEM_PACKAGE_ID : PRIVATE_PACKAGE_ID);
+
+const makeActiveScript = (id: string, capabilities: ReadonlyArray<string>) => ({
+	slug: DRIVER_REF,
+	providerId: null,
+	name: DRIVER_REF,
+	compiledFormat: 1,
+	pluginId: "fixture",
+	createdAt: new Date(0),
+	compiledCode: "compiled",
+	id: SandboxScriptId.make(id),
+	contentHash: "fixture-compiled",
+	pluginRevisionId: "fixture-revision",
+	metadata: {
+		name: DRIVER_REF,
+		slug: DRIVER_REF,
+		...emptySandboxExecutionMetadata,
+		capabilities,
+		kind: "operation" as const,
+	},
+});
+
+const resolvedOperation = (available: AvailableOperation) => ({
+	script: makeActiveScript(available.scriptId ?? `${available.installationId}-script`, []),
+	operation: {
+		slug: OPERATION_SLUG,
+		scriptSlug: DRIVER_REF,
+		input: { type: "object" },
+		output: { type: "string" },
+		title: "Fixture operation",
+		demoAccess: available.demoAccess,
+		...(available.entitlement === undefined ? {} : { entitlement: available.entitlement }),
+		description: "Fixture operation",
+		hints: { idempotent: true, destructive: false },
+	},
+	plugin: {
+		isHidden: false,
+		clientImports: [],
+		healthReason: null,
+		scope: available.scope,
+		id: available.pluginId,
+		contentHash: SOURCE_HASH,
+		health: "ready" as const,
+		incompatibilityReason: null,
+		pluginRevisionId: "fixture-revision",
+		pluginConfigRevisionId: "fixture-config",
+		installationId: available.installationId,
+		packageId: availablePackageId(available),
+		compiledHashes: { [DRIVER_REF]: "fixture-compiled" },
+		manifest: fixtureManifest(availablePackageId(available)),
+		ownerUserId: available.scope === "user" ? available.ownerId : null,
+	},
+});
+
+class FakeOperationDependencies extends Context.Service<
+	FakeOperationDependencies,
+	{
+		readonly availableLookups: Effect.Effect<number>;
+		readonly events: Effect.Effect<ReadonlyArray<string>>;
+		readonly commits: Effect.Effect<ReadonlyArray<unknown>>;
+		readonly captured: Effect.Effect<ReadonlyArray<unknown>>;
+		readonly packageLookups: Effect.Effect<ReadonlyArray<string>>;
+		readonly offerOperations: (available: ReadonlyArray<AvailableOperation>) => Effect.Effect<void>;
+	}
+>()(
+	"@ryot-io/kernel-backend/modules/plugins/operations/service.integration.test/FakeOperationDependencies",
+) {}
+
+const makeLayer = (input: {
+	sandboxError?: string;
+	sandboxValue?: unknown;
+	currentUserId?: UserId;
+	accessClass?: AccessClass;
+	writeAccess?: WriteAccess;
+	activeSourceHash?: string;
+	entitlements?: Entitlements;
+	commitFailure?: typeof ChangeSetFailure.Type;
+	available?: ReadonlyArray<AvailableOperation>;
+	privateInstallation?: null | PluginInstallationHydratedState;
+}) => {
+	const sandboxResult = {
+		logs: [],
+		status: "completed" as const,
+		value: "sandboxValue" in input ? input.sandboxValue : { output: "ok" },
+		error: input.sandboxError
+			? { phase: "execute" as const, message: input.sandboxError, kind: "script-failure" as const }
+			: null,
+	};
+	const fakesLayer = Layer.unwrap(
+		Effect.gen(function* () {
+			const state = {
+				availableLookups: yield* Ref.make(0),
+				available: yield* Ref.make(input.available ?? []),
+				events: yield* Ref.make<ReadonlyArray<string>>([]),
+				commits: yield* Ref.make<ReadonlyArray<unknown>>([]),
+				captured: yield* Ref.make<ReadonlyArray<unknown>>([]),
+				packageLookups: yield* Ref.make<ReadonlyArray<string>>([]),
+				privateInstallation: yield* Ref.make(input.privateInstallation ?? null),
+			};
+			const recordEvent = (event: string) => Ref.update(state.events, (all) => [...all, event]);
+			return Layer.mergeAll(
+				Layer.succeed(FakeOperationDependencies, {
+					events: Ref.get(state.events),
+					commits: Ref.get(state.commits),
+					captured: Ref.get(state.captured),
+					packageLookups: Ref.get(state.packageLookups),
+					availableLookups: Ref.get(state.availableLookups),
+					offerOperations: (available) => Ref.set(state.available, available),
+				}),
+				Layer.mock(PluginRepository)({
+					isActiveRevision: ({ contentHash }) =>
+						recordEvent("revision").pipe(
+							Effect.as(contentHash === (input.activeSourceHash ?? SOURCE_HASH)),
+						),
+				}),
+				Layer.mock(AuthService)({
+					handler: () => Promise.reject(new Error("unused")),
+					resolveTrustedAccount: (userId) =>
+						Effect.succeed({
+							authorization: {
+								writeAccess: "confirm" as const,
+								accessClass: input.accessClass ?? "standard",
+							},
+							user: {
+								id: userId,
+								image: null,
+								name: "User",
+								email: "user@example.com",
+								preferences: { ...defaultUserPreferences },
+							},
+						}),
+					resolveRequestCredential: () =>
+						input.currentUserId
+							? Effect.succeed({
+									user: {
+										image: null,
+										name: "User",
+										id: input.currentUserId,
+										email: "user@example.com",
+										accountUserId: input.currentUserId,
+										preferences: { ...defaultUserPreferences },
+									},
+									authorization: {
+										userId: input.currentUserId,
+										accessClass: input.accessClass ?? "standard",
+										writeAccess: input.writeAccess ?? "unattended",
+										credential: { kind: "api-key", keyId: "test-key" },
+									},
+								})
+							: Effect.fail(new AuthUnauthorized({ reason: { code: "authentication-required" } })),
+				}),
+				Layer.mock(PluginRuntimeResolver)({
+					lockCatalog: () => recordEvent("lock"),
+					findOperationAvailableToUser: ({ userId, pluginId, operationSlug }) =>
+						Ref.update(state.availableLookups, (count) => count + 1).pipe(
+							Effect.andThen(
+								Effect.map(Ref.get(state.available), (available) => {
+									const match = available.find(
+										(candidate) =>
+											candidate.ownerId === userId &&
+											candidate.pluginId === pluginId &&
+											operationSlug === OPERATION_SLUG,
+									);
+									return match ? resolvedOperation(match) : null;
+								}),
+							),
+						),
+					resolveUserPackage: (userId, packageId) =>
+						Ref.update(state.packageLookups, (reads) => [...reads, `${userId}:${packageId}`]).pipe(
+							Effect.andThen(
+								Effect.gen(function* () {
+									const effective = (yield* Ref.get(state.available)).find(
+										(candidate) =>
+											candidate.ownerId === userId && availablePackageId(candidate) === packageId,
+									);
+									if (effective) {
+										return { kind: "effective" as const, pluginId: effective.pluginId };
+									}
+									const installation = yield* Ref.get(state.privateInstallation);
+									return installation?.userId === userId &&
+										installation.packageId === packageId &&
+										installation.incompatibilityReason === "package-identity-conflict"
+										? {
+												kind: "quarantined" as const,
+												pluginId: PluginId.make(installation.pluginId),
+											}
+										: { kind: "absent" as const };
+								}),
+							),
+						),
+				}),
+				Layer.succeed(
+					SandboxRepository,
+					SandboxRepository.of({
+						getNetworkAccess: () => Effect.die("Operation admission sends no HTTP"),
+						getScript: () => Effect.die("Operation admission only reads verified pins"),
+						getScriptPin: () => Effect.die("Operation admission reads pinned principals"),
+						getSchemaScope: () => Effect.die("Operation admission does not read schema scope"),
+						isPluginScript: () => Effect.die("Operation admission requires an exact plugin target"),
+						resolveWorkflowCallScript: () =>
+							Effect.die("Operations do not resolve child scripts at admission"),
+						pinnedPrincipal: (scriptId, subject) =>
+							Effect.map(Ref.get(state.available), (available) => {
+								const match = available.find(
+									(candidate) => resolvedOperation(candidate).script.id === scriptId,
+								);
+								if (!match) {
+									return null;
+								}
+								const { plugin, script } = resolvedOperation(match);
+								return {
+									subject,
+									scriptId,
+									providerId: null,
+									scriptSlug: script.slug,
+									metadata: script.metadata,
+									contentHash: script.contentHash,
+									pluginRevision: {
+										id: match.pluginId,
+										scope: plugin.scope,
+										workflowScripts: {},
+										packageId: plugin.packageId,
+										ownerId: plugin.ownerUserId,
+										userBootstrapScriptSlugs: [],
+										configSchema: plugin.manifest.configSchema,
+										scriptsDigest: scriptsDigestOf(plugin.compiledHashes),
+										revisionId: PluginRevisionId.make(plugin.pluginRevisionId),
+										configRevisionId: PluginConfigRevisionId.make(plugin.pluginConfigRevisionId),
+									},
+								};
+							}),
+					}),
+				),
+				scriptCallsLayer((runInput) =>
+					recordEvent("dispatch").pipe(
+						Effect.andThen(Ref.update(state.captured, (all) => [...all, runInput])),
+						Effect.as(sandboxResult),
+					),
+				),
+				ScriptChangesLayer.pipe(
+					Layer.provide(
+						Layer.effect(
+							ChangeSets,
+							Effect.map(DatabaseSession, (database) => ({
+								validate: () => Effect.die("These operations are not dry runs"),
+								commit: fakeCommit(
+									({ changes, command, options: { writer } }) =>
+										Effect.gen(function* () {
+											if (writer.kind !== "script") {
+												return yield* Effect.die("Operations commit through ScriptChanges");
+											}
+											if (Object.keys(changes).length === 0) {
+												return emptyCommitResult;
+											}
+											yield* recordEvent("commit");
+											yield* Ref.update(state.commits, (all) => [
+												...all,
+												{
+													changes,
+													causation: command.causation,
+													subject: writer.principal.subject,
+												},
+											]);
+											if (input.commitFailure) {
+												return yield* input.commitFailure;
+											}
+											return {
+												...emptyCommitResult,
+												committed: {
+													events: (changes.events?.changes ?? []).map((create) => ({
+														kind: "create" as const,
+														itemIdentity: create.itemIdentity,
+														eventId: EventId.make(`event-${create.itemIdentity}`),
+													})),
+												},
+											};
+										}),
+									{ inTransaction: (effect) => database.transaction(effect) },
+								),
+							})),
+						),
+					),
+				),
+			);
+		}),
+	);
+	return OperationsService.layer.pipe(
+		Layer.provide(PluginDraftRepository.layer),
+		Layer.provide(entitlementsLayer(input.entitlements ?? ["pro"])),
+		Layer.provideMerge(fakesLayer),
+
+		Layer.provideMerge(mutationAdmissionTestLayer),
+	);
+};
+
+const systemUserOperation = {
+	scope: "system",
+	ownerId: USER_ONE,
+	pluginId: SYSTEM_ID,
+	demoAccess: "allowed",
+	installationId: "install-fixture-user-1",
+} satisfies AvailableOperation;
+
+const expectError = (
+	exit: Exit.Exit<unknown, unknown>,
+	ErrorClass: new (...args: never[]) => unknown,
+) => {
+	assert(Exit.isFailure(exit));
+	const error = Option.getOrThrow(Cause.findErrorOption(exit.cause));
+	expect(error).toBeInstanceOf(ErrorClass);
+};
+
+const invoke = (input: {
+	payload?: JsonValue;
+	contentHash?: string;
+	readOnlyFrame?: true;
+	writeConfirmed?: true;
+	operationSlug?: string;
+	idempotencyKey?: string;
+	packageId: PluginPackageId;
+}) =>
+	Effect.flatMap(OperationsService, (service) =>
+		service.invoke({
+			headers: input.readOnlyFrame
+				? Headers.fromInput({ [READ_ONLY_FRAME_HEADER]: "1" })
+				: Headers.empty,
+			...(input.writeConfirmed === undefined ? {} : { writeConfirmed: input.writeConfirmed }),
+			packageId: input.packageId,
+			payload: input.payload ?? {},
+			operationSlug: input.operationSlug ?? OPERATION_SLUG,
+			...(input.idempotencyKey === undefined ? {} : { idempotencyKey: input.idempotencyKey }),
+			...(input.contentHash === undefined ? {} : { contentHash: input.contentHash }),
+		}),
+	).pipe(Effect.map(({ result }) => result));
+
+layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
+	test.effect(
+		"reuses a keyed operation admission identity and cached result",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				const request = {
+					payload: { value: "same" },
+					packageId: SYSTEM_PACKAGE_ID,
+					idempotencyKey: "operation-request-1",
+				};
+				expect(yield* invoke(request)).toBe("ok");
+				expect(yield* invoke(request)).toBe("ok");
+				expect(yield* invoke({ ...request, contentHash: SOURCE_HASH })).toBe("ok");
+				expect(yield* Effect.flip(invoke({ ...request, contentHash: "stale" }))).toMatchObject({
+					_tag: "PluginConflictError",
+					reason: { code: "source-revision-stale" },
+				});
+				expect(yield* fake.captured).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+});
+
+layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
+	test.effect(
+		"derives distinct operation admission identities for distinct keys",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				const request = { payload: { value: "same" }, packageId: SYSTEM_PACKAGE_ID };
+				expect(yield* invoke({ ...request, idempotencyKey: "operation-request-1" })).toBe("ok");
+				expect(yield* invoke({ ...request, idempotencyKey: "operation-request-2" })).toBe("ok");
+				const captured = yield* fake.captured;
+				expect(captured).toHaveLength(2);
+				expect(captured[0]).not.toEqual(captured[1]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		currentUserId: USER_ONE,
+		available: [
+			systemUserOperation,
+			{
+				...systemUserOperation,
+				scope: "user",
+				pluginId: PRIVATE_ID,
+				packageId: PRIVATE_PACKAGE_ID,
+				installationId: "same-name-private",
+			},
+		],
+	}),
+)((test) => {
+	test.effect(
+		"admits same-name targets by exact owner and carries their verified pins without a UI hash",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				expect(yield* invoke({ packageId: PRIVATE_PACKAGE_ID })).toBe("ok");
+				expect(yield* invoke({ packageId: SYSTEM_PACKAGE_ID })).toBe("ok");
+				expect(yield* fake.events).toEqual(["lock", "dispatch", "lock", "dispatch"]);
+				expect(yield* fake.captured).toMatchObject([
+					{
+						principal: {
+							scriptId: "same-name-private-script",
+							pluginRevision: {
+								scope: "user",
+								id: PRIVATE_ID,
+								revisionId: "fixture-revision",
+								configRevisionId: "fixture-config",
+							},
+						},
+					},
+					{
+						principal: {
+							scriptId: "install-fixture-user-1-script",
+							pluginRevision: {
+								id: SYSTEM_ID,
+								scope: "system",
+								revisionId: "fixture-revision",
+								configRevisionId: "fixture-config",
+							},
+						},
+					},
+				]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		currentUserId: USER_ONE,
+		available: [systemUserOperation],
+		activeSourceHash: "next-source-hash",
+	}),
+)((test) => {
+	test.effect(
+		"rejects a plugin operation when its active source revision changed",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				expectError(
+					yield* Effect.exit(invoke({ contentHash: SOURCE_HASH, packageId: SYSTEM_PACKAGE_ID })),
+					PluginConflictError,
+				);
+				expect(yield* fake.captured).toEqual([]);
+				expect(yield* fake.events).toEqual(["lock", "revision"]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		currentUserId: USER_TWO,
+		privateInstallation: privateInstallation(),
+		available: [
+			{
+				scope: "user",
+				ownerId: USER_ONE,
+				pluginId: PRIVATE_ID,
+				demoAccess: "allowed",
+				installationId: "install-private-user-1",
+			},
+		],
+	}),
+)((test) => {
+	test.effect(
+		"returns NotFound for a plugin owned only by another user",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				expectError(
+					yield* Effect.exit(invoke({ packageId: PRIVATE_PACKAGE_ID })),
+					PluginNotFoundError,
+				);
+				expect(yield* fake.packageLookups).toEqual([`${USER_TWO}:${PRIVATE_PACKAGE_ID}`]);
+				expect(yield* fake.availableLookups).toBe(0);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		currentUserId: USER_ONE,
+		available: [systemUserOperation],
+		privateInstallation: privateInstallation(),
+	}),
+)((test) => {
+	test.effect(
+		"reports the stored private package identity for an owned quarantined plugin",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				const exit = yield* Effect.exit(invoke({ packageId: PRIVATE_PACKAGE_ID }));
+				assert(Exit.isFailure(exit));
+				expect(Option.getOrThrow(Cause.findErrorOption(exit.cause))).toEqual(
+					new PluginConflictError({
+						reason: {
+							pluginId: PRIVATE_ID,
+							packageId: PRIVATE_PACKAGE_ID,
+							code: "package-identity-conflict",
+						},
+					}),
+				);
+				expect(yield* fake.packageLookups).toEqual([`${USER_ONE}:${PRIVATE_PACKAGE_ID}`]);
+				expect(yield* fake.availableLookups).toBe(0);
+				expect(yield* fake.events).toEqual(["lock"]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({ accessClass: "demo", currentUserId: USER_ONE, available: [systemUserOperation] }),
+)((test) => {
+	test.effect(
+		"dispatches a demo-accessible system user operation for demo credentials",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				expect(yield* invoke({ packageId: SYSTEM_PACKAGE_ID })).toBe("ok");
+				expect(yield* fake.events).toEqual(["lock", "dispatch"]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		accessClass: "demo",
+		currentUserId: USER_ONE,
+		available: [{ ...systemUserOperation, demoAccess: "protected" }],
+	}),
+)((test) => {
+	test.effect(
+		"rejects a protected system user operation for demo credentials",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				expectError(
+					yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })),
+					DemoOperationProtected,
+				);
+				expect(yield* fake.events).toEqual(["lock"]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		entitlements: [],
+		currentUserId: USER_ONE,
+		available: [{ ...systemUserOperation, entitlement: "pro" }],
+	}),
+)((test) => {
+	test.effect(
+		"rejects an operation declaring an entitlement the instance lacks",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				expect(yield* Effect.flip(invoke({ packageId: SYSTEM_PACKAGE_ID }))).toEqual(
+					entitlementRequired("pro"),
+				);
+				expect(yield* fake.captured).toEqual([]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({ writeAccess: "confirm", currentUserId: USER_ONE, available: [systemUserOperation] }),
+)((test) => {
+	test.effect(
+		"refuses unconfirmed writes from credentials that cannot write unattended",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				expectError(
+					yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })),
+					WriteAccessDenied,
+				);
+				expect(yield* fake.events).toEqual(["lock"]);
+				expect(yield* invoke({ writeConfirmed: true, packageId: SYSTEM_PACKAGE_ID })).toBe("ok");
+			}),
+		testTimeout,
+	);
+});
+
+layer(makeLayer({ accessClass: "demo", currentUserId: USER_ONE }))((test) => {
+	test.effect(
+		"rejects private user operations for demo credentials even when the manifest allows them",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				yield* fake.offerOperations([
+					{
+						scope: "user",
+						ownerId: USER_ONE,
+						pluginId: PRIVATE_ID,
+						demoAccess: "allowed",
+						installationId: "install-private-user-1",
+					},
+				]);
+				expectError(
+					yield* Effect.exit(invoke({ packageId: PRIVATE_PACKAGE_ID })),
+					DemoOperationProtected,
+				);
+				expect(yield* fake.events).toEqual(["lock"]);
+			}),
+		testTimeout,
+	);
+});
+
+layer(makeLayer({ available: [systemUserOperation] }))((test) => {
+	test.effect(
+		"rejects an unauthenticated call",
+		() =>
+			Effect.gen(function* () {
+				expectError(yield* Effect.exit(invoke({ packageId: SYSTEM_PACKAGE_ID })), AuthUnauthorized);
+			}),
+		testTimeout,
+	);
+});
+
+layer(makeLayer({ currentUserId: USER_ONE, available: [systemUserOperation] }))((test) => {
+	test.effect(
+		"refuses operations from a read-only frame before dispatch",
+		() =>
+			Effect.gen(function* () {
+				const fake = yield* FakeOperationDependencies;
+				assertExitFails(
+					yield* Effect.exit(invoke({ readOnlyFrame: true, packageId: SYSTEM_PACKAGE_ID })),
+					new ReadOnlyFrame({ reason: { code: "read-only-frame" } }),
+				);
+				expect(yield* fake.captured).toEqual([]);
+				expect(yield* invoke({ packageId: SYSTEM_PACKAGE_ID })).toBe("ok");
+				expect(yield* fake.captured).toHaveLength(1);
+			}),
+		testTimeout,
+	);
+});
+
+layer(makeLayer({ available: [systemUserOperation] }))((test) => {
+	test.effect(
+		"dispatches trusted user commands through ordinary admission without bearer headers and rejects changed pins",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* OperationsService;
+				const fake = yield* FakeOperationDependencies;
+				const request = {
+					payload: {},
+					userId: USER_ONE,
+					packageId: SYSTEM_PACKAGE_ID,
+					writeConfirmed: true as const,
+					operationSlug: OPERATION_SLUG,
+					idempotencyKey: "trusted-operation",
+				};
+				const receipt = { result: "ok", committed: { events: [] } };
+				expect(yield* service.invokeTrusted(request)).toEqual(receipt);
+				expect(yield* service.invokeTrusted(request)).toEqual(receipt);
+				expect(yield* fake.captured).toHaveLength(1);
+				expect(
+					yield* Effect.flip(
+						service.invokeTrusted({
+							...request,
+							sourcePin: {
+								configRevisionId: "changed",
+								revisionId: "fixture-revision",
+								installationId: systemUserOperation.installationId,
+							},
+						}),
+					),
+				).toMatchObject({ _tag: "PluginConflictError", reason: { code: "source-revision-stale" } });
+				expect(
+					yield* Effect.flip(service.invoke({ ...request, headers: Headers.empty })),
+				).toMatchObject({ _tag: "AuthUnauthorized" });
+			}),
+		testTimeout,
+	);
+});
+
+const pluginRejection = { key: "rejection.blocked", namespace: "plugin-fixture" };
+const returnedChanges = {
+	output: "saved",
+	changes: {
+		events: {
+			changes: [
+				{
+					kind: "create",
+					properties: {},
+					itemIdentity: "entry",
+					eventSchemaSlug: "entry",
+					entity: { kind: "existing", entityId: "entity-1" },
+				},
+			],
+		},
+	},
+};
+
+layer(
+	makeLayer({
+		currentUserId: USER_ONE,
+		sandboxValue: returnedChanges,
+		available: [systemUserOperation],
+	}),
+)((test) => {
+	test.effect(
+		"runs an operation and commits its returned changes once per key",
+		() =>
+			Effect.gen(function* () {
+				const service = yield* OperationsService;
+				const fake = yield* FakeOperationDependencies;
+				const request = {
+					payload: {},
+					headers: Headers.empty,
+					packageId: SYSTEM_PACKAGE_ID,
+					operationSlug: OPERATION_SLUG,
+					idempotencyKey: "direct-operation",
+				};
+				const receipt = {
+					result: "saved",
+					committed: {
+						events: [
+							{
+								itemIdentity: "entry",
+								kind: "create" as const,
+								eventId: EventId.make("event-entry"),
+							},
+						],
+					},
+				};
+				expect(yield* service.invoke(request)).toEqual(receipt);
+				expect(yield* service.invoke(request)).toEqual(receipt);
+				expect((yield* fake.events).filter((event) => event !== "lock")).toEqual([
+					"dispatch",
+					"commit",
+				]);
+				const [run] = yield* fake.captured;
+				expect(run).toMatchObject({
+					lane: "interactive",
+					principal: { subject: { type: "user", userId: USER_ONE } },
+				});
+				const commits = yield* fake.commits;
+				expect(commits).toHaveLength(1);
+				expect(commits[0]).toMatchObject({
+					changes: returnedChanges.changes,
+					subject: { type: "user", userId: USER_ONE },
+					causation: { depth: 0, source: "api", initiator: { kind: "user", id: USER_ONE } },
+				});
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		currentUserId: USER_ONE,
+		sandboxValue: returnedChanges,
+		available: [systemUserOperation],
+		commitFailure: new PolicyRejected({
+			reason: { code: "policy-rejected", message: pluginRejection },
+		}),
+	}),
+)((test) => {
+	test.effect(
+		"maps a policy rejection of returned changes to a 422 with the policy's reason",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* Effect.flip(invoke({ packageId: SYSTEM_PACKAGE_ID }))).toEqual(
+					new PluginOperationRejected({ reason: pluginRejection }),
+				);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		currentUserId: USER_ONE,
+		sandboxValue: returnedChanges,
+		available: [systemUserOperation],
+		commitFailure: new EntityUserDataBadRequest({
+			reason: { operation: "merge", code: "operation-denied" },
+		}),
+	}),
+)((test) => {
+	test.effect(
+		"rejects returned changes the entity user-data rules refuse, with the refusal's reason",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* Effect.flip(invoke({ packageId: SYSTEM_PACKAGE_ID }))).toEqual(
+					new PluginOperationRejected({
+						reason: kernelMessage("error.entity-user-data.operation-denied"),
+					}),
+				);
+			}),
+		testTimeout,
+	);
+});
+
+layer(
+	makeLayer({
+		currentUserId: USER_ONE,
+		sandboxValue: returnedChanges,
+		available: [systemUserOperation],
+		commitFailure: new EventBadRequest({ reason: { code: "root-entity-required" } }),
+	}),
+)((test) => {
+	test.effect(
+		"reports invalid returned changes as a plugin invocation failure",
+		() =>
+			Effect.gen(function* () {
+				expect(yield* Effect.flip(invoke({ packageId: SYSTEM_PACKAGE_ID }))).toMatchObject({
+					_tag: "PluginInvocationError",
+					reason: {
+						code: "runtime-failed",
+						diagnostics: [
+							objectContaining({
+								phase: "output",
+								message: "Changes were rejected (EventBadRequest: root-entity-required)",
+							}),
+						],
+					},
+				});
+			}),
+		testTimeout,
+	);
+});

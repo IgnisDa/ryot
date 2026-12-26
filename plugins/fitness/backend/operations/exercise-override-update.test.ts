@@ -1,0 +1,72 @@
+import { expect, it } from "bun:test";
+
+import { defineSandboxTestHost } from "@ryot-io/plugin-backend-sdk/testing";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
+
+import { ExerciseOverrideUpdateInputSchema } from "../../shared/workout-editor-operations";
+import definition from "./exercise-override-update.sandbox";
+
+const { manifest } = definition;
+
+const makeHost = (missing?: "exercise" | "membership") =>
+	defineSandboxTestHost(manifest, {
+		executeRyotql: (document) =>
+			Effect.succeed({
+				data: Object.fromEntries(
+					Object.keys(bindTestRequest(document).queries).map((key) => {
+						const items =
+							key === "exercises"
+								? [
+										{
+											images: null,
+											properties: {},
+											id: "exercise-1",
+											name: "Exercise",
+											instructions: null,
+										},
+									]
+								: [
+										{
+											id: "membership-1",
+											targetEntityId: "library-1",
+											properties: {
+												dropRestTime: 10,
+												normalRestTime: 30,
+												defaultDurationUnit: "minutes",
+											},
+										},
+									];
+						const omitted =
+							(missing === "exercise" && key === "exercises") ||
+							(missing === "membership" && key !== "exercises");
+						return [
+							key,
+							{
+								type: "rows",
+								items: omitted ? [] : items,
+								pageInfo: { limit: 100, hasMore: false, nextCursor: null },
+							},
+						];
+					}),
+				),
+			}),
+	});
+
+it.each(["exercise", "membership"] as const)(
+	"rejects a missing %s without creating a membership",
+	(missing) =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const host = makeHost(missing);
+				const input = yield* Schema.decodeEffect(ExerciseOverrideUpdateInputSchema)({
+					exerciseId: "exercise-1",
+					overrides: { normalRestTime: 0 },
+				});
+				expect(yield* Effect.flip(definition.run(input, host))).toMatchObject({
+					_tag: "OperationRejectedError",
+					reason: { key: "rejection.exercise-override.missing-exercise" },
+				});
+			}),
+		),
+);

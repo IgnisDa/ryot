@@ -1,0 +1,33 @@
+import { createEventChange, existingEntity } from "@ryot-io/plugin-backend-sdk/core";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect } from "@ryot-io/plugin-kit/effect";
+import { EntityId } from "@ryot-io/plugin-kit/schema";
+
+import { logItemContract } from "../../shared/log-item";
+
+export default defineOperation({
+	name: "Log an item",
+	contract: logItemContract,
+	public: {
+		title: "Log item",
+		demoAccess: "protected",
+		hints: { idempotent: false, destructive: false },
+		description: "Record that one of your items was logged at the given time.",
+	},
+	run: ({ itemId, loggedAt }) =>
+		Effect.succeed({
+			output: { itemId },
+			changes: {
+				events: {
+					changes: [
+						createEventChange("logged", {
+							properties: {},
+							occurredAt: loggedAt,
+							eventSchemaSlug: "logged",
+							entity: existingEntity(EntityId.make(itemId)),
+						}),
+					],
+				},
+			},
+		}),
+});

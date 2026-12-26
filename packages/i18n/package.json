@@ -1,0 +1,48 @@
+{
+	"name": "@ryot-io/i18n",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/i18n"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src"
+	],
+	"exports": {
+		"./*": {
+			"types": "./src/*.ts",
+			"default": "./src/*.ts"
+		},
+		"./react": {
+			"types": "./src/react.tsx",
+			"default": "./src/react.tsx"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@formatjs/icu-messageformat-parser": "3.5.23",
+		"@ryot-io/ts-utils": "workspace:*",
+		"@types/react": "catalog:",
+		"effect": "catalog:",
+		"intl-messageformat": "13.0.0",
+		"react": "catalog:"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@testing-library/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"bun-types": "catalog:",
+		"jsdom": "catalog:",
+		"react-dom": "catalog:"
+	}
+}

@@ -1,0 +1,37 @@
+{
+	"type": "diff",
+	"version": "10",
+	"dialect": "postgres",
+	"id": "706194d8-7177-4603-9a70-49955b7b2c2f",
+	"prevIds": ["e0646c17-004b-4a17-a8b5-4eb18c2f7637"],
+	"footprints": [
+		{
+			"statementType": "add_column",
+			"statementTarget": ["column", "public", "customer", "has_cancelled"],
+			"writes": [
+				"s|col|public.customer.has_cancelled",
+				"n|col|public.customer.has_cancelled",
+				"e|col|public.customer.has_cancelled"
+			],
+			"reads": ["n|tbl|public.customer", "n|sch|public"]
+		}
+	],
+	"deltas": [
+		{
+			"op": "create",
+			"row": {
+				"schema": "public",
+				"table": "customer",
+				"name": "has_cancelled",
+				"type": "boolean",
+				"typeSchema": null,
+				"notNull": false,
+				"dimensions": 0,
+				"default": null,
+				"generated": null,
+				"identity": null,
+				"entityType": "columns"
+			}
+		}
+	]
+}

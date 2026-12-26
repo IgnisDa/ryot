@@ -1,0 +1,11 @@
+storage: /verdaccio/storage/data
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: 1
+packages:
+  "**":
+    access: $all
+    publish: $authenticated
+max_body_size: 100mb
+log: { type: stdout, format: pretty, level: warn }

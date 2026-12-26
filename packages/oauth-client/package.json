@@ -1,0 +1,28 @@
+{
+	"name": "@ryot-io/oauth-client",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"exports": {
+		"./*": {
+			"types": "./src/*.ts",
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"check": "ryot-check",
+		"fix": "ryot-fix",
+		"test": "ryot-test"
+	},
+	"dependencies": {
+		"@noble/hashes": "2.5.1",
+		"@ryot-io/contract": "workspace:*",
+		"@ryot-io/ts-utils": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
+	}
+}

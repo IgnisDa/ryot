@@ -1,0 +1,36 @@
+{
+	"name": "@ryot-io/ts-utils",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/ts-utils"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"src"
+	],
+	"exports": {
+		"./*": {
+			"types": "./src/*.ts",
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@types/lodash": "4.17.28",
+		"effect": "catalog:",
+		"lodash": "4.18.1"
+	},
+	"devDependencies": {
+		"@ryot-io/testing": "workspace:*"
+	}
+}

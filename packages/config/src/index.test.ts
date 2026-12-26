@@ -1,0 +1,140 @@
+import { describe, expect } from "bun:test";
+
+import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { PropertySchema } from "@ryot-io/contract/schema/property-schema";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { it } from "@voila.dev/effect-bun-test";
+import type { Config, Types } from "effect";
+import { ConfigProvider, Effect, Option, Redacted } from "effect";
+
+import {
+	booleanField,
+	configFromPropertySchema,
+	defineConfig,
+	definePluginConfig,
+	enumField,
+	group,
+	integerField,
+	stringField,
+} from "./index";
+
+const packageId = PluginPackageId.make("ryot/subject");
+
+const load = <A>(config: Config.Config<A>, values: Record<string, string>) =>
+	config.pipe(
+		Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(values)),
+	);
+
+describe("config definitions", () => {
+	it.effect(
+		"infers and loads defaults, options, redacted secrets, enums, and nested groups",
+		() =>
+			Effect.gen(function* () {
+				const definition = defineConfig({
+					port: integerField({
+						label: "Port",
+						envKey: "PORT",
+						defaultValue: 8000,
+						description: "Server port",
+					}),
+					server: group(
+						{ label: "Server", description: "Server settings" },
+						{
+							enabled: booleanField({
+								label: "Enabled",
+								envKey: "ENABLED",
+								description: "Enable server",
+							}),
+							token: stringField({
+								secret: true,
+								label: "Token",
+								envKey: "TOKEN",
+								description: "Server token",
+								validation: { required: true },
+							}),
+							mode: enumField({
+								label: "Mode",
+								envKey: "MODE",
+								description: "Server mode",
+								choices: { kind: "static", values: [{ value: "safe" }, { value: "fast" }] },
+							}),
+						},
+					),
+				});
+
+				const value = yield* load(definition.config, { MODE: "safe", TOKEN: "secret" });
+				true satisfies Types.Equals<typeof value.port, number>;
+				true satisfies Types.Equals<typeof value.server.token, Redacted.Redacted>;
+				true satisfies Types.Equals<typeof value.server.mode, Option.Option<"safe" | "fast">>;
+				expect(value.port).toBe(8000);
+				expect(Redacted.value(value.server.token)).toBe("secret");
+				expect(value.server.mode).toEqual(Option.some("safe"));
+				expect(value.server.enabled).toEqual(Option.none());
+				expect(definition.schema.fields.server).toMatchObject({
+					type: "object",
+					properties: { token: { secret: true, type: "string" } },
+				});
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"loads a runtime PropertySchema with a caller-owned environment resolver",
+		() =>
+			Effect.gen(function* () {
+				const schema = {
+					unknownKeys: "strict",
+					fields: {
+						retries: {
+							type: "integer",
+							defaultValue: 2,
+							label: "Retries",
+							description: "Retry count",
+						},
+						provider: {
+							type: "enum",
+							label: "Provider",
+							description: "Provider name",
+							validation: { required: true },
+							choices: { kind: "static", values: [{ value: "local" }, { value: "remote" }] },
+						},
+					},
+				} satisfies PropertySchema;
+				const config = configFromPropertySchema(
+					schema,
+					(path) => `PLUGIN_${path.join("_").toUpperCase()}`,
+				);
+				expect(yield* load(config, { PLUGIN_PROVIDER: "remote" })).toEqual({
+					retries: 2,
+					provider: "remote",
+				});
+			}),
+		testTimeout,
+	);
+
+	it.effect(
+		"loads equal local config keys independently for different packages",
+		() =>
+			Effect.gen(function* () {
+				const otherPackageId = PluginPackageId.make("ryot/fixture");
+				const fields = {
+					apiToken: stringField({
+						label: { key: "test.token" },
+						description: "Provider token",
+						validation: { required: true },
+					}),
+				};
+				const values = {
+					RYOT_PLUGIN__RYOT__SUBJECT__API_TOKEN: "first",
+					RYOT_PLUGIN__RYOT__FIXTURE__API_TOKEN: "second",
+				};
+				expect(yield* load(definePluginConfig(packageId, fields).config, values)).toEqual({
+					apiToken: "first",
+				});
+				expect(yield* load(definePluginConfig(otherPackageId, fields).config, values)).toEqual({
+					apiToken: "second",
+				});
+			}),
+		testTimeout,
+	);
+});

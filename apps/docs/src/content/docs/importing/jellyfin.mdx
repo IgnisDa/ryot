@@ -1,0 +1,56 @@
+---
+title: Jellyfin
+description: Import the movies and episodes you have watched on Jellyfin, plus your favorites, into Ryot.
+sidebar:
+  order: 10
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+import PrivateServerAccess from "../../../components/PrivateServerAccess.astro";
+
+Bring over what one Jellyfin user has already watched: every movie and episode they played, dated
+to the last time it was played, and their favorites. Anything not played doesn't come across.
+
+To record what you watch from now on, set up [Jellyfin playback](/integrations/jellyfin-playback).
+
+## Before you start
+
+- You need your Jellyfin address, and the username and password of the Jellyfin user whose history
+  you want.
+- Your server administrator needs to have set up TMDB. See
+  [Movies and shows](/self-hosting/providers/movies-and-shows).
+
+<PrivateServerAccess server="Jellyfin" />
+
+## Import your watch history
+
+<Steps>
+
+1. In Ryot, open **Settings**, then **Import data**. Select **Start an import** and choose
+   **Jellyfin**.
+2. Enter your Jellyfin address under **Server URL**, then the **Username** and **Password**. Leave
+   **Password** empty if that user doesn't have one.
+3. If your Jellyfin server uses a self-signed certificate, turn on **Allow insecure connections**.
+4. Select **Continue**, then **Start import**.
+
+</Steps>
+
+## What comes across
+
+| In Jellyfin           | In Ryot                                 |
+| --------------------- | --------------------------------------- |
+| A movie you played    | Watched, on the date it was last played |
+| An episode you played | That episode marked watched             |
+| Played, with no date  | Watched, without a date                 |
+| Favorite              | A **Favorites** collection              |
+
+## If something goes wrong
+
+**"This entry has no ID Ryot can match to a title."**
+Jellyfin doesn't know what that item is. Use **Identify** on it in Jellyfin, then add it in Ryot
+yourself.
+
+**"Your Ryot server isn't allowed to connect to Jellyfin at this address."**
+Jellyfin is on your own network, and your server administrator hasn't allowed its address yet. See
+[Private network access](/self-hosting/configuration#private-network-access).

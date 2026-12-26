@@ -1,0 +1,39 @@
+name: Release Tag
+
+on:
+  pull_request:
+    paths: ["releases/**"]
+  push:
+    branches: [main, "release/v*"]
+    paths: ["releases/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tag-${{ github.ref }}
+
+jobs:
+  release-tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Find the release waiting for its tag
+        id: release
+        run: bun tooling/repository/release/untagged.ts >> "$GITHUB_OUTPUT"
+      - name: Check the release notes
+        if: steps.release.outputs.tag != ''
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: bun tooling/repository/release/notes.ts "$TAG"
+      - name: Tag the release commit
+        if: steps.release.outputs.tag != '' && github.event_name == 'push' && github.ref_protected
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"

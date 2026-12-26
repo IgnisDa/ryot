@@ -1,0 +1,40 @@
+import { Schema } from "@ryot-io/plugin-kit/effect";
+import { IsoTimestamp, NonBlankString, SubmissionEnvelope } from "@ryot-io/plugin-kit/schema";
+
+export const MEASUREMENT_EVENT_BATCH_SIZE = 100;
+
+const MeasurementEntry = Schema.Struct({
+	occurredAt: IsoTimestamp,
+	comment: Schema.optional(Schema.Trim),
+	values: Schema.Array(Schema.Struct({ value: Schema.Finite, metricId: NonBlankString })).pipe(
+		Schema.check(Schema.isMinLength(1)),
+		Schema.check(
+			Schema.makeFilter(
+				(values) =>
+					new Set(values.map(({ metricId }) => metricId)).size === values.length ||
+					"Each metric can be recorded once",
+			),
+		),
+	),
+});
+
+export type MeasurementEntry = typeof MeasurementEntry.Type;
+
+export const MeasurementReadingLogInput = Schema.Struct({
+	...MeasurementEntry.fields,
+	values: MeasurementEntry.fields.values.pipe(
+		Schema.check(Schema.isMaxLength(MEASUREMENT_EVENT_BATCH_SIZE)),
+	),
+	...SubmissionEnvelope.fields,
+});
+
+type MeasurementReadingLogInput = typeof MeasurementReadingLogInput.Type;
+
+export const MeasurementReadingUpdateInput = Schema.Struct({
+	...MeasurementEntry.fields,
+	entryId: NonBlankString,
+});
+
+export const MeasurementReadingDeleteInput = Schema.Struct({ entryId: NonBlankString });
+
+export const MeasurementReadingOutput = Schema.Struct({ count: Schema.Int });

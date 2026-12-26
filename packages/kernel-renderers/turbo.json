@@ -1,0 +1,10 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"generate": {
+			"outputs": ["src/sources.generated.ts"],
+			"inputs": ["$TURBO_DEFAULT$", "!src/**/*.generated.ts"],
+			"dependsOn": ["^build"]
+		}
+	}
+}

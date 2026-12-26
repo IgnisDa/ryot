@@ -1,0 +1,63 @@
+import { unknownToMessage } from "@ryot-io/contract/errors";
+import { UserId } from "@ryot-io/contract/schema/brands";
+import { Effect, Layer } from "effect";
+
+import { LifecycleWriteGuard } from "#modules/accounts/auth/lifecycle-write-guard";
+import { AuthRepository } from "#modules/accounts/auth/repository";
+import {
+	AuthBootstrapScheduleError,
+	AuthUserBootstrapScheduler,
+} from "#modules/accounts/auth/service";
+import { PluginBootstrapEntitiesRuntimeLive, ScriptChangesLive } from "#modules/changes/layer";
+import { PluginRuntimeResolverLive } from "#modules/plugins/catalog/runtime-resolver";
+import { PluginInstallationInitialization } from "#modules/plugins/installations/initialization";
+import { PluginInstallationRuntimeLive } from "#modules/plugins/layer";
+import { SandboxRepository } from "#modules/scripts/registry/repository";
+
+import { UserBootstrap } from "./bootstrap";
+import { UserBootstrapJobLive } from "./job";
+import { PluginUserBootstrapDispatcher } from "./plugin-dispatch";
+import { makeUserBootstrapScheduling } from "./scheduling";
+
+const PluginUserBootstrapDispatcherLive = PluginUserBootstrapDispatcher.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			ScriptChangesLive,
+			SandboxRepository.layer,
+			PluginRuntimeResolverLive,
+			PluginInstallationInitialization.layer,
+			PluginBootstrapEntitiesRuntimeLive,
+		),
+	),
+);
+
+export const UserBootstrapLive = UserBootstrap.layer.pipe(
+	Layer.provide(
+		Layer.mergeAll(
+			PluginUserBootstrapDispatcherLive,
+			PluginInstallationRuntimeLive,
+			AuthRepository.layer,
+		),
+	),
+);
+
+export const UserBootstrapJobProvidedLive = UserBootstrapJobLive.pipe(
+	Layer.provide(Layer.mergeAll(UserBootstrapLive, LifecycleWriteGuard.layer)),
+);
+
+export const AuthUserBootstrapSchedulerLive = Layer.effect(
+	AuthUserBootstrapScheduler,
+	Effect.gen(function* () {
+		const scheduling = yield* makeUserBootstrapScheduling;
+		return {
+			schedule: (userId: string) =>
+				scheduling
+					.schedule(UserId.make(userId))
+					.pipe(
+						Effect.mapError(
+							(error) => new AuthBootstrapScheduleError({ message: unknownToMessage(error) }),
+						),
+					),
+		};
+	}),
+).pipe(Layer.provide(UserBootstrapLive));

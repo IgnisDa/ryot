@@ -1,0 +1,214 @@
+import { expect } from "bun:test";
+
+import { PluginId } from "@ryot-io/contract/schema/brands";
+import { fixtureManifest } from "@ryot-io/contract/testing";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { it } from "@voila.dev/effect-bun-test";
+import { Effect } from "effect";
+
+import type { UploadSource } from "#modules/plugins/catalog/sources";
+
+import {
+	buildImportSourcePayload,
+	parseRegistryImportSourceInput,
+	registryImportSourceFileInputs,
+} from "./source-metadata";
+
+const configSchema = {
+	unknownKeys: "strict",
+	fields: {
+		deltaApiKey: {
+			type: "string",
+			description: "Delta API key",
+			label: { key: "test.delta-api-key" },
+		},
+		alphaAccessToken: {
+			type: "string",
+			description: "Alpha access token",
+			label: { key: "test.alpha-access-token" },
+		},
+	},
+} as const;
+
+const uploadProperty = (allowedFileExtensions: ReadonlyArray<string>, required = true) => ({
+	label: "Export file",
+	type: "string" as const,
+	description: "Export file",
+	format: { allowedFileExtensions, kind: "upload" as const },
+	...(required ? { validation: { minLength: 1 as const, required: true as const } } : {}),
+});
+
+const registeredSource = (overrides: Partial<UploadSource> = {}): UploadSource => ({
+	slug: "nu",
+	configSchema,
+	capability: "upload",
+	pluginScope: "system",
+	workflowSlug: "nu-import",
+	requiredPluginConfigKeys: [],
+	pluginId: "example-plugin-id",
+	configuredPluginConfigKeys: [],
+	installationId: "example-installation",
+	packageId: fixtureManifest().metadata.packageId,
+	name: { key: "test.nu", namespace: "example-plugin-id" },
+	description: { key: "test.nu-export", namespace: "example-plugin-id" },
+	reference: {
+		slug: overrides.slug ?? "nu",
+		owner: { kind: "plugin", pluginId: PluginId.make("example-plugin-id") },
+	},
+	configContext: {
+		configSchema,
+		kind: "revision",
+		ownerUserId: null,
+		pluginRevisionId: "example-revision",
+		pluginConfigRevisionId: "example-config-revision",
+	},
+	inputSchema: {
+		unknownKeys: "strict",
+		fields: {
+			uploadToken: uploadProperty(["zip"]),
+			profileName: { type: "string", label: "Profile name", description: "Profile name" },
+		},
+	},
+	readinessMetadata: {
+		configLabels: {},
+		oauthProviders: [],
+		workflows: [{ slug: "nu-import", scriptSlug: "nu-script" }],
+		availableConfigKeys: overrides.configuredPluginConfigKeys ?? [],
+		scripts: [
+			{
+				capabilities: [],
+				slug: "nu-script",
+				oauthConnectionFields: [],
+				executableDependencies: [],
+				optionalPluginConfigKeys: [],
+				requiredPluginConfigKeys: overrides.requiredPluginConfigKeys ?? [],
+			},
+		],
+	},
+	...overrides,
+});
+
+it.effect(
+	"returns only the visible required upload after schema parsing",
+	() =>
+		Effect.gen(function* () {
+			const source = registeredSource({
+				inputSchema: {
+					unknownKeys: "strict",
+					fields: {
+						historyUploadToken: uploadProperty(["csv"]),
+						ratingsUploadToken: uploadProperty(["json"]),
+						mode: {
+							type: "enum",
+							label: "Import mode",
+							description: "Import mode",
+							validation: { required: true },
+							choices: { kind: "static", values: [{ value: "history" }, { value: "ratings" }] },
+						},
+					},
+					rules: [
+						{
+							kind: "visibility",
+							path: ["ratingsUploadToken"],
+							visibility: { hidden: true },
+							when: { operator: "eq", path: ["mode"], value: "history" },
+						},
+						{
+							kind: "visibility",
+							path: ["historyUploadToken"],
+							visibility: { hidden: true },
+							when: { operator: "eq", path: ["mode"], value: "ratings" },
+						},
+					],
+				},
+			});
+			const properties = yield* parseRegistryImportSourceInput(source, {
+				mode: "history",
+				source: source.reference,
+				historyUploadToken: "history",
+			});
+
+			expect(registryImportSourceFileInputs(source, properties)).toEqual([
+				{ uploadToken: "history", key: "historyUploadToken", allowedExtensions: ["csv"] },
+			]);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"rejects reserved internal fields before schema parsing",
+	() =>
+		Effect.gen(function* () {
+			const error = yield* Effect.flip(
+				parseRegistryImportSourceInput(registeredSource(), {
+					integrationId: "spoofed",
+					source: registeredSource().reference,
+				}),
+			);
+			expect(error).toBe("Import source payload field is reserved: integrationId");
+		}),
+	testTimeout,
+);
+
+const epsilonSource = () =>
+	registeredSource({
+		slug: "epsilon",
+		inputSchema: {
+			unknownKeys: "strict",
+			fields: {
+				primaryUploadToken: uploadProperty(["xml"], false),
+				secondaryUploadToken: uploadProperty(["xml"], false),
+			},
+			rules: [
+				{
+					kind: "validation",
+					path: ["primaryUploadToken"],
+					validation: { required: true },
+					when: { operator: "not_exists", path: ["secondaryUploadToken"] },
+				},
+				{
+					kind: "validation",
+					path: ["secondaryUploadToken"],
+					validation: { required: true },
+					when: { operator: "not_exists", path: ["primaryUploadToken"] },
+				},
+			],
+		},
+	});
+
+it.effect(
+	"accepts a single conditional upload token and leaves the sibling null",
+	() =>
+		Effect.gen(function* () {
+			const source = epsilonSource();
+			const properties = yield* parseRegistryImportSourceInput(source, {
+				source: source.reference,
+				secondaryUploadToken: null,
+				primaryUploadToken: "primary",
+			});
+
+			expect(registryImportSourceFileInputs(source, properties)).toEqual([
+				{ uploadToken: "primary", key: "primaryUploadToken", allowedExtensions: ["xml"] },
+			]);
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"builds payload from decoded properties and replaces upload tokens with markers",
+	() =>
+		Effect.gen(function* () {
+			const source = registeredSource();
+			const properties = yield* parseRegistryImportSourceInput(source, {
+				uploadToken: "nu",
+				profileName: "Kids",
+				source: source.reference,
+			});
+
+			expect(buildImportSourcePayload(properties, source)).toEqual({
+				profileName: "Kids",
+				uploadToken: "uploadToken",
+			});
+		}),
+	testTimeout,
+);

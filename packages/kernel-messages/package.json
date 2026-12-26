@@ -1,0 +1,53 @@
+{
+	"name": "@ryot-io/kernel-messages",
+	"private": true,
+	"version": "0.0.0",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/IgnisDa/ryot.git",
+		"directory": "packages/kernel-messages"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"files": [
+		"dist",
+		"src"
+	],
+	"exports": {
+		"./catalog": {
+			"types": "./dist/catalog.ts",
+			"default": "./dist/catalog.ts"
+		},
+		"./locales/*": {
+			"types": "./dist/locales/*.d.mts",
+			"default": "./dist/locales/*.mjs"
+		},
+		"./message": {
+			"types": "./src/message.ts",
+			"default": "./src/message.ts"
+		},
+		"./testing": {
+			"types": "./src/testing.ts",
+			"default": "./src/testing.ts"
+		}
+	},
+	"scripts": {
+		"build": "bun run tooling/build-catalogs.ts",
+		"check:repo": "bun run tooling/check-references.ts",
+		"test": "ryot-test",
+		"check": "ryot-check",
+		"fix": "ryot-fix"
+	},
+	"dependencies": {
+		"@ryot-io/i18n": "workspace:*",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@effect/platform-bun": "catalog:",
+		"@ryot-io/testing": "workspace:*",
+		"@voila.dev/effect-bun-test": "catalog:",
+		"bun-types": "catalog:"
+	}
+}

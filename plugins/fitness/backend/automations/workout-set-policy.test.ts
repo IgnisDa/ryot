@@ -1,0 +1,181 @@
+import { expect } from "bun:test";
+
+import { automationPolicyInputSchema } from "@ryot-io/plugin-backend-sdk/automation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+import { testTimeout } from "@ryot-io/testing/test-timeout";
+import { it } from "@voila.dev/effect-bun-test";
+
+import { catalogMessage } from "../../shared/messages.generated";
+import definition from "./workout-set-policy.sandbox";
+
+const now = "2026-06-02T10:00:00.000Z";
+const references = {
+	workout: {
+		created: false,
+		entitySchemaSlug: "workout",
+		properties: { startedAt: now },
+		entitySchemaPluginId: "fitness",
+	},
+	exercise: {
+		created: false,
+		entitySchemaSlug: "exercise",
+		entitySchemaPluginId: "fitness",
+		properties: { kind: "reps_and_weight" },
+	},
+};
+const input = (
+	properties: Record<string, unknown>,
+	options: {
+		entitySchemaSlug?: string;
+		sessionEntityId?: null | string;
+		references?: Record<string, unknown>;
+		operation?: "create" | "update" | "delete";
+	} = {},
+) => {
+	const draft = {
+		properties,
+		occurredAt: now,
+		entityId: "exercise",
+		eventSchemaSlug: "workout-set",
+		eventSchemaPluginId: "fitness",
+		entitySchemaPluginId: "fitness",
+		entitySchemaSlug: options.entitySchemaSlug ?? "exercise",
+		sessionEntityId: options.sessionEntityId === undefined ? "workout" : options.sessionEntityId,
+	};
+	const snapshot = { ...draft, id: "event", createdAt: now, updatedAt: now };
+	return Schema.decodeUnknownEffect(automationPolicyInputSchema)({
+		automation: {
+			occurredAt: now,
+			executionUserId: "user",
+			hookSlug: "fitness.workout-set",
+			references: options.references ?? references,
+			causation: {
+				depth: 0,
+				source: "api",
+				parentRunId: null,
+				lane: "interactive",
+				parentTriggerId: null,
+				executionId: "execution",
+				rootExecutionId: "execution",
+				initiator: { id: "user", kind: "user" },
+			},
+			payload: {
+				resource: "event",
+				category: "request",
+				operation: options.operation ?? "create",
+				draft: options.operation === "delete" ? snapshot : draft,
+				...(options.operation === "update"
+					? { before: snapshot, changedProperties: ["reps"] }
+					: {}),
+			},
+		},
+	}).pipe(Effect.orDie);
+};
+type BatchItem = {
+	readonly itemIdentity: string;
+	readonly policyInput: Effect.Success<ReturnType<typeof input>>;
+};
+const batch = (first: BatchItem, ...rest: BatchItem[]) => {
+	const { payload: firstPayload, ...automation } = first.policyInput.automation;
+	return {
+		automation,
+		items: [
+			{ payload: firstPayload, itemIdentity: first.itemIdentity },
+			...rest.map(({ policyInput, itemIdentity }) => ({
+				itemIdentity,
+				payload: policyInput.automation.payload,
+			})),
+		],
+	};
+};
+const run = (properties: Record<string, unknown>, options?: Parameters<typeof input>[1]) =>
+	input(properties, options).pipe(
+		Effect.flatMap((policyInput) => definition.run(batch({ policyInput, itemIdentity: "set" }))),
+		Effect.map(({ items }) => items[0]?.decision),
+	);
+
+it.effect(
+	"records the exercise kind without writing computed fields",
+	() =>
+		Effect.gen(function* () {
+			expect(yield* run({ reps: 10, weight: 20 })).toEqual({
+				action: "transform",
+				patch: {
+					resource: "event",
+					draft: { properties: { remove: [], set: { exerciseKind: "reps_and_weight" } } },
+				},
+			});
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"keeps each set's recorded kind instead of replacing it from the exercise",
+	() =>
+		Effect.gen(function* () {
+			expect(yield* run({ reps: 0, exerciseKind: "reps" })).toEqual({ action: "allow" });
+			expect(
+				yield* run(
+					{ reps: 12, weight: 20, exerciseKind: "reps_and_weight" },
+					{ operation: "update" },
+				),
+			).toEqual({ action: "allow" });
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"uses confirmation time for event ordering without requiring it",
+	() =>
+		Effect.gen(function* () {
+			const confirmedAt = "2026-06-02T10:05:00.000Z";
+			expect(yield* run({ reps: 10, confirmedAt, exerciseKind: "reps" })).toEqual({
+				action: "transform",
+				patch: { resource: "event", draft: { occurredAt: confirmedAt } },
+			});
+			expect(yield* run({ reps: 10, confirmedAt: now, exerciseKind: "reps" })).toEqual({
+				action: "allow",
+			});
+			expect(yield* run({ reps: 10, exerciseKind: "reps" })).toEqual({ action: "allow" });
+			expect(yield* run({ reps: 10, confirmedAt: "invalid" })).toEqual({
+				action: "reject",
+				reason: catalogMessage("rejection.workout-set.confirmed-at-invalid"),
+			});
+		}),
+	testTimeout,
+);
+
+it.effect(
+	"rejects missing, malformed, or foreign workout context",
+	() =>
+		Effect.gen(function* () {
+			for (const options of [
+				{ sessionEntityId: null },
+				{ references: {} },
+				{
+					references: {
+						...references,
+						workout: { ...references.workout, entitySchemaPluginId: "foreign" },
+					},
+				},
+				{
+					references: {
+						...references,
+						exercise: { ...references.exercise, entitySchemaPluginId: "foreign" },
+					},
+				},
+				{
+					references: {
+						...references,
+						workout: { ...references.workout, properties: { startedAt: "invalid" } },
+					},
+				},
+			]) {
+				expect(yield* run({ reps: 10 }, options)).toEqual({
+					action: "reject",
+					reason: catalogMessage("rejection.workout-set.context-missing"),
+				});
+			}
+		}),
+	testTimeout,
+);

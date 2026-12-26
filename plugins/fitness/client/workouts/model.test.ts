@@ -1,0 +1,233 @@
+import { describe, expect, it } from "bun:test";
+
+import { testFormatters, testKernelText } from "@ryot-io/kernel-messages/testing";
+import { EntityId, EntitySchemaSlug, TimeZone } from "@ryot-io/plugin-kit/schema";
+import { stringMatching } from "@ryot-io/testing/matchers";
+
+import type { WorkoutListItem, WorkoutSummary } from "../../shared/workout-list-recipes";
+import { testFitnessText } from "../../tests/client/test-text";
+import { formatSetMain } from "../workout/format";
+import {
+	buildHeatmap,
+	buildWorkoutCards,
+	comparisonLabel,
+	describeDuration,
+	groupByWeek,
+} from "./model";
+
+const now = Date.parse("2026-10-18T12:00:00.000Z");
+
+const exercise = (
+	name: string,
+	weight: number,
+	reps: number,
+	counts: Partial<Pick<WorkoutListItem["exercises"][number], "setCount" | "recordSets">> = {},
+): WorkoutListItem["exercises"][number] => ({
+	name,
+	id: name,
+	setCount: 1,
+	recordSets: 0,
+	best: {
+		pageInfo: { limit: 1, hasMore: false },
+		items: [{ reps, weight, duration: null, distance: null, exerciseKind: "reps_and_weight" }],
+	},
+	...counts,
+});
+
+const workout = (overrides: Partial<WorkoutListItem> = {}): WorkoutListItem => ({
+	setCount: 0,
+	name: "Legs",
+	volume: 1000,
+	exercises: [],
+	entityId: "w1",
+	template: null,
+	muscleCount: 0,
+	exerciseCount: 0,
+	personalBests: 0,
+	processing: "ready",
+	activeDuration: 3600,
+	repeatedFromId: null,
+	previousTemplateWorkoutId: null,
+	endedAt: "2026-10-14T18:30:00.000Z",
+	startedAt: "2026-10-14T17:00:00.000Z",
+	muscles: { items: [], pageInfo: { limit: 3, hasMore: false } },
+	comparisons: { items: [], pageInfo: { limit: 1, hasMore: false } },
+	...overrides,
+});
+
+const template: NonNullable<WorkoutListItem["template"]> = {
+	comment: null,
+	name: "Legs B",
+	restriction: null,
+	id: EntityId.make("t1"),
+	createdAt: "2026-01-01T00:00:00.000Z",
+	schemaSlug: EntitySchemaSlug.make("workout-template"),
+};
+
+const cards = (items: readonly WorkoutListItem[], imperial = false) =>
+	buildWorkoutCards(testFormatters, {
+		now,
+		items,
+		imperial,
+		weekStart: 1,
+		timeZone: TimeZone.make("UTC"),
+		comparisons: [
+			{ id: "prior", volume: 800, startedAt: "2026-10-07T17:00:00.000Z" },
+			{ volume: 0, id: "empty-prior", startedAt: "2026-10-03T17:00:00.000Z" },
+		],
+	});
+
+describe("buildWorkoutCards", () => {
+	it("compares with the workout it repeats, the template's previous session, or nothing", () => {
+		const [repeated, fromTemplate, firstTemplate, empty] = cards([
+			workout({ repeatedFromId: "prior" }),
+			workout({ template, previousTemplateWorkoutId: "prior" }),
+			workout({ template }),
+			workout(),
+		]);
+		const label = (card: typeof repeated) =>
+			card === undefined || card.comparison.kind === "none"
+				? undefined
+				: comparisonLabel(testFitnessText, card.comparison);
+		expect(repeated?.comparison).toMatchObject({ kind: "repeated", change: { percent: 25 } });
+		expect(label(repeated)).toBe<unknown>("Repeated from Oct 7");
+		expect(fromTemplate?.comparison).toMatchObject({ kind: "template", change: { percent: 25 } });
+		expect(label(fromTemplate)).toBe<unknown>("Compared with Legs B on Oct 7");
+		expect(firstTemplate?.comparison).toMatchObject({
+			kind: "template",
+			change: { kind: "unavailable" },
+		});
+		expect(label(firstTemplate)).toBe<unknown>("First Legs B session");
+		expect(empty?.comparison).toEqual({ kind: "none" });
+	});
+
+	it("shows each exercise's best set in workout order and marks record exercises", () => {
+		const [card] = cards([
+			workout({
+				setCount: 5,
+				exerciseCount: 4,
+				exercises: [
+					exercise("squat", 110, 3, { setCount: 2, recordSets: 1 }),
+					exercise("press", 200, 10),
+					exercise("lunge", 20, 12),
+					exercise("curl", 50, 12),
+				],
+			}),
+		]);
+		expect(
+			card?.top.map(({ best, ...line }) => ({
+				...line,
+				best: formatSetMain(
+					testKernelText,
+					testFormatters,
+					testFitnessText,
+					best.exerciseKind,
+					best,
+					false,
+				),
+			})),
+		).toEqual([
+			{ sets: 2, record: true, key: "squat", name: "squat", best: "110 kg × 3" },
+			{ sets: 1, key: "press", name: "press", record: false, best: "200 kg × 10" },
+			{ sets: 1, key: "lunge", name: "lunge", record: false, best: "20 kg × 12" },
+		]);
+		expect(card?.moreExercises).toBe(1);
+	});
+
+	it("labels timestamp time as elapsed when active duration is unknown", () => {
+		const described = (card: undefined | ReturnType<typeof cards>[number]) =>
+			card?.duration == null
+				? undefined
+				: describeDuration(testFormatters, testFitnessText, card.duration);
+		expect(described(cards([workout({ activeDuration: null })])[0])).toEqual<unknown>({
+			value: "1h 30m",
+			label: "Elapsed",
+		});
+		expect(described(cards([workout()])[0])).toEqual<unknown>({
+			value: "1h",
+			label: "Active time",
+		});
+	});
+});
+
+describe("groupByWeek", () => {
+	it("titles the current and previous weeks and attaches their totals", () => {
+		const sections = groupByWeek(testKernelText, testFormatters, testFitnessText, {
+			now,
+			weekStart: 1,
+			imperial: false,
+			timeZone: TimeZone.make("UTC"),
+			totals: [
+				{
+					workouts: 3,
+					volume: 34700,
+					personalBests: 1,
+					timedWorkouts: 3,
+					activeDuration: 16980,
+					at: "2026-10-12T00:00:00.000Z",
+				},
+			],
+			cards: cards([
+				workout({ entityId: "a", startedAt: "2026-10-14T17:00:00.000Z" }),
+				workout({ entityId: "b", startedAt: "2026-10-08T17:00:00.000Z" }),
+				workout({ entityId: "c", startedAt: "2026-09-29T17:00:00.000Z" }),
+			]),
+		});
+		expect(sections.map(({ title, range, totals }) => ({ title, range, totals }))).toEqual<unknown>(
+			[
+				{
+					title: "This week",
+					range: stringMatching(/^Oct 12\s–\s18$/u),
+					totals: "3 workouts · 4h 43m active · 34.7K kg · 1 personal best",
+				},
+				{ totals: null, title: "Last week", range: stringMatching(/^Oct 5\s–\s11$/u) },
+				{ range: null, totals: null, title: stringMatching(/^Sep 28\s–\sOct 4$/u) },
+			],
+		);
+	});
+});
+
+const totals = (volume: number, workouts: number) => ({
+	volume,
+	workouts,
+	personalBests: 0,
+	timedWorkouts: workouts,
+	activeDuration: workouts * 3600,
+});
+
+const summary = (overrides: Partial<WorkoutSummary> = {}): WorkoutSummary => ({
+	days: [],
+	latestRecord: null,
+	current: totals(1100, 4),
+	previous: totals(1000, 4),
+	...overrides,
+});
+
+const trained = (at: string) => ({ at, ...totals(500, 1) });
+
+describe("buildHeatmap", () => {
+	it("counts the streak through the last trained week and leaves future days empty", () => {
+		const heatmap = buildHeatmap(
+			testFormatters,
+			summary({
+				days: [
+					trained("2026-09-30T00:00:00.000Z"),
+					trained("2026-10-07T00:00:00.000Z"),
+					trained("2026-10-14T00:00:00.000Z"),
+				],
+			}),
+			Date.parse("2026-10-15T12:00:00.000Z"),
+			{ weekStart: 1, timeZone: TimeZone.make("UTC") },
+		);
+		expect(heatmap.streak).toBe(3);
+		expect(heatmap.weeks.at(-1)?.cells.map(({ level }) => level)).toEqual([
+			0,
+			0,
+			1,
+			0,
+			null,
+			null,
+			null,
+		]);
+	});
+});

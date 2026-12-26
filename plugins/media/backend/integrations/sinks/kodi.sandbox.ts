@@ -1,0 +1,76 @@
+import { executionStartedAt } from "@ryot-io/plugin-backend-sdk/core";
+import { readWebhookDelivery } from "@ryot-io/plugin-backend-sdk/imports";
+import { defineOperation } from "@ryot-io/plugin-backend-sdk/operation";
+import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
+
+import { catalogMessage } from "../../../shared/messages.generated";
+import { captureSinkRecords } from "../artifacts";
+import { IntegrationArtifactOutput } from "../schemas";
+import { failureResult, progressResult, showEpisodeRef, SinkInput } from "../shared";
+
+const definitionSlug = "integration.kodi";
+
+const provider = "Kodi";
+
+const EpisodeCoordinate = Schema.optionalKey(Schema.NullOr(Schema.Finite));
+
+const PlaybackPayload = Schema.Struct({
+	progress: Schema.Finite,
+	show_season_number: EpisodeCoordinate,
+	show_episode_number: EpisodeCoordinate,
+	lot: Schema.Literals(["movie", "show"]),
+	identifier: Schema.optionalKey(Schema.NullOr(Schema.Union([Schema.String, Schema.Finite]))),
+});
+
+const decodePlayback = Schema.decodeEffect(Schema.fromJsonString(PlaybackPayload));
+
+export const parseKodi = (rawBody: string, occurredAt: string) =>
+	decodePlayback(rawBody).pipe(
+		Effect.map((payload) => {
+			const id = String(payload.identifier ?? "").trim();
+			if (!id) {
+				return failureResult(
+					catalogMessage("integration.webhook.missing-identifier", { provider, database: "TMDB" }),
+				);
+			}
+			const locator =
+				payload.lot === "show"
+					? showEpisodeRef(
+							payload.show_season_number ?? undefined,
+							payload.show_episode_number ?? undefined,
+						)
+					: undefined;
+			if (payload.lot === "show" && !locator) {
+				return failureResult(catalogMessage("integration.webhook.missing-episode", { provider }));
+			}
+			return progressResult({
+				occurredAt,
+				externalId: id,
+				episode: locator,
+				lot: payload.lot,
+				consumedOn: provider,
+				progressPercent: payload.progress,
+			});
+		}),
+		Effect.orElseSucceed(() =>
+			failureResult(catalogMessage("integration.webhook.invalid-payload", { provider })),
+		),
+	);
+
+export default defineOperation({
+	input: SinkInput,
+	name: "Kodi sink",
+	slug: definitionSlug,
+	output: IntegrationArtifactOutput,
+	run: (input, host, execution) =>
+		captureSinkRecords(
+			definitionSlug,
+			input,
+			Effect.gen(function* () {
+				const delivery = yield* readWebhookDelivery;
+				const occurredAt = yield* executionStartedAt(execution);
+				yield* host.getCurrentIntegration();
+				return yield* parseKodi(delivery.rawBody, occurredAt);
+			}),
+		),
+});

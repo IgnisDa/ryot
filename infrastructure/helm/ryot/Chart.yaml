@@ -1,0 +1,16 @@
+apiVersion: v2
+name: ryot
+description: A self-hosted tracker for what you watch, read, play and train
+type: application
+version: 0.1.0
+appVersion: "v11"
+home: https://ryot.io
+sources:
+  - https://github.com/IgnisDa/ryot
+keywords:
+  - ryot
+  - tracker
+  - self-hosted
+  - media
+maintainers:
+  - name: Nigel
