@@ -1,3 +1,6 @@
+import { DateTime } from "@ryot-io/plugin-kit/effect";
+import type { TimeZone } from "@ryot-io/plugin-kit/schema";
+
 import type { ExerciseKind } from "../../shared/exercise-kinds";
 import type {
 	WorkoutEditorDisplay,
@@ -41,8 +44,28 @@ import {
 	unconfirmSet,
 } from "./timers";
 
-export const defaultWorkoutName = (text: FitnessText, template: boolean) =>
-	text(template ? "client.editor.default-name-template" : "client.editor.default-name-workout");
+const timeOfDay = (hour: number) => {
+	if (hour >= 5 && hour < 12) {
+		return "morning";
+	}
+	if (hour >= 12 && hour < 17) {
+		return "afternoon";
+	}
+	return hour >= 17 && hour < 21 ? "evening" : "night";
+};
+
+export const defaultWorkoutName = (
+	text: FitnessText,
+	input: { readonly now: string; readonly template: boolean; readonly timeZone: TimeZone },
+) => {
+	if (input.template) {
+		return text("client.editor.default-name-template");
+	}
+	const { hour } = DateTime.toParts(
+		DateTime.makeZonedUnsafe(input.now, { timeZone: input.timeZone }),
+	);
+	return text("client.editor.default-name-workout", { period: timeOfDay(hour) });
+};
 
 export const emptyWorkoutDraft = (input: {
 	readonly id: string;

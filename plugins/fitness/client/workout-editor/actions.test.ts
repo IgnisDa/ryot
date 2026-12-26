@@ -1,7 +1,7 @@
 import { describe, expect } from "bun:test";
 
 import { Effect, Schema } from "@ryot-io/plugin-kit/effect";
-import { EntityId } from "@ryot-io/plugin-kit/schema";
+import { EntityId, TimeZone } from "@ryot-io/plugin-kit/schema";
 import { assert } from "@ryot-io/testing/assert";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
 import { it } from "@voila.dev/effect-bun-test";
@@ -13,10 +13,12 @@ import {
 	type WorkoutEditorSet,
 } from "../../shared/workout-editor-draft";
 import type { WorkoutPreferenceSettings } from "../../shared/workout-editor-preferences";
+import { testFitnessText } from "../../tests/client/test-text";
 import {
 	changeOccurrenceDisplay,
 	completeWorkoutSet,
 	cycleWorkoutSuperset,
+	defaultWorkoutName,
 	editSet,
 	finishWorkoutDraft,
 	newWorkoutSet,
@@ -344,6 +346,23 @@ describe("workout timer reconciliation", () => {
 });
 
 describe("workout editor actions", () => {
+	it.effect.each([
+		{ at: "04:59", name: "Night workout" },
+		{ at: "05:00", name: "Morning workout" },
+		{ at: "12:00", name: "Afternoon workout" },
+		{ at: "17:00", name: "Evening workout" },
+		{ at: "21:00", name: "Night workout" },
+	])("names a workout started at $at in the account's zone", ({ at, name }) =>
+		Effect.sync(() => {
+			const started = defaultWorkoutName(testFitnessText, {
+				template: false,
+				now: `2026-10-16T${at}:00+05:30`,
+				timeZone: TimeZone.make("Asia/Kolkata"),
+			});
+			expect(String(started)).toBe(name);
+		}),
+	);
+
 	it.effect(
 		"stays on an ordinary exercise until its sets are complete and leaves finished supersets",
 		() =>

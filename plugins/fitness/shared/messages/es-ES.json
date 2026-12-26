@@ -218,7 +218,7 @@
 	"client.editor.add-exercises": "Añadir ejercicios",
 	"client.editor.attachments-count": "Archivos adjuntos ({count, number})",
 	"client.editor.default-name-template": "Nueva plantilla",
-	"client.editor.default-name-workout": "Nuevo entrenamiento",
+	"client.editor.default-name-workout": "{period, select, morning {Entrenamiento matutino} afternoon {Entrenamiento de tarde} evening {Entrenamiento vespertino} night {Entrenamiento nocturno} other {Entrenamiento nocturno}}",
 	"client.editor.delete-ellipsis": "Quitar…",
 	"client.editor.delete-sets": "Quitar ejercicios o series",
 	"client.editor.details": "Detalles",

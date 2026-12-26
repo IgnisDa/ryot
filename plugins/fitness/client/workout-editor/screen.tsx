@@ -240,14 +240,19 @@ export function WorkoutEditorScreen(props: {
 	const openWorkoutMedia = () => setMediaTarget({ kind: "workout" });
 	const startEmpty = (asTemplate: boolean) => {
 		if (context !== undefined) {
+			const startedAt = toIso(schedule.now());
 			actions.run(
 				controller.start(
 					emptyWorkoutDraft({
+						now: startedAt,
 						id: createUuid(),
 						template: asTemplate,
 						settings: context.settings,
-						now: toIso(schedule.now()),
-						name: defaultWorkoutName(text, asTemplate),
+						name: defaultWorkoutName(text, {
+							now: startedAt,
+							template: asTemplate,
+							timeZone: context.timeZone,
+						}),
 					}),
 				),
 			);

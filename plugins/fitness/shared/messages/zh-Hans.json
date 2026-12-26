@@ -296,7 +296,7 @@
 	"client.editor.add-exercises": "添加动作",
 	"client.editor.attachments-count": "附件（{count, number}）",
 	"client.editor.default-name-template": "新建模板",
-	"client.editor.default-name-workout": "新建训练",
+	"client.editor.default-name-workout": "{period, select, morning {晨间训练} afternoon {下午训练} evening {傍晚训练} night {夜间训练} other {夜间训练}}",
 	"client.editor.delete-ellipsis": "移除…",
 	"client.editor.delete-sets": "移除动作或组",
 	"client.editor.edit-details": "编辑{kind, select, template {模板} workout {训练} other {训练}}详情，{title}",

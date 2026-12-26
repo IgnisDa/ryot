@@ -36,12 +36,17 @@ export default function WorkoutEditorPage() {
 			}
 			const draftId = createUuid();
 			if (path === "/workouts/new" || path === "/templates/new") {
+				const now = toIso(schedule.now());
 				return emptyWorkoutDraft({
+					now,
 					id: draftId,
 					template: templateCreate,
-					now: toIso(schedule.now()),
 					settings: context.settings,
-					name: defaultWorkoutName(text, templateCreate),
+					name: defaultWorkoutName(text, {
+						now,
+						template: templateCreate,
+						timeZone: context.timeZone,
+					}),
 				});
 			}
 			if (entityId === undefined) {

@@ -296,7 +296,7 @@
 	"client.editor.add-exercises": "Adicionar exercícios",
 	"client.editor.attachments-count": "Anexos ({count, number})",
 	"client.editor.default-name-template": "Novo modelo",
-	"client.editor.default-name-workout": "Novo treino",
+	"client.editor.default-name-workout": "{period, select, morning {Treino da manhã} afternoon {Treino da tarde} evening {Treino do fim do dia} night {Treino noturno} other {Treino noturno}}",
 	"client.editor.delete-ellipsis": "Remover…",
 	"client.editor.delete-sets": "Remover exercícios ou séries",
 	"client.editor.edit-details": "Editar detalhes de {kind, select, template {modelo} workout {treino} other {treino}}, {title}",

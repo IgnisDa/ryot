@@ -390,8 +390,8 @@
 		"description": "The name a new workout template starts with. It is saved as the template's name."
 	},
 	"client.editor.default-name-workout": {
-		"message": "New workout",
-		"description": "The name a new workout starts with. It is saved as the workout's name."
+		"message": "{period, select, morning {Morning workout} afternoon {Afternoon workout} evening {Evening workout} night {Night workout} other {Night workout}}",
+		"description": "The name a new workout starts with, by the time of day it starts. It is saved as the workout's name."
 	},
 	"client.editor.delete-ellipsis": "Remove…",
 	"client.editor.delete-sets": "Remove exercises or sets",
