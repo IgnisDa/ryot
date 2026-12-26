@@ -554,8 +554,8 @@ gaps; neither is part of `bun run check`.
 
 ## Assets
 
-`assets/icon-only.png` drives app and web icons, `assets/logo.png` drives adaptive foregrounds and
-splash screens, and `assets/dev/logo.png` drives the iOS debug icon. Keep `logo.png` in RGBA format;
+`assets/icon-only.png` drives app and web icons, `assets/logo.png` drives adaptive foregrounds,
+splash screens and the Android notification icon, and `assets/dev/logo.png` drives the iOS debug icon. Keep `logo.png` in RGBA format;
 `capacitor-assets` otherwise composites its background incorrectly.
 
 Run `bun run generate-assets` after changing source art. `tooling/generate-assets.ts` owns generation

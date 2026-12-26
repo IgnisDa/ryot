@@ -116,6 +116,33 @@ const program = Effect.gen(function* () {
 		{ discard: true, concurrency: "unbounded" },
 	);
 
+	// Android draws a notification icon from its alpha alone: the mark in white, 22dp inside 24dp.
+	yield* Effect.forEach(
+		Object.entries({ mdpi: 1, xhdpi: 2, hdpi: 1.5, xxhdpi: 3, xxxhdpi: 4 }),
+		([density, scale]) => {
+			const directory = path.join(resources, `drawable-${density}`);
+			return Effect.andThen(
+				fs.makeDirectory(directory, { recursive: true }),
+				Effect.promise(() =>
+					sharp(path.join(client, "assets/logo.png"))
+						.trim()
+						.resize(22 * scale, 22 * scale, { fit: "contain", background: "#00000000" })
+						.extend({
+							top: Math.floor(scale),
+							left: Math.floor(scale),
+							right: Math.ceil(scale),
+							background: "#00000000",
+							bottom: Math.ceil(scale),
+						})
+						.linear([0, 0, 0, 1], [255, 255, 255, 0])
+						.png()
+						.toFile(path.join(directory, "ic_stat_ryot.png")),
+				),
+			);
+		},
+		{ discard: true, concurrency: "unbounded" },
+	);
+
 	// `index.html` and the web app manifest link these directly. `capacitor-assets` only writes into the native projects,
 	// and its `--pwa` mode emits a whole Apple splash set under names of its own.
 	yield* Effect.promise(() => sharp(source).resize(64).png().toFile(path.join(web, "favicon.png")));
