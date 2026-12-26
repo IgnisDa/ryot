@@ -28,7 +28,7 @@ const noRecentValues = (limit: number) => ({
 	pageInfo: { limit, hasMore: false, nextCursor: null },
 });
 
-export const context = (overrides: Record<string, unknown> = {}) =>
+const context = (overrides: Record<string, unknown> = {}) =>
 	Result.getOrThrow(
 		bindRecipe(mediaActivityLogContextRecipe({ reference: { kind: "self" } }), {
 			entityId: "entity-1",

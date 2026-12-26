@@ -48,7 +48,7 @@ export const record = (
 
 export const t = testTranslate([testCatalog("plugin-1", { "plugin.name": "Fixture" })]);
 
-export const catalog: PluginClientCatalog = [
+const catalog: PluginClientCatalog = [
 	{
 		sortOrder: 0,
 		icon: "puzzle",
@@ -85,7 +85,7 @@ export const catalog: PluginClientCatalog = [
 	},
 ];
 
-export const destination = (
+const destination = (
 	key: string,
 	overrides: Partial<ApplicationDestination> = {},
 ): ApplicationDestination => ({
