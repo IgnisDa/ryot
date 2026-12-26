@@ -169,8 +169,8 @@ twelve with follow-ups; failures stay until dismissed. `background-operation-set
 accepting document only while its bridge session is active and the document has not been replaced.
 
 A successful result may carry `followUps` (`OperationFollowUps` in `@ryot-io/contract`): what a person
-can still do about the activity just saved. The tray keeps the entry open while a person hovers or
-focuses it and offers Undo, Change date, a star rating and one plugin-worded action. Choosing one
+can still do about the activity just saved. The tray keeps the entry open while a person hovers,
+focuses it or picks a date, and offers Undo, Change date, a star rating and one plugin-worded action. Choosing one
 invokes the operation `followUps` names, in the same entry and under a new idempotency key, with its opaque
 `context`, the action and the ID of every event the entry has created so far; a result with a
 `followUpContext` replaces that context for the next action. The tray knows nothing else

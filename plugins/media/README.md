@@ -701,7 +701,8 @@ its card or page already loads: the next episode or item, or the whole title. Co
 
 The log's output carries `followUps`, which the shell tray offers beside the saved message:
 `media-activity-follow-up` undoes the entry, moves it to another day, rates it (a finished title, a
-full season or a show's last episode), or marks the unwatched episodes before the logged one. Its
+full season or a show's last episode), or marks the unwatched episodes before the logged one. Another
+day is offered only when one change set can hold every record it would move. Its
 context keeps every progress and backlog entry the activity moved as it was before the first save. A new
 day places each of them again from there and returns the new context, so Undo restores them after any
 number of changes. It skips records deleted since. Deleting activity offers an
