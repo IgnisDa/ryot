@@ -484,6 +484,31 @@ it.live("lists the first steps in order until each is done or the list is dismis
 	}),
 );
 
+it.live("asks about the time zone while Home is still loading", () =>
+	Effect.gen(function* () {
+		const home = mountHome({
+			personal: true,
+			journal: () => Effect.never,
+			savePreferences: () => Effect.void,
+			query: () =>
+				Effect.succeed({
+					data: {
+						user: accountRows({
+							timeZoneAssumed: true,
+							preferences: {
+								...defaultUserPreferences,
+								reportingTimeZone: TimeZone.make("Pacific/Kiritimati"),
+							},
+						}),
+					},
+				}),
+		});
+		yield* Effect.addFinalizer(() => Effect.promise(home.view.dispose));
+		yield* Effect.promise(() => screen.findByText(`Use ${deviceTimeZone()} for your dates?`));
+		expect(screen.getByRole("status", { name: "Loading Home…" })).toBeTruthy();
+	}),
+);
+
 it.live.each(["Use", "Keep"])("%s settles the zone an upgraded account was given", (choice) =>
 	Effect.gen(function* () {
 		const given = TimeZone.make("Pacific/Kiritimati");

@@ -123,6 +123,13 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	const steps = useGettingStarted(props.catalog);
 	const data = arrangement.data;
 	const undecided = steps.isPending || (steps.rows.length > 0 && props.journal?.pending === true);
+	const notices =
+		props.journal === undefined || props.readOnly ? null : (
+			<>
+				<TimeZoneNotice />
+				<PausedIntegrationsNotice />
+			</>
+		);
 	if (
 		arrangement.isPending ||
 		home.isPending ||
@@ -131,6 +138,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	) {
 		return (
 			<div className={homeClassName}>
+				{notices}
 				<div key="columns" className={columnsClassName}>
 					<div key="sections" className={sectionsClassName}>
 						{undecided ? <HomeSectionsSkeleton /> : props.sections}
@@ -185,8 +193,7 @@ function Home(props: HomeProps & { readonly journal?: JournalState }) {
 	);
 	return (
 		<div className={homeClassName}>
-			{journal === undefined || props.readOnly ? null : <TimeZoneNotice />}
-			{journal === undefined || props.readOnly ? null : <PausedIntegrationsNotice />}
+			{notices}
 			{starting && data !== undefined ? (
 				<GettingStarted rows={steps.rows} numeric={numeric} arrangement={data} />
 			) : null}
