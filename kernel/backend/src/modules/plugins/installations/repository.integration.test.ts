@@ -322,7 +322,7 @@ describe("installation revision persistence", () => {
 	});
 	layer(revisionDatabaseLayer)((test) => {
 		test.effect(
-			"allows data access only on the account's own installations",
+			"allows data access only on the account's own current installations",
 			() =>
 				Effect.gen(function* () {
 					const session = yield* DatabaseSession;
@@ -355,6 +355,19 @@ describe("installation revision persistence", () => {
 							);
 					expect(yield* allow(UserId.make("someone-else"))).toBe(false);
 					expect(yield* allow(owner)).toBe(true);
+					yield* installations.remove(installation.id);
+					expect(yield* allow(owner)).toBeUndefined();
+					const reinstalled = yield* session.transaction(
+						installations.upsertState({
+							config: {},
+							sortOrder: 0,
+							userId: owner,
+							health: "ready",
+							isHidden: false,
+							pluginId: installation.pluginId,
+						}),
+					);
+					expect(reinstalled).toMatchObject({ dataAllowed: false, id: installation.id });
 				}),
 			testTimeout,
 		);
