@@ -1,7 +1,10 @@
 import { afterEach, describe, expect } from "bun:test";
+import { strict as assert } from "node:assert";
 
-import { PluginPackageId } from "@ryot-io/contract/schema/brands";
+import type { LibraryBulkAction } from "@ryot-io/contract/modules/entity-providers/schemas";
+import { PluginId, PluginPackageId } from "@ryot-io/contract/schema/brands";
 import type { JsonValue } from "@ryot-io/contract/schema/json";
+import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import {
 	defineEntityPresentation,
 	type EntityPresentationRegistration,
@@ -34,40 +37,52 @@ const openBrowser = (
 		readonly direct?: boolean;
 		readonly savedViewId?: string;
 		readonly settings?: Record<string, JsonValue>;
+		readonly bulkActions?: readonly LibraryBulkAction[];
 		readonly clock?: ReturnType<typeof createTestRyotClock>;
 		readonly entityPresentations?: readonly EntityPresentationRegistration[];
 	} = {},
 ) => {
 	views += 1;
-	const page = mountBrowsingPage(EntityBrowserPage, {
+	const context = savedViewPageContext({
+		rendererName: "entity-browser",
+		settings: options.settings ?? browserSettings,
+		savedViewId: options.savedViewId ?? `view-${views}`,
+		view: {
+			icon: "book",
+			name: "All Items",
+			...(options.direct
+				? { createRoute: { path: "/items/item-1", packageId: PluginPackageId.make("test/target") } }
+				: {
+						library: {
+							entryActions: [],
+							librarySchemaSlug: "fixture-library",
+							relationshipSlug: "in-fixture-library",
+							...(options.bulkActions === undefined ? {} : { bulkActions: options.bulkActions }),
+						},
+					}),
+		},
+	});
+	return mountBrowsingPage(EntityBrowserPage, {
 		bootstrap: options.clock?.bootstrap,
 		entityPresentations: options.entityPresentations,
 		location: routeLocation("/v/all-items", options.search ?? ""),
-		page: savedViewPageContext({
-			rendererName: "entity-browser",
-			settings: options.settings ?? browserSettings,
-			savedViewId: options.savedViewId ?? `view-${views}`,
-			view: {
-				icon: "book",
-				name: "All Items",
-				...(options.direct
-					? {
-							createRoute: {
-								path: "/items/item-1",
-								packageId: PluginPackageId.make("test/target"),
+		page: {
+			...context,
+			contributors:
+				options.bulkActions === undefined
+					? []
+					: [
+							{
+								kind: "plugin",
+								contentHash: "source",
+								revisionId: "revision",
+								installationId: "installation",
+								pluginId: PluginId.make("fixture"),
+								packageId: PluginPackageId.make("test/fixture"),
 							},
-						}
-					: {
-							library: {
-								entryActions: [],
-								librarySchemaSlug: "fixture-library",
-								relationshipSlug: "in-fixture-library",
-							},
-						}),
-			},
-		}),
+						],
+		},
 	});
-	return page;
 };
 
 const openCollectionBrowser = () => {
@@ -153,6 +168,9 @@ const covers = (count: number) => ({
 	})),
 });
 
+const selectionButton = (name: string) =>
+	within(screen.getByRole("region", { name: "Selection" })).getByRole("button", { name });
+
 const pictures = (id: string) => document.querySelectorAll(`[data-entity-id="${id}"] img`).length;
 
 describe("entity browser", () => {
@@ -194,6 +212,89 @@ describe("entity browser", () => {
 					),
 				);
 				expect(viewRequests(page, "ids")).toEqual([]);
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"resumes a bulk action at the part that failed and starts over for a new selection",
+		() =>
+			Effect.gen(function* () {
+				const answered = new Set<string>();
+				const page = openBrowser({
+					bulkActions: [
+						{
+							key: "remove",
+							icon: "trash-2",
+							operationSlug: "change-library",
+							label: kernelMessage("common.action.remove"),
+						},
+					],
+				});
+				const ids = Array.from({ length: 21 }, (_, index) => `item-${index}`);
+				const rows = ids.map((id) => browserRow(id, id));
+				const operations = () =>
+					page.clientMessages().filter((message) => message.type === "operation-request");
+				const operation = (index: number) =>
+					Effect.promise(() =>
+						waitFor(() => {
+							const request = operations()[index];
+							assert(request);
+							return request;
+						}),
+					);
+				const succeed = (requestId: string) =>
+					page.send({
+						requestId,
+						value: null,
+						outcome: "success",
+						type: "operation-result",
+						committed: { events: [] },
+					});
+
+				yield* Effect.promise(() => answerBrowser(page, answered, rows));
+				yield* chooseMenuItem("More actions", "Select");
+				fireEvent.click(selectionButton("Select all 21"));
+				fireEvent.click(selectionButton("Remove"));
+				fireEvent.click(selectionButton("Remove"));
+
+				const first = yield* operation(0);
+				expect(first.input).toMatchObject({ entityIds: ids.slice(0, 20) });
+				fireEvent.click(selectionButton("Remove"));
+				succeed(first.requestId);
+				const second = yield* operation(1);
+				expect(second.input).toMatchObject({ entityIds: ["item-20"] });
+				expect(new Set([undefined, first.idempotencyKey, second.idempotencyKey]).size).toBe(3);
+				yield* Effect.promise(() => screen.findByText("20 of 21 done…"));
+				expect(selectionButton("Remove")).toHaveProperty("disabled", true);
+
+				page.send({
+					outcome: "failure",
+					reason: "transport",
+					type: "operation-result",
+					requestId: second.requestId,
+				});
+				yield* Effect.promise(() => answerBrowser(page, answered, rows.slice(20)));
+				yield* Effect.promise(() =>
+					screen.findByText("20 of 21 done. The rest couldn't be changed."),
+				);
+				fireEvent.click(selectionButton("Try again"));
+				const retried = yield* operation(2);
+				expect(retried).toEqual({ ...second, requestId: retried.requestId });
+
+				succeed(retried.requestId);
+				yield* Effect.promise(() => answerBrowser(page, answered, rows.slice(20)));
+				yield* Effect.promise(() =>
+					waitFor(() => expect(screen.queryByRole("region", { name: "Selection" })).toBeNull()),
+				);
+				expect(operations()).toHaveLength(3);
+
+				yield* chooseMenuItem("More actions", "Select");
+				fireEvent.click(selectionButton("Select all 1"));
+				fireEvent.click(selectionButton("Remove"));
+				const again = yield* operation(3);
+				expect(again.input).toEqual(second.input);
+				expect(again.idempotencyKey).not.toBe(second.idempotencyKey);
 			}),
 		testTimeout,
 	);

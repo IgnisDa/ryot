@@ -4392,8 +4392,17 @@
 	"sdk.selection.add-to-collection": "Add to collection",
 	"sdk.selection.all-matching-selected": "All matching selected",
 	"sdk.selection.clear": "Clear",
+	"sdk.selection.failed": "The items couldn't be changed.",
+	"sdk.selection.partly-failed": {
+		"message": "{finished, number} of {total, number} done. The rest couldn't be changed.",
+		"description": "Shown when an action on several selected items stopped partway. {finished} counts the items already changed, {total} all of them."
+	},
 	"sdk.selection.prepare-failed": "The selection couldn't be prepared.",
 	"sdk.selection.preparing": "Preparing selection…",
+	"sdk.selection.progress": {
+		"message": "{finished, number} of {total, number} done…",
+		"description": "Progress of an action on several selected items, such as removing them. {finished} counts the items already changed."
+	},
 	"sdk.selection.select-all": {
 		"message": "Select all {count, number}",
 		"description": "{count} is how many results would be selected."

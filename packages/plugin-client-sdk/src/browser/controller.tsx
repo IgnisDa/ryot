@@ -47,7 +47,8 @@ import { useRyotInfiniteQuery } from "../queries/pagination-hook";
 import { useRyot, useRyotSchedule } from "../queries/provider";
 import { useEntityRefresh } from "../refresh/entity-hooks";
 import type { EntitySettle } from "../refresh/settle";
-import { useEntitySelection } from "./selection";
+import { useBulkRun } from "./bulk-run";
+import { emptySelection, useEntitySelection } from "./selection";
 import {
 	BrowserSelectionBar,
 	type BrowserSelectionInput,
@@ -275,6 +276,7 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	const selecting = useEntitySelection(
 		JSON.stringify([identity, result.pages[0]?.pageInfo.sourceRevisions]),
 	);
+	const bulkRun = useBulkRun(selecting);
 	const staleCollection = result.stale;
 	useValueChange(staleCollection, () => {
 		if (staleCollection) {
@@ -430,7 +432,10 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	});
 
 	const itemSelection: undefined | ItemSelection = selectionActive
-		? { toggle: selecting.toggle, isSelected: selecting.isSelected }
+		? {
+				isSelected: selecting.isSelected,
+				toggle: (id) => bulkRun.reselect(() => selecting.toggle(id)),
+			}
 		: undefined;
 	const openShare = useShare();
 	const empty =
@@ -454,8 +459,8 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 					{
 						key: "select",
 						icon: "circle-check",
-						onSelect: selecting.start,
 						label: t(kernelMessage("sdk.browser.select")),
+						onSelect: () => bulkRun.reselect(selecting.start),
 					},
 				]
 			: []),
@@ -528,16 +533,17 @@ export function EntityBrowserController<Page extends BrowserPage, Failure extend
 	}
 
 	let floatingAction: ReactNode;
-	if (!staleCollection && selecting.selection !== null && selection !== undefined) {
+	if (selection !== undefined && (selectionActive || bulkRun.status !== undefined)) {
 		floatingAction = (
 			<BrowserSelectionBar
 				key={identity}
 				hasMore={hasMore}
+				bulkRun={bulkRun}
 				source={selection}
 				selecting={selecting}
 				knownMatching={knownMatching}
-				selection={selecting.selection}
 				safeAreaBottom={safeAreaBottom}
+				selection={selecting.selection ?? emptySelection}
 				controls={{ searchText, filter: filter ?? null }}
 				loadedIds={current.items.map(({ entityId }) => entityId)}
 			/>

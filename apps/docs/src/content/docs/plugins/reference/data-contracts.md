@@ -195,7 +195,8 @@ can supply its own advanced options. A manual creation route belongs in `client.
 schema's saved views. Each has a `key`, an `icon`, a translated `label` and the `operationSlug` of a
 public operation in the same manifest. The operation is called with `{ action, entitySchemaSlug,
 entityIds }`, where `action` is the `key`, and with at most 20 entities a call, so a large selection
-takes several calls. Its input schema declares those three fields. Add a `warning` to an action that
+takes several calls. When a call fails, the person can try again: Ryot repeats that call with the same
+idempotency key and goes on with the rest. Its input schema declares those three fields. Add a `warning` to an action that
 destroys something: it says what is lost, and the person confirms it first. A screen with its own
 `EntityBrowserController` builds the same buttons with `libraryBulkAction` from
 `@ryot-io/plugin-client-sdk/browser`.

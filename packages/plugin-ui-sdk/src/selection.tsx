@@ -14,8 +14,8 @@ export type ItemSelection = {
 
 type SelectionAction = {
 	readonly label: Text;
-	readonly icon: ReactNode;
 	readonly run: () => void;
+	readonly icon?: ReactNode;
 	readonly danger?: boolean | undefined;
 };
 
@@ -66,6 +66,7 @@ export function SelectionBar({
 	onExit,
 	actions,
 	disabled,
+	exitDisabled,
 	safeAreaBottom,
 }: {
 	readonly label: Text;
@@ -73,6 +74,7 @@ export function SelectionBar({
 	readonly onExit: () => void;
 	readonly safeAreaBottom: number;
 	readonly busy?: string | undefined;
+	readonly exitDisabled?: boolean | undefined;
 	readonly actions: readonly SelectionAction[];
 	readonly extend?: undefined | { readonly label: Text; readonly run: () => void };
 }) {
@@ -101,7 +103,7 @@ export function SelectionBar({
 						{action.label}
 					</Button>
 				))}
-				<Button variant="ghost" onClick={onExit}>
+				<Button variant="ghost" onClick={onExit} disabled={exitDisabled}>
 					{t(kernelMessage("common.action.done"))}
 				</Button>
 			</div>

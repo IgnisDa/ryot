@@ -5,13 +5,13 @@ import { kernelMessage } from "@ryot-io/kernel-messages/message";
 import { DestructiveConfirmation, SelectionBar } from "@ryot-io/plugin-ui-sdk";
 import { AppIcon } from "@ryot-io/plugin-ui-sdk/icon";
 import type { EntityIdsResult } from "@ryot-io/ryotql-recipes/browse";
-import { Effect } from "effect";
-import { useEffect, useRef, useState } from "react";
+import type { Effect } from "effect";
+import { useState } from "react";
 
 import type { RyotClient } from "../client/client";
-import type { RyotClientError } from "../client/errors";
 import type { ViewFilter } from "../filters";
-import { useRyot, useRyotSchedule } from "../queries/provider";
+import { useRyot } from "../queries/provider";
+import type { BrowserBulkAction, BulkRunStatus, useBulkRun } from "./bulk-run";
 import {
 	type EntitySelection,
 	resolveSelection,
@@ -32,17 +32,6 @@ export type BrowserSelectionSource = {
 	) => Effect.Effect<EntityIdsResult, Error>;
 };
 
-export type BrowserBulkAction = {
-	readonly icon: string;
-	readonly label: Message;
-	readonly danger?: boolean | undefined;
-	/** What is lost; set to have the person confirm the action first. */
-	readonly warning?: Message | undefined;
-	readonly run: (
-		entityIds: readonly [string, ...string[]],
-	) => Effect.Effect<boolean, RyotClientError>;
-};
-
 const extendAction = (
 	t: (message: Message) => Text,
 	input: {
@@ -50,17 +39,21 @@ const extendAction = (
 		readonly selection: EntitySelection;
 		readonly loadedIds: readonly string[];
 		readonly knownMatching: number | undefined;
+		readonly bulkRun: ReturnType<typeof useBulkRun>;
 		readonly selecting: ReturnType<typeof useEntitySelection>;
 	},
 ) => {
-	const { hasMore, selecting, loadedIds, knownMatching } = input;
+	const { hasMore, bulkRun, selecting, loadedIds, knownMatching } = input;
 	const allLoadedSelected = loadedIds.length > 0 && loadedIds.every(selecting.isSelected);
 	if (input.selection.kind === "matching" || (allLoadedSelected && !hasMore)) {
-		return { run: selecting.clear, label: t(kernelMessage("sdk.selection.clear")) };
+		return {
+			run: () => bulkRun.reselect(selecting.clear),
+			label: t(kernelMessage("sdk.selection.clear")),
+		};
 	}
 	if (hasMore) {
 		return {
-			run: selecting.selectMatching,
+			run: () => bulkRun.reselect(selecting.selectMatching),
 			label: t(
 				knownMatching === undefined
 					? kernelMessage("sdk.selection.select-matching")
@@ -71,14 +64,36 @@ const extendAction = (
 	return loadedIds.length === 0
 		? undefined
 		: {
-				run: () => selecting.selectIds(loadedIds),
+				run: () => bulkRun.reselect(() => selecting.selectIds(loadedIds)),
 				label: t(kernelMessage("sdk.selection.select-all", { count: loadedIds.length })),
 			};
+};
+
+const statusLabel = (status: undefined | BulkRunStatus) => {
+	if (status?.phase === "preparing") {
+		return kernelMessage("sdk.selection.preparing");
+	}
+	if (status?.phase === "writing") {
+		return kernelMessage("sdk.selection.progress", {
+			total: status.total,
+			finished: status.finished,
+		});
+	}
+	if (status?.phase !== "failed") {
+		return undefined;
+	}
+	if (!status.prepared) {
+		return kernelMessage("sdk.selection.prepare-failed");
+	}
+	return status.progress === undefined || status.progress.finished === 0
+		? kernelMessage("sdk.selection.failed")
+		: kernelMessage("sdk.selection.partly-failed", status.progress);
 };
 
 export function BrowserSelectionBar({
 	source,
 	hasMore,
+	bulkRun,
 	controls,
 	selection,
 	selecting,
@@ -93,46 +108,26 @@ export function BrowserSelectionBar({
 	readonly source: BrowserSelectionSource;
 	readonly controls: BrowserSelectionInput;
 	readonly knownMatching: number | undefined;
+	readonly bulkRun: ReturnType<typeof useBulkRun>;
 	readonly selecting: ReturnType<typeof useEntitySelection>;
 }) {
 	const t = useT();
 	const ryot = useRyot();
-	const schedule = useRyotSchedule();
-	const [status, setStatus] = useState<"failed" | "preparing">();
-	const cancelRun = useRef<undefined | (() => void)>(undefined);
-	useEffect(() => () => cancelRun.current?.(), []);
-	const run = (action: BrowserBulkAction) => {
-		setStatus("preparing");
-		cancelRun.current = schedule.run(
-			resolveSelection(selection, (after) => source.readIds(ryot, { ...controls, after })).pipe(
-				Effect.tap(() => Effect.sync(() => setStatus(undefined))),
-				Effect.flatMap(([first, ...rest]) =>
-					first === undefined ? Effect.succeed(false) : action.run([first, ...rest]),
-				),
-				Effect.match({
-					onFailure: () => setStatus("failed"),
-					onSuccess: (completed) => {
-						if (completed) {
-							selecting.exit();
-						}
-					},
-				}),
-			),
-			() => {
-				cancelRun.current = undefined;
-			},
+	const { status } = bulkRun;
+	const run = (action: BrowserBulkAction) =>
+		bulkRun.start(
+			action,
+			resolveSelection(selection, (after) => source.readIds(ryot, { ...controls, after })),
 		);
-	};
 	const [confirming, setConfirming] = useState<BrowserBulkAction>();
 	const chosen = selectedCount(selection, hasMore ? knownMatching : loadedIds.length);
-	let label = t(
-		chosen === undefined
-			? kernelMessage("sdk.selection.all-matching-selected")
-			: kernelMessage("sdk.selection.selected-count", { count: chosen }),
+	const label = t(
+		statusLabel(status) ??
+			(chosen === undefined
+				? kernelMessage("sdk.selection.all-matching-selected")
+				: kernelMessage("sdk.selection.selected-count", { count: chosen })),
 	);
-	if (status === "failed") {
-		label = t(kernelMessage("sdk.selection.prepare-failed"));
-	}
+	const failed = status?.phase === "failed";
 	return (
 		<>
 			{confirming?.warning === undefined ? null : (
@@ -149,17 +144,29 @@ export function BrowserSelectionBar({
 			)}
 			<SelectionBar
 				label={label}
-				disabled={chosen === 0}
-				onExit={selecting.exit}
+				onExit={bulkRun.exit}
 				safeAreaBottom={safeAreaBottom}
-				extend={extendAction(t, { hasMore, selection, selecting, loadedIds, knownMatching })}
-				busy={status === "preparing" ? t(kernelMessage("sdk.selection.preparing")) : undefined}
-				actions={source.actions.map((action) => ({
-					danger: action.danger,
-					label: t(action.label),
-					icon: <AppIcon name={action.icon} />,
-					run: () => (action.warning === undefined ? run(action) : setConfirming(action)),
-				}))}
+				disabled={chosen === 0 && !failed}
+				exitDisabled={status?.phase === "writing"}
+				busy={status === undefined || failed ? undefined : label}
+				extend={extendAction(t, {
+					hasMore,
+					bulkRun,
+					selection,
+					selecting,
+					loadedIds,
+					knownMatching,
+				})}
+				actions={
+					failed
+						? [{ run: bulkRun.retry, label: t(kernelMessage("common.action.try-again")) }]
+						: source.actions.map((action) => ({
+								danger: action.danger,
+								label: t(action.label),
+								icon: <AppIcon name={action.icon} />,
+								run: () => (action.warning === undefined ? run(action) : setConfirming(action)),
+							}))
+				}
 			/>
 		</>
 	);
