@@ -32,6 +32,7 @@ import { BackgroundSubmissionTrayView } from "#/modules/background-submissions/t
 import { CommandCenter } from "#/modules/command-center/command-center";
 import { useIsDemoSession } from "#/modules/demo-protection";
 import { DeviceScope, ReturnShortcutBar } from "#/modules/device/lifecycle";
+import { useHomeProfile } from "#/modules/home/profile";
 import { IosLiveActivityScope } from "#/modules/ios-live-activities/lifecycle";
 import { EdgeGesture } from "#/modules/navigation/edge-gesture";
 import {
@@ -111,6 +112,7 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	});
 	const setupChanges = useSetupChangeEntries(runtime.runSync(SetupChanges));
 	const activeApp = useActiveApp(theme);
+	const homeProfile = useHomeProfile(false);
 	const navigateDeviceTarget = (target: Parameters<typeof toNavigationRequest>[0]["target"]) => {
 		const request = toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog);
 		if (request) {
@@ -133,6 +135,12 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 	const sidebarDestinations = destinationsState(arrangement, destinations);
 	const activeKey = activeDestinationKey(destinations, pathname);
 	const homeActive = isApplicationHomePath(pathname);
+	const onPersonalHome =
+		homeActive &&
+		!homeProfile.isPending &&
+		homeProfile.isPersonal &&
+		homeProfile.start !== "session" &&
+		homeProfile.start !== "photos";
 	const entry = historyEntry(state);
 	const [presentation] = useState(() =>
 		createClientPagePresentationController(setPresentationState),
@@ -376,7 +384,9 @@ export function AuthenticatedShell(props: { readonly children: ReactNode }) {
 										runtime={runtime}
 										safeAreaBottom={safeAreaBottom}
 										onNavigate={navigateDeviceTarget}
+										// A personal Home has its own sections for picking up where someone left off.
 										isCurrent={(target) =>
+											onPersonalHome ||
 											toNavigationRequest({ target, mode: "push", type: "navigate" }, catalog)
 												?.href === `${pathname}${searchStr}`
 										}
