@@ -92,9 +92,15 @@ export const useEpisodeMark = (props: {
 	const again: MenuItem = {
 		key: "again",
 		onSelect: mark,
+		disabled: busy,
 		label: text("episode.mark-again", { verb }),
 	};
-	const editing: MenuItem = { key: "edit", onSelect: edit, label: text("episode.edit-date") };
+	const editing: MenuItem = {
+		key: "edit",
+		onSelect: edit,
+		disabled: busy,
+		label: text("episode.edit-date"),
+	};
 	return {
 		busy,
 		mark,

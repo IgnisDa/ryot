@@ -150,7 +150,7 @@ export function MediaEpisodeDetails<Episode extends MediaEpisode>(props: {
 							triggerRef={menuRef}
 							label={text("episode.more-actions")}
 							items={[
-								...(mark.done && !mark.busy ? [mark.edit, mark.again] : []),
+								...(mark.done ? [mark.edit, mark.again] : []),
 								copies.item,
 								...(edit === undefined ? [] : [edit]),
 								reminders.item,

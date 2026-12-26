@@ -5,7 +5,7 @@ import { createTestBackgroundSubmissions } from "@ryot-io/plugin-client-sdk/test
 import { DateTime, Effect } from "@ryot-io/plugin-kit/effect";
 import { bindTestRequest } from "@ryot-io/ryotql-recipes/test-utils";
 import { testTimeout } from "@ryot-io/testing/test-timeout";
-import { findByRole, getByRole, queryByRole, waitFor } from "@testing-library/dom";
+import { findByRole, getAllByRole, getByRole, queryByRole, waitFor } from "@testing-library/dom";
 import { it } from "@voila.dev/effect-bun-test";
 
 import { PLUGIN_PACKAGE_ID } from "../../shared/plugin-identity";
@@ -421,6 +421,14 @@ const openDetails = (mounted: ReturnType<typeof mountDetails>) =>
 const clickUnmark = (dialog: HTMLElement) =>
 	clickRyotElement(getByRole(dialog, "button", { name: "Mark not listened" }));
 
+const openMenu = (dialog: HTMLElement) => {
+	clickRyotElement(getByRole(dialog, "button", { name: "More episode actions" }));
+	return getAllByRole(document.body, "menuitem").map((item) => ({
+		name: item.textContent,
+		disabled: item.getAttribute("aria-disabled") === "true",
+	}));
+};
+
 describe("episode details actions", () => {
 	it.live(
 		"marks the episode with a single episodes entry",
@@ -443,6 +451,30 @@ describe("episode details actions", () => {
 					},
 				});
 				mounted.view.unmount();
+			}),
+		testTimeout,
+	);
+
+	it.live(
+		"keeps the menu in place from the moment the episode is marked until it is saved",
+		() =>
+			Effect.gen(function* () {
+				const saving = mountDetails({});
+				const dialog = yield* openDetails(saving);
+				clickRyotElement(getByRole(dialog, "button", { name: "Mark listened" }));
+				yield* Effect.promise(() => waitFor(() => expect(saving.requests).toHaveLength(1)));
+				const whileSaving = openMenu(dialog);
+				expect(whileSaving.filter(({ disabled }) => disabled).map(({ name }) => name)).toEqual([
+					"Edit date and details",
+					"Listened again",
+				]);
+				saving.view.unmount();
+				document.body.innerHTML = "";
+				const saved = mountDetails({ state: "complete" });
+				expect(openMenu(yield* openDetails(saved))).toEqual(
+					whileSaving.map(({ name }) => ({ name, disabled: false })),
+				);
+				saved.view.unmount();
 			}),
 		testTimeout,
 	);
