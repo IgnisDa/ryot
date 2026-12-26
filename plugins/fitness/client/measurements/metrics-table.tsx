@@ -109,6 +109,7 @@ export function MetricMenu(props: {
 
 export function MetricsTable(props: {
 	readonly range: RangeKey;
+	readonly compact: boolean;
 	readonly sort: MetricSort;
 	readonly timeZone: TimeZone;
 	readonly pinPending: boolean;
@@ -122,7 +123,7 @@ export function MetricsTable(props: {
 }) {
 	const text = useFitnessMessages();
 	const formatters = useFormatters();
-	const { rows, sort, range, timeZone, onSelect, selectedId, onSortChange } = props;
+	const { rows, sort, range, compact, timeZone, onSelect, selectedId, onSortChange } = props;
 	const metrics = rows.map(({ summary }) => summary);
 	const pinLimitReached = props.pinnedIds.size >= MEASUREMENT_PIN_LIMIT;
 	return (
@@ -144,7 +145,7 @@ export function MetricsTable(props: {
 			)}
 			<DataTable
 				data={rows}
-				minWidth="lg"
+				{...(compact ? {} : { minWidth: "lg" })}
 				getRowId={({ summary }) => summary.id}
 				columns={[
 					{
@@ -154,13 +155,21 @@ export function MetricsTable(props: {
 					},
 					{ id: "metric", header: text("client.measurements.column-metric") },
 					{ id: "latest", align: "end", header: text("client.measurements.column-latest") },
-					{
-						id: "change",
-						align: "end",
-						header: text("client.measurements.column-change", { range }),
-					},
-					{ id: "trend", header: text("client.measurements.column-trend") },
-					{ id: "last", align: "end", header: text("client.measurements.column-last-logged") },
+					...(compact
+						? []
+						: ([
+								{
+									id: "change",
+									align: "end",
+									header: text("client.measurements.column-change", { range }),
+								},
+								{ id: "trend", header: text("client.measurements.column-trend") },
+								{
+									id: "last",
+									align: "end",
+									header: text("client.measurements.column-last-logged"),
+								},
+							] as const)),
 					{
 						id: "actions",
 						headerClassName: "w-9",
@@ -171,6 +180,7 @@ export function MetricsTable(props: {
 					const { id, name, unit, latestAt, latestValue } = summary;
 					const pinned = props.pinnedIds.has(id);
 					const pinBlocked = !pinned && pinLimitReached;
+					const changeText = change === null ? "—" : formatChange(formatters, text, change, unit);
 					return (
 						<tr className={clsx("border-t border-border", id === selectedId && "bg-brand-soft")}>
 							<td className="px-3 py-2.5">
@@ -211,20 +221,27 @@ export function MetricsTable(props: {
 							</td>
 							<td className="px-3 py-2.5 text-right whitespace-nowrap">
 								{latestValue === null ? "—" : formatValue(formatters, text, latestValue, unit)}
+								{compact && change !== null ? (
+									<span className="block text-text-muted">{changeText}</span>
+								) : null}
 							</td>
-							<td className="px-3 py-2.5 text-right whitespace-nowrap text-text-muted">
-								{change === null ? "—" : formatChange(formatters, text, change, unit)}
-							</td>
-							<td className="px-3 py-2.5">
-								<Sparkline
-									points={trend}
-									tone={id === selectedId ? "accent" : "muted"}
-									ariaLabel={text("client.measurements.trend-label", { name })}
-								/>
-							</td>
-							<td className="px-3 py-2.5 text-right whitespace-nowrap text-text-muted">
-								{latestAt === null ? "—" : formatDate(formatters, "date", latestAt, timeZone)}
-							</td>
+							{compact ? null : (
+								<>
+									<td className="px-3 py-2.5 text-right whitespace-nowrap text-text-muted">
+										{changeText}
+									</td>
+									<td className="px-3 py-2.5">
+										<Sparkline
+											points={trend}
+											tone={id === selectedId ? "accent" : "muted"}
+											ariaLabel={text("client.measurements.trend-label", { name })}
+										/>
+									</td>
+									<td className="px-3 py-2.5 text-right whitespace-nowrap text-text-muted">
+										{latestAt === null ? "—" : formatDate(formatters, "date", latestAt, timeZone)}
+									</td>
+								</>
+							)}
 							<td className="px-1.5 py-2.5 text-right">
 								<MetricMenu metric={summary} metrics={metrics} />
 							</td>

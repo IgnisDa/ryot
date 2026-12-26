@@ -338,6 +338,7 @@ function MeasurementsView(props: {
 			<MetricsTable
 				sort={sort}
 				range={range}
+				compact={compact}
 				rows={sortedRows}
 				onSelect={select}
 				timeZone={timeZone}
